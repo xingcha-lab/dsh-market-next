@@ -19,7 +19,7 @@
  *  - `installKind` classifies the spec that was actually installed. Local installs
  *    are not reported at all: their spec contains a path from this machine.
  *  - `context` is `user-install`, the only context the market initiates.
- *  - `generator` is this package's own name (`@xingcha-lab/dsh-market-next`) so the
+ *  - `generator` is this package's own name (`dsh-market-next`) so the
  *    server can tell the market apart from dshvm without parsing attribution.
  *
  * Response semantics (server contract):

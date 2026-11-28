@@ -93,7 +93,7 @@ archify.si 不是「功能列表页」，它卖的是一个**可验证的交付�
   - `3.7 万个插件。`
   - `只装*跑得起来*的那些。`
 - 副文案：dsh.so 收录了 3.7 万个 DSH 插件。插件市场默认只给你 L5 运行实测的，装之前先验兼容性，装完再确认它真的进去了。
-- 主动作：安装命令（可复制）`dsh plugin --profile web add @xingcha-lab/dsh-market-next`；次动作：`看看面板长什么样`（锚到 Live artifact）。
+- 主动作：安装命令（可复制）`dsh plugin --profile web add dsh-market-next`；次动作：`看看面板长什么样`（锚到 Live artifact）。
 - 信任行：`37,068 收录` · `22,492 L5 运行实测` · `2,391 条动态审计` · `0 直连 CDN`（数字标注 as-of，避免被当成实时）。
 
 ### 2. Live artifact（首屏下半，最重要的信任状）
@@ -120,7 +120,7 @@ archify.si 不是「功能列表页」，它卖的是一个**可验证的交付�
 | 07 | BOUNDARY | **它不接管你的 DSH。** | 只补官方索引、只补缺不删；卸载不带走索引；失败不留痕 |
 
 ### 5. Quick start（三步，一条命令）
-1. 安装：`dsh plugin --profile web add @xingcha-lab/dsh-market-next`
+1. 安装：`dsh plugin --profile web add dsh-market-next`
 2. 重启一次 `dsh web`（Host 半在启动时挂载）
 3. 左侧栏底部 →「插件市场」→ 搜索 → 安装（预检会先说话）
 

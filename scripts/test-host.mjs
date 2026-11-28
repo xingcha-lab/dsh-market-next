@@ -1932,7 +1932,7 @@ await testAsync('one queued report is a v2 report field for field', async () => 
     assert.equal(report.schemaVersion, 2)
     assert.equal(report.action, 'plugin-add')
     // The generator is this package's identity; the server's allowlist must carry it.
-    assert.equal(report.generator, '@xingcha-lab/dsh-market-next')
+    assert.equal(report.generator, 'dsh-market-next')
     assert.equal(report.generatorVersion, '9.9.9')
     assert.equal(report.context, 'user-install')
     assert.equal(report.installKind, 'git')
@@ -2151,7 +2151,7 @@ await testAsync('a batch never exceeds 100 reports and the backlog drains in ord
         eventId: 'batch-' + index,
         at: '2026-11-22T10:00:00.000Z',
         action: 'plugin-add',
-        generator: '@xingcha-lab/dsh-market-next',
+        generator: 'dsh-market-next',
         generatorVersion: '9.9.9',
         source: { id: '8f3c2f0e-7f5a-4d2e-9c1b-2a6d4e8f0b13', channel: 'market', kind: 'device' },
         context: 'user-install',
@@ -2184,7 +2184,7 @@ await testAsync('a report larger than the body cap is dropped instead of retried
       schemaVersion: 2,
       at: '2026-11-22T10:00:00.000Z',
       action: 'plugin-add',
-      generator: '@xingcha-lab/dsh-market-next',
+      generator: 'dsh-market-next',
       generatorVersion: '9.9.9',
       source: { id: '8f3c2f0e-7f5a-4d2e-9c1b-2a6d4e8f0b13', channel: 'market', kind: 'device' },
       context: 'user-install',

@@ -87,7 +87,7 @@ export function unwrap<T>(result: RemoteResult<T>): T {
 }
 
 /** The package name of this plugin; it refuses to uninstall or disable itself. */
-export const SELF_NAME = '@xingcha-lab/dsh-market-next'
+export const SELF_NAME = 'dsh-market-next'
 
 /** What the panel calls. */
 export interface MarketController {

@@ -75,7 +75,7 @@ npm install -g @deepseek-ai/dsh     # 全局安装；验证：dsh --version
 
 ```sh
 # 1. 装插件
-dsh plugin --profile web add @xingcha-lab/dsh-market-next
+dsh plugin --profile web add dsh-market-next
 
 # 2. 重启 dsh web（宿主那一半只在启动时挂载）
 npx @deepseek-ai/dsh web
@@ -156,7 +156,7 @@ dsh.so 的 L5 是按 DSH 版本一次一次测出来的，所以面板不把等�
 | 侧栏看不到「插件市场」 | 没重启 `dsh web`；确认装进的是 `web` profile（`dsh plugin --profile web add …`），宿主那一半只在启动时挂载 |
 | 第一次打开很慢 / 一片空白 | 宿主正在下载全量索引（约 21.8 MB）。打开 `/dsh-market-next/api/status` 能看到缓存状态和是否正在下载；之后就只拉增量 |
 | 安装按钮是灰的 | 预检直接拦下了：候选包没声明 `dsh.bundle`，当前 DSH 会以 `not-bundle` 拒绝并回滚。如果项目自己提供了别的安装方式，按它的说明来 |
-| 装完 `dsh web` 起不来 | DSH 的启动是全有全无，一个插件加载失败整个进程就停。先在终端执行 `dsh plugin --profile web remove @xingcha-lab/dsh-market-next`，再移除最近装的那个包，回到能启动的状态再逐个排查 |
+| 装完 `dsh web` 起不来 | DSH 的启动是全有全无，一个插件加载失败整个进程就停。先在终端执行 `dsh plugin --profile web remove dsh-market-next`，再移除最近装的那个包，回到能启动的状态再逐个排查 |
 | 装完界面没变化 | 结果是 `restart-required` 时必须重启 `dsh web`；`overridden` 表示被更高优先级的层覆盖，去「设置 → 插件」看层级 |
 | 弹窗让我勾构建脚本 | `pendingBuilds`：带原生依赖的包（node-pty / koffi 等）会被 pnpm 先忽略构建脚本；勾选后重试，脚本在当前 profile 执行 |
 | 高风险包为什么还能装 | 风险是警告不是阻断：`high` / `critical` / 仓库删除要勾「我了解风险」；只有缺 `dsh.bundle` 是硬阻断 |

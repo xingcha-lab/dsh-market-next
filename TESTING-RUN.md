@@ -61,7 +61,7 @@ Live 覆盖：status、search（L5+plugin）、featured、rank、dependencies、
 
 结果：
 
-- 新包名 @xingcha-lab/dsh-market-next 安装成功；
+- 新包名 dsh-market-next 安装成功；
 - link 指向本仓库；
 - @liustack/modlens 安装为 3.27.5，bundle=true；
 - remove 后 node_modules 条目消失；
@@ -77,7 +77,7 @@ Live 覆盖：status、search（L5+plugin）、featured、rank、dependencies、
 
     @deepseek-ai/dsh-base
     @deepseek-ai/dsh-web-app
-    @xingcha-lab/dsh-market-next
+    dsh-market-next
 
 然后启动独立 GUI：
 

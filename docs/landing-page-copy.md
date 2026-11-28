@@ -61,7 +61,7 @@
 - 英：`dsh.so indexes 37,000+ DSH plugins. This is a DSH plugin, not another app: it puts a market panel in your sidebar, shows only L5 run-tested plugins by default, checks compatibility before install, and confirms the package actually landed.`
 
 **动作**
-- 主：命令框 `dsh plugin --profile web add @xingcha-lab/dsh-market-next`，右侧按钮 `复制` / `已复制`（Copy / Copied）。
+- 主：命令框 `dsh plugin --profile web add dsh-market-next`，右侧按钮 `复制` / `已复制`（Copy / Copied）。
 - 次：`看它怎么拦下一次坏安装` / `See it stop a bad install` → 锚到 Live artifact。
 
 **信任行**
@@ -203,7 +203,7 @@
 
 | # | 中文 | English |
 | --- | --- | --- |
-| 1 | **装进 web profile**：`dsh plugin --profile web add @xingcha-lab/dsh-market-next` | **Add it to the web profile**: same command |
+| 1 | **装进 web profile**：`dsh plugin --profile web add dsh-market-next` | **Add it to the web profile**: same command |
 | 2 | **重启一次 `dsh web`**。Host 半在启动时挂载；不重启只有面板，没有数据。 | **Restart `dsh web` once.** The host half mounts at startup; without it you get the panel but no data. |
 | 3 | **左侧栏底部 →「插件市场」**。搜索，点安装，让预检先说话。 | **Bottom of the sidebar → Plugin market.** Search, hit install, let the preflight talk. |
 

@@ -78,7 +78,7 @@ export function apply(ctx, config) {
     try {
       const graph = modules.graph()
       const entries = graph.entries || []
-      const mine = entries.find((entry) => entry.id === '@xingcha-lab/dsh-market-next')
+      const mine = entries.find((entry) => entry.id === 'dsh-market-next')
       clientRow = mine
         ? { present: true, url: mine.url, rev: mine.rev, inject: mine.inject ?? null }
         : { present: false, rows: entries.map((entry) => entry.id) }

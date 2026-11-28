@@ -306,5 +306,5 @@
 <text x="1245" y="1458.3999999999992" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">深链接</text>
 <text x="1293.8" y="1458.3999999999992" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">#dsh-market-next?view=…&amp;feed=rank&amp;domain=…&amp;q=…，刷新与前进后退都能</text>
 <text x="1293.8" y="1474.999999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">复现。</text>
-<text x="56" y="1943" font-family="'Segoe UI','Microsoft YaHei',sans-serif" font-size="10.4" fill="#9aa3b0">数据 CC-BY-4.0 · dsh.so — DSH Developer Hub　·　字段名、阈值与路径均取自 @xingcha-lab/dsh-market-next 的 constants.js / host/ / src/</text>
+<text x="56" y="1943" font-family="'Segoe UI','Microsoft YaHei',sans-serif" font-size="10.4" fill="#9aa3b0">数据 CC-BY-4.0 · dsh.so — DSH Developer Hub　·　字段名、阈值与路径均取自 dsh-market-next 的 constants.js / host/ / src/</text>
 </svg>

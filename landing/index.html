@@ -444,7 +444,7 @@ html[lang="zh-CN"] .sec h2 .em{font-family:inherit;font-style:normal;font-weight
     </h1>
     <p class="lede" data-i18n="lede">dsh.so indexes 37,000+ DSH plugins. The market shows only the L5 run-tested ones by default, checks compatibility before install, and confirms the package actually landed.</p>
     <div class="cmd">
-      <code id="cmdText">dsh plugin --profile web add @xingcha-lab/dsh-market-next</code>
+      <code id="cmdText">dsh plugin --profile web add dsh-market-next</code>
       <button id="copyBtn" data-i18n="copy">Copy</button>
     </div>
     <p class="cmdnote" data-i18n="cmdnote">One command. It adds a panel above Settings — no separate app to install.</p>
@@ -969,7 +969,7 @@ var QS_DATA = {
   title:{en:'Three steps, one command.', zh:'三步，一条命令。'},
   sub:{en:'It is a plugin: no separate app, no installer wizard.', zh:'它是一个插件：没有独立应用，也没有安装向导。'},
   steps:[
-    { n:'01', t:{en:'Add it to the web profile', zh:'装进 web profile'}, d:{en:'One dsh plugin add. The panel appears above Settings.', zh:'一条 dsh plugin add，面板就出现在设置上方。'}, cmd:'dsh plugin --profile web add @xingcha-lab/dsh-market-next' },
+    { n:'01', t:{en:'Add it to the web profile', zh:'装进 web profile'}, d:{en:'One dsh plugin add. The panel appears above Settings.', zh:'一条 dsh plugin add，面板就出现在设置上方。'}, cmd:'dsh plugin --profile web add dsh-market-next' },
     { n:'02', t:{en:'Restart dsh web once', zh:'重启一次 dsh web'}, d:{en:'The host half mounts at startup; without it you get the panel but no data.', zh:'Host 半在启动时挂载；不重启只有面板，没有数据。'} },
     { n:'03', t:{en:'Sidebar, then Plugin market', zh:'侧栏底部，插件市场'}, d:{en:'Search, hit install, let the preflight talk.', zh:'搜索，点安装，让预检先说话。'} }
   ]
@@ -1098,7 +1098,7 @@ function renderFAQ(){
 }
 
 function renderCTA(){
-  var cmd = 'dsh plugin --profile web add @xingcha-lab/dsh-market-next';
+  var cmd = 'dsh plugin --profile web add dsh-market-next';
   var html = '<div class="cta-box"><div>'
     + '<h2>' + L('Stop guessing. Add a market that checks first.','别再猜了。装一个会先替你验一遍的市场。') + '</h2>'
     + '<p>' + L('One command, one sidebar entry. Nothing else on your DSH moves.','一行命令，一个侧栏入口，DSH 里的其它东西一个都不动。') + '</p></div>'

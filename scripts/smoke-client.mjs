@@ -98,7 +98,7 @@ if (captured.spec === null) {
 const spec = captured.spec
 const problems = []
 
-if (spec.id !== '@xingcha-lab/dsh-market-next') {
+if (spec.id !== 'dsh-market-next') {
   problems.push(`factory id is ${String(spec.id)}`)
 }
 

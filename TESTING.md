@@ -1,7 +1,7 @@
 # DSH.SO 插件市场 · 测试计划、测试用例与验证系统
 
 版本：0.1.0  
-包名：@xingcha-lab/dsh-market-next  
+包名：dsh-market-next  
 适用运行时：DSH Web 0.2.2-rc.5（Host + Client）  
 文档状态：可执行基线
 
@@ -160,7 +160,7 @@ npm 快捷入口：
 | BLD-02 | 生产构建 | validate build | client.js 生成 | build |
 | BLD-03 | 颜色 token | validate static-css | 无越界颜色 | static-css |
 | BLD-04 | 设计规则 | validate static-design | 通过 | static-design |
-| BLD-05 | 包名 | 读取 package.json | @xingcha-lab/dsh-market-next | manual |
+| BLD-05 | 包名 | 读取 package.json | dsh-market-next | manual |
 | BLD-06 | UTM | 检查 links.ts | xingcha-lab@dsh-market-next | source |
 
 ### 7.2 数据与检索（QRY）
