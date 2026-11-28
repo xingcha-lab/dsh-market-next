@@ -1,9 +1,11 @@
 {
   "name": "@xingcha-lab/dsh-market-next",
   "version": "0.1.0",
-  "private": true,
   "license": "MIT",
   "author": "xingcha-lab",
+  "publishConfig": {
+    "access": "public"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/xingcha-lab/dsh-market-next.git"
@@ -25,6 +27,7 @@
     "index.js",
     "client.js",
     "constants.js",
+    "constants.d.ts",
     "host/",
     "cordis.patch.yml",
     "icon.svg",
