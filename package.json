@@ -6,11 +6,11 @@
   "author": "xingcha-lab",
   "repository": {
     "type": "git",
-    "url": "git+https://gitee.com/RobotsFutures/dsh-market-next.git"
+    "url": "git+https://github.com/xingcha-lab/dsh-market-next.git"
   },
-  "homepage": "https://gitee.com/RobotsFutures/dsh-market-next#readme",
+  "homepage": "https://github.com/xingcha-lab/dsh-market-next#readme",
   "bugs": {
-    "url": "https://gitee.com/RobotsFutures/dsh-market-next/issues"
+    "url": "https://github.com/xingcha-lab/dsh-market-next/issues"
   },
   "type": "module",
   "description": "A DSH plugin market without the guesswork: from 30,000+ plugins on dsh.so, only the ones tested to run get recommended, and every entry shows its security audit and risk level. Compatibility is checked before install, and DSH itself is untouched when an install fails.",

@@ -5,7 +5,7 @@
 <h1 align="center">DSH.SO 插件市场</h1>
 
 <p align="center">
-  <a href="https://gitee.com/RobotsFutures/dsh-market-next"><img alt="DSH" src="https://img.shields.io/badge/DSH-web%20UI-4d6bfe"></a>
+  <a href="https://github.com/xingcha-lab/dsh-market-next"><img alt="DSH" src="https://img.shields.io/badge/DSH-web%20UI-4d6bfe"></a>
   <a href="package.json"><img alt="version" src="https://img.shields.io/badge/version-0.1.0-11151c"></a>
   <a href="https://www.dsh.so"><img alt="catalogue" src="https://img.shields.io/badge/catalogue-37k%20plugins-0f6b4f"></a>
   <a href="https://www.dsh.so"><img alt="data licence" src="https://img.shields.io/badge/data-CC--BY--4.0-a9791a"></a>
@@ -15,7 +15,7 @@
 > 给 **DeepSeek Harness 加一个不用猜的插件市场**：从三万多个插件里，只把真的跑通过、并且把风险标清楚的那些推给你。装之前先验一遍兼容性，装坏了也不动你的 DSH。
 
 <p align="center">
-  ⭐ 顺手留颗 Star，作者能高兴一整天 · <a href="https://gitee.com/RobotsFutures/dsh-market-next">行，给你一颗 Star</a>
+  ⭐ 顺手留颗 Star，作者能高兴一整天 · <a href="https://github.com/xingcha-lab/dsh-market-next">行，给你一颗 Star</a>
 </p>
 
 ## 这是什么
@@ -240,4 +240,4 @@ dsh plugin --profile web add link:<本仓库的绝对路径>
 - **数据**：来自 dsh.so，CC-BY-4.0，署名 `dsh.so — DSH Developer Hub (https://www.dsh.so)`，保留新鲜度标记。
 - **站点限定**：安全扫描与动态审计都是自动化的，不是人工审计；dsh.so 是独立社区注册表，与 DeepSeek AI 无关联、未获其背书。
 
-**有问题？欢迎反馈**：遇到 Bug、有想法、想提需求，请到 [Gitee Issues](https://gitee.com/RobotsFutures/dsh-market-next/issues) 告诉我们 🙏
+**有问题？欢迎反馈**：遇到 Bug、有想法、想提需求，请到 [GitHub Issues](https://github.com/xingcha-lab/dsh-market-next/issues) 告诉我们 🙏
