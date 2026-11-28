@@ -9,7 +9,7 @@
   <a href="package.json"><img alt="version" src="https://img.shields.io/badge/version-0.1.0-11151c"></a>
   <a href="https://www.dsh.so"><img alt="catalogue" src="https://img.shields.io/badge/catalogue-37k%20plugins-0f6b4f"></a>
   <a href="https://www.dsh.so"><img alt="data licence" src="https://img.shields.io/badge/data-CC--BY--4.0-a9791a"></a>
-  <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-414%20passed-2a46c4"></a>
+  <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-415%20passed-2a46c4"></a>
 </p>
 
 > 给 **DeepSeek Harness 加一个不用猜的插件市场**：从三万多个插件里，只把真的跑通过、并且把风险标清楚的那些推给你。装之前先验一遍兼容性，装坏了也不动你的 DSH。
@@ -81,6 +81,8 @@ dsh plugin --profile web add @xingcha-lab/dsh-market-next
 npx @deepseek-ai/dsh web
 ```
 
+**桌面版或自定义 profile**：上面的命令默认写 `web`。桌面客户端有自己的 profile，`dsh plugin --profile web add …` 会装进 `profiles/web`，**不会出现在桌面版里**——这种情况请在应用内「插件 → 添加插件」安装；profile 不叫 `web` 的话，把命令里的 `web` 换成宿主实际用的那个。
+
 ### 第一次打开
 
 第一次打开时，宿主会先抓一遍全量索引（约 21.8 MB，CDN 压缩后实际传输约 6.5 MB），存进 `$DSH_HOME/dsh-market-next/`；之后只拉增量，缓存超过 12 小时才重新校验。如果是从旧的 `$DSH_HOME/dsh-so-market/` 升级上来的，首次加载会直接把旧目录改名迁过来，不用重新下载。
@@ -145,6 +147,7 @@ dsh.so 的 L5 是按 DSH 版本一次一次测出来的，所以面板不把等�
 7. **不把远端文本当指令**。描述只当纯文本渲染，不解析 HTML / Markdown；外链一律 `noopener noreferrer`。
 8. **不动别人的地址栏**。只管理 `#dsh-market-next` 这一段，离开面板就清理干净。
 9. **安装上报可关**。成功和**失败**的安装都会上报——失败只带截短并脱敏的错误原因、不带版本，`file:` / `link:` 等本机安装不上报；`DSH_MARKET_SUBMIT_URL` 设成 `off` 之类即可完全关闭。
+10. **收录不等于背书**。L5 和安全等级只代表「跑通过 + 扫描结论」，不是人工逐行审计；插件始终是第三方代码，装之前仍要自己判断来源。
 
 ## 🩹 常见问题（别踩的坑）
 
@@ -153,6 +156,7 @@ dsh.so 的 L5 是按 DSH 版本一次一次测出来的，所以面板不把等�
 | 侧栏看不到「插件市场」 | 没重启 `dsh web`；确认装进的是 `web` profile（`dsh plugin --profile web add …`），宿主那一半只在启动时挂载 |
 | 第一次打开很慢 / 一片空白 | 宿主正在下载全量索引（约 21.8 MB）。打开 `/dsh-market-next/api/status` 能看到缓存状态和是否正在下载；之后就只拉增量 |
 | 安装按钮是灰的 | 预检直接拦下了：候选包没声明 `dsh.bundle`，当前 DSH 会以 `not-bundle` 拒绝并回滚。如果项目自己提供了别的安装方式，按它的说明来 |
+| 装完 `dsh web` 起不来 | DSH 的启动是全有全无，一个插件加载失败整个进程就停。先在终端执行 `dsh plugin --profile web remove @xingcha-lab/dsh-market-next`，再移除最近装的那个包，回到能启动的状态再逐个排查 |
 | 装完界面没变化 | 结果是 `restart-required` 时必须重启 `dsh web`；`overridden` 表示被更高优先级的层覆盖，去「设置 → 插件」看层级 |
 | 弹窗让我勾构建脚本 | `pendingBuilds`：带原生依赖的包（node-pty / koffi 等）会被 pnpm 先忽略构建脚本；勾选后重试，脚本在当前 profile 执行 |
 | 高风险包为什么还能装 | 风险是警告不是阻断：`high` / `critical` / 仓库删除要勾「我了解风险」；只有缺 `dsh.bundle` 是硬阻断 |
