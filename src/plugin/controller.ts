@@ -1,0 +1,256 @@
+/**
+ * The mutation surface, built once in `apply` where the client context exists.
+ *
+ * Slot components receive data through `inject`, not through the context, so the
+ * Remote namespace is captured here and handed down. That also keeps the
+ * component free of transport details and testable with a stub.
+ *
+ * `ctx.remote` may only be read when the plugin declares `remote` in its
+ * `inject` list: Cordis throws `cannot get property "remote" without inject`
+ * otherwise, and that throw fails the whole plugin entry.
+ */
+
+import type {
+  BundleInfo,
+  ChangeResult,
+  PluginUpdateResult,
+  PluginVersionList,
+} from '../api/installation'
+
+/**
+ * What every generated Remote method resolves to.
+ *
+ * The transport does not reject on business failures: it folds them into this union, so
+ * a caller that treats the result as the bare value silently gets a wrapper object. Our
+ * installed view did exactly that — `listBundles()` answered `{ ok, value }` and the page
+ * stored the wrapper where an array was expected, which is why the page looked empty.
+ */
+export type RemoteResult<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly error: { readonly code?: string; readonly message?: string } }
+
+/** One chunk of an installation run's output, as the Host streams it. */
+export interface InstallLogChunk {
+  readonly requestId?: string
+  readonly jobId: string
+  readonly argv: readonly string[]
+  readonly cwd: string
+  readonly stream: 'stdout' | 'stderr'
+  readonly text: string
+  readonly exitCode?: number | null
+}
+
+/** The shipped Remote namespace this plugin drives. */
+export interface PluginManagerRemote {
+  listBundles(): Promise<RemoteResult<BundleInfo[]>>
+  installBundle(
+    spec: string,
+    options?: { registry?: string; requestId?: string; approvedBuilds?: string[] },
+  ): Promise<RemoteResult<ChangeResult>>
+  removeBundle(name: string): Promise<RemoteResult<ChangeResult>>
+  setBundleEnabled(name: string, enabled: boolean): Promise<RemoteResult<ChangeResult>>
+  setPluginEnabled(entryId: string, enabled: boolean): Promise<RemoteResult<ChangeResult>>
+  cancelInstall(
+    requestId: string,
+  ): Promise<RemoteResult<{ status: 'cancelled' | 'too-late' | 'not-running' }>>
+  registries(): Promise<RemoteResult<{ registry: string | null; resolved: string | null }>>
+  /** Newer published versions for an installed registry bundle. */
+  listVersions?(
+    name: string,
+    options?: { registry?: string | null },
+  ): Promise<RemoteResult<PluginVersionList>>
+  /** Replace an installed bundle with a published version. */
+  updateBundle?(
+    name: string,
+    version: string,
+    options?: { registry?: string | null; spec?: string; requestId?: string },
+  ): Promise<RemoteResult<PluginUpdateResult>>
+  /** Subscribe to a Host event; the remote service provides this, the stubs may not. */
+  $on?(event: string, listener: (...args: any[]) => void): () => void
+}
+
+/**
+ * Unwrap a Remote answer, turning the failure branch into a thrown error.
+ *
+ * Everything above this point deals in plain values, so one place has to enforce the
+ * union. The failure text keeps the Host's own code and message: the panel shows them
+ * verbatim rather than inventing a reason.
+ *
+ * @param result - the Remote answer.
+ * @returns the business value.
+ */
+export function unwrap<T>(result: RemoteResult<T>): T {
+  if (result.ok) return result.value
+  const code = result.error?.code
+  const message = result.error?.message
+  throw new Error(message ?? code ?? 'the plugin manager refused the request')
+}
+
+/** The package name of this plugin; it refuses to uninstall or disable itself. */
+export const SELF_NAME = '@xingcha-lab/dsh-market-next'
+
+/** What the panel calls. */
+export interface MarketController {
+  /** Whether the Host exposes the plugin manager at all. */
+  available: boolean
+  listBundles(): Promise<BundleInfo[]>
+  install(
+    spec: string,
+    options?: { approvedBuilds?: string[]; requestId?: string; registry?: string },
+  ): Promise<ChangeResult>
+  /** Stream one installation's output; returns an unsubscribe. */
+  onInstallLog(listener: (chunk: InstallLogChunk) => void): () => void
+  /** Fires whenever any surface installs, removes or toggles a bundle. */
+  onBundlesChanged(listener: () => void): () => void
+  /** Ask the Host to stop a running installation. */
+  cancelInstall(requestId: string): Promise<{ status: 'cancelled' | 'too-late' | 'not-running' }>
+  /** The registry the Host would use, and its fallbacks. */
+  registries(): Promise<{ registry: string | null; resolved: string | null }>
+  remove(name: string): Promise<ChangeResult>
+  setEnabled(name: string, enabled: boolean): Promise<ChangeResult>
+  /** Newer published versions for an installed registry bundle. */
+  listVersions(name: string): Promise<PluginVersionList>
+  /** Replace an installed bundle with a published version. */
+  updateBundle(name: string, version: string): Promise<PluginUpdateResult>
+}
+
+/**
+ * Build the controller from the client context.
+ *
+ * @param ctx - client root context, whose plugin declares `remote` in `inject`.
+ * @returns the controller; `available` is false when the namespace is absent.
+ */
+export function createController(ctx: unknown): MarketController {
+  /**
+   * Resolve the Remote namespace on every use.
+   *
+   * Reading it once in `apply` cached whatever existed at boot. The namespace mounts
+   * with its own plugin, and this entry boots `immediately`, so a capture at apply time
+   * could hold `undefined` forever — the installed page then reported "no plugin
+   * manager" even though the panel was right there. Resolving per call removes the
+   * ordering assumption entirely.
+   *
+   * @returns the namespace, or undefined when this build genuinely has none.
+   */
+  const resolve = (): PluginManagerRemote | undefined => {
+    try {
+      return (ctx as { remote?: { pluginManager?: PluginManagerRemote } })?.remote?.pluginManager
+    } catch {
+      return undefined
+    }
+  }
+
+  /**
+   * The remote service that emits Host events.
+   *
+   * Events live on `ctx.remote`, not on the namespace under it.
+   *
+   * @returns the event surface, or undefined when this build exposes none.
+   */
+  const remoteEvents = ():
+    | { $on?: (event: string, handler: (...args: unknown[]) => void) => () => void }
+    | undefined => {
+    try {
+      return (ctx as { remote?: { $on?: (event: string, handler: (...args: unknown[]) => void) => () => void } })
+        ?.remote
+    } catch {
+      return undefined
+    }
+  }
+
+  /**
+   * Resolve, or fail with a message a reader can act on.
+   *
+   * @returns the namespace.
+   */
+  const required = (): PluginManagerRemote => {
+    const remote = resolve()
+    if (remote === undefined) {
+      throw new Error('the plugin manager is not available in this build')
+    }
+    return remote
+  }
+
+  return {
+    /** A getter, so the answer follows the namespace rather than the boot order. */
+    get available() {
+      return resolve() !== undefined
+    },
+    listBundles: async () => unwrap(await required().listBundles()),
+    install: async (spec, options) => {
+      const remote = required()
+      /*
+       * The options argument is always passed, even when it is empty.
+       *
+       * `installBundle(spec, options?)` declares two parameters, and the remote dispatcher
+       * checks a call against that total arity rather than against the required ones:
+       * calling it with one argument fails with "expected 2 argument(s), got 1". An empty
+       * object means "no build approval, default registry" — the plain install.
+       */
+      const payload: { approvedBuilds?: string[]; requestId?: string; registry?: string } = {}
+      if (options?.approvedBuilds !== undefined) payload.approvedBuilds = options.approvedBuilds
+      if (options?.requestId !== undefined) payload.requestId = options.requestId
+      if (options?.registry !== undefined) payload.registry = options.registry
+      return unwrap(await remote.installBundle(spec, payload))
+    },
+    onInstallLog: (listener) => {
+      /*
+       * Host events are emitted on the remote *service*, not on the namespace.
+       *
+       * The official plugin manager subscribes with `ctx.remote.$on(...)`; asking
+       * `ctx.remote.pluginManager.$on` finds nothing, and a silent no-op there is exactly
+       * why the progress sheet showed "no terminal output" for a run that had plenty.
+       */
+      const events = remoteEvents()
+      if (events === undefined || typeof events.$on !== 'function') return () => {}
+      try {
+        return events.$on('plugin-manager/install-log', listener as (...args: unknown[]) => void)
+      } catch {
+        return () => {}
+      }
+    },
+    onBundlesChanged: (listener) => {
+      // The same event the official page listens to: any install, removal or toggle in
+      // any surface, including that page's own, invalidates this panel's bundle list.
+      const events = remoteEvents()
+      if (events === undefined || typeof events.$on !== 'function') return () => {}
+      try {
+        return events.$on('plugin-manager/changed', listener as (...args: unknown[]) => void)
+      } catch {
+        return () => {}
+      }
+    },
+    cancelInstall: async (requestId) => {
+      const remote = required()
+      return unwrap(await remote.cancelInstall(requestId))
+    },
+    registries: async () => {
+      const remote = required()
+      return unwrap(
+        await remote.registries(),
+      )
+    },
+    remove: async (name) => unwrap(await required().removeBundle(name)),
+    setEnabled: async (name, enabled) => unwrap(await required().setBundleEnabled(name, enabled)),
+    listVersions: async (name) => {
+      const remote = required()
+      if (typeof remote.listVersions !== 'function') {
+        throw new Error('this build cannot list versions')
+      }
+      /*
+       * Always pass the options argument: the remote dispatcher checks a call against the
+       * declared arity, and a one-argument call is refused as "expected 2 argument(s)".
+       */
+      return unwrap(await remote.listVersions(name, {}))
+    },
+    updateBundle: async (name, version) => {
+      const remote = required()
+      const update = remote.updateBundle
+      if (typeof update !== 'function') {
+        throw new Error('this build cannot update bundles')
+      }
+      return unwrap(await update.call(remote, name, version, {}))
+    },
+  }
+}
+

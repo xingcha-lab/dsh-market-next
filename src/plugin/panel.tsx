@@ -1,0 +1,2008 @@
+/**
+ * The market panel root.
+ *
+ * Data arrives through slot `inject` props: the controller built in `apply`, and
+ * the standard `usePanelInfo` hook the shell gives every panel. The panel owns
+ * the query state, keeps it in sync with the hash, and wires the three views
+ * (market, installed, detail) to the Host API and the plugin manager.
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { IconChevronDown, IconFilter, IconRefresh } from './icons'
+
+import { apiGet, apiPerf } from '../api/client'
+import { reportInstall } from '../api/report'
+import { findBundleForSpec, installStateOf, isLinked, linkedTarget, type BundleInfo, type ChangeResult, type InstallState } from '../api/installation'
+import {
+  WORKBENCH_DOMAIN,
+  orderDomains,
+  type DependenciesData,
+  type InstallProbe,
+  type MarketEntry,
+  type PlainDependency,
+} from '../api/types'
+import { PANEL_ID, PUBLISH_URL } from '../../constants.js'
+import { withDshUtm } from './links'
+import { activeFilterCount, DEFAULT_KINDS, DEFAULT_LEVELS, isWorkbench, type QueryState } from '../api/query-state'
+import { SELF_NAME, type MarketController } from './controller'
+import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh, useEntries, useListing, useRefresh, useStatus } from './data'
+import { useFavorites } from './favorites'
+import { bootReleaseVersion } from './runtime'
+import { useInfiniteScroll } from './infinite'
+import { ConfirmDialog, describeResult, type ConfirmRequest } from './dialogs'
+import { BackToTop } from './back-to-top'
+import { AuthorPage } from './author-page'
+import { DetailView, versionOf } from './detail'
+import { blurbOf } from './blurb'
+import { useFeatured } from './featured'
+import { appendChunk, InstallProgressSheet, type InstallProgress } from './install-progress'
+import {
+  forgetInstallRun,
+  getInstallRun,
+  installRunsSnapshot,
+  patchInstallRun,
+  startInstallRun,
+  subscribeInstallRuns,
+} from './install-runs'
+import { InstallQueue } from './install-queue'
+import { InstalledView } from './installed'
+import {
+  FeatureHero,
+  FeatureSpot,
+  ListHeader,
+  MarketCard,
+  MarketMobileNav,
+  MarketRail,
+  MarketTopBar,
+  SORT_CHOICES,
+  SkeletonMarketCard,
+  SortSelect,
+  UpdatesView,
+  isEcosystem,
+  nameOf,
+  type NavKey,
+} from './market-ui'
+import { packageNameOfEntry } from './package-name'
+import { orderBoards, useRank, type RankEntry } from './rank-data'
+import { RankView } from './rank-view'
+import { FilterPanel } from './toolbar'
+import { useUpdates } from './updates'
+import { readHash, setPanelActive, subscribeHash, writeHash } from './hash'
+import { DEFAULT_SETTINGS, loadSettings, registryOption, saveSettings, type InstallSettings } from './settings'
+import { SettingsSheet } from './settings-sheet'
+import { titleFromSpec } from './spec-title'
+import { domainLabel, getLang, saveLang, setLang, t, type Lang } from '../i18n'
+
+/** How long a bundle list stays reusable across panel mounts. */
+const BUNDLE_CACHE_TTL_MS = 30_000
+/** How often the visible panel checks whether the cache has crossed its age floor. */
+const AUTO_CHECK_INTERVAL_MS = 60 * 60 * 1000
+
+/**
+ * A request id for one installation run.
+ *
+ * The Host tags its log chunks and progress events with this id, so a run's output can
+ * be told apart from a previous run's. `crypto.randomUUID` is unavailable over plain HTTP
+ * in some browsers, hence the fallback.
+ *
+ * @returns a fresh id.
+ */
+function nextRequestId(): string {
+  const uuid = globalThis.crypto?.randomUUID?.()
+  if (typeof uuid === 'string') return uuid
+  return `mkt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+}
+
+/**
+ * The npm package name in a spec, used when preflight could not name the package.
+ *
+ * @param spec - install target.
+ * @returns the package name, or null for a GitHub/tarball/link target.
+ */
+function npmPackageNameOf(spec: string): string | null {
+  if (/^(github:|https?:|git\+|git@|link:|file:|\.)/i.test(spec)) return null
+  if (spec.startsWith('@')) {
+    const slash = spec.indexOf('/')
+    if (slash < 2) return null
+    const at = spec.indexOf('@', slash)
+    return at === -1 ? spec : spec.slice(0, at)
+  }
+  const at = spec.lastIndexOf('@')
+  return at > 0 ? spec.slice(0, at) : spec
+}
+
+/**
+ * Run the structural post-install probe and combine it with the official bundle list.
+ *
+ * @param controller - the plugin manager bridge.
+ * @param name - package name.
+ * @returns a message for the progress sheet.
+ */
+async function probeInstalled(
+  controller: Pick<MarketController, 'listBundles'>,
+  name: string,
+): Promise<NonNullable<InstallProgress['probe']>> {
+  let probe: InstallProbe
+  try {
+    probe = await apiGet<InstallProbe>('/probe-install', { name })
+  } catch {
+    return { state: 'warn', message: t('probeUnavailable') }
+  }
+  if (!probe.installed) return { state: 'fail', message: t('probePackageMissing') }
+  if (!probe.manifest) return { state: 'fail', message: t('probeManifestMissing') }
+  if (!probe.direct) return { state: 'warn', message: t('probeIndirect') }
+  if (probe.missingPatches.length > 0) {
+    return { state: 'fail', message: t('probePatchMissing', { patches: probe.missingPatches.join(', ') }) }
+  }
+  if (probe.bundleDeclared) {
+    let bundles: BundleInfo[]
+    try {
+      bundles = await controller.listBundles()
+    } catch {
+      return { state: 'warn', message: t('probeUnavailable') }
+    }
+    const bundle = bundles.find((item) => item.name === name)
+    if (bundle === undefined) return { state: 'fail', message: t('probeBundleMissing') }
+    if (bundle.error !== undefined) {
+      return {
+        state: 'fail',
+        message: t('probeBundleError', {
+          msg: bundle.error.diagnostic ?? bundle.error.code ?? 'unknown',
+        }),
+      }
+    }
+    if (!bundle.enabled) return { state: 'warn', message: t('probeDisabled') }
+  }
+  if (probe.issues.includes('main-missing')) return { state: 'warn', message: t('probeMainMissing') }
+  if (probe.issues.includes('bin-missing')) {
+    return { state: 'warn', message: t('probeBinMissing', { bins: probe.missingBins.join(', ') }) }
+  }
+  return { state: 'ok', message: t('probePassed') }
+}
+
+/**
+ * The last bundle list, shared by every mount of this panel.
+ *
+ * Reading it costs the Host a full package scan, which blocks its loop for seconds.
+ * The panel is unmounted and remounted on every sidebar switch, so without this the
+ * scan would run again on each visit and stall the list behind it.
+ */
+const bundleCache = {
+  value: null as BundleInfo[] | null,
+  at: 0,
+  /**
+   * @returns the cached list, or null when there is none or it is stale.
+   */
+  get(): BundleInfo[] | null {
+    if (this.value === null) return null
+    if (Date.now() - this.at > BUNDLE_CACHE_TTL_MS) return null
+    return this.value
+  },
+  /**
+   * @param list - the freshly read list.
+   * @returns nothing.
+   */
+  set(list: BundleInfo[]): void {
+    this.value = list
+    this.at = Date.now()
+  },
+}
+
+/** Props the panel reads.
+ *
+ * `controller` is injected; `usePanelInfo` is a standard prop the shell supplies
+ * to every main-panel component, and it is optional here so a host build without
+ * it still renders the panel instead of crashing the slot entry.
+ */
+export interface MarketPanelProps {
+  controller: MarketController
+  /**
+   * Render inside a host page tab instead of as a standalone panel.
+   *
+   * The Plugins page owns the scroll container there, so the panel must not claim the full
+   * height, scroll on its own, or add the padding a panel needs.
+   */
+  embedded?: boolean
+  usePanelInfo?: (selector: (info: { activePanelId: string | null }) => unknown) => unknown
+}
+
+/** One toast message. */
+interface Toast {
+  text: string
+  tone: 'ok' | 'warn' | 'danger'
+}
+
+/** Where the rail's open/closed choice is remembered. */
+const RAIL_KEY = 'dsh-market-next:rail:v1'
+
+/**
+ * Read the remembered rail state.
+ *
+ * @returns whether the rail is open; blocked storage means open.
+ */
+function readRailOpen(): boolean {
+  try {
+    return window.localStorage.getItem(RAIL_KEY) !== 'closed'
+  } catch {
+    return true
+  }
+}
+
+/** Stand-in used when a host build supplies no panel-info hook. */
+const EMPTY_PANEL_INFO = (() => null) as unknown as (
+  selector: (info: { activePanelId: string | null }) => unknown,
+) => unknown
+
+/**
+ * The market panel.
+ *
+ * @param props - the injected controller and hook.
+ * @returns the panel element tree.
+ */
+export function MarketPanel({ controller, usePanelInfo, embedded = false }: MarketPanelProps) {
+  const [query, setQuery] = useState<QueryState>(() => readHash().state)
+  const [listToken, setListToken] = useState(0)
+  const [bundles, setBundles] = useState<BundleInfo[]>([])
+  const [bundlesLoading, setBundlesLoading] = useState(true)
+  const [bundlesError, setBundlesError] = useState<string | null>(null)
+  /** Direct profile dependencies that are not profile layers (ecosystem installs). */
+  const [plainDeps, setPlainDeps] = useState<PlainDependency[]>([])
+  /** Catalogue entries matched to those dependencies, for cards and the installed view. */
+  const [plainEntries, setPlainEntries] = useState<MarketEntry[]>([])
+  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null)
+  const [working, setWorking] = useState<string | null>(null)
+  const [toast, setToast] = useState<Toast | null>(null)
+  const [detailEntry, setDetailEntry] = useState<MarketEntry | null>(null)
+  /** How the next install reaches the network; stored per browser, not per profile. */
+  const [settings, setSettings] = useState<InstallSettings>(() =>
+    typeof window === 'undefined' ? DEFAULT_SETTINGS : loadSettings(),
+  )
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [language, setLanguage] = useState<Lang>(() => getLang())
+  /** The acceleration chosen in the install confirmation; null means "use settings". */
+  const [installAccel, setInstallAccel] = useState<{ registry: string; proxy: string } | null>(null)
+  /** The installed list filter; it lives here because the shared search box edits it. */
+  const [installedNeedle, setInstalledNeedle] = useState('')
+  /** The local filter used by the saved and update views. */
+  const [viewNeedle, setViewNeedle] = useState('')
+  /** The catalogue's search draft, debounced into the query. */
+  const [searchDraft, setSearchDraft] = useState(query.q)
+  /** Whether the finer facet panel is open under the list header. */
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  /** Whether the inner rail is expanded; remembered across visits. */
+  const [railOpen, setRailOpen] = useState(() => (typeof window === 'undefined' ? true : readRailOpen()))
+  /** The registry the Host itself resolves, so "follow the Host" names a real URL. */
+  const [hostRegistry, setHostRegistry] = useState<string | null>(null)
+  /** Output of the installation that is running, or of the last one that ran. */
+  /**
+   * Installations that are running or have finished unread, keyed by request id.
+   *
+   * The runs outlive the sheet on purpose: an install takes tens of seconds and the reader
+   * must be able to keep browsing. Closing the sheet hides it; the run carries on, and a
+   * ticker in the panel reopens it.
+   */
+  // Runs live in a module store, not component state: switching panels unmounts this
+  // component while the Host install keeps running.
+  const runList = useSyncExternalStore(subscribeInstallRuns, installRunsSnapshot, installRunsSnapshot)
+  /** Which run the sheet is showing; null means no sheet, not no run. */
+  const [openRun, setOpenRun] = useState<string | null>(null)
+  /** The latest bundle loader, so the change listener can call it without re-subscribing. */
+  const loadBundlesRef = useRef<((options: { force?: boolean }) => Promise<void>) | null>(null)
+  /** When the last background index check ran, so visibility changes do not stampede. */
+  const lastAutoRefreshRef = useRef(0)
+  /** What the sheet names at the top: the entry being installed, not its bare spec. */
+  const subjectRef = useRef<{ title: string; description: string; version: string | null; spec: string; ecosystem: boolean } | null>(null)
+
+  const { status, statusError, reloadStatus } = useStatus()
+  /*
+   * The running DSH release, for every version-scoped verification claim.
+   *
+   * The Host answers on /status; the boot graph carries the same identity and covers a
+   * Host process that predates that field, so a stale Host degrades to the shell's number
+   * instead of to "version unknown".
+   */
+  const runtimeVersion = status?.dshVersion ?? bootReleaseVersion()
+  const { state: listing, showMore, retry } = useListing(query, listToken)
+  const { refreshing, refresh } = useRefresh()
+  /** Local bookmarks; the saved view reads their entries from the Host by id. */
+  const favorites = useFavorites()
+  const saved = useEntries(favorites.ids)
+  /**
+   * Whether the panel has been idle long enough to look for updates.
+   *
+   * The rail shows a count, so the first look cannot wait for someone to open the Updates
+   * view. It is delayed and cached for ten minutes, which keeps a panel switch from
+   * re-asking the registry; the Updates view's own button is the forced re-check.
+   */
+  const [allowUpdateCheck, setAllowUpdateCheck] = useState(false)
+  const updates = useUpdates({
+    controller,
+    bundles,
+    enabled: query.view === 'updates' || allowUpdateCheck,
+  })
+
+  // Reaching the sentinel loads the next page, so the list grows as the reader
+  // scrolls instead of needing a button.
+  const sentinel = useInfiniteScroll({
+    hasMore: listing.page !== null && listing.page.nextOffset !== null,
+    loading: listing.loading,
+    onReach: showMore,
+  })
+
+  useEffect(() => {
+    writeHash(query)
+  }, [query])
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(RAIL_KEY, railOpen ? 'open' : 'closed')
+    } catch {
+      /* a blocked storage must not break the layout */
+    }
+  }, [railOpen])
+
+  useEffect(() => subscribeHash((next) => setQuery(next)), [])
+
+  // The catalogue's search box is debounced: a 33k-entry index must not be queried on
+  // every keystroke, and typing from a leaderboard is a catalogue question.
+  useEffect(() => {
+    setSearchDraft(query.q)
+  }, [query.q])
+
+  useEffect(() => {
+    if (query.view !== 'market' || searchDraft === query.q) return undefined
+    const timer = window.setTimeout(() => {
+      setQuery((current) => ({ ...current, view: 'market', rank: false, q: searchDraft, offset: 0 }))
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [searchDraft, query.q, query.view])
+
+  /*
+   * Collect the installation log as the Host streams it.
+   *
+   * pnpm writes a lot, and the failure line is usually at the end, so the panel keeps the
+   * whole run rather than a tail — the reader's purpose is to hand it to a model, which
+   * needs the commands as much as the error.
+   */
+  useEffect(() => {
+    const off = controller.onInstallLog((chunk) => {
+      // The progress sheet owns the log now; this subscription only keeps it warm.
+      /*
+       * Route the chunk to its own run. The request id is what makes concurrency safe;
+       * a Host build that omits it falls back to the newest running run, which is the
+       * only one that can be producing output.
+       */
+      const current = installRunsSnapshot()
+      const target =
+        typeof chunk.requestId === 'string' && current.some((run) => run.requestId === chunk.requestId)
+          ? chunk.requestId
+          : current.find((run) => run.phase === 'running')?.requestId
+      if (target === undefined) return
+      const run = getInstallRun(target)
+      if (run === undefined) return
+      patchInstallRun(target, { log: appendChunk(run.log, chunk) })
+    })
+    return off
+  }, [controller])
+
+  /**
+   * Read the profile's direct dependencies.
+   *
+   * This is what makes an ecosystem install visible: it never enters the bundle list.
+   * An older Host without the route simply answers 404, and the panel keeps bundles-only
+   * behaviour rather than failing.
+   */
+  const loadPlainDependencies = useCallback(async () => {
+    try {
+      const data = await apiGet<DependenciesData>('/dependencies')
+      // A Host from before the route existed, or one that answered a different shape,
+      // must not blank the whole panel: the arrays are the only fields this view needs.
+      setPlainDeps(Array.isArray(data?.dependencies) ? data.dependencies : [])
+      setPlainEntries(Array.isArray(data?.entries) ? data.entries : [])
+    } catch {
+      setPlainDeps([])
+      setPlainEntries([])
+    }
+  }, [])
+
+  /*
+   * Any surface changing the profile invalidates the installed list.
+   *
+   * The official Plugins page and the CLI install things too, and a bundle can appear
+   * while this panel is open. The Host's change event is what keeps the market's "installed"
+   * state honest. Debounced because the Host's bundle scan blocks its loop for seconds.
+   */
+  useEffect(() => {
+    let timer: number | undefined
+    const off = controller.onBundlesChanged(() => {
+      if (timer !== undefined) window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        timer = undefined
+        void loadBundlesRef.current?.({ force: true })
+        void loadPlainDependencies()
+      }, 700)
+    })
+    return () => {
+      off()
+      if (timer !== undefined) window.clearTimeout(timer)
+    }
+  }, [controller, loadPlainDependencies])
+
+  const loadBundles = useCallback(async (options: { force?: boolean } = {}) => {
+    /*
+     * The bundle list costs the Host about 2.5 seconds: it scans every package in the
+     * profile. Worse, that scan blocks the Host's loop, so the list request queued
+     * behind it — which is why the frame appeared instantly and the data took seconds.
+     *
+     * Two defences: reuse a recent answer across panel mounts, and only scan when the
+     * installed view actually needs it.
+     */
+    const cached = bundleCache.get()
+    if (options.force !== true && cached !== null) {
+      setBundles(cached)
+      setBundlesError(null)
+      setBundlesLoading(false)
+      return
+    }
+    if (!controller.available) {
+      // The namespace is mounted by its own plugin, so this is usually a timing state
+      // rather than a broken build; entering the view again retries.
+      setBundlesError(t('installedUnavailable'))
+      setBundlesLoading(false)
+      return
+    }
+    setBundlesLoading(true)
+    try {
+      const list = await controller.listBundles()
+      bundleCache.set(list)
+      setBundles(list)
+      setBundlesError(null)
+    } catch (error: unknown) {
+      setBundlesError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setBundlesLoading(false)
+    }
+  }, [controller])
+
+  // The change listener calls through this ref, so it never needs the loader in its deps.
+  useEffect(() => {
+    loadBundlesRef.current = loadBundles
+  }, [loadBundles])
+
+  /*
+   * Defer the first scan instead of blocking the first paint.
+   *
+   * With a cached answer the list is applied immediately and no request is made at all;
+   * without one the call waits until after the first page has rendered, so the market
+   * appears at once and install badges fill in a moment later.
+   */
+  useEffect(() => {
+    if (bundleCache.get() !== null) {
+      void loadBundles()
+      return undefined
+    }
+    const timer = window.setTimeout(() => void loadBundles(), 400)
+    return () => window.clearTimeout(timer)
+  }, [loadBundles])
+
+  /*
+   * Reload when the installed view is opened.
+   *
+   * The first load runs at boot, which is also when the Remote namespace may still be
+   * mounting; a failure there would otherwise stick until a reload. Re-entering the view
+   * retries, so the page heals itself once the namespace is up.
+   */
+  useEffect(() => {
+    if (query.view === 'installed') {
+      void loadBundles({ force: true })
+      void loadPlainDependencies()
+    }
+  }, [query.view, loadBundles, loadPlainDependencies])
+
+  // Dependencies feed every card's installed state, so read them at mount as well.
+  useEffect(() => {
+    void loadPlainDependencies()
+  }, [loadPlainDependencies])
+
+  // The Host can answer dependencies before its catalogue index is warm; refetch once the
+  // index is ready so the installed list can attach entries to those dependencies.
+  useEffect(() => {
+    if ((status?.count ?? 0) > 0) void loadPlainDependencies()
+  }, [status?.count, loadPlainDependencies])
+
+  // One delayed update check per loaded bundle list, so the rail can carry a count
+  // without the panel opening a network request while the reader is still typing.
+  useEffect(() => {
+    if (allowUpdateCheck || bundlesLoading || bundles.length === 0) return undefined
+    const timer = window.setTimeout(() => setAllowUpdateCheck(true), 2500)
+    return () => window.clearTimeout(timer)
+  }, [allowUpdateCheck, bundlesLoading, bundles.length])
+
+  /*
+   * Mount timing, reported to the Host.
+   *
+   * The server answers in ~15ms, so a slow open is spent in the browser: mounting the
+   * panel, waiting for the remote bundle list, or painting. These three marks separate
+   * those, and they cost one fire-and-forget POST each.
+   */
+  const mountedAt = useRef(typeof performance === 'undefined' ? 0 : performance.now())
+  const reported = useRef({ page: false, bundles: false, paint: false })
+  useEffect(() => {
+    if (listing.page === null || reported.current.page) return
+    reported.current.page = true
+    apiPerf('firstPage', performance.now() - mountedAt.current, `${listing.loaded.length} rows`)
+  }, [listing.page, listing.loaded.length])
+  useEffect(() => {
+    if (bundlesLoading || reported.current.bundles) return
+    reported.current.bundles = true
+    apiPerf('bundles', performance.now() - mountedAt.current, `${bundles.length} bundles`)
+  }, [bundlesLoading, bundles.length])
+  useEffect(() => {
+    if (reported.current.paint) return
+    reported.current.paint = true
+    // After the browser has had a chance to paint this commit.
+    requestAnimationFrame(() => apiPerf('paint', performance.now() - mountedAt.current))
+  }, [])
+
+  const change = useCallback((patch: Partial<QueryState>) => {
+    setQuery((current) => ({ ...current, ...patch }))
+  }, [])
+
+  // The detail page is an overlay, so nothing here touches `view`: the list keeps its
+  // board, its filters, and its scroll while the entry is open.
+  const openEntry = useCallback((entry: MarketEntry) => {
+    setDetailEntry(entry)
+    setQuery((current) => ({ ...current, peekId: entry.id }))
+  }, [])
+
+  const closeEntry = useCallback(() => {
+    setDetailEntry(null)
+    setQuery((current) => ({ ...current, peekId: '' }))
+  }, [])
+
+  /** Open a detail page by id, for rows that come from the leaderboard feed. */
+  const openEntryById = useCallback((id: string) => {
+    setDetailEntry(null)
+    setQuery((current) => ({ ...current, peekId: id }))
+  }, [])
+
+  // A deep link opens the overlay without a list click to seed it.
+  useEffect(() => {
+    const wanted = query.peekId
+    if (wanted === '') return undefined
+    if (detailEntry !== null && detailEntry.id === wanted) return undefined
+    let cancelled = false
+    apiGet<MarketEntry>('/entry', { id: wanted })
+      .then((entry) => {
+        if (!cancelled) setDetailEntry(entry)
+      })
+      .catch(() => {
+        if (!cancelled) change({ peekId: '' })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [query.peekId, detailEntry, change])
+
+  const report = useCallback((result: ChangeResult, action: string) => {
+    setToast(describeResult(result, action))
+  }, [])
+
+  /**
+   * Patch one run without touching the others.
+   *
+   * @param requestId - the run to patch.
+   * @param patch - the fields to change.
+   * @returns nothing.
+   */
+  const patchRun = useCallback((requestId: string, patch: Partial<InstallProgress>) => {
+    patchInstallRun(requestId, patch)
+  }, [])
+
+  /** Ends a run that is no longer of interest: a finished one the reader has just closed. */
+  const forgetRun = useCallback((requestId: string) => {
+    forgetInstallRun(requestId)
+  }, [])
+
+  /**
+   * Ask the Host to stop one run.
+   *
+   * Both the progress sheet and the queue call this, so the "already finishing" case is
+   * reported the same way wherever it is triggered.
+   *
+   * @param requestId - the run to stop.
+   * @returns nothing.
+   */
+  const cancelRun = useCallback(
+    (requestId: string) => {
+      const run = getInstallRun(requestId)
+      if (run === undefined || run.phase !== 'running') return
+      patchRun(requestId, { cancelling: true })
+      void (async () => {
+        try {
+          const outcome = await controller.cancelInstall(run.requestId)
+          patchRun(run.requestId, {
+            cancelling: false,
+            ...(outcome.status === 'cancelled' ? { phase: 'cancelled' as const } : {}),
+          })
+          if (outcome.status === 'too-late') {
+            setToast({ text: t('installCancelTooLate'), tone: 'warn' })
+          }
+        } catch (error: unknown) {
+          patchRun(run.requestId, { cancelling: false })
+          setToast({ text: t('installFailed', { msg: reasonOf(error) }), tone: 'danger' })
+        }
+      })()
+    },
+    [controller, patchRun],
+  )
+
+  const askInstall = useCallback((entry: MarketEntry) => {
+    if (entry.installSpec === null) return
+    // Start this confirmation from the saved acceleration; the dropdown can change it
+    // for this run without writing back to the settings sheet.
+    setInstallAccel({ registry: settings.registry, proxy: settings.proxy })
+    // The sheet names the plugin, so remember what the run is for.
+    subjectRef.current = {
+      title: entry.displayName || entry.name || entry.alias,
+      description: blurbOf(entry).text,
+      version: versionOf(entry.install ?? entry.installSpec),
+      spec: entry.installSpec,
+      ecosystem: isEcosystem(entry),
+    }
+    setConfirm({
+      kind: 'install',
+      title: entry.name || entry.alias,
+      spec: entry.installSpec,
+      risk: entry.riskLevel,
+      health: entry.healthStatus,
+      source: entry.source,
+      ecosystem: isEcosystem(entry),
+    })
+  }, [settings])
+
+  /**
+   * Install straight from a leaderboard row.
+   *
+   * The row carries the catalogue's install target and its risk verdict, so this builds the
+   * same request the grid builds from a catalogue entry.
+   *
+   * @param rankEntry - the ranked row.
+   * @returns nothing.
+   */
+  const installRank = useCallback((rankEntry: RankEntry) => {
+    const spec = rankEntry.installSpec
+    if (typeof spec !== 'string' || spec === '') return
+    setInstallAccel({ registry: settings.registry, proxy: settings.proxy })
+    subjectRef.current = {
+      title: rankEntry.title !== '' ? rankEntry.title : rankEntry.name,
+      description: blurbOf(rankEntry).text,
+      version: versionOf(spec),
+      spec,
+      ecosystem: /ecosystem/i.test(rankEntry.levelLabel ?? ''),
+    }
+    setConfirm({
+      kind: 'install',
+      title: rankEntry.name,
+      spec,
+      risk: (rankEntry.riskLevel ?? 'unknown') as MarketEntry['riskLevel'],
+      health: (rankEntry.healthStatus ?? 'ok') as MarketEntry['healthStatus'],
+      source: rankEntry.source ?? rankEntry.repository,
+      ecosystem: /ecosystem/i.test(rankEntry.levelLabel ?? ''),
+    })
+  }, [settings])
+
+  /**
+   * Ask before replacing an installed bundle with a published version.
+   *
+   * @param name - the bundle name.
+   * @param from - the installed version.
+   * @param to - the version to install.
+   * @returns nothing.
+   */
+  const askUpdate = useCallback((name: string, from: string, to: string) => {
+    setConfirm({ kind: 'update', title: name, from, to })
+  }, [])
+
+  const askRemove = useCallback((bundle: BundleInfo) => {
+    if (bundle.name === SELF_NAME) {
+      setToast({ text: t('cannotUninstallSelf'), tone: 'warn' })
+      return
+    }
+    setConfirm({ kind: 'remove', title: bundle.name, linked: isLinked(bundle), target: linkedTarget(bundle) })
+  }, [])
+
+  const runInstall = useCallback(
+    async (spec: string, approvedBuilds?: string[], packageName?: string | null) => {
+      const accel = installAccel ?? { registry: settings.registry, proxy: settings.proxy }
+      setWorking(spec)
+      // Every run starts a fresh log, tagged with its own request id so a previous
+      // installation's output cannot leak into this one.
+      const requestId = nextRequestId()
+      const subject = subjectRef.current
+      const known = subject?.spec === spec
+      const title = titleFromSpec(spec) ?? (known ? subject.title : spec)
+      startInstallRun({
+        // The spec decides the title: it is the thing being installed, and it reads as
+        // `author/plugin`, matching the command line beside it.
+        title,
+        marketName: known && subject.title !== title ? subject.title : null,
+        description: known ? subject.description : '',
+        version: known ? subject.version : null,
+        spec,
+        requestId,
+        phase: 'running',
+        log: '',
+        error: null,
+        cancelling: false,
+        ecosystem: subject?.ecosystem ?? false,
+      })
+      setOpenRun(requestId)
+      /*
+       * The spec that is actually installed, kept outside the try so the failure path can
+       * report the same spec the manager was handed even when it threw.
+       */
+      let target = spec
+      try {
+        /*
+         * A GitHub spec may be installable as its npm package instead.
+         *
+         * The Host answers whether the same repository publishes this exact version; when
+         * it does, installing the package skips the git clone and inherits the mirror.
+         */
+        const isGithub = spec.toLowerCase().startsWith('github:')
+        if (isGithub && (settings.preferNpm || accel.proxy.trim() !== '')) {
+          // The probe costs a couple of network round trips; the sheet says so.
+          patchRun(requestId, { resolving: true })
+          try {
+            const probe = await apiGet<{ npmSpec: string | null; tarball: string | null }>(
+              '/install-target',
+              {
+                spec,
+                registry: registryOption(accel.registry) ?? '',
+                proxy: accel.proxy,
+              },
+            )
+            if (settings.preferNpm && typeof probe.npmSpec === 'string' && probe.npmSpec !== '') {
+              target = probe.npmSpec
+              patchRun(requestId, { viaNpm: true })
+            } else if (typeof probe.tarball === 'string' && probe.tarball !== '') {
+              // No npm package: install the GitHub archive through the proxy instead of
+              // cloning, which is the only route left on a network without GitHub.
+              target = probe.tarball
+              patchRun(requestId, { viaProxy: true })
+            }
+          } catch {
+            // The probe is an optimisation: its failure must not fail the install.
+          } finally {
+            patchRun(requestId, { resolving: false })
+          }
+        }
+        const result = await controller.install(target, {
+          approvedBuilds,
+          requestId,
+          registry: registryOption(accel.registry),
+        })
+        if (result.application === 'failed' && (result.pendingBuilds?.length ?? 0) > 0) {
+          const scripts = result.pendingBuilds ?? []
+          // Not reported yet: this attempt pauses for approval and retries itself, so a
+          // report now would count one install twice.
+          patchRun(requestId, { phase: 'failed', error: null })
+          // The approval dialog is a sibling of the progress sheet; leaving the sheet open
+          // would stack the progress overlay above it, so the user only found the prompt
+          // after closing the sheet. Close it here and show the approval immediately.
+          setOpenRun(null)
+          setConfirm({
+            kind: 'pending-builds',
+            title: spec,
+            scripts,
+            retry: () => void runInstall(spec, scripts, packageName),
+          })
+          return
+        }
+        report(result, `Install ${spec}`)
+        const failed = result.application === 'failed'
+        patchRun(requestId, {
+          phase: result.application === 'cancelled' ? 'cancelled' : failed ? 'failed' : 'done',
+          error: failed ? (result.error?.diagnostic ?? result.error?.code ?? null) : null,
+          cancelling: false,
+        })
+        await loadBundles({ force: true })
+        void loadPlainDependencies()
+
+        /*
+         * Tell dsh.so how this attempt ended.
+         *
+         * Both outcomes are evidence: a success says the entry works on this machine, a
+         * failure says it does not, and the registry ranks on both. A cancelled run is
+         * not reported — the reader stopped it on purpose, which says nothing about the
+         * plugin. The Host does the sending: this is a keepalive fire-and-forget request,
+         * queued on disk, so a dropped network never affects the install the panel
+         * just showed.
+         */
+        if (failed) {
+          reportInstall({
+            spec: target,
+            name: result.bundle ?? packageName ?? npmPackageNameOf(target),
+            ok: false,
+            // The Host truncates this and turns the home directory into `~`.
+            error: result.error?.diagnostic ?? result.error?.code ?? result.application,
+          })
+        } else if (result.application !== 'cancelled') {
+          reportInstall({
+            spec: target,
+            name: result.bundle ?? packageName ?? npmPackageNameOf(target),
+            ok: true,
+            // v2: only the installed copy's version may vote; the spec's target is
+            // not a substitute, so a missing observation is reported as unknown.
+            version: result.version ?? null,
+          })
+        }
+
+        if (!failed && result.application !== 'cancelled') {
+          /*
+           * Post-install probe. The official manager has already applied the change;
+           * this checks the files the package and its bundle declare, then asks the
+           * manager whether the bundle is actually listed and enabled.
+           */
+          const probeName = packageName ?? result.bundle ?? npmPackageNameOf(target)
+          if (probeName !== null && probeName !== '') {
+            const probe = await probeInstalled(controller, probeName)
+            patchRun(requestId, { probe })
+            if (probe.state === 'fail') setToast({ text: probe.message, tone: 'danger' })
+          }
+        }
+      } catch (error: unknown) {
+        const message = reasonOf(error)
+        setToast({ text: t('installFailed', { msg: message }), tone: 'danger' })
+        patchRun(requestId, { phase: 'failed', error: message, cancelling: false })
+        // A throw is a failed attempt like any other `failed` result, and the registry
+        // needs it: otherwise an entry that cannot install here keeps looking healthy.
+        reportInstall({
+          spec: target,
+          name: packageName ?? npmPackageNameOf(target),
+          ok: false,
+          error: message,
+        })
+      } finally {
+        setWorking(null)
+      }
+    },
+    [controller, installAccel, loadBundles, patchRun, report, settings],
+  )
+
+  /**
+   * Replace one bundle through the plugin manager's update path.
+   *
+   * The update is a remove-then-install on the Host side, so the same honesty rules
+   * apply: the toast repeats the Host's own application outcome, and the bundle list is
+   * re-read afterwards rather than assumed.
+   *
+   * @param name - the bundle to update.
+   * @param version - the version to install.
+   * @returns nothing.
+   */
+  const runUpdate = useCallback(
+    async (name: string, version: string) => {
+      setWorking(name)
+      try {
+        const outcome = await controller.updateBundle(name, version)
+        report(outcome.result, `Update ${name}`)
+        /*
+         * An update is an install of a newer version, so it reports like one — and a
+         * failed update reports like a failed install. The contract's action set has no
+         * "upgrade"; dshvm normalizes it to plugin-add too.
+         */
+        if (outcome.result.application === 'failed') {
+          reportInstall({
+            spec: `${name}@${version}`,
+            name: outcome.result.bundle ?? name,
+            ok: false,
+            error: outcome.result.error?.diagnostic ?? outcome.result.error?.code ?? 'failed',
+          })
+        } else if (outcome.result.application !== 'cancelled') {
+          reportInstall({
+            spec: `${name}@${version}`,
+            name: outcome.result.bundle ?? name,
+            ok: true,
+            // The manager reports the replaced copy's version; the requested one is
+            // the target and must not stand in for it.
+            version: outcome.result.version ?? null,
+          })
+        }
+        // A failed update stays listed: hiding it would remove the retry the reader needs.
+        if (outcome.result.application !== 'failed') updates.dismiss(name)
+        await loadBundles({ force: true })
+      } catch (error: unknown) {
+        setToast({ text: t('changeFailed', { msg: reasonOf(error) }), tone: 'danger' })
+      } finally {
+        setWorking(null)
+      }
+    },
+    [controller, loadBundles, report, updates],
+  )
+
+  const runRemove = useCallback(
+    async (name: string) => {
+      setWorking(name)
+      try {
+        report(await controller.remove(name), `Uninstall ${name}`)
+        void loadPlainDependencies()
+        await loadBundles({ force: true })
+      } catch (error: unknown) {
+        setToast({ text: t('uninstallFailed', { msg: reasonOf(error) }), tone: 'danger' })
+      } finally {
+        setWorking(null)
+      }
+    },
+    [controller, loadBundles, report],
+  )
+
+  const runToggle = useCallback(
+    async (bundle: BundleInfo, enabled: boolean) => {
+      if (bundle.name === SELF_NAME) {
+        setToast({ text: t('cannotDisableSelf'), tone: 'warn' })
+        return
+      }
+      setWorking(bundle.name)
+      setBundles((current) => current.map((item) => (item.name === bundle.name ? { ...item, enabled } : item)))
+      try {
+        report(await controller.setEnabled(bundle.name, enabled), `${enabled ? 'Enable' : 'Disable'} ${bundle.name}`)
+      } catch (error: unknown) {
+        setBundles((current) => current.map((item) => (item.name === bundle.name ? { ...item, enabled: !enabled } : item)))
+        setToast({ text: t('changeFailed', { msg: reasonOf(error) }), tone: 'danger' })
+      } finally {
+        setWorking(null)
+        await loadBundles({ force: true })
+      }
+    },
+    [controller, loadBundles, report],
+  )
+
+  const confirmNow = useCallback(
+    async (_accepted: boolean, spec?: string, packageName?: string | null) => {
+      const request = confirm
+      if (request === null) return
+      setConfirm(null)
+      if (request.kind === 'add') {
+        if (spec !== undefined && spec !== '') await runInstall(spec)
+      } else if (request.kind === 'install') await runInstall(request.spec, undefined, packageName ?? null)
+      else if (request.kind === 'remove') await runRemove(request.title)
+      else if (request.kind === 'update') await runUpdate(request.title, request.to)
+      else request.retry()
+    },
+    [confirm, runInstall, runRemove, runUpdate],
+  )
+
+  /**
+   * Refresh the catalogue.
+   *
+   * @param force - skip the conditional request and download the full feed.
+   * @param silent - do not announce a no-op; used by the background check.
+   * @returns nothing.
+   */
+  const doRefresh = useCallback(
+    async (force: boolean, silent = false) => {
+      const outcome = await refresh(force)
+      if (outcome === null) return
+      reloadStatus()
+      setListToken((value) => value + 1)
+      retry()
+      const note =
+        outcome.notModified === true ? t('noteCurrent') : outcome.mode === 'delta' ? t('noteDelta') : t('noteFull')
+      if (silent && outcome.notModified === true) return
+      setToast({
+        text: t('indexRefreshed', { note, count: outcome.count.toLocaleString() }),
+        tone: 'ok',
+      })
+    },
+    [refresh, reloadStatus, retry],
+  )
+
+  /** Background revalidation shared by the interval and the visibility check. */
+  const autoRefresh = useCallback(() => {
+    if (document.visibilityState !== 'visible') return
+    if (!catalogueNeedsRefresh(status?.savedAt ?? 0)) return
+    lastAutoRefreshRef.current = Date.now()
+    void doRefresh(false, true)
+  }, [doRefresh, status])
+
+  // Check hourly, but refresh only once the cache is older than 12 hours. The Host
+  // answers 304 when the feed has not changed, so a check costs no download.
+  useEffect(() => {
+    const timer = window.setInterval(autoRefresh, AUTO_CHECK_INTERVAL_MS)
+    return () => window.clearInterval(timer)
+  }, [autoRefresh])
+
+  // Opening the panel after a long pause is the moment a stale index matters most. A
+  // language switch is a second such moment: the new language's feed may not be cached at
+  // all, and the status for it is the first proof of that. The check is therefore keyed by
+  // language, not once per mount.
+  const staleCheckedRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (status === null) return
+    // A status that was read before the switch describes the previous feed, so it must not
+    // count as this language's check.
+    const requested = status.language?.requested
+    if (typeof requested === 'string' && requested !== language) return
+    if (staleCheckedRef.current === language) return
+    staleCheckedRef.current = language
+    if (status.stale || catalogueNeedsRefresh(status.savedAt)) {
+      autoRefresh()
+      return
+    }
+    /*
+     * The canonical feed answered, which means the language feed was missing when the cache
+     * was written. The three feeds are rebuilt together, so a language feed that appears
+     * later is only picked up by a refresh; asking once per panel open avoids waiting for
+     * the 12-hour floor, and costs one small request while the feed is still absent.
+     */
+    if (status.language?.fallback === true && document.visibilityState === 'visible') {
+      void doRefresh(false, true)
+    }
+  }, [autoRefresh, doRefresh, status, language])
+
+  // Returning to the tab should not wait for the next interval.
+  useEffect(() => {
+    const onVisible = (): void => {
+      if (document.visibilityState !== 'visible') return
+      if (Date.now() - lastAutoRefreshRef.current < CATALOGUE_REFRESH_AGE_MS) return
+      autoRefresh()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [autoRefresh])
+
+  // "Active" means this is the selected main panel, which is what allows the
+  // plugin to drop its own hash segment on the way out.
+  //
+  // `usePanelInfo` is a hook, so it is always called through a stable function
+  // reference: a conditional or try/catch call would break hook ordering.
+  const readPanelInfo = typeof usePanelInfo === 'function' ? usePanelInfo : EMPTY_PANEL_INFO
+  const activePanelId = readPanelInfo((info) => info.activePanelId) as string | null | undefined
+  useEffect(() => {
+    if (activePanelId !== null && typeof activePanelId !== 'string') return
+    setPanelActive(activePanelId === PANEL_ID)
+  }, [activePanelId])
+
+  const bundleForEntry = useCallback(
+    (entry: MarketEntry): BundleInfo | undefined => findBundleForSpec(bundles, entry.installSpec),
+    [bundles],
+  )
+
+  /** Dependencies that are not already explained by a profile bundle. */
+  const plainByName = useMemo(() => {
+    const bundleNames = new Set(bundles.map((bundle) => bundle.name))
+    const map = new Map<string, PlainDependency>()
+    for (const dependency of plainDeps) {
+      if (!bundleNames.has(dependency.name)) map.set(dependency.name.toLowerCase(), dependency)
+    }
+    return map
+  }, [bundles, plainDeps])
+
+  /** Catalogue entries for those dependencies, with the installed version. */
+  const plainCatalogue = useMemo(
+    () =>
+      plainEntries
+        .map((entry) => {
+          const dependency = plainByName.get(packageNameOfEntry(entry))
+          return dependency === undefined ? null : { entry, version: dependency.version }
+        })
+        .filter((row): row is { entry: MarketEntry; version: string | null } => row !== null),
+    [plainByName, plainEntries],
+  )
+
+  /** The effective install state: a bundle first, then a plain dependency. */
+  const stateForEntry = useCallback(
+    (entry: MarketEntry): InstallState => {
+      const bundle = bundleForEntry(entry)
+      if (bundle !== undefined) return installStateOf(bundle)
+      const dependency = plainByName.get(packageNameOfEntry(entry))
+      return dependency === undefined
+        ? { status: 'not-installed' }
+        : { status: 'installed-plain', version: dependency.version ?? undefined, dependency }
+    },
+    [bundleForEntry, plainByName],
+  )
+
+  /*
+   * The featured strip is an independent recommendation.
+   *
+   * It is drawn from the whole index and deliberately ignores the pill row: switching
+   * domain filters the grid below, while the strip only changes through its own "another
+   * batch" control. Tying it to the filter made the strip reshuffle on every pill click,
+   * which read as the page losing its place rather than as a filtered view.
+   */
+  const featuredState = useFeatured()
+  // The leaderboard is a second feed, so its board selection is local to this view
+  // rather than part of the catalogue query.
+  const [rankBoard, setRankBoard] = useState('all')
+  // Loaded with the panel, not on demand: the boards are part of the destination row, so
+  // they must be known before anyone can ask for one.
+  const rankState = useRank(rankBoard, true)
+  // The featured strip follows the selected category in the catalogue and stays
+  // visible in the leaderboard view too: it is a recommendation, not a section of one
+  // particular feed.
+  // The prototype shows the featured pair only on the untouched Discover feed: a
+  // category or a search makes the page a result list, not a storefront.
+  const showFeatured =
+    query.view === 'market' &&
+    !query.rank &&
+    query.q === '' &&
+    query.domains.length === 0 &&
+    featuredState.entries.length > 0
+  const heroEntry = featuredState.entries[0] ?? null
+  const spotEntries = featuredState.entries.slice(1, 3)
+
+  /** Newer versions keyed by bundle name, from the last update check. */
+  const latestByBundle = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const item of updates.items) map.set(item.name, item.latest)
+    return map
+  }, [updates.items])
+
+  /**
+   * The newer version an entry's installed bundle has, when one is known.
+   *
+   * @param entry - a catalogue entry.
+   * @returns the version to offer, or null.
+   */
+  const latestFor = useCallback(
+    (entry: MarketEntry): string | null => {
+      const bundle = bundleForEntry(entry)
+      if (bundle === undefined) return null
+      return latestByBundle.get(bundle.name) ?? null
+    },
+    [bundleForEntry, latestByBundle],
+  )
+
+  /**
+   * Ask to replace one entry's installed bundle.
+   *
+   * @param entry - the catalogue entry.
+   * @returns nothing.
+   */
+  const askUpdateEntry = useCallback(
+    (entry: MarketEntry) => {
+      const bundle = bundleForEntry(entry)
+      if (bundle === undefined || bundle.version === undefined) return
+      const latest = latestByBundle.get(bundle.name)
+      if (latest === undefined) return
+      askUpdate(bundle.name, bundle.version, latest)
+    },
+    [askUpdate, bundleForEntry, latestByBundle],
+  )
+
+  const runSummaries = [...runList]
+    .filter((run) => run.phase === 'running')
+    .concat(runList.filter((run) => run.phase !== 'running'))
+    .map((run) => ({ requestId: run.requestId, title: run.title, spec: run.spec, phase: run.phase }))
+
+  /** Apply a language immediately and persist it for the next boot. */
+  const changeLanguage = useCallback((next: Lang) => {
+    setLang(next)
+    saveLang(next)
+    setLanguage(next)
+  }, [])
+
+  /*
+   * Re-read the open detail sheet after a language switch.
+   *
+   * Every other surface refetches on its own because the language is part of its request
+   * (see the data hooks); the detail sheet holds a copy of the entry it was opened with, so
+   * without this it would keep showing the previous language's summary until it is reopened.
+   */
+  useEffect(() => {
+    const open = detailEntry
+    if (open === null) return undefined
+    let cancelled = false
+    apiGet<MarketEntry>('/entry', { id: open.id })
+      .then((fresh) => {
+        if (cancelled) return
+        setDetailEntry((current) => (current !== null && current.id === fresh.id ? fresh : current))
+      })
+      .catch(() => {
+        /* the open sheet keeps its copy; a retry happens on the next open */
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [language])
+
+  const activeDomain = query.domains.length === 1 ? (query.domains[0] ?? null) : null
+
+  /** Which rail destination the current query describes. */
+  const activeNav: NavKey =
+    query.view === 'installed'
+      ? 'installed'
+      : query.view === 'updates'
+        ? 'updates'
+        : query.view === 'favorites'
+          ? 'favorites'
+          : query.rank
+            ? 'rank'
+            : isWorkbench(query)
+              ? 'workbench'
+              : 'discover'
+  const installedCount = bundles.filter((bundle) => bundle.installed).length + plainCatalogue.length
+  const installedOverrides = bundles.reduce((total, bundle) => total + bundle.overrides.length, 0)
+  const generatedAt = status?.generatedAt ?? null
+  // On the catalogue this is the filtered count; on the other destinations there is no
+  // listing to read, so the index total answers "how many plugins exist".
+  const total = listing.page?.total ?? status?.count ?? 0
+  const filterCount = activeFilterCount(query)
+  // The rail and the narrow-width category select read one order, so 工作台 leads both.
+  const domainFacets = useMemo(() => orderDomains(status?.facets?.domains ?? []), [status])
+
+  /**
+   * Move to one destination.
+   *
+   * Discovery starts from a clean catalogue: arriving there with a stale author or domain
+   * filter would look like an empty market. The other destinations own their own state.
+   *
+   * @param key - the destination.
+   * @returns nothing.
+   */
+  const navigate = useCallback((key: NavKey) => {
+    if (key === 'discover') {
+      setQuery((current) => ({
+        ...current,
+        ...emptyFilters(),
+        view: 'market',
+        rank: false,
+        q: '',
+        peekId: '',
+      }))
+      setSearchDraft('')
+      setFiltersOpen(false)
+      return
+    }
+    if (key === 'workbench') {
+      // 工作台 is the catalogue narrowed to one domain, so it starts from a clean
+      // filter state with the domain applied — a stale search must not follow the reader in.
+      setQuery((current) => ({
+        ...current,
+        ...emptyFilters(),
+        view: 'market',
+        rank: false,
+        q: '',
+        peekId: '',
+        domains: [WORKBENCH_DOMAIN],
+      }))
+      setSearchDraft('')
+      setFiltersOpen(false)
+      return
+    }
+    if (key === 'rank') {
+      setQuery((current) => ({ ...current, view: 'market', rank: true, author: '', offset: 0 }))
+      return
+    }
+    setQuery((current) => ({ ...current, view: key, rank: false, author: '', offset: 0 }))
+  }, [])
+
+  const searchValue =
+    query.view === 'installed'
+      ? installedNeedle
+      : query.view === 'favorites' || query.view === 'updates'
+        ? viewNeedle
+        : searchDraft
+  const searchPlaceholder =
+    query.view === 'installed'
+      ? t('searchInstalled')
+      : query.view === 'favorites'
+        ? t('searchFavorites')
+        : query.view === 'updates'
+          ? t('searchUpdates')
+          : t('searchPlaceholderWide')
+
+  /**
+   * Route the search box to whichever view owns the list.
+   *
+   * @param value - the new text.
+   * @returns nothing.
+   */
+  const onSearchChange = (value: string): void => {
+    // The author page is a destination of its own; typing in the shared box returns to
+    // the catalogue instead of silently editing a query the page does not render.
+    if (query.author !== '') {
+      setQuery((current) => ({ ...current, author: '', peekId: '', offset: 0 }))
+    }
+    if (query.view === 'installed') setInstalledNeedle(value)
+    else if (query.view === 'favorites' || query.view === 'updates') setViewNeedle(value)
+    else setSearchDraft(value)
+  }
+
+  const localNeedle = viewNeedle.trim().toLowerCase()
+  const savedVisible =
+    localNeedle === ''
+      ? saved.entries
+      : saved.entries.filter((entry) =>
+          (nameOf(entry) + ' ' + entry.description + ' ' + (entry.summary?.text ?? '') + ' ' + entry.alias)
+            .toLowerCase()
+            .includes(localNeedle),
+        )
+  const updatesVisible =
+    localNeedle === ''
+      ? updates.items
+      : updates.items.filter((item) => item.name.toLowerCase().includes(localNeedle))
+  const missingSaved = !saved.loading && saved.entries.length < favorites.count
+
+  const sectionTitle =
+    query.q !== ''
+      ? t('searchResults')
+      : activeDomain === null
+        ? t('allPlugins')
+        : domainLabel(activeDomain)
+  const savedClock =
+    status !== null && status.savedAt > 0
+      ? (() => {
+          const date = new Date(status.savedAt)
+          return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+        })()
+      : null
+  // The Workbench entry is the only destination whose list needs a sentence of context:
+  // a category row is self-explanatory, a shortcut into one less so.
+  const workbenchHint = isWorkbench(query) ? t('navWorkbenchHint') + ' · ' : ''
+  const sectionMeta =
+    workbenchHint +
+    t('pluginCount', { n: total.toLocaleString() }) +
+    ' · ' +
+    (generatedAt === null ? t('noDataYet') : t('indexOf', { date: generatedAt.slice(0, 10) })) +
+    (savedClock === null ? '' : ' · ' + t('dataUpdatedAt', { time: savedClock }))
+  const sortValue = SORT_CHOICES.some((choice) => choice.id === query.sort) ? query.sort : 'quality'
+
+  return (
+    <div
+      className={
+        'dsh-market-next dsh-market-next--app' +
+        (embedded ? ' dsh-market-next--embedded' : '') +
+        (railOpen ? '' : ' dsh-market-next--rail-collapsed')
+      }
+    >
+      <MarketRail
+        active={activeNav}
+        onNavigate={navigate}
+        collapsed={!railOpen}
+        onToggle={() => setRailOpen((open) => !open)}
+        installedCount={installedCount}
+        updateCount={updates.checked ? updates.items.length : null}
+        favoriteCount={favorites.count}
+        domains={domainFacets}
+        activeDomain={activeDomain}
+        onDomain={(domain) => {
+          setQuery((current) => ({
+            ...current,
+            view: 'market',
+            rank: false,
+            domains: domain === null ? [] : [domain],
+            offset: 0,
+          }))
+          setFiltersOpen(false)
+        }}
+        total={status?.count ?? total}
+        generatedAt={generatedAt}
+        entryCount={status?.count ?? null}
+      />
+
+      <main className="dsm-main">
+        <MarketTopBar
+          value={searchValue}
+          placeholder={searchPlaceholder}
+          onChange={onSearchChange}
+          onAdd={() => {
+            setInstallAccel(null)
+            setConfirm({ kind: 'add', title: t('addPluginTitle') })
+          }}
+          onSettings={() => {
+            setSettingsOpen(true)
+            void controller.registries().then(
+              (info) => setHostRegistry(info.resolved ?? info.registry),
+              () => setHostRegistry(null),
+            )
+          }}
+          publishHref={withDshUtm(PUBLISH_URL)}
+          onHome={() => navigate('discover')}
+          mobileNav={<MarketMobileNav active={activeNav} onNavigate={navigate} />}
+        >
+          <InstallQueue runs={runSummaries} onOpenRun={setOpenRun} onCancelRun={cancelRun} />
+        </MarketTopBar>
+
+        {query.author !== '' ? (
+          <AuthorPage
+            author={query.author}
+            stateFor={stateForEntry}
+            latestFor={latestFor}
+            isFavorite={favorites.has}
+            onToggleFavorite={favorites.toggle}
+            onOpenEntry={openEntry}
+            onInstall={askInstall}
+            onUpdate={askUpdateEntry}
+            onBack={() => setQuery((current) => ({ ...current, author: '', peekId: '', offset: 0 }))}
+            generatedAt={generatedAt}
+            attribution={status?.attribution ?? null}
+            spdx={status?.spdx ?? null}
+          />
+        ) : (
+        <div className="dsm-scroll">
+          <div className="dsm-content">
+            {toast !== null && (
+              <div
+                className={'dsh-market-next__notice dsh-market-next__notice--' + toast.tone}
+                role="status"
+              >
+                <span>{toast.text}</span>
+                <button type="button" className="dsh-market-next__dismiss" aria-label={t('dismiss')} onClick={() => setToast(null)}>
+                  ×
+                </button>
+              </div>
+            )}
+
+            {statusError !== null && (
+              <div className="dsh-market-next__notice dsh-market-next__notice--danger" role="alert">
+                {t('apiUnreachable', { msg: statusError })}
+              </div>
+            )}
+
+            {query.view === 'installed' && (
+              <>
+                <div className="dsm-view-head">
+                  <div>
+                    <h2 className="dsm-list-title">{t('navInstalled')}</h2>
+                    <p className="dsm-list-meta">
+                      {t('installedSummary', { n: installedCount, o: installedOverrides })}
+                    </p>
+                  </div>
+                  <div className="dsm-view-head-actions">
+                    <button
+                      type="button"
+                      className="dsm-iconbtn"
+                      onClick={() => {
+                        void loadBundles({ force: true })
+                        void loadPlainDependencies()
+                      }}
+                      title={t('refreshList')}
+                      aria-label={t('refreshList')}
+                    >
+                      <IconRefresh size={16} strokeWidth={1.6} />
+                    </button>
+                  </div>
+                </div>
+                <InstalledView
+                  bundles={bundles}
+                  plain={plainCatalogue}
+                  onOpenPlain={openEntry}
+                  loading={bundlesLoading}
+                  error={bundlesError}
+                  onToggle={(bundle, enabled) => void runToggle(bundle, enabled)}
+                  onRemove={askRemove}
+                  onInspect={(bundle) => {
+                    const entry = listing.loaded.find(
+                      (item) => item.installSpec !== null && findBundleForSpec([bundle], item.installSpec) !== undefined,
+                    )
+                    if (entry !== undefined) openEntry(entry)
+                    else setToast({ text: t('notInIndex', { name: bundle.name }), tone: 'warn' })
+                  }}
+                  onReload={() => {
+                    void loadBundles({ force: true })
+                    void loadPlainDependencies()
+                  }}
+                  onBrowse={() => navigate('discover')}
+                  needle={installedNeedle}
+                  working={working}
+                />
+              </>
+            )}
+
+            {query.view === 'updates' && (
+              <>
+                <UpdatesView
+                  items={updatesVisible}
+                  checking={updates.checking}
+                  checked={updates.checked}
+                  error={updates.error}
+                  onCheck={updates.check}
+                  onUpdate={(item) => askUpdate(item.name, item.installed, item.latest)}
+                  working={working}
+                />
+                {updatesVisible.length > 0 && <p className="dsm-muted">{t('updatesGitNote')}</p>}
+              </>
+            )}
+
+            {query.view === 'favorites' && (
+              <>
+                <div className="dsm-view-head">
+                  <div>
+                    <h2 className="dsm-list-title">{t('favoritesTitle')}</h2>
+                    <p className="dsm-list-meta">
+                      {t('pluginCount', { n: savedVisible.length })} · {t('favoritesSubtitle')}
+                    </p>
+                  </div>
+                </div>
+
+                {saved.loading && savedVisible.length === 0 ? (
+                  <div className="dsm-grid">
+                    {Array.from({ length: 3 }, (_, index) => (
+                      <SkeletonMarketCard key={index} />
+                    ))}
+                  </div>
+                ) : savedVisible.length === 0 ? (
+                  <div className="dsm-empty">
+                    <p className="dsm-empty-title">{t('favoritesEmptyTitle')}</p>
+                    <p className="dsm-empty-text">{localNeedle === '' ? t('favoritesEmptyText') : t('noMatch')}</p>
+                    {localNeedle === '' && (
+                      <button type="button" className="dsm-btn dsm-btn--black" onClick={() => navigate('discover')}>
+                        {t('browseMarket')}
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="dsm-grid">
+                    {savedVisible.map((entry) => {
+                      return (
+                        <MarketCard
+                          key={entry.id}
+                          entry={entry}
+                          state={stateForEntry(entry)}
+                          latest={latestFor(entry)}
+                          favorite={favorites.has(entry.id)}
+                          onOpen={() => openEntry(entry)}
+                          onToggleFavorite={() => favorites.toggle(entry.id)}
+                          onInstall={() => askInstall(entry)}
+                          onUpdate={() => askUpdateEntry(entry)}
+                          runtimeVersion={runtimeVersion}
+                        />
+                      )
+                    })}
+                  </div>
+                )}
+
+                {saved.error !== null && <p className="dsm-muted">{t('favoritesFailed', { msg: saved.error })}</p>}
+                {missingSaved && <p className="dsm-muted">{t('favoritesMissing')}</p>}
+              </>
+            )}
+
+            {query.view === 'market' && query.rank && (
+              <>
+                <div className="dsm-view-head">
+                  <div>
+                    <h2 className="dsm-list-title">{t('navRank')}</h2>
+                    <p className="dsm-list-meta">
+                      {t('pluginCount', { n: rankState.total })} · {t('rankFeedHint')}
+                    </p>
+                  </div>
+                  <div className="dsm-view-head-actions">
+                    <button
+                      type="button"
+                      className="dsm-iconbtn"
+                      disabled={rankState.loading}
+                      title={rankState.loading ? t('refreshing') : t('refreshList')}
+                      aria-label={t('refreshList')}
+                      onClick={rankState.retry}
+                    >
+                      <IconRefresh size={16} strokeWidth={1.6} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="dsh-market-next__pills" role="tablist" aria-label={t('rankBoard')}>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={rankBoard === 'all'}
+                    className={'dsh-market-next__pill' + (rankBoard === 'all' ? ' dsh-market-next__pill--active' : '')}
+                    onClick={() => setRankBoard('all')}
+                  >
+                    {t('all')}
+                  </button>
+                  {orderBoards(rankState.boards).map((board) => (
+                    <button
+                      key={board.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={rankBoard === board.id}
+                      className={
+                        'dsh-market-next__pill' + (rankBoard === board.id ? ' dsh-market-next__pill--active' : '')
+                      }
+                      title={board.title}
+                      onClick={() => setRankBoard(board.id)}
+                    >
+                      {board.title === '' ? board.id : board.title}
+                    </button>
+                  ))}
+                </div>
+
+                <RankView
+                  entries={rankState.entries}
+                  labels={rankState.labels}
+                  loading={rankState.loading}
+                  error={rankState.error}
+                  hasMore={rankState.hasMore}
+                  onLoadMore={rankState.loadMore}
+                  onOpen={(rankEntry) => openEntryById(rankEntry.id)}
+                  onInstall={(rankEntry) => installRank(rankEntry)}
+                  onRetry={rankState.retry}
+                />
+              </>
+            )}
+
+            {query.view === 'market' && !query.rank && (
+              <>
+                {!showFeatured && featuredState.loading && query.q === '' && query.domains.length === 0 && (
+                  <div className="dsm-hero-grid" aria-hidden="true">
+                    <section className="dsm-hero dsm-hero--skeleton">
+                      <div className="dsm-hero-body">
+                        <span className="dsm-skel dsm-skel-dark" style={{ width: 150, height: 12 }} />
+                        <span className="dsm-skel dsm-skel-dark" style={{ width: '68%', height: 38, marginTop: 22 }} />
+                        <span className="dsm-skel dsm-skel-dark" style={{ width: 170, height: 38, marginTop: 26 }} />
+                        <span className="dsm-skel dsm-skel-dark" style={{ width: '80%', height: 13, marginTop: 24 }} />
+                        <span className="dsm-skel dsm-skel-dark" style={{ width: '58%', height: 13, marginTop: 8 }} />
+                        <span className="dsm-skel dsm-skel-dark" style={{ width: 172, height: 38, marginTop: 'auto' }} />
+                      </div>
+                    </section>
+                    <div className="dsm-spots">
+                      {[0, 1].map((index) => (
+                        <div className="dsm-spot" key={index}>
+                          <div className="dsm-spot-top">
+                            <span className="dsm-skel dsm-skel-tile" />
+                            <div className="dsm-spot-id">
+                              <span className="dsm-skel dsm-skel-line" style={{ width: '56%', display: 'block' }} />
+                              <span className="dsm-skel dsm-skel-line" style={{ width: '38%', display: 'block', marginTop: 8, height: 8 }} />
+                            </div>
+                          </div>
+                          <div style={{ marginTop: 18 }}>
+                            <span className="dsm-skel dsm-skel-line" style={{ width: '100%', display: 'block' }} />
+                            <span className="dsm-skel dsm-skel-line" style={{ width: '76%', display: 'block', marginTop: 8 }} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {showFeatured && (
+                  <>
+                    <div className="dsm-featured-head">
+                      <span className="dsm-eyebrow">{t('featuredPick')}</span>
+                      <button
+                        type="button"
+                        className="dsm-link"
+                        disabled={featuredState.loading}
+                        onClick={featuredState.refresh}
+                        title={t('featuredShuffleHint')}
+                      >
+                        {t('featuredShuffle')}
+                        <IconRefresh
+                          className={featuredState.loading ? 'dsh-market-next__spin' : undefined}
+                          size={11}
+                          strokeWidth={1.8}
+                        />
+                      </button>
+                    </div>
+
+                    <div className="dsm-hero-grid">
+                      {heroEntry !== null && (
+                        <FeatureHero
+                          entry={heroEntry}
+                          state={stateForEntry(heroEntry)}
+                          latest={latestFor(heroEntry)}
+                          onOpen={() => openEntry(heroEntry)}
+                          onInstall={() => askInstall(heroEntry)}
+                          onUpdate={() => askUpdateEntry(heroEntry)}
+                        />
+                      )}
+                      <div className="dsm-spots">
+                        {spotEntries.map((entry) => (
+                          <FeatureSpot
+                            key={entry.id}
+                            entry={entry}
+                            state={stateForEntry(entry)}
+                            latest={latestFor(entry)}
+                            onOpen={() => openEntry(entry)}
+                            onInstall={() => askInstall(entry)}
+                            onUpdate={() => askUpdateEntry(entry)}
+                            runtimeVersion={runtimeVersion}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                <ListHeader title={sectionTitle} meta={sectionMeta} flush={!showFeatured}>
+                  {activeDomain !== null && (
+                    <button type="button" className="dsm-link" onClick={() => change({ domains: [], offset: 0 })}>
+                      {t('clearFilters')}
+                    </button>
+                  )}
+                  <span className="dsm-cat-tool">
+                    <label className="dsm-tool-label" htmlFor="dsm-cat-select">
+                      {t('category')}
+                    </label>
+                    <span className="dsm-select">
+                      <select
+                        id="dsm-cat-select"
+                        value={activeDomain ?? 'all'}
+                        onChange={(event) => {
+                          const value = event.target.value
+                          change({
+                            view: 'market',
+                            rank: false,
+                            domains: value === 'all' ? [] : [value],
+                            offset: 0,
+                          })
+                        }}
+                      >
+                        <option value="all">{t('allPlugins')}</option>
+                        {domainFacets.map((domain) => {
+                          const id = String(domain.id)
+                          return (
+                            <option key={id} value={id}>
+                              {id === '' ? t('uncategorized') : domainLabel(id)}
+                            </option>
+                          )
+                        })}
+                      </select>
+                      <IconChevronDown size={13} strokeWidth={1.8} />
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    className="dsm-iconbtn"
+                    disabled={refreshing}
+                    aria-label={refreshing ? t('refreshing') : t('refreshData')}
+                    title={refreshing ? t('refreshing') : t('refreshData')}
+                    onClick={() => void doRefresh(false)}
+                  >
+                    <IconRefresh
+                      className={refreshing ? 'dsm-spin' : undefined}
+                      size={16}
+                      strokeWidth={1.6}
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    className={'dsm-iconbtn' + (filterCount > 0 ? ' is-active' : '')}
+                    aria-expanded={filtersOpen}
+                    aria-label={t('filters')}
+                    title={filterCount > 0 ? t('filters') + ' · ' + String(filterCount) : t('filters')}
+                    onClick={() => setFiltersOpen((open) => !open)}
+                  >
+                    <IconFilter size={16} strokeWidth={1.6} />
+                  </button>
+                  <SortSelect
+                    value={sortValue}
+                    onChange={(sort) => change({ sort, sortExplicit: true, offset: 0 })}
+                  />
+                </ListHeader>
+
+                {filtersOpen && (
+                  <FilterPanel
+                    query={query}
+                    onChange={change}
+                    onReset={() => change(emptyFilters())}
+                    onRefresh={() => void doRefresh(false)}
+                    refreshing={refreshing}
+                  />
+                )}
+
+                {listing.error !== null && (
+                  <div className="dsh-market-next__notice dsh-market-next__notice--danger" role="alert">
+                    <span>{t('indexReadFailed', { msg: listing.error })}</span>
+                    <button type="button" className="dsh-market-next__button" onClick={retry}>
+                      {t('retry')}
+                    </button>
+                  </div>
+                )}
+
+                {listing.loading && listing.loaded.length === 0 && (
+                  <div className="dsm-grid" aria-hidden="true">
+                    {Array.from({ length: 6 }, (_, index) => (
+                      <SkeletonMarketCard key={index} />
+                    ))}
+                  </div>
+                )}
+
+                {!listing.loading && listing.loaded.length === 0 && listing.error === null && (
+                  <div className="dsm-empty">
+                    <p className="dsm-empty-title">
+                      {status !== null && !status.cached ? t('notCached') : t('noMatch')}
+                    </p>
+                    {status !== null && !status.cached && (
+                      <button type="button" className="dsm-btn dsm-btn--black" onClick={() => void doRefresh(false)}>
+                        {t('refreshIndex')}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {listing.loaded.length > 0 && (
+                  <div className="dsm-grid">
+                    {listing.loaded.map((entry) => {
+                      return (
+                        <MarketCard
+                          key={entry.id}
+                          entry={entry}
+                          state={stateForEntry(entry)}
+                          latest={latestFor(entry)}
+                          favorite={favorites.has(entry.id)}
+                          onOpen={() => openEntry(entry)}
+                          onToggleFavorite={() => favorites.toggle(entry.id)}
+                          onInstall={() => askInstall(entry)}
+                          onUpdate={() => askUpdateEntry(entry)}
+                          runtimeVersion={runtimeVersion}
+                        />
+                      )
+                    })}
+                  </div>
+                )}
+
+                {listing.page !== null && listing.page.nextOffset !== null && (
+                  <div ref={sentinel} className="dsh-market-next__sentinel" aria-hidden="true">
+                    {listing.loading && <span className="dsh-market-next__spinner" />}
+                  </div>
+                )}
+
+                {listing.error !== null && listing.page !== null && (
+                  <button type="button" className="dsh-market-next__more" onClick={retry}>
+                    {t('retry')}
+                  </button>
+                )}
+              </>
+            )}
+
+            <div className="dsm-grow" aria-hidden="true" />
+
+            <footer className="dsh-market-next__footer">
+              <span>
+                {t('dataFrom', {
+                  attribution: status?.attribution ?? t('dataAttribution'),
+                  spdx: status?.spdx ?? 'CC-BY-4.0',
+                })}
+              </span>
+              {status !== null && status.cached && (
+                <span className="dsh-market-next__muted">
+                  {t('entriesLine', {
+                    count: status.count.toLocaleString(),
+                    date: status.generatedAt?.slice(0, 10) ?? '—',
+                  })}
+                </span>
+              )}
+            </footer>
+
+            <BackToTop />
+          </div>
+        </div>
+        )}
+      </main>
+
+      {detailEntry !== null && (
+        <div className="dsh-market-next__detail-overlay" role="presentation" onClick={closeEntry}>
+          <div
+            className="dsh-market-next__detail-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label={detailEntry.displayName || detailEntry.name || detailEntry.alias}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <DetailView
+              entry={detailEntry}
+              state={stateForEntry(detailEntry)}
+              latest={latestFor(detailEntry)}
+              onUpdate={() => askUpdateEntry(detailEntry)}
+              onBack={closeEntry}
+              onAuthor={(author) => {
+                setDetailEntry(null)
+                setQuery((current) => ({ ...current, author, peekId: '', offset: 0 }))
+              }}
+              onInstall={() => askInstall(detailEntry)}
+              onUninstall={() => {
+                const bundle = bundleForEntry(detailEntry)
+                if (bundle !== undefined) askRemove(bundle)
+              }}
+              onToggleEnabled={(enabled) => {
+                const bundle = bundleForEntry(detailEntry)
+                if (bundle !== undefined) void runToggle(bundle, enabled)
+              }}
+              working={working !== null}
+              runtimeVersion={runtimeVersion}
+            />
+          </div>
+        </div>
+      )}
+
+      {settingsOpen && (
+        <SettingsSheet
+          settings={settings}
+          hostRegistry={hostRegistry}
+          language={language}
+          onLanguageChange={changeLanguage}
+          summaryFallback={status?.language?.fallback === true}
+          onClose={() => setSettingsOpen(false)}
+          onSave={(next) => {
+            saveSettings(next)
+            setSettings(next)
+            setSettingsOpen(false)
+            setToast({ text: t('settingsSaved'), tone: 'ok' })
+          }}
+        />
+      )}
+
+      {openRun !== null && getInstallRun(openRun) !== undefined && (
+        <InstallProgressSheet
+          state={getInstallRun(openRun) as InstallProgress}
+          onClose={() => {
+            forgetRun(openRun)
+            setOpenRun(null)
+          }}
+          onRetry={() => void runInstall((getInstallRun(openRun) as InstallProgress).spec)}
+          onCancel={() => cancelRun(openRun)}
+        />
+      )}
+
+      {confirm !== null && (
+        <ConfirmDialog
+          request={confirm}
+          busy={working !== null}
+          install={
+            confirm.kind === 'install'
+              ? {
+                  registry: installAccel?.registry ?? settings.registry,
+                  proxy: installAccel?.proxy ?? settings.proxy,
+                  hostRegistry,
+                  onChangeRegistry: (registry) =>
+                    setInstallAccel((current) => ({
+                      registry,
+                      proxy: current?.proxy ?? settings.proxy,
+                    })),
+                  onChangeProxy: (proxy) =>
+                    setInstallAccel((current) => ({
+                      registry: current?.registry ?? settings.registry,
+                      proxy,
+                    })),
+                }
+              : confirm.kind === 'add'
+                ? {
+                    registry: settings.registry,
+                    hostRegistry,
+                    onChangeRegistry: (registry) => {
+                      const next = { ...settings, registry }
+                      saveSettings(next)
+                      setSettings(next)
+                    },
+                  }
+                : undefined
+          }
+          onCancel={() => setConfirm(null)}
+          onConfirm={(accepted, spec, packageName) => void confirmNow(accepted, spec, packageName)}
+        />
+      )}
+    </div>
+  )
+}
+
+/**
+ * The patch that clears every catalogue filter.
+ *
+ * @returns a patch object.
+ */
+function emptyFilters(): Partial<QueryState> {
+  return {
+    levels: [...DEFAULT_LEVELS],
+    risks: [],
+    kinds: [...DEFAULT_KINDS],
+    topics: [],
+    domains: [],
+    author: '',
+    health: [],
+    installable: false,
+    offset: 0,
+  }
+}
+
+/**
+ * @param error - thrown value.
+ * @returns short reason.
+ */
+function reasonOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}

@@ -1,0 +1,373 @@
+/**
+ * Panel query state and its URL round-trip.
+ *
+ * The Harness shell has no router: panel selection is in-memory only, so the
+ * plugin writes and reads its own `#dsh-market-next?…` hash segment. Everything
+ * here is pure, so the encode/decode rules stay testable without a DOM.
+ */
+
+import { DOMAINS, HEALTH, KINDS, LEVELS, RISKS, SORTS, TOPICS, WORKBENCH_DOMAIN } from './types'
+
+/** The panel view the hash describes. */
+/**
+ * The list views.
+ *
+ * `market` lists the plugin catalogue; `installed` is reached from its own button
+ * rather than a tab, because managing what is installed is a separate job from
+ * browsing a catalogue.
+ *
+ * The detail page is deliberately not a view: it opens as an overlay so the list
+ * underneath keeps its scroll position and its board. `peekId` carries which entry is
+ * open.
+ */
+export type View = 'market' | 'installed' | 'updates' | 'favorites'
+
+/** The views the hash may name; anything else falls back to the catalogue. */
+const VIEWS: readonly View[] = ['market', 'installed', 'updates', 'favorites']
+
+/** One query, as the toolbar and the hash express it. */
+export interface QueryState {
+  view: View
+  q: string
+  levels: number[]
+  risks: string[]
+  kinds: string[]
+  topics: string[]
+  /** The domain filter; the pill row sets exactly one. */
+  domains: string[]
+  /** Publisher filter, set by clicking an author in the detail sheet. */
+  author: string
+  /**
+   * Repository-health states to query.
+   *
+   * Empty means "healthy only", which is what the list always shows. The panel offers no
+   * control for this, but a hand-written or shared link can still ask for `renamed`,
+   * `merged`, `deleted`, or `topic-removed` and get exactly those entries.
+   */
+  health: string[]
+  installable: boolean
+  /**
+   * Whether the list shows the curated leaderboard feed instead of the plugin
+   * catalogue. Both live under the Plugins tab: one is the directory, the other a
+   * hand-curated ranking of it.
+   */
+  rank: boolean
+  /**
+   * Whether the two unreachable-by-default repository states (`deleted`,
+   * `topic-removed`) stay hidden. On by default; the filter panel can clear it, and
+   * the choice survives in the hash.
+   */
+  sort: string
+  /**
+   * Whether the user chose the order. With search text and no explicit choice,
+   * relevance ranks the results; an explicit choice always wins, so selecting
+   * "Most stars" while searching is not silently overridden.
+   */
+  sortExplicit: boolean
+  offset: number
+  /**
+   * Entry id shown in the detail overlay, or an empty string when it is closed.
+   *
+   * It is kept out of `view` on purpose: opening the overlay must not reload the list
+   * or reset its scroll, and a shared link has to reproduce both the list and the
+   * open entry.
+   */
+  peekId: string
+}
+
+/** Prefix that marks the hash segment as belonging to this plugin. */
+export const HASH_PREFIX = '#dsh-market-next'
+
+/** The state a fresh panel starts from. */
+/**
+ * The kinds shown before the reader touches the filter.
+ *
+ * The default list is "plugins that actually run", so ecosystem entries — which do not
+ * declare a bundle, cannot be installed by the official manager, and are not runtime-tested
+ * — are opt-in. The filter offers them one click away.
+ */
+export const DEFAULT_KINDS: readonly string[] = ['plugin']
+
+/**
+ * The verification rungs shown by default.
+ *
+ * Only L5 is "runs". L4 proves the install but not the run; L1–L3 are static stages, and
+ * since 2026-11-20 L3 also rejects packages that declare no dsh.bundle (so they cannot
+ * reach L4/L5 at all). All stay one click away in the filter.
+ */
+export const DEFAULT_LEVELS: readonly number[] = [5]
+
+export function defaultQuery(): QueryState {
+  return {
+    view: 'market',
+    q: '',
+    levels: [...DEFAULT_LEVELS],
+    risks: [],
+    kinds: [...DEFAULT_KINDS],
+    topics: [],
+    domains: [],
+    author: '',
+    health: [],
+    installable: false,
+    rank: false,
+    sort: 'quality',
+    sortExplicit: false,
+    offset: 0,
+    peekId: '',
+  }
+}
+
+/**
+ * Whether a query describes the Workbench destination.
+ *
+ * The rail's 工作台 entry is not a view of its own: it is the catalogue narrowed to
+ * the desktop-client domain. This predicate is what keeps the entry lit while the
+ * user searches inside it, and what hands the highlight back to 发现 for any other
+ * domain.
+ *
+ * @param state - the query to classify.
+ * @returns whether it is the Workbench.
+ */
+export function isWorkbench(
+  state: Pick<QueryState, 'view' | 'rank' | 'author' | 'domains'>,
+): boolean {
+  return (
+    state.view === 'market' &&
+    !state.rank &&
+    state.author === '' &&
+    state.domains.length === 1 &&
+    state.domains[0] === WORKBENCH_DOMAIN
+  )
+}
+
+/**
+ * Keep only values the panel actually offers.
+ *
+ * @param raw - candidate values.
+ * @param allowed - accepted values.
+ * @returns the accepted subset, preserving order and dropping duplicates.
+ */
+function keepKnown<T>(raw: string[], allowed: readonly T[]): T[] {
+  const accepted = new Set(allowed.map((value) => String(value)))
+  const seen = new Set<string>()
+  const out: T[] = []
+  for (const value of raw) {
+    if (!accepted.has(value) || seen.has(value)) continue
+    seen.add(value)
+    out.push(value as unknown as T)
+  }
+  return out
+}
+
+/**
+ * Whether a level selection is the shipped default.
+ *
+ * Order-independent, so `4,5` and `5,4` both count as "nothing narrowed".
+ *
+ * @param levels - the current selection.
+ * @param fallback - the default selection.
+ * @returns whether they hold the same values.
+ */
+function sameLevels(levels: number[], fallback: readonly number[]): boolean {
+  if (levels.length !== fallback.length) return false
+  const set = new Set(fallback)
+  return levels.every((level) => set.has(level))
+}
+
+/**
+ * Whether a kind selection is the shipped default.
+ *
+ * Order-independent: `plugin,ecosystem-plugin` and `ecosystem-plugin,plugin` describe the
+ * same filter, and neither should count as a narrowing choice.
+ *
+ * @param kinds - the current selection.
+ * @param fallback - the default selection.
+ * @returns whether they hold the same values.
+ */
+function sameKinds(kinds: string[], fallback: readonly string[]): boolean {
+  if (kinds.length !== fallback.length) return false
+  const set = new Set(fallback)
+  return kinds.every((kind) => set.has(kind))
+}
+
+/**
+ * Split a comma-separated hash value.
+ *
+ * @param value - raw value.
+ * @returns trimmed parts.
+ */
+function splitList(value: string | null): string[] {
+  if (value === null || value === '') return []
+  return value.split(',').map((part) => part.trim()).filter((part) => part !== '')
+}
+
+/**
+ * Decode a hash into query state.
+ *
+ * Unknown keys are ignored, invalid values fall back to defaults, and an
+ * oversized value is truncated. This never throws: the hash is user-editable.
+ *
+ * @param hash - `window.location.hash`, with or without the leading `#`.
+ * @returns the decoded state, plus whether the hash belonged to this plugin.
+ */
+export function decodeHash(hash: string): { state: QueryState; owned: boolean } {
+  const state = defaultQuery()
+  const raw = typeof hash === 'string' ? hash.replace(/^#/, '') : ''
+  if (raw === '' || !raw.startsWith('dsh-market-next')) return { state, owned: false }
+
+  const afterPrefix = raw.slice('dsh-market-next'.length)
+  const entryMatch = /^\/entry\b/.exec(afterPrefix)
+  const queryStart = afterPrefix.indexOf('?')
+  const params = new URLSearchParams(queryStart >= 0 ? afterPrefix.slice(queryStart + 1) : '')
+
+  if (entryMatch) {
+    // Older links put the entry in the path; the list view now rides along in `view`
+    // so closing the overlay returns to where the reader was.
+    state.peekId = (params.get('id') || '').slice(0, 200)
+  }
+  // The view travels beside an entry id too, so an overlay opened from Saved or
+  // Installed returns to that list when it closes.
+  const view = params.get('view')
+  if (view !== null && (VIEWS as readonly string[]).includes(view)) state.view = view as View
+
+  state.q = (params.get('q') || '').slice(0, 200)
+  // Absent means the shipped default (L4+), not "no level filter".
+  state.levels = params.has('level')
+    ? keepKnown(splitList(params.get('level')), LEVELS).map(Number)
+    : [...DEFAULT_LEVELS]
+  state.risks = keepKnown(splitList(params.get('risk')), RISKS)
+  /*
+   * Absent means "the default view of the catalogue", not "no filter": the defaults are
+   * written to the URL only when they change, so a plain link stays short and still lands
+   * on plugins plus ecosystem plugins.
+   */
+  state.kinds = params.has('kind')
+    ? keepKnown(splitList(params.get('kind')), KINDS)
+    : [...DEFAULT_KINDS]
+  state.topics = keepKnown(splitList(params.get('topic')), TOPICS)
+  state.domains = keepKnown(splitList(params.get('domain')), DOMAINS)
+  state.author = (params.get('author') || '').slice(0, 80)
+  state.health = keepKnown(splitList(params.get('health')), HEALTH)
+  state.installable = params.get('installable') === '1'
+  state.rank = params.get('feed') === 'rank'
+
+  const sort = params.get('sort')
+  if (sort !== null && (SORTS as readonly string[]).includes(sort)) {
+    state.sort = sort
+    state.sortExplicit = true
+  }
+
+  const offset = Number(params.get('offset') || '0')
+  state.offset = Number.isFinite(offset) && offset > 0 ? Math.floor(offset) : 0
+
+  // `entry=<id>` is the overlay route; without it the hash carries no peek state.
+  if (!entryMatch) state.peekId = (params.get('id') || '').slice(0, 200)
+
+  return { state, owned: true }
+}
+
+/**
+ * Encode query state into a hash.
+ *
+ * @param state - current state.
+ * @returns a hash beginning with `#`, or an empty string for the default view.
+ */
+export function encodeHash(state: QueryState): string {
+  const params = new URLSearchParams()
+  if (state.view !== 'market') params.set('view', state.view)
+  if (state.q !== '') params.set('q', state.q)
+  if (!sameLevels(state.levels, DEFAULT_LEVELS)) params.set('level', state.levels.join(','))
+  if (state.risks.length > 0) params.set('risk', state.risks.join(','))
+  if (!sameKinds(state.kinds, DEFAULT_KINDS)) params.set('kind', state.kinds.join(','))
+  if (state.topics.length > 0) params.set('topic', state.topics.join(','))
+  if (state.domains.length > 0) params.set('domain', state.domains.join(','))
+  if (state.author !== '') params.set('author', state.author)
+  // Only written when set, so an ordinary link keeps the healthy-only default.
+  if (state.health.length > 0) params.set('health', state.health.join(','))
+  if (state.installable) params.set('installable', '1')
+  if (state.rank) params.set('feed', 'rank')
+  // Only the cleared state is written, so a shared link reproduces the exact view.
+  // A non-default order always carries information. A default order carries it
+  // only when the user picked it explicitly, because that choice has to survive
+  // a search that would otherwise fall back to relevance.
+  if (state.sort !== 'quality' || state.sortExplicit) params.set('sort', state.sort)
+  if (state.offset > 0) params.set('offset', String(state.offset))
+
+  const query = params.toString()
+  // The overlay keeps the path form so the list state still travels in the query.
+  if (state.peekId !== '') {
+    const entry = `/entry?id=${encodeURIComponent(state.peekId)}`
+    return query === '' ? `${HASH_PREFIX}${entry}` : `${HASH_PREFIX}${entry}&${query}`
+  }
+  return query === '' ? `${HASH_PREFIX}` : `${HASH_PREFIX}?${query}`
+}
+
+/**
+ * Whether two states would produce the same request.
+ *
+ * @param a - left state.
+ * @param b - right state.
+ * @returns whether the list-relevant parts agree.
+ */
+export function sameListing(a: QueryState, b: QueryState): boolean {
+  return (
+    a.view === b.view &&
+    a.q === b.q &&
+    a.installable === b.installable &&
+    a.rank === b.rank &&
+    a.sort === b.sort &&
+    a.offset === b.offset &&
+    a.levels.join(',') === b.levels.join(',') &&
+    a.risks.join(',') === b.risks.join(',') &&
+    a.kinds.join(',') === b.kinds.join(',') &&
+    a.topics.join(',') === b.topics.join(',') &&
+    a.domains.join(',') === b.domains.join(',') &&
+    a.author === b.author &&
+    a.health.join(',') === b.health.join(',')
+  )
+}
+
+/**
+ * Count the filters that would narrow a query.
+ *
+ * @param state - current state.
+ * @returns how many filters are active.
+ */
+export function activeFilterCount(state: QueryState): number {
+  let count = 0
+  if (!sameLevels(state.levels, DEFAULT_LEVELS)) count += 1
+  if (state.risks.length > 0) count += 1
+  if (!sameKinds(state.kinds, DEFAULT_KINDS)) count += 1
+  if (state.topics.length > 0) count += 1
+  if (state.domains.length > 0) count += 1
+  if (state.author !== '') count += 1
+  // No UI control offers this, but a link that narrows to a health state is a filter.
+  if (state.health.length > 0) count += 1
+  if (state.installable) count += 1
+  return count
+}
+
+/**
+ * Turn state into the Host's search parameters.
+ *
+ * With search text and no explicit sort choice, relevance is what ranks the
+ * results; an explicit order always wins so the toolbar stays truthful.
+ *
+ * @param state - current state.
+ * @param limit - page size.
+ * @returns query parameters.
+ */
+export function toSearchParams(state: QueryState, limit: number): Record<string, string> {
+  const params: Record<string, string> = { limit: String(limit), offset: String(state.offset) }
+  if (state.q !== '') params.q = state.q
+  if (state.levels.length > 0) params.level = state.levels.join(',')
+  if (state.risks.length > 0) params.risk = state.risks.join(',')
+  if (state.kinds.length > 0) params.kind = state.kinds.join(',')
+  if (state.topics.length > 0) params.topic = state.topics.join(',')
+  if (state.domains.length > 0) params.domain = state.domains.join(',')
+  if (state.author !== '') params.author = state.author
+  if (state.health.length > 0) params.health = state.health.join(',')
+  if (state.installable) params.installable = '1'
+  params.sort = state.q !== '' && !state.sortExplicit ? 'relevance' : state.sort
+  return params
+}

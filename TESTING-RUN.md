@@ -1,0 +1,179 @@
+# DSH.SO 插件市场 · 测试执行记录
+
+执行日期：2026-11-20  
+执行环境：Windows 11 / DSH 0.2.2-rc.5 / web profile / Chrome headless + preview fixture  
+代码版本：0439022 之后的当前工作树
+
+## 1. 自动化结果
+
+    node scripts/validate.mjs --live --skip-build
+    Validation PASSED — 15/15 stages
+
+| 层级 | 结果 |
+| --- | --- |
+| TypeScript | 通过 |
+| Build | 通过（前一次完整 validate 已执行） |
+| Client checks | 195 passed |
+| Host checks | 123 passed |
+| CSS / 设计 / bundle / source 检查 | 全部通过 |
+| Live API contract | 7/7 通过 |
+
+Live 覆盖：status、search（L5+plugin）、featured、rank、dependencies、preflight、probe-install。
+
+说明：首次 live 执行时 rank 断言失败，原因是验证脚本错误地要求 Host 返回客户端展示顺序；已改为检查六个榜单齐全，产品代码无需修改。
+
+## 2. 已执行的 UI 用例
+
+证据都在 .scratch/preview/（本地设计夹具，不随包发布）。
+
+| 用例 | 结果 | 证据 |
+| --- | --- | --- |
+| 1432 三列与精选布局 | 通过 | shot-board-order.png / shot-favorites-heart.png |
+| 1024 布局 | 通过；侧栏收起为顶部导航，网格变窄 | shot-manual-1024.png |
+| 720 布局 | 通过；移动导航、单列卡片 | shot-manual-720.png |
+| 深色 LOGO | 通过；浅底深字 | shot-logo-dark.png |
+| 浅色 LOGO | 通过；深底浅字 | 既有 1432 截图 |
+| 收藏红心 | 通过；红色实心 | shot-favorites-heart.png |
+| 已安装/已停用标签 | 通过；两个标签、计数、空状态 | shot-installed-enabled.png / shot-installed-disabled.png |
+| 官方/社区分组 | 通过；社区在前，官方在后，普通依赖单独组 | shot-installed-enabled.png |
+| 榜单顺序 | 通过；Star 总榜→Star 周榜→Npm 总榜→Npm 周榜→新上架→活跃 | shot-board-order.png |
+| 榜单头像 | 通过；GitHub owner 头像，失败回退 | shot-rank-avatars.png |
+| 编辑精选换一换 | 通过；按钮存在，点击触发新 seed | 代码 + 手工检查 |
+| 设置三标签 | 通过；网络/语言/关于 | shot-settings-language.png / shot-settings-about.png |
+| 语言切换 | 通过；面板即时切 English | shot-settings-language.png |
+| 关于页 | 通过；版本、包名、官网、仓库、数据来源 | shot-settings-about.png |
+| 安装队列关闭后保留 | 通过；顶部保留「安装中 1」 | shot-queue.png |
+| no-bundle 预检警告 | 通过；警告可见，确认按钮可点击 | shot-auto-accel.png / shot-preflight.png |
+| 详情页安装确认层级 | 通过；确认弹窗在详情之上 | shot-detail-confirm.png |
+| 安装验证历史展开/点外部关闭 | 通过 | shot-version-closed.png |
+
+## 3. 包级 smoke（临时 profile）
+
+为了不碰个人 profile，新建并只使用：
+
+    $DSH_HOME\profiles\market-validation
+
+执行：
+
+    dsh plugin --profile market-validation add link:<repo>
+    dsh plugin --profile market-validation add @liustack/modlens
+    dsh plugin --profile market-validation remove @liustack/modlens
+
+结果：
+
+- 新包名 @xingcha-lab/dsh-market-next 安装成功；
+- link 指向本仓库；
+- @liustack/modlens 安装为 3.27.5，bundle=true；
+- remove 后 node_modules 条目消失；
+- 个人 web profile 未修改。
+
+## 4. 真实 GUI 隔离验证
+
+为避免碰个人 profile，使用独立 profile：
+
+    $DSH_HOME\profiles\market-validation
+
+给该 profile 增加基础 bundle：
+
+    @deepseek-ai/dsh-base
+    @deepseek-ai/dsh-web-app
+    @xingcha-lab/dsh-market-next
+
+然后启动独立 GUI：
+
+    dsh --profile market-validation --port 3090 --no-open
+
+通过 Chrome DevTools Protocol 驱动真实浏览器（不是 preview fixture）。
+
+### 通过
+
+| 用例 | 结果 | 证据 |
+| --- | --- | --- |
+| 侧栏底部入口 | 通过；设置/账号上方显示「插件市场」 | shot-real-after.png |
+| 打开市场 | 通过；真实索引 35,820 条 | shot-real-market.png |
+| 搜索 modlens | 通过；结果与默认 L5/plugin 筛选正确 | DOM |
+| 安装确认 | 通过；预检显示 bundle、兼容、无约束 | shot-real-install-dialog.png |
+| 真实 npm 安装 | 通过；@liustack/modlens 3.27.5 写入测试 profile | profile package.json |
+| 装后探针 | 通过；安装进度 DOM 出现「安装后检查通过」 | 安装完成 DOM |
+| no-bundle 检测 | 通过；提示官方会 not-bundle 拒绝并回滚 | shot-real-nobundle.png |
+| no-bundle 按钮 | 通过；警告存在但仍可点击 | DOM disabled=false |
+| no-bundle 回滚 | 通过；PicGo 未留在 package.json / node_modules | 测试 profile |
+| 设置三标签 | 通过；下载与网络 / 语言 / 关于 | shot-real-settings.png |
+| 语言即时切换 | 通过；English 后整个市场英文 | DOM |
+| 语言持久化 | 通过；reload 后 localStorage=en，市场仍英文 | DOM |
+| 关于页 | 通过；版本、包名、官网、仓库、数据来源 | shot-real-settings.png |
+| 安装队列 | 通过；安装中顶部出现「安装中 1」 | 安装中 DOM |
+
+### 仍未执行
+
+1. **构建脚本审批**：尚未在测试 profile 安装 dsh-browser 这类带原生依赖的包，pendingBuilds 弹窗和批准重试未真实验证。
+2. **市场内更新/卸载**：尚未通过真实 UI 对已安装插件执行 update/remove。
+3. **浅色主题全页**：真实 GUI 只查看了默认主题，未切换到明确的浅色全页检查。
+4. **队列关闭/重开**：真实 GUI 只看到「安装中 1」，未在真实安装中关闭再打开进度。
+
+## 5. 结论（2026-11-20）
+
+- 自动化、静态契约、Live API：**通过**。
+- 真实 GUI 安装、装后探针、no-bundle 回滚、设置/语言/关于：**通过**。
+- 剩余风险集中在构建脚本审批、更新/卸载、浅色全页和队列重开。
+
+当前状态：**主要发布路径已验证，但还不能宣称所有手工回归完成**。
+
+## 6. 双语摘要与按语言取数（2026-11-25）
+
+执行环境：Windows 11 / 当前工作树 / preview fixture（真实面板组件 + fixture API）+ CDN 实测。
+
+### 自动化
+
+    node scripts/validate.mjs
+    Validation PASSED — 15/15 stages
+
+| 层级 | 结果 |
+| --- | --- |
+| typecheck / build | 通过 |
+| Client checks | 208 passed（新增 summary copy 4 条） |
+| Host checks | 166 passed（新增语言 feed / 回退 / API 路由 9 条） |
+| CSS / 设计 / bundle / source | 全部通过 |
+| Cordis 激活（`test-cordis.mjs`） | 通过（顺带修正脚本里过时的 `sidebar.panellist` 断言） |
+
+### CDN 实测
+
+14:1x 时：
+
+- `plugins-index.zh.json` / `plugins-index.en.json`：**HTTP 404**——官方文档已在 2026-11-24 发布说明，但文件尚未上线。
+- `plugins-index.json`：200，21,791,888 B，`generatedAt = 2026-11-24T09:28:19Z`，条目里没有 `summary`。
+
+17:5x 时（同一天稍后）：
+
+| URL | 结果 |
+| --- | --- |
+| `plugins-index.zh.json` | 200，27,726,389 B，37,068 条，35,401 条带 `summary`，`generatedAt 2026-11-25T01:18:57Z` |
+| `plugins-index.en.json` | 200，27,833,714 B，37,068 条，35,795 条带 `summary`，同一 `generatedAt` |
+
+### 真实 CDN 端到端（FeedStore + 临时缓存目录）
+
+```
+zh 首次拉取     200  37,068 条  27,726,389 B  4.4 s  35,401 条摘要  served=zh  fallback=false
+条件重验         304  0 B  195 ms
+切到 en          200  37,068 条  27,833,714 B  英文摘要
+切回 zh          0 请求（直接读盘缓存）
+摘要检索         q=数字生命 命中 4 条（摘要文本参与检索）
+主索引缓存清理   提升为语言 feed 后 canonical 的 index/identity 文件被删除（Host 单测断言）
+```
+
+运行中的 Host 也已经是新代码：`$DSH_HOME/dsh-market-next/de5831c96e9b8ada.identity.json` 记录
+`"language":"zh","fallback":true`、`savedAt 2026-11-25T07:49:50Z`（15:49 +08:00），即当时语言 feed 还是 404，Host 按设计回退并如实落盘。
+
+### 预览夹具（真实面板组件）
+
+| 用例 | 结果 | 证据 |
+| --- | --- | --- |
+| 卡片 / 主推 / 副推显示摘要 + `AI` 标 | 通过 | `.scratch/preview/shot-ai-summary.png` |
+| 无摘要条目回退作者原文、无 `AI` 标 | 通过 | 同图 `dsh-market` 卡 |
+| 详情：摘要 + 「作者原文」两段并存 | 通过 | `.scratch/preview/shot-ai-detail.png` |
+| 设置 → 语言：AI 说明 + 回退说明 | 通过 | `.scratch/preview/shot-ai-language-settings.png` |
+
+### 剩下的一步
+
+- 15:49 落盘的回退缓存还指向主索引，需要一次刷新才会换成语言 feed。为此客户端补了一条：面板打开时若 `status.language.fallback === true`，静默补一次 `/refresh`（每个面板生命周期一次）。客户端是热加载的，**刷新页面后打开插件市场**即可看到摘要与 `AI` 标。
+- Live 契约（含 LIV-08：`/status?lang=en`）仍未在真实 Host 上跑过：`/dsh-market-next/api` 需要登录 Cookie，agent 浏览器未登录该 Host（会停在「连接到此 Host」页），因此无法从测试侧直接请求；由 Host 侧日志/端到端 FeedStore 运行代替。

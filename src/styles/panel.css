@@ -1,0 +1,4435 @@
+/* Panel styling. Only theme tokens are used, so light and dark both follow the host. */
+
+/*
+ * Panel palette — the tones of the prototype (index-5.html). A cool paper ground, white
+ * plates, near-black ink, one indigo accent, and state tints with a hairline border.
+ *
+ * The palette is scoped to `.dsh-market-next` with a light and a dark set. Nothing outside
+ * the panel is affected; the light set is the default and `[data-ds-dark-theme]` swaps
+ * every value.
+ */
+.dsh-market-next {
+  /*
+   * The market's palette, taken from the prototype (index-5.html): cool paper, white
+   * plates, near-black ink, one indigo accent, and state tints with a 1px border.
+   */
+  --dshm-bg: #f3f4f6;
+  --dshm-surface: #ffffff;
+  --dshm-surface-2: #fafbfc;
+  --dshm-plate: #fcfcfd;
+  --dshm-text: #11151c;
+  --dshm-text-2: #3f4854;
+  --dshm-text-3: #626a76;
+  --dshm-line: #e3e6eb;
+  --dshm-line-hi: #cdd3dc;
+  --dshm-accent: #2a46c4;
+  --dshm-accent-text: #1d36a2;
+  --dshm-accent-soft: #eef1fc;
+  --dshm-success: #0f6b4f;
+  --dshm-success-soft: #e9f4ef;
+  --dshm-warn: #8a5300;
+  --dshm-warn-soft: #fbf1e3;
+  --dshm-danger: #a3341f;
+  --dshm-danger-soft: #fbedea;
+  --dshm-idle: #8a929e;
+  --dshm-violet: #5b4bc4;
+  --dshm-cyan: #0e7490;
+  --dshm-star: #a9791a;
+  --dshm-heart: #df3b57;
+  --dshm-side: #ffffff;
+  --dshm-side-sep: #e3e6eb;
+  --dshm-nav-active: #eef1fc;
+  --dshm-nav-active-text: #1d36a2;
+  --dshm-num: #626a76;
+  --dshm-hero-bg: #14181f;
+  --dshm-hero-line: rgba(255, 255, 255, 0.09);
+  --dshm-hero-text: #f6f8fb;
+  --dshm-hero-muted: #a9b3c2;
+  --dshm-hero-dim: #8d98a8;
+  --dshm-hero-chip: rgba(255, 255, 255, 0.08);
+  --dshm-hero-ok: #9bd8bd;
+  --dshm-hero-btn-bg: #f5f7fa;
+  --dshm-hero-btn-fg: #11151c;
+  --dshm-hero-border: rgba(255, 255, 255, 0.26);
+  --dshm-hero-outline-hover: rgba(255, 255, 255, 0.08);
+  --dshm-hero-art: #8fa2ff;
+  --dshm-hero-dot: #55606f;
+  --dshm-hero-warn: #f3c969;
+  --dshm-hero-bad: #ff9f8f;
+  --dshm-badge-bg: #f4f5f7;
+  --dshm-badge-text: #4c5561;
+  --dshm-badge-ok-border: #d3e8df;
+  --dshm-badge-warn-border: #f0e0c7;
+  --dshm-badge-danger-border: #e9c9c1;
+  --dshm-badge-neutral-border: #e6e9ed;
+  --dshm-eco-bg: #f4f1fb;
+  --dshm-eco-border: #e4dcf5;
+  --dshm-eco-text: #5b4bc4;
+  --dshm-hero-eco: #c4b5fd;
+  --dshm-avatar-bg: #e8ebf2;
+  --dshm-avatar-border: #dce1e9;
+  --dshm-hero-meta: #b9c2ce;
+  --dshm-installed-border: #cbe5da;
+  --dshm-note-bg: #f6f8fd;
+  --dshm-note-border: #e1e7f7;
+  --dshm-switch-off: #d9dde4;
+  --dshm-update: #2a46c4;
+  --dshm-update-hover: #1d36a2;
+  --dshm-btn: #11151c;
+  --dshm-btn-hover: #242b36;
+  --dshm-btn-text: #ffffff;
+  --dshm-card-hover: #d5dae2;
+  --dshm-focus: rgba(42, 70, 196, 0.12);
+  --dshm-skel: #e9ecf0;
+  --dshm-skel-hi: #f5f7fa;
+  --dshm-scrim: rgba(17, 21, 28, 0.44);
+  --dshm-font-display: 'Bahnschrift', 'DIN Alternate', 'Helvetica Neue', 'Segoe UI', sans-serif;
+  --dshm-r-sm: 6px;
+  --dshm-r-md: 10px;
+  --dshm-r-lg: 14px;
+  --dshm-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, 'Liberation Mono', monospace;
+  --dshm-shadow: 17, 21, 28;
+  --dshm-shadow-k: 0.06;
+}
+
+[data-ds-dark-theme] .dsh-market-next {
+  --dshm-bg: #0b0d11;
+  --dshm-surface: #12161c;
+  --dshm-surface-2: #171b22;
+  --dshm-plate: #0f1319;
+  --dshm-text: #e9ecf1;
+  --dshm-text-2: #aab2bd;
+  --dshm-text-3: #7e8792;
+  --dshm-line: #232933;
+  --dshm-line-hi: #323a46;
+  --dshm-accent: #7c8cff;
+  --dshm-accent-text: #a3afff;
+  --dshm-accent-soft: #1c2340;
+  --dshm-success: #4bc79a;
+  --dshm-success-soft: #122a22;
+  --dshm-warn: #d9a64a;
+  --dshm-warn-soft: #2a2112;
+  --dshm-danger: #e5795f;
+  --dshm-danger-soft: #2c1a15;
+  --dshm-idle: #7e8792;
+  --dshm-violet: #a78bfa;
+  --dshm-cyan: #22d3ee;
+  --dshm-star: #d8a53a;
+  --dshm-heart: #ff6b81;
+  --dshm-side: #0e1116;
+  --dshm-side-sep: #232933;
+  --dshm-nav-active: #1c2340;
+  --dshm-nav-active-text: #a3afff;
+  --dshm-num: #7e8792;
+  --dshm-hero-bg: #0f1319;
+  --dshm-hero-line: rgba(255, 255, 255, 0.08);
+  --dshm-hero-text: #f6f8fb;
+  --dshm-hero-muted: #b6bec9;
+  --dshm-hero-dim: #8b95a2;
+  --dshm-hero-chip: rgba(255, 255, 255, 0.08);
+  --dshm-hero-ok: #8edcb6;
+  --dshm-hero-btn-bg: #f5f7fa;
+  --dshm-hero-btn-fg: #11151c;
+  --dshm-hero-border: rgba(255, 255, 255, 0.26);
+  --dshm-hero-outline-hover: rgba(255, 255, 255, 0.08);
+  --dshm-hero-art: #8fa2ff;
+  --dshm-hero-dot: #6b7686;
+  --dshm-hero-warn: #f3c969;
+  --dshm-hero-bad: #ff9f8f;
+  --dshm-badge-bg: #1a1f27;
+  --dshm-badge-text: #aab1bb;
+  --dshm-badge-ok-border: #23443a;
+  --dshm-badge-warn-border: #4a3a1c;
+  --dshm-badge-danger-border: #4a2a24;
+  --dshm-badge-neutral-border: #2b323c;
+  --dshm-eco-bg: #201a33;
+  --dshm-eco-border: #332a4d;
+  --dshm-eco-text: #c4b5fd;
+  --dshm-hero-eco: #c4b5fd;
+  --dshm-avatar-bg: #1a1f27;
+  --dshm-avatar-border: #2b323c;
+  --dshm-hero-meta: #b9c2ce;
+  --dshm-installed-border: #2a5545;
+  --dshm-note-bg: #151b2b;
+  --dshm-note-border: #263149;
+  --dshm-switch-off: #2b323d;
+  --dshm-update: #5462e8;
+  --dshm-update-hover: #6573f0;
+  --dshm-btn: #e9ecf1;
+  --dshm-btn-hover: #ffffff;
+  --dshm-btn-text: #0b0d11;
+  --dshm-card-hover: #3a4250;
+  --dshm-focus: rgba(124, 140, 255, 0.2);
+  --dshm-skel: #171c23;
+  --dshm-skel-hi: #20262f;
+  --dshm-scrim: rgba(0, 0, 0, 0.58);
+  --dshm-shadow: 0, 0, 0;
+  --dshm-shadow-k: 0.7;
+}.dsh-market-next {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  padding: 20px 24px 12px;
+  gap: 16px;
+  color: var(--dshm-text);
+  background: var(--dshm-bg);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-y: auto;
+  /* Tabular figures keep star and download counts from jittering between rows. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- toolbar ---------- */
+
+.dsh-market-next__toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.dsh-market-next__toolbar-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Segmented control: the Market / Installed switch. */
+.dsh-market-next__segmented {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 9px;
+  background: var(--dshm-surface-2);
+  border: 1px solid var(--dshm-line);
+}
+
+.dsh-market-next__segment {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--dshm-text-2);
+  font: inherit;
+  font-weight: 500;
+  padding: 5px 14px;
+  border-radius: 7px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.dsh-market-next__segment:hover {
+  color: var(--dshm-text);
+}
+
+.dsh-market-next__segment--active {
+  background: var(--dshm-surface);
+  color: var(--dshm-text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+}
+
+.dsh-market-next__segment-count {
+  font-size: 11px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The order switch: a recessed track with the active choice raised on it, so the
+   current order reads at a glance instead of hiding behind a dropdown. */
+.dsh-market-next__order {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 10px;
+  background: var(--dshm-surface-2);
+  border: 1px solid var(--dshm-line);
+}
+
+.dsh-market-next__order-item {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--dshm-text-2);
+  font: inherit;
+  font-weight: 500;
+  padding: 5px 13px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.dsh-market-next__order-item:hover {
+  color: var(--dshm-text);
+}
+
+.dsh-market-next__order-item--active {
+  background: var(--dshm-surface);
+  color: var(--dshm-text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(var(--dshm-shadow), calc(0.18 * var(--dshm-shadow-k)));
+}
+
+[data-ds-dark-theme] .dsh-market-next__order-item--active {
+  background: var(--dshm-surface-2);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 7%),
+    0 1px 2px rgba(var(--dshm-shadow), calc(0.5 * var(--dshm-shadow-k)));
+}
+
+.dsh-market-next__search-wrap {
+  position: relative;
+  /* A fixed, comfortable width pushed to the right: the field does not need to own the
+     row, and the actions behind it should sit where the eye already is. */
+  flex: 0 1 260px;
+  min-width: 160px;
+  margin-left: auto;
+}
+
+/* The add action wears the tab shape so the row reads as one strip of decisions, but it
+   stays an action: outlined, with the accent on hover. */
+/* The reserved Skill seat says what it is instead of looking like a failed load. */
+.dsh-market-next__placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+  min-height: 220px;
+  padding: 24px;
+  border: 1px dashed var(--dshm-line-hi);
+  border-radius: 16px;
+  text-align: center;
+}
+
+.dsh-market-next__placeholder-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.dsh-market-next__input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid var(--dshm-line-hi);
+  border-radius: 8px;
+  background: var(--dshm-surface);
+  color: var(--dshm-text);
+  font: inherit;
+}
+
+.dsh-market-next__input:focus {
+  outline: 2px solid var(--dshm-accent);
+  outline-offset: -1px;
+}
+
+.dsh-market-next__search-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--dshm-text-2);
+  pointer-events: none;
+}
+
+.dsh-market-next__search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px 8px 33px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 9px;
+  background: var(--dshm-surface);
+  color: var(--dshm-text);
+  font: inherit;
+}
+
+.dsh-market-next__search:focus {
+  outline: 2px solid var(--dshm-accent);
+  outline-offset: -1px;
+}
+
+.dsh-market-next__search::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+
+.dsh-market-next__icon-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  border: 1px solid var(--dshm-line);
+  border-radius: 8px;
+  background: var(--dshm-surface);
+  color: var(--dshm-text-2);
+  cursor: pointer;
+}
+
+.dsh-market-next__icon-button:hover:not(:disabled) {
+  color: var(--dshm-text);
+  border-color: var(--dshm-line-hi);
+}
+
+.dsh-market-next__icon-button--active {
+  color: var(--dshm-accent);
+  border-color: var(--dshm-accent);
+}
+
+.dsh-market-next__icon-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.dsh-market-next__dot-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--dshm-accent);
+  color: var(--dshm-bg);
+  font-size: 10px;
+  line-height: 15px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.dsh-market-next__spin {
+  animation: dsh-market-next-spin 0.9s linear infinite;
+}
+
+@keyframes dsh-market-next-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsh-market-next__spin {
+    animation: none;
+  }
+}
+
+/* ---------- topic pills ---------- */
+
+/* The row wraps instead of scrolling sideways. With the longer domain labels a
+   horizontal row hid several chips behind a scroll that has no visible bar, so the row
+   looked like it held fewer categories than it does. */
+.dsh-market-next__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 2px;
+  flex: 0 0 auto;
+}
+
+.dsh-market-next__pill {
+  appearance: none;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--dshm-text-2);
+  font: inherit;
+  padding: 5px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.dsh-market-next__pill:hover {
+  border-color: var(--dshm-line);
+  color: var(--dshm-text);
+}
+
+/* The category pills carry no count: the label alone is what a reader scans, and a
+   number on every pill made the row heavier than the filter it offers. */
+
+.dsh-market-next__pill:hover {
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text);
+}
+
+.dsh-market-next__pill--active {
+  background: var(--dshm-surface-2);
+  border-color: var(--dshm-line);
+  color: var(--dshm-text);
+  font-weight: 600;
+}
+
+.dsh-market-next__toolbar-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--dshm-text-2);
+  font-size: 12px;
+}
+
+.dsh-market-next__dot {
+  opacity: 0.5;
+}
+
+.dsh-market-next__stale {
+  color: var(--dshm-warn);
+}
+
+/* ---------- buttons ---------- */
+
+.dsh-market-next__button {
+  appearance: none;
+  border: 1px solid var(--dshm-line);
+  background: var(--dshm-surface);
+  color: var(--dshm-text);
+  font: inherit;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dsh-market-next__button:hover:not(:disabled) {
+  background: var(--dshm-surface-2);
+  border-color: var(--dshm-line-hi);
+}
+
+.dsh-market-next__button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/*
+ * The primary action is a dark plate with light text, not a coloured one — the
+ * accent colour is reserved for emphasis text and icons (see design.md §5).
+ */
+.dsh-market-next__button--primary {
+  background: var(--dshm-text);
+  border-color: var(--dshm-text);
+  color: var(--dshm-bg);
+}
+
+.dsh-market-next__button--primary:hover:not(:disabled) {
+  background: var(--dshm-text);
+  border-color: var(--dshm-text);
+  opacity: 0.88;
+}
+
+.dsh-market-next__button--danger {
+  color: var(--dshm-danger);
+  border-color: var(--dshm-danger);
+}
+
+/* The sentinel lives after the last card; the observer watches it instead of the
+   scroll position. It keeps a small height so it is reachable even when the list is
+   shorter than the viewport. */
+.dsh-market-next__sentinel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  flex: 0 0 auto;
+}
+
+.dsh-market-next__spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--dshm-line-hi);
+  border-top-color: var(--dshm-accent);
+  animation: dsh-market-next-spin 0.7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsh-market-next__spinner {
+    animation: none;
+    border-top-color: var(--dshm-line-hi);
+  }
+}
+
+.dsh-market-next__more {
+  align-self: center;
+  margin: 10px 0 14px;
+  padding: 7px 20px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 999px;
+  background: var(--dshm-surface);
+  color: var(--dshm-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dsh-market-next__more:hover:not(:disabled) {
+  background: var(--dshm-surface-2);
+}
+
+/* ---------- filters ---------- */
+
+.dsh-market-next__filters {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 14px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 10px;
+  background: var(--dshm-surface);
+}
+
+.dsh-market-next__facet-group {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.dsh-market-next__facet-label {
+  flex: 0 0 120px;
+  color: var(--dshm-text-2);
+  font-size: 12px;
+}
+
+.dsh-market-next__facet-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.dsh-market-next__chip {
+  appearance: none;
+  border: 1px solid var(--dshm-line);
+  background: transparent;
+  color: var(--dshm-text-2);
+  font: inherit;
+  font-size: 12px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  text-transform: capitalize;
+}
+
+.dsh-market-next__chip--active {
+  background: var(--dshm-accent);
+  border-color: var(--dshm-accent);
+  color: var(--dshm-bg);
+}
+
+/* Selected is selected, hovering included: the hover rule otherwise repainted the text to
+   accent on an accent fill, which reads as empty. */
+.dsh-market-next__chip--active:hover {
+  background: var(--dshm-accent);
+  border-color: var(--dshm-accent);
+  color: var(--dshm-bg);
+}
+
+.dsh-market-next__filters-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--dshm-line);
+  padding-top: 9px;
+}
+
+.dsh-market-next__check {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--dshm-text-2);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* ---------- the card grid ---------- */
+
+/* The featured strip is the panel's front page: it sits directly under the
+   Market / Installed switch and above the search field, separated by a rule so it
+   reads as a header rather than as the first row of results. */
+.dsh-market-next__featured {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 0 0 auto;
+  padding: 2px 0 14px;
+  border-bottom: 1px solid var(--dshm-line);
+}
+
+.dsh-market-next__featured-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.dsh-market-next__featured-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+/* "Another batch" sits at the far end of the strip header, quiet until hovered: it is
+   a convenience, not a primary action. */
+.dsh-market-next__refresh-link {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--dshm-text-2);
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+
+.dsh-market-next__refresh-link:hover:not(:disabled) {
+  color: var(--dshm-accent);
+  background: var(--dshm-surface-2);
+}
+
+.dsh-market-next__refresh-link:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.dsh-market-next__featured-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+  gap: 12px;
+}
+
+.dsh-market-next__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+  gap: 12px;
+  align-content: start;
+}
+
+.dsh-market-next__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 16px 16px 13px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 16px;
+  background: var(--dshm-surface);
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+  /* A negative spread keeps the shadow from fogging the gap between cards, the way
+     an engineering document lifts a panel with one tight edge rather than a blur. */
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 10px 24px -18px rgb(0 0 0 / 22%);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease;
+}
+
+/*
+ * A dark surface swallows a black drop shadow, so the same card is lifted with a
+ * faint light edge instead: one hairline highlight on the top border plus a
+ * deeper shadow for separation.
+ */
+[data-ds-dark-theme] .dsh-market-next__card {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    0 1px 2px rgb(0 0 0 / 32%),
+    0 12px 26px -18px rgb(0 0 0 / 48%);
+}
+
+.dsh-market-next__card:hover {
+  border-color: var(--dshm-line-hi);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 8%), 0 16px 32px -20px rgb(0 0 0 / 30%);
+  transform: translateY(-1px);
+}
+
+[data-ds-dark-theme] .dsh-market-next__card:hover {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 8%),
+    0 2px 6px rgb(0 0 0 / 38%),
+    0 16px 32px -20px rgb(0 0 0 / 55%);
+}
+
+/* A halo reads as "selected" without the hard rectangle an outline draws, and it
+   follows the rounded corners. */
+.dsh-market-next__card:focus-visible {
+  outline: none;
+  border-color: var(--dshm-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dshm-accent) 24%, transparent), 0 1px 2px rgb(0 0 0 / 6%);
+}
+
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  .dsh-market-next__card:focus-visible {
+    outline: 2px solid var(--dshm-accent);
+    outline-offset: 1px;
+  }
+}
+
+.dsh-market-next__card-top {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.dsh-market-next__avatar {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  overflow: hidden;
+  background: var(--dshm-surface-2);
+  border: 1px solid var(--dshm-line);
+  box-sizing: border-box;
+}
+
+.dsh-market-next__avatar-img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.dsh-market-next__avatar-img.is-loaded {
+  opacity: 1;
+}
+
+.dsh-market-next__tile {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  line-height: 1;
+  user-select: none;
+}
+
+.dsh-market-next__card-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 auto;
+}
+
+.dsh-market-next__card-title-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.dsh-market-next__card-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+  /* Tighter tracking reads as a document heading rather than body copy. */
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  min-width: 0;
+}
+
+.dsh-market-next__card-desc {
+  margin: 0;
+  color: var(--dshm-text-2);
+  font-size: 12px;
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 37px;
+}
+
+/* Both card actions are pills now: one names the action, the other states the fact, and a
+   24px icon square could not hold the word. */
+.dsh-market-next__add {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 10px;
+  border: 1px solid var(--dshm-line-hi);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dshm-text-2);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease;
+}
+
+.dsh-market-next__add:hover {
+  color: var(--dshm-accent);
+  border-color: var(--dshm-accent);
+}
+
+/* An installed card states it in green: the state is good news and should read as such,
+   and bold keeps it legible next to a long plugin title. */
+
+.dsh-market-next__card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  color: var(--dshm-text-2);
+  font-size: 11.5px;
+  padding-top: 2px;
+}
+
+.dsh-market-next__stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dsh-market-next__card--featured {
+  background: var(--dshm-surface-2);
+}
+
+/* ---------- badges ---------- */
+
+.dsh-market-next__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  line-height: 1.5;
+}
+
+/*
+ * Verification badges: seven tones, one shape, filled so the colour reads at a
+ * glance. A hairline outline alone was too subtle next to the description text.
+ *
+ * Built only from theme tokens, so light and dark themes stay correct without
+ * hard-coding a colour. Four distinct semantic tokens cover green, blue, amber and
+ * the two neutrals; the remaining three hues are derived with `color-mix`.
+ *
+ * `color-mix` needs Chrome 111 / Firefox 113 / Safari 16.2, above this package's
+ * declared target, so every tone starts from a plain-token fallback and the mixed
+ * hue is applied only where the browser supports it. Without that guard an older
+ * browser would render those badges with no colour at all.
+ */
+.dsh-market-next__badge--level-l5,
+.dsh-market-next__badge--level-l4,
+.dsh-market-next__badge--level-l3,
+.dsh-market-next__badge--level-l2,
+.dsh-market-next__badge--level-l1,
+.dsh-market-next__badge--level-l0,
+.dsh-market-next__badge--level-plugin,
+.dsh-market-next__badge--level-app {
+  background: transparent;
+  border-style: solid;
+  border-width: 1px;
+  font-weight: 500;
+}
+
+/* L5 · 运行通过 — the strongest claim: the site's emerald. */
+.dsh-market-next__badge--level-l5 {
+  color: var(--dshm-success);
+  border-color: var(--dshm-success);
+}
+
+/* L4 · 安装通过 — its signal teal. */
+.dsh-market-next__badge--level-l4 {
+  color: var(--dshm-cyan);
+  border-color: var(--dshm-cyan);
+}
+
+/* L3 · 安装规范 — amber. */
+.dsh-market-next__badge--level-l3 {
+  color: var(--dshm-warn);
+  border-color: var(--dshm-warn);
+}
+
+/* L2 · 清单完整 — violet, one clear step above neutral. */
+.dsh-market-next__badge--level-l2 {
+  color: var(--dshm-violet);
+  border-color: var(--dshm-violet);
+}
+
+/* L1 · 已收录 — the minimum bar, so the quietest rung. */
+.dsh-market-next__badge--level-l1 {
+  color: var(--dshm-text-2);
+  border-color: var(--dshm-line-hi);
+}
+
+/* No level published. */
+.dsh-market-next__badge--level-l0 {
+  color: var(--dshm-text-2);
+  border-color: var(--dshm-line-hi);
+  border-style: dashed;
+}
+
+/* 生态插件 — its own channel, outside the ladder. */
+.dsh-market-next__badge--level-plugin {
+  color: var(--dshm-accent);
+  border-color: var(--dshm-accent);
+  border-style: dashed;
+}
+
+/* 生态应用 — shipped by the project itself. */
+.dsh-market-next__badge--level-app {
+  color: var(--dshm-text);
+  border-color: var(--dshm-text-2);
+  border-style: dashed;
+}
+
+/* The category tag is shown on the detail page only, so cards carry no
+   `.dsh-market-next__badge--category` rule. */
+
+.dsh-market-next__badge--risk-danger,
+.dsh-market-next__badge--health-danger {
+  background: transparent;
+  color: var(--dshm-danger);
+  border-color: var(--dshm-danger);
+}
+
+.dsh-market-next__badge--risk-warn {
+  background: transparent;
+  color: var(--dshm-warn);
+  border-color: var(--dshm-warn);
+}
+
+.dsh-market-next__badge--risk-ok {
+  background: transparent;
+  color: var(--dshm-success);
+  border-color: var(--dshm-success);
+}
+
+/* 待扫描 — the scanner has not reached this plugin yet. It is a notice, not a
+   risk level, so it stays neutral and dashed instead of borrowing a risk colour. */
+.dsh-market-next__badge--risk-pending {
+  background: transparent;
+  color: var(--dshm-text-2);
+  border-color: var(--dshm-line-hi);
+  border-style: dashed;
+}
+
+/* Only `deleted` renders a health badge on a card, so the danger tone is the only
+   health colour the list needs. */
+
+.dsh-market-next__tag {
+  padding: 1px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--dshm-line);
+  color: var(--dshm-text-2);
+  font-size: 11px;
+}
+
+/* ---------- skeleton ---------- */
+
+/* The placeholder wears the real card's class, so padding, radius, gap and shadow are the
+   card's own rather than a guessed height. That is what stops the grid from resizing when
+   data arrives. */
+.dsh-market-next__card--skeleton {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.dsh-market-next__card--skeleton:hover {
+  border-color: var(--dshm-line);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 10px 24px -18px rgb(0 0 0 / 22%);
+  transform: none;
+}
+
+.dsh-market-next__skeleton-avatar {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--dshm-surface-2);
+}
+
+.dsh-market-next__skeleton-avatar--lg {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+
+/* Bars sit on the same line boxes the card's text uses: title 14, description two lines of
+   15.5 with the same 37px minimum. */
+.dsh-market-next__skeleton-bar {
+  display: block;
+  height: 11px;
+  border-radius: 999px;
+  background: var(--dshm-surface-2);
+}
+
+.dsh-market-next__skeleton-bar--title {
+  /* The card title is 14px at line-height 1.3, so its line box is ~18px; matching that
+     keeps the avatar-driven row height identical. */
+  width: 62%;
+  height: 18px;
+}
+
+.dsh-market-next__skeleton-bar--short {
+  width: 46%;
+}
+
+.dsh-market-next__skeleton-bar--meta {
+  width: 34%;
+}
+
+.dsh-market-next__skeleton-desc {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  /* Matches `.card-desc`'s two-line minimum, so the card keeps its height. */
+  min-height: 37px;
+  padding-top: 3px;
+}
+
+[data-ds-dark-theme] .dsh-market-next__skeleton {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    0 1px 2px rgb(0 0 0 / 32%),
+    0 2px 10px rgb(0 0 0 / 22%);
+}
+
+/* ---------- installed rows ---------- */
+
+.dsh-market-next__installed {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---------- notices ---------- */
+
+.dsh-market-next__notice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 9px 13px;
+  border-radius: 9px;
+  border: 1px solid var(--dshm-line);
+  background: var(--dshm-surface);
+  flex: 0 0 auto;
+}
+
+.dsh-market-next__notice--ok {
+  border-color: var(--dshm-success);
+}
+
+.dsh-market-next__notice--warn {
+  border-color: var(--dshm-warn);
+  color: var(--dshm-warn);
+}
+
+.dsh-market-next__notice--danger {
+  border-color: var(--dshm-danger);
+  color: var(--dshm-danger);
+}
+
+.dsh-market-next__dismiss {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.dsh-market-next__muted {
+  color: var(--dshm-text-2);
+  font-size: 12px;
+}
+
+/* ---------- detail ---------- */
+
+/* The page reads as a spec sheet: a large mark, one paragraph, four figures, then the
+   raw identifiers. Everything that did not help a reader decide was removed. */
+.dsh-market-next__detail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  max-width: 760px;
+  min-height: 100%;
+}
+
+.dsh-market-next__detail-close {
+  position: absolute;
+  top: -2px;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dshm-text-2);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.dsh-market-next__detail-close:hover {
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text);
+}
+
+.dsh-market-next__detail-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  /* Room for the close control, which sits over the first row. */
+  padding-right: 36px;
+}
+
+.dsh-market-next__detail-avatar {
+  flex: 0 0 auto;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 14px 34px -24px rgba(var(--dshm-shadow), calc(0.6 * var(--dshm-shadow-k)));
+}
+
+.dsh-market-next__detail-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dsh-market-next__detail-heading h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+.dsh-market-next__detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The description uses the sheet's full width. A measure cap was tried and dropped: it
+   left a visible empty column on wide sheets, which reads as a layout bug rather than as
+   comfortable line length. */
+.dsh-market-next__detail-desc {
+  margin: 0;
+  line-height: 1.65;
+}
+
+/* The figures wrap instead of being pinned to four: a plugin that is not on npm has one
+   fewer, and a fixed count would leave a gap or squeeze the labels. */
+
+/* One fact per tile: a border and a plate of its own, so the five metrics read as five
+   objects rather than one run-on line. */
+
+.dsh-market-next__detail-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dsh-market-next__detail-chip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text);
+  font-size: 12.5px;
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.dsh-market-next__detail-chip-key {
+  flex: 0 0 auto;
+  color: var(--dshm-text-2);
+  font-size: 11.5px;
+}
+
+.dsh-market-next__detail-chip-out {
+  margin-left: auto;
+  color: var(--dshm-text-3);
+}
+
+.dsh-market-next__detail a {
+  color: var(--dshm-accent);
+  text-decoration: none;
+}
+
+.dsh-market-next__detail a:hover {
+  text-decoration: underline;
+}
+
+/* A chip is a surface, not an inline link: it keeps the body colour and only tints on
+   hover, so a list of them does not read as four competing links. */
+.dsh-market-next__detail-chips a.dsh-market-next__detail-chip {
+  color: var(--dshm-text);
+}
+
+.dsh-market-next__detail-chips a.dsh-market-next__detail-chip:hover {
+  background: var(--dshm-line);
+  text-decoration: none;
+}
+
+@media (max-width: 520px) {
+  
+}
+
+/* ---------- dialog ---------- */
+
+.dsh-market-next__overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.38);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 40;
+}
+
+.dsh-market-next__dialog {
+  width: min(480px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 17px 19px;
+  border-radius: 12px;
+  border: 1px solid var(--dshm-line-hi);
+  background: var(--dshm-plate);
+  color: var(--dshm-text);
+}
+
+.dsh-market-next__dialog h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.dsh-market-next__dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dsh-market-next__dialog-body p {
+  margin: 0;
+}
+
+.dsh-market-next__dialog-body code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.dsh-market-next__dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.dsh-market-next__script-list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* ---------- footer ---------- */
+
+.dsh-market-next__footer {
+  margin-top: auto;
+  padding-top: 9px;
+  border-top: 1px solid var(--dshm-line);
+  color: var(--dshm-text-2);
+  font-size: 11.5px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  flex: 0 0 auto;
+}
+
+/* ---------- leaderboard ---------- */
+
+/* The view owns its full height: the panel scrolls, the view must not be compressed.
+   `min-height: 0` invited exactly that, which squeezed the board chips until they were
+   clipped by their own overflow. */
+.dsh-market-next__rank {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 0 0 auto;
+}
+
+.dsh-market-next__rank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* Rows carry their own height; a compressed list would clip them because each row
+     hides its overflow. */
+  flex: 0 0 auto;
+}
+
+.dsh-market-next__rank-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 12px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 12px;
+  background: var(--dshm-surface);
+  overflow: hidden;
+}
+
+.dsh-market-next__rank-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  /* Shares the row with the install action instead of claiming all of it. */
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  padding: 11px 14px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dsh-market-next__rank-main:hover {
+  background: var(--dshm-surface-2);
+}
+
+/* The rank is the reason the row exists, so it is set like a figure rather than a
+   label: tabular, aligned, and emphasised for the top three. */
+.dsh-market-next__rank-index {
+  flex: 0 0 34px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  font-size: 13px;
+  color: var(--dshm-text-2);
+  line-height: 1.35;
+}
+
+.dsh-market-next__rank-index--top {
+  color: var(--dshm-accent);
+}
+
+.dsh-market-next__rank-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dsh-market-next__rank-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* The name, the author, and two badges have to share one line; wrapping keeps the badges
+     inside the row instead of pushing them past its clipped edge. */
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.dsh-market-next__rank-stats {
+  display: flex;
+  gap: 10px;
+  flex: 0 0 auto;
+  color: var(--dshm-text-2);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dsh-market-next__rank .dsh-market-next__card-desc {
+  min-height: 0;
+  -webkit-line-clamp: 1;
+}
+/* ---------- detail overlay ---------- */
+
+/* The detail page opens over the list instead of replacing it: the list keeps its
+   board, its filters, and its scroll position, and closing returns to exactly where
+   the reader was. */
+.dsh-market-next__detail-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgb(0 0 0 / 42%);
+  backdrop-filter: blur(2px);
+}
+
+
+
+.dsh-market-next__detail-features h3,
+.dsh-market-next__detail-log h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.dsh-market-next__detail-feature {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--dshm-line);
+}
+
+.dsh-market-next__detail-feature:first-of-type {
+  border-top: none;
+}
+
+.dsh-market-next__detail-feature-key {
+  color: var(--dshm-text-2);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.dsh-market-next__detail-feature-value {
+  font-size: 12.5px;
+  line-height: 1.7;
+  min-width: 0;
+}
+
+.dsh-market-next__detail-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--dshm-text);
+}
+
+.dsh-market-next__detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.dsh-market-next__detail-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--dshm-line-hi);
+  color: var(--dshm-text-2);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .dsh-market-next__detail-overlay {
+    padding: 10px;
+  }
+
+  .dsh-market-next__detail-sheet {
+    padding: 20px 18px 18px;
+    border-radius: 16px;
+  }
+
+  .dsh-market-next__detail-feature {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+
+/* ---------- installed page ---------- */
+
+/* Summary, search, and a reload sit on one line: the counts answer "how much is on",
+   the field answers "where is the one I want". */
+
+.dsh-market-next__installed-counts strong {
+  color: var(--dshm-text);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.dsh-market-next__installed-bar .dsh-market-next__search-wrap {
+  flex: 1 1 200px;
+  margin-left: auto;
+}
+
+.dsh-market-next__installed-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+/* A disabled bundle stays legible but recedes: it is still installed, so it keeps its
+   border and copy rather than fading out. */
+
+.dsh-market-next__version {
+  font-size: 11.5px;
+  color: var(--dshm-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.dsh-market-next__row-detail dt {
+  color: var(--dshm-text-2);
+}
+
+.dsh-market-next__row-detail dd {
+  margin: 0;
+  color: var(--dshm-text);
+  word-break: break-word;
+}
+
+/* A real switch: the previous button said "已启用 / 已停用", which reads as a status
+   rather than as the control that changes it. */
+.dsh-market-next__switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--dshm-line-hi);
+  border-radius: 999px;
+  background: var(--dshm-surface-2);
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.dsh-market-next__switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--dshm-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 22%);
+  transition: transform 0.14s ease;
+}
+
+.dsh-market-next__switch--on {
+  background: var(--dshm-success);
+  border-color: var(--dshm-success);
+}
+
+.dsh-market-next__switch--on .dsh-market-next__switch-knob {
+  transform: translateX(14px);
+}
+
+.dsh-market-next__switch:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Secondary actions stay quiet: only uninstall keeps a filled look. */
+.dsh-market-next__button--quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--dshm-text-2);
+}
+
+.dsh-market-next__button--quiet:hover:not(:disabled) {
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text);
+}
+
+@media (max-width: 560px) {
+  .dsh-market-next__row {
+    flex-direction: column;
+  }
+
+  .dsh-market-next__row-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+/* ---------- add-menu row ---------- */
+
+/* The row is rendered inside the Plugins page's dropdown, outside this panel, so the
+   wrapper restores the palette without the panel's own frame. */
+.dsh-market-next--inline {
+  height: auto;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  font-size: 13px;
+}
+
+.dsh-market-next__add-action {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+/* Aligns with the title's first line rather than the row's centre, because the
+   description can wrap to a second line. */
+.dsh-market-next__add-action-icon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--dshm-text-2);
+}
+
+.dsh-market-next__add-action-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dsh-market-next__add-action:hover,
+.dsh-market-next__add-action:focus-visible {
+  background: var(--dshm-surface-2);
+  outline: none;
+}
+
+.dsh-market-next__add-action-title {
+  font-weight: 550;
+  color: var(--dshm-text);
+}
+
+/* Two lines at most: the host reserves 72px for one of these rows. */
+.dsh-market-next__add-action-desc {
+  color: var(--dshm-text-2);
+  font-size: 12px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* A security finding that a reader must not miss. */
+.dsh-market-next__detail-warn {
+  color: var(--dshm-danger);
+  font-weight: 550;
+}
+/* Skeleton pieces for the detail sheet: the same boxes the real values occupy. */
+.dsh-market-next__skeleton-bar--metric {
+  width: 46px;
+  height: 15px;
+}
+
+.dsh-market-next__skeleton-bar--key {
+  width: 56px;
+}
+
+.dsh-market-next__skeleton-bar--value {
+  width: 62%;
+}
+/* The author filter is a state, not a control: a chip that names it and drops it. Its own
+   class, because a facet toggle and this chip are different objects that once shared one. */
+.dsh-market-next__author-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border: 1px solid var(--dshm-line-hi);
+  border-radius: 999px;
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease;
+}
+
+.dsh-market-next__author-chip:hover {
+  border-color: var(--dshm-accent);
+  color: var(--dshm-accent);
+}
+
+.dsh-market-next__chip-x {
+  font-size: 13px;
+  line-height: 1;
+  opacity: 0.7;
+}
+
+/* A clickable value inside the feature rows, such as the author. */
+.dsh-market-next__detail-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--dshm-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dsh-market-next__detail-link:hover {
+  text-decoration: underline;
+}
+
+.dsh-market-next__detail-link-out {
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+/* ---------- author sheet ---------- */
+
+/* Narrower than the plugin sheet: it lists rows, not a spec sheet, so it should not
+   stretch to the full reading width. */
+.dsh-market-next__author {
+  max-width: 640px;
+}
+
+.dsh-market-next__author-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--dshm-line);
+}
+
+.dsh-market-next__author-identity {
+  min-width: 0;
+}
+
+.dsh-market-next__author-identity h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--dshm-text);
+  word-break: break-all;
+}
+
+.dsh-market-next__author-identity p {
+  margin: 3px 0 0;
+}
+
+/* The avatar keeps a hairline so a light logo does not dissolve into the paper. */
+.dsh-market-next__author-avatar {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--dshm-line);
+  background: var(--dshm-surface-2);
+}
+
+.dsh-market-next__author-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.dsh-market-next__author-avatar--tile {
+  color: var(--dshm-text-2);
+  font-weight: 650;
+  font-size: 15px;
+}
+
+.dsh-market-next__author-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dsh-market-next__author-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 12px 10px;
+  border: none;
+  border-bottom: 1px solid var(--dshm-line);
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.dsh-market-next__author-row:hover {
+  background: var(--dshm-surface-2);
+}
+
+.dsh-market-next__author-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+/* One line here, not the card's two: a list of rows stays scannable. */
+.dsh-market-next__author-row .dsh-market-next__card-desc {
+  -webkit-line-clamp: 1;
+  min-height: 0;
+  display: -webkit-box;
+  overflow: hidden;
+}
+
+.dsh-market-next__author-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  color: var(--dshm-text-2);
+  font-size: 11.5px;
+  white-space: nowrap;
+  padding-top: 1px;
+}
+
+.dsh-market-next__author-row-num {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 520px) {
+  .dsh-market-next__author-row {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .dsh-market-next__author-row-meta {
+    padding-top: 0;
+  }
+}
+
+
+/* ---------- installation band ---------- */
+
+/* State first, action second: the band answers "is it installed and running" before it
+   offers anything to change. */
+.dsh-market-next__detail-install {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 12px;
+  background: var(--dshm-surface-2);
+}
+
+/* When something is installed the band gets the accent edge, so the state is visible
+   from the top of the sheet without reading the words. */
+.dsh-market-next__detail-install--active {
+  border-color: var(--dshm-line-hi);
+  background: var(--dshm-surface);
+}
+
+.dsh-market-next__detail-install-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--dshm-text);
+  min-width: 0;
+}
+
+.dsh-market-next__detail-install-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dsh-market-next__dot-state {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dshm-line-hi);
+  flex: 0 0 auto;
+}
+
+.dsh-market-next__dot-state--on {
+  background: var(--dshm-success);
+}
+
+.dsh-market-next__dot-state--off {
+  background: var(--dshm-text-2);
+}
+
+/* A destructive action that is not the primary one: red only on hover, so it does not
+   compete with the install button. */
+.dsh-market-next__button--danger-text {
+  color: var(--dshm-danger);
+}
+
+.dsh-market-next__button--danger-text:hover:not(:disabled) {
+  background: var(--dshm-surface-2);
+  color: var(--dshm-danger);
+}
+
+.dsh-market-next__detail-alias {
+  margin: 3px 0 0;
+  color: var(--dshm-text-2);
+  font-size: 12px;
+  word-break: break-all;
+}
+/* ---------- install log ---------- */
+
+.dsh-market-next__install-log {
+  border: 1px solid var(--dshm-line);
+  border-radius: 12px;
+  background: var(--dshm-surface-2);
+  overflow: hidden;
+}
+
+.dsh-market-next__install-log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px 6px 12px;
+  border-bottom: 1px solid var(--dshm-line);
+}
+
+/* The status side of the head is the disclosure: click the words, not a separate chevron. */
+.dsh-market-next__install-log-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dsh-market-next__install-log-toggle:hover .dsh-market-next__install-log-status {
+  color: var(--dshm-text);
+}
+
+.dsh-market-next__install-log-status {
+  font-size: 11.5px;
+  color: var(--dshm-text-2);
+}
+
+.dsh-market-next__install-log-copy {
+  flex: 0 0 auto;
+  font-size: 11.5px;
+  padding: 2px 8px;
+}
+
+/* Monospace is right here: it is program output, not prose. */
+.dsh-market-next__install-log-body {
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 220px;
+  overflow: auto;
+  background: var(--dshm-surface);
+  color: var(--dshm-text);
+  font-family: var(--dshm-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+/* The placeholder is prose, not output, so it drops the monospace treatment. */
+.dsh-market-next__install-log-body--empty {
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--dshm-text-2);
+  white-space: normal;
+}
+/* ---------- install progress sheet ---------- */
+
+/* Above the detail and author sheets: an install can be started from any of them, and
+   the run outranks whatever pointed at it. */
+.dsh-market-next__modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgb(0 0 0 / 42%);
+  backdrop-filter: blur(2px);
+}
+
+.dsh-market-next__install-progress {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: min(86vh, 820px);
+  display: flex;
+  flex-direction: column;
+  padding: 22px 24px 18px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 18px;
+  background: var(--dshm-surface);
+  box-shadow:
+    0 2px 6px rgb(0 0 0 / 8%),
+    0 40px 80px -48px rgb(0 0 0 / 55%);
+}
+
+.dsh-market-next__install-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 4px 0 18px;
+}
+
+.dsh-market-next__install-progress-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+/* A ring that turns while the run is live. */
+.dsh-market-next__spinner {
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--dshm-line-hi);
+  border-top-color: var(--dshm-accent);
+  border-radius: 50%;
+  animation: dsh-market-next-spin 0.9s linear infinite;
+  flex: 0 0 auto;
+}
+
+/* A settled run answers with a disc instead: the bare ring looked like an unchecked box,
+   which is exactly the wrong reading for a finished install. Colour carries the outcome
+   (green = installed, red = failed, grey = cancelled), the glyph names it, and a short
+   pop makes the change from "working" to "done" visible without demanding attention. */
+.dsh-market-next__install-progress-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  animation: dsh-market-next-mark-in 0.18s ease-out;
+}
+
+.dsh-market-next__install-progress-mark.is-done {
+  background: var(--dshm-success-soft);
+  border-color: color-mix(in srgb, var(--dshm-success), transparent 62%);
+  color: var(--dshm-success);
+}
+
+.dsh-market-next__install-progress-mark.is-failed {
+  background: var(--dshm-danger-soft);
+  border-color: color-mix(in srgb, var(--dshm-danger), transparent 62%);
+  color: var(--dshm-danger);
+}
+
+.dsh-market-next__install-progress-mark.is-cancelled {
+  background: var(--dshm-surface-2);
+  border-color: var(--dshm-line-hi);
+  color: var(--dshm-idle);
+}
+
+.dsh-market-next__install-progress-mark-dash {
+  width: 9px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+@keyframes dsh-market-next-mark-in {
+  from {
+    opacity: 0;
+    transform: scale(0.62);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsh-market-next__install-progress-mark {
+    animation: none;
+  }
+}
+
+.dsh-market-next__install-progress-card {
+  padding: 16px 18px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 14px;
+  background: var(--dshm-surface-2);
+  text-align: center;
+}
+
+.dsh-market-next__install-progress-card h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 650;
+  word-break: break-word;
+}
+
+.dsh-market-next__install-progress-card p {
+  margin: 0;
+  color: var(--dshm-text-2);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.dsh-market-next__install-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px !important;
+  font-size: 11.5px !important;
+}
+
+.dsh-market-next__install-progress-spec {
+  font-family: var(--dshm-mono);
+  color: var(--dshm-text-3) !important;
+  word-break: break-all;
+}
+
+.dsh-market-next__install-progress-error {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--dshm-surface-2);
+  color: var(--dshm-danger);
+  font-size: 12px;
+}
+
+.dsh-market-next__install-progress-probe {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--dshm-surface-2);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.dsh-market-next__install-progress-probe.is-ok {
+  color: var(--dshm-success);
+}
+
+.dsh-market-next__install-progress-probe.is-warn {
+  color: var(--dshm-warn);
+}
+
+.dsh-market-next__install-progress-probe.is-fail {
+  color: var(--dshm-danger);
+}
+
+.dsh-market-next__install-progress-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.dsh-market-next__install-progress-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: var(--dshm-text-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.dsh-market-next__install-progress-toggle:hover {
+  color: var(--dshm-text);
+}
+
+/* Points down while closed and up while open: the glyph is a chevron, so the direction
+   says what the next click does. */
+.dsh-market-next__install-progress-caret {
+  font-size: 10px;
+  transition: transform 0.14s ease;
+  transform: rotate(180deg);
+}
+
+.dsh-market-next__install-progress-caret.is-open {
+  transform: rotate(0deg);
+}
+
+.dsh-market-next__install-progress-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dsh-market-next__install-progress-log {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--dshm-line);
+  border-radius: 10px;
+  background: var(--dshm-plate);
+  color: var(--dshm-text);
+  font-family: var(--dshm-mono);
+  font-size: 11px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+/* The market's own name for the entry, when it differs from the installed identity. */
+.dsh-market-next__install-progress-alias {
+  margin: 2px 0 0 !important;
+  font-family: var(--dshm-mono);
+  font-size: 11px !important;
+  color: var(--dshm-text-3) !important;
+  word-break: break-all;
+}
+
+/* ---------- install queue (toolbar) ---------- */
+
+/* The queue button sits with the add action: it is navigation, not a floating alert. */
+.dsh-market-next__queue {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.dsh-market-next__queue-button {
+  gap: 6px;
+  padding-left: 9px;
+  padding-right: 10px;
+}
+
+/* The words carry the state; the icon only reinforces it. */
+.dsh-market-next__queue-label {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* One count, three meanings: a spinner while work runs, a green dot when it finished, a
+   red one when something failed and has not been read. */
+.dsh-market-next__queue-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.dsh-market-next__queue-button.is-running {
+  border-color: var(--dshm-accent);
+  color: var(--dshm-accent);
+}
+
+.dsh-market-next__queue-button.is-failed {
+  border-color: var(--dshm-danger);
+  color: var(--dshm-danger);
+}
+
+.dsh-market-next__queue-pop {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 30;
+  width: min(340px, 78vw);
+  padding: 6px;
+  border: 1px solid var(--dshm-line-hi);
+  border-radius: 12px;
+  background: var(--dshm-surface);
+  box-shadow:
+    0 2px 6px rgb(0 0 0 / 6%),
+    0 18px 40px -28px rgb(var(--dshm-shadow) / calc(0.9 * var(--dshm-shadow-k)));
+}
+
+.dsh-market-next__queue-head {
+  padding: 6px 8px 8px;
+  color: var(--dshm-text-2);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+.dsh-market-next__queue-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.dsh-market-next__queue-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 8px;
+}
+
+.dsh-market-next__queue-row:hover {
+  background: var(--dshm-surface-2);
+}
+
+/* The row's main area is the click target that opens the run. */
+.dsh-market-next__queue-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dsh-market-next__queue-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dshm-text);
+  font-size: 12px;
+}
+
+.dsh-market-next__queue-state {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--dshm-text-2);
+}
+
+.dsh-market-next__queue-state.is-running {
+  color: var(--dshm-accent);
+}
+
+.dsh-market-next__queue-state.is-failed {
+  color: var(--dshm-danger);
+}
+
+.dsh-market-next__queue-action {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dshm-text-2);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.dsh-market-next__queue-action:hover {
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text);
+}
+
+.dsh-market-next__spinner--tiny {
+  width: 12px;
+  height: 12px;
+  border-width: 1.5px;
+}
+
+.dsh-market-next__run-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dshm-success);
+  flex: 0 0 auto;
+}
+
+.dsh-market-next__run-dot.is-failed {
+  background: var(--dshm-danger);
+}
+
+/* The download glyph bobs: a still icon would say "loading", the motion says
+   "fetching and putting it in place". */
+.dsh-market-next__install-icon {
+  flex: 0 0 auto;
+  overflow: visible;
+  animation: dsh-market-next-drop 1.4s ease-in-out infinite;
+}
+
+@keyframes dsh-market-next-drop {
+  0%,
+  100% {
+    transform: translateY(-1px);
+    opacity: 0.55;
+  }
+
+  50% {
+    transform: translateY(2px);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsh-market-next__install-icon {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* The count line's controls: filter, revalidate, order — one group, pushed right. */
+.dsh-market-next__meta-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* The two header actions keep the button shape: they change the page or start work. */
+.dsh-market-next__button--installed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  font-weight: 500;
+}
+
+.dsh-market-next__button--add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  background: var(--dshm-text);
+  border-color: var(--dshm-text);
+  color: var(--dshm-bg);
+  font-weight: 500;
+}
+
+.dsh-market-next__button--add:hover:not(:disabled) {
+  background: var(--dshm-text);
+  border-color: var(--dshm-text);
+  opacity: 0.88;
+}
+/* Embedded in the Plugins page tab: that page owns the scroll and the padding, so this
+   root only supplies the palette and the column layout. */
+.dsh-market-next--embedded {
+  height: auto;
+  overflow: visible;
+  padding: 0;
+  background: transparent;
+  gap: 14px;
+}
+/* ---------- install settings ---------- */
+
+.dsh-market-next__settings {
+  max-width: 560px;
+}
+
+.dsh-market-next__settings h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.dsh-market-next__settings-group {
+  margin-top: 18px;
+}
+
+.dsh-market-next__settings-group h3 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--dshm-text);
+}
+
+.dsh-market-next__settings-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dsh-market-next__settings-option,
+.dsh-market-next__settings-option input,
+.dsh-market-next__settings-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 9px;
+  background: var(--dshm-surface);
+  cursor: pointer;
+  font-size: 12.5px;
+}
+
+.dsh-market-next__settings-option:has(input:checked) {
+  border-color: var(--dshm-accent);
+}
+
+.dsh-market-next__settings-check input {
+  margin-top: 2px;
+  accent-color: var(--dshm-accent);
+}
+
+.dsh-market-next__settings-note {
+  display: block;
+  margin-top: 2px;
+  color: var(--dshm-text-3);
+  font-size: 11px;
+  font-family: var(--dshm-mono);
+  word-break: break-all;
+}
+
+.dsh-market-next__settings-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 8px;
+  background: var(--dshm-surface);
+  color: var(--dshm-text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.dsh-market-next__settings-caveat {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text-2);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.dsh-market-next__settings-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+/* Which route the install took, under the plugin card in the progress sheet. */
+.dsh-market-next__install-progress-via {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--dshm-accent-text);
+}
+/* The market's own name stands where a tab strip used to be. It wraps rather than
+   truncating: the title is the product, and a shortened product name is a wrong one. */
+.dsh-market-next__title {
+  margin: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  color: var(--dshm-text);
+}
+.dsh-market-next__settings-subhead {
+  margin-top: 16px !important;
+}
+
+.dsh-market-next__settings-presets {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+/* The page title and the qualifier under it: the name is short enough to scan, the
+   subtitle says what makes this market different from any other plugin list. */
+.dsh-market-next__brand {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.dsh-market-next__subtitle {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--dshm-text-2);
+  letter-spacing: 0.01em;
+}
+
+/* ---------- installed page (bundle cards) ---------- */
+
+.dsh-market-next__installed {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 0 0 auto;
+}
+
+/* The page's own header: a title, a one-line summary, and the two controls that act on
+   this list. The toolbar above belongs to the catalogue, not to this page. */
+
+.dsh-market-next__installed-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+/* A section label with its count, so "已停用 2" is readable without counting rows. */
+.dsh-market-next__installed-group h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--dshm-text-2);
+}
+
+.dsh-market-next__group-count {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dsh-market-next__bundle {
+  border: 1px solid var(--dshm-line);
+  border-radius: 12px;
+  background: var(--dshm-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+  transition: border-color 0.12s ease;
+}
+
+.dsh-market-next__bundle:hover {
+  border-color: var(--dshm-line-hi);
+}
+
+/* A disabled bundle is still installed, so it keeps its card; only the paper changes. */
+.dsh-market-next__bundle--off {
+  background: var(--dshm-plate);
+}
+
+.dsh-market-next__bundle-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.dsh-market-next__bundle-tile {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--dshm-line);
+  border-radius: 9px;
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text-2);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.dsh-market-next__bundle-identity {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dsh-market-next__bundle-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.dsh-market-next__bundle-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dshm-text);
+  word-break: break-all;
+}
+
+/* One line: the description is context, not the content of this page. */
+.dsh-market-next__bundle-desc {
+  margin: 0;
+  color: var(--dshm-text-2);
+  font-size: 11.5px;
+  line-height: 1.45;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dsh-market-next__bundle-facts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 2px 0 0;
+  color: var(--dshm-text-2);
+  font-size: 11px;
+}
+
+/* Running state reads as a status, not a control: the switch beside it is the control. */
+.dsh-market-next__bundle-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--dshm-text-2);
+  font-weight: 550;
+}
+
+.dsh-market-next__bundle-status.is-on {
+  color: var(--dshm-success);
+}
+
+.dsh-market-next__bundle-status.is-on .dsh-market-next__dot-state {
+  background: var(--dshm-success);
+}
+
+/* A local path is an address, so it is set apart from the prose facts beside it. */
+.dsh-market-next__bundle-path {
+  font-family: var(--dshm-mono);
+  font-size: 10.5px;
+  color: var(--dshm-text-3);
+  word-break: break-all;
+}
+
+.dsh-market-next__bundle-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding-top: 2px;
+}
+
+.dsh-market-next__bundle-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dshm-text-2);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.dsh-market-next__bundle-more:hover:not(:disabled) {
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text);
+}
+
+.dsh-market-next__bundle-more:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.dsh-market-next__bundle-more[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.dsh-market-next__bundle-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 14px;
+  padding: 10px 0 12px;
+  border-top: 1px dashed var(--dshm-line);
+}
+
+.dsh-market-next__bundle-part {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.dsh-market-next__bundle-part-key {
+  flex: 0 0 auto;
+  width: 56px;
+  color: var(--dshm-text-2);
+  font-size: 11px;
+}
+
+.dsh-market-next__bundle-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dsh-market-next__bundle-chip {
+  padding: 1px 7px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 999px;
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text-2);
+  font-family: var(--dshm-mono);
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+
+.dsh-market-next__bundle-parts-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.dsh-market-next__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 20px;
+  text-align: center;
+}
+
+.dsh-market-next__empty-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--dshm-text);
+}
+
+/* The shared view switch: 市场 / 已安装. It sits where the installed button used to be,
+   so the installed page can point back the same way the market points in. */
+.dsh-market-next__segmented--views {
+  flex: 0 0 auto;
+}
+
+/* ---------- add-plugin form ---------- */
+
+/* Title and close share a row: the add form's only dismissal is the cross, so it has to be
+   where the eye expects it. */
+.dsh-market-next__dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dsh-market-next__dialog-close {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dshm-text-2);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dsh-market-next__dialog-close:hover {
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text);
+}
+
+/* Guidance on the left, registry on the right: one row, both about "what am I pasting". */
+.dsh-market-next__add-form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dsh-market-next__add-guide-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: var(--dshm-text-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.dsh-market-next__add-guide-toggle:hover {
+  color: var(--dshm-text);
+}
+
+.dsh-market-next__add-guide-toggle svg {
+  transition: transform 0.14s ease;
+}
+
+.dsh-market-next__add-guide-toggle.is-open svg {
+  transform: rotate(90deg);
+}
+
+.dsh-market-next__add-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  color: var(--dshm-text-2);
+  font-size: 11.5px;
+}
+
+.dsh-market-next__add-source-select {
+  padding: 4px 8px;
+  border: 1px solid var(--dshm-line-hi);
+  border-radius: 8px;
+  background: var(--dshm-surface);
+  color: var(--dshm-text);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.dsh-market-next__add-guide {
+  padding: 10px 12px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 10px;
+  background: var(--dshm-surface-2);
+}
+
+.dsh-market-next__add-guide ul {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  font-size: 11.5px;
+  color: var(--dshm-text-2);
+}
+
+.dsh-market-next__add-guide code {
+  margin-right: 4px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--dshm-surface);
+  color: var(--dshm-text);
+  font-family: var(--dshm-mono);
+  font-size: 10.5px;
+}
+
+.dsh-market-next__add-guide p {
+  margin: 0;
+  font-size: 11px;
+}
+
+/* The warning is the last thing before the action, so it is read on the way to the button. */
+.dsh-market-next__add-warning {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 2px solid var(--dshm-warn);
+  border-radius: 0 8px 8px 0;
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text-2);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+/* One full-width action, like the official form: there is nothing to cancel but the form. */
+.dsh-market-next__button--block {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  padding: 9px 14px;
+}
+
+/* ---------- back to top ---------- */
+
+/* A real row, so sticky has something to hold: a zero-height wrapper left the button
+   overflowing from a point at the end of the list. */
+.dsh-market-next__to-top {
+  position: sticky;
+  bottom: 8px;
+  z-index: 5;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  height: 44px;
+  pointer-events: none;
+}
+
+.dsh-market-next__to-top-button {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 13px 7px 11px;
+  border: 1px solid var(--dshm-line-hi);
+  border-radius: 999px;
+  background: var(--dshm-surface);
+  color: var(--dshm-text-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 14%);
+  cursor: pointer;
+  transition: color 0.12s ease, border-color 0.12s ease, transform 0.12s ease;
+}
+
+.dsh-market-next__to-top-button:hover {
+  color: var(--dshm-accent);
+  border-color: var(--dshm-accent);
+  transform: translateY(-1px);
+}
+
+.dsh-market-next__to-top-button:active {
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsh-market-next__to-top-button {
+    transition: none;
+  }
+}
+
+/* Hidden until the row is pointed at: the ranking numbers are the row's subject, and a
+   column of buttons on every row would out-shout them. Keyboard focus still reaches it. */
+.dsh-market-next__rank-install {
+  flex: 0 0 auto;
+  padding: 4px 11px;
+  border: 1px solid var(--dshm-line-hi);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dshm-text-2);
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.dsh-market-next__rank-row:hover .dsh-market-next__rank-install,
+.dsh-market-next__rank-install:focus-visible {
+  opacity: 1;
+}
+
+.dsh-market-next__rank-install:hover {
+  color: var(--dshm-accent);
+  border-color: var(--dshm-accent);
+}
+
+/* Touch has no hover: show the action rather than hiding it behind a gesture that does not
+   exist. */
+@media (hover: none) {
+  .dsh-market-next__rank-install {
+    opacity: 1;
+  }
+}
+
+/* ---------- card corner mark ---------- */
+
+/* One statement per fact: the corner says installed, the title row says only "install". */
+.dsh-market-next__card-mark {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px 2px 6px;
+  border-radius: 999px;
+  background: var(--dshm-success-soft);
+  color: var(--dshm-success);
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1.6;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* A built-in bundle is not an achievement of the reader's; it reads as a label, not a win. */
+.dsh-market-next__card-mark--builtin {
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text-2);
+}
+
+/* The title must not run under the mark — but only a card that has one reserves the room,
+   or the install button of an uninstalled card would sit short of the right edge. */
+.dsh-market-next__card--marked .dsh-market-next__card-title-row {
+  padding-right: 44px;
+}
+
+.dsh-market-next__card--featured.dsh-market-next__card--marked .dsh-market-next__card-title-row {
+  padding-right: 52px;
+}
+
+/* ---------- detail sheet (reference layout) ---------- */
+
+/* Identity first. The header carries the name, the publisher, the two verdicts and the
+   freshness date, so a reader can decide whether to read on. */
+.dsh-market-next__detail-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 12px 36px 12px 0;
+  background: var(--dshm-bg);
+  border-bottom: 1px solid var(--dshm-line);
+}
+
+.dsh-market-next__detail-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dsh-market-next__detail-heading h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  word-break: break-word;
+}
+
+.dsh-market-next__detail-byline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 0;
+  color: var(--dshm-text-2);
+  font-size: 11.5px;
+}
+
+/* The publisher is a way in, not a caption. */
+.dsh-market-next__detail-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--dshm-text);
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.dsh-market-next__detail-author:hover {
+  color: var(--dshm-accent);
+  text-decoration: underline;
+}
+
+.dsh-market-next__detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 16px 0 8px;
+}
+
+.dsh-market-next__detail-desc {
+  margin: 0;
+  color: var(--dshm-text);
+  font-size: 13.5px;
+  line-height: 1.65;
+  max-width: 68ch;
+}
+
+/* The reference's fact row: figures in columns divided by hairlines, not tiles. It reads as
+   one specification line, which keeps the verdict below as the thing to look at. */
+.dsh-market-next__detail-factrow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  border-block: 1px solid var(--dshm-line);
+}
+
+.dsh-market-next__detail-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  min-width: 0;
+}
+
+.dsh-market-next__detail-fact:first-child {
+  padding-inline-start: 0;
+}
+
+.dsh-market-next__detail-fact + .dsh-market-next__detail-fact {
+  border-inline-start: 1px solid var(--dshm-line);
+}
+
+.dsh-market-next__detail-fact-k {
+  color: var(--dshm-text-2);
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+}
+
+.dsh-market-next__detail-fact-v {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dsh-market-next__detail-fact-v small {
+  color: var(--dshm-text-2);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.dsh-market-next__detail-label {
+  margin: 0 0 8px;
+  color: var(--dshm-text-2);
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* The conclusion, once, with its evidence and its date. */
+.dsh-market-next__detail-verdict-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+  border: 1px solid var(--dshm-line-hi);
+  border-radius: 12px;
+  background: var(--dshm-surface-2);
+}
+
+.dsh-market-next__detail-verdict-grade {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.dsh-market-next__detail-verdict-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dsh-market-next__detail-verdict-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dsh-market-next__detail-verdict-sub {
+  margin: 0;
+  color: var(--dshm-text-2);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dsh-market-next__detail-verdict-when {
+  color: var(--dshm-text-2);
+  font-size: 11px;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.dsh-market-next__detail-verdict-card.is-ok {
+  border-color: color-mix(in srgb, var(--dshm-success), transparent 66%);
+  background: color-mix(in srgb, var(--dshm-success), transparent 94%);
+}
+
+.dsh-market-next__detail-verdict-card.is-ok .dsh-market-next__detail-verdict-grade {
+  color: var(--dshm-success);
+}
+
+.dsh-market-next__detail-verdict-card.is-warn {
+  border-color: color-mix(in srgb, var(--dshm-warn), transparent 64%);
+  background: color-mix(in srgb, var(--dshm-warn), transparent 94%);
+}
+
+.dsh-market-next__detail-verdict-card.is-warn .dsh-market-next__detail-verdict-grade {
+  color: var(--dshm-warn);
+}
+
+.dsh-market-next__detail-verdict-card.is-danger {
+  border-color: color-mix(in srgb, var(--dshm-danger), transparent 60%);
+  background: color-mix(in srgb, var(--dshm-danger), transparent 93%);
+}
+
+.dsh-market-next__detail-verdict-card.is-danger .dsh-market-next__detail-verdict-grade {
+  color: var(--dshm-danger);
+}
+
+.dsh-market-next__detail-verdict-card.is-pending .dsh-market-next__detail-verdict-grade {
+  color: var(--dshm-text-2);
+}
+
+/* Pinned action bar: the state on the left, the acts on the right. */
+.dsh-market-next__detail-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding: 11px 0 12px;
+  border-top: 1px solid var(--dshm-line);
+  background: var(--dshm-bg);
+}
+
+.dsh-market-next__detail-foot-state {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--dshm-text-2);
+  font-size: 11.5px;
+}
+
+.dsh-market-next__detail-foot-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dsh-market-next__detail-foot-link {
+  color: var(--dshm-accent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.dsh-market-next__detail-foot-link:hover {
+  text-decoration: underline;
+}
+
+.dsh-market-next__detail-foot-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 560px) {
+  .dsh-market-next__detail-verdict-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .dsh-market-next__detail-verdict-when {
+    display: none;
+  }
+}
+
+/* ---------- detail sheet (light replica) ---------- */
+
+/*
+ * One-to-one with the light reference: white paper, hairline dividers, a serif display title, a
+ * four-fact row with the author cell at its end, a graded verdict block, and a footer that keeps
+ * the install action beside the version it applies to.
+ *
+ * The colours are declared once here; every rule below references them.
+ */
+.dsh-market-next__detail-sheet {
+  --dsv-surface: #ffffff;
+  --dsv-surface-warm: #f1f5f9;
+  --dsv-bg: #f4f6fa;
+  --dsv-fg: #0f172a;
+  --dsv-fg-2: #334155;
+  --dsv-muted: #64748b;
+  --dsv-border: #e2e8f0;
+  --dsv-border-soft: #eef2f6;
+  --dsv-accent: #2563eb;
+  --dsv-accent-on: #ffffff;
+  --dsv-success: #16a34a;
+  --dsv-warn: #b45309;
+  --dsv-danger: #dc2626;
+  width: min(900px, 94vw);
+  max-height: min(calc(100vh - 48px), 720px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--dsv-border);
+  border-radius: 20px;
+  background: var(--dsv-surface);
+  color: var(--dsv-fg);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16);
+}
+
+.dsh-market-next__detail {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  max-height: min(calc(100vh - 48px), 720px);
+  max-width: none;
+  height: auto;
+  position: relative;
+}
+
+.dsh-market-next__detail-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 34px 40px 26px;
+  border-bottom: 1px solid var(--dsv-border-soft);
+}
+
+.dsh-market-next__detail-icon {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--dsv-border);
+  border-radius: 14px;
+  background: var(--dsv-surface-warm);
+  overflow: hidden;
+}
+
+.dsh-market-next__detail-head-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.dsh-market-next__detail-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.dsh-market-next__detail-title {
+  margin: 0;
+  font-family: 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', SimSun, Georgia, serif;
+  font-size: 26px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--dsv-fg);
+}
+
+/*
+ * The version closes the identity line, right of the category.
+ *
+ * A pill rather than plain text so it cannot be read as part of the category label, and
+ * monospace with tabular figures so two cards' versions line up when scanned in a list.
+ */
+.dsh-market-next__detail-ver {
+  flex: none;
+  padding: 1px 7px;
+  border: 1px solid var(--dsv-border);
+  border-radius: 9999px;
+  background: var(--dsv-surface-warm);
+  color: var(--dsv-fg-2);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dsh-market-next__detail-gh {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--dsv-muted);
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.dsh-market-next__detail-gh:hover {
+  background: var(--dsv-surface-warm);
+  color: var(--dsv-fg);
+}
+
+.dsh-market-next__detail-gh svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.dsh-market-next__detail-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+  color: var(--dsv-muted);
+  font-size: 12.5px;
+}
+
+.dsh-market-next__detail-author {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--dsv-fg-2);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dsh-market-next__detail-author:hover {
+  color: var(--dsv-accent);
+}
+
+.dsh-market-next__detail-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--dsv-border);
+}
+
+.dsh-market-next__detail-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -8px -8px 0 0;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dsv-muted);
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.dsh-market-next__detail-close:hover {
+  background: var(--dsv-surface-warm);
+  color: var(--dsv-fg);
+}
+
+.dsh-market-next__detail-close svg {
+  width: 20px;
+  height: 20px;
+}
+
+.dsh-market-next__detail-body {
+  padding: 30px 40px 26px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 28px;
+  align-content: start;
+  grid-auto-rows: max-content;
+  min-height: 0;
+}
+
+.dsh-market-next__detail-desc {
+  margin: 0;
+  color: var(--dsv-fg-2);
+  font-size: 15px;
+  line-height: 1.65;
+  max-width: 68ch;
+}
+
+/* Four facts and the author: hairline columns, no boxes. */
+.dsh-market-next__detail-factrow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  border-block: 1px solid var(--dsv-border-soft);
+}
+
+.dsh-market-next__detail-fact {
+  display: grid;
+  gap: 2px;
+  padding: 12px 16px;
+  min-width: 0;
+}
+
+.dsh-market-next__detail-fact:first-child {
+  padding-inline-start: 0;
+}
+
+.dsh-market-next__detail-fact + .dsh-market-next__detail-fact,
+.dsh-market-next__detail-fact-author {
+  border-inline-start: 1px solid var(--dsv-border-soft);
+}
+
+.dsh-market-next__detail-fact-k {
+  color: var(--dsv-muted);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+}
+
+.dsh-market-next__detail-fact-v {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: var(--dsv-fg);
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+
+.dsh-market-next__detail-fact-v small {
+  color: var(--dsv-muted);
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.dsh-market-next__detail-fact-v .is-good {
+  color: var(--dsv-success);
+}
+
+.dsh-market-next__detail-star {
+  color: var(--dsv-muted);
+  font-size: 12px;
+  margin-inline-end: 2px;
+}
+
+/* The rung keeps its own colour: accent for a tested install, green for a run. */
+.dsh-market-next__detail-lvl {
+  color: var(--dsv-fg);
+}
+
+.dsh-market-next__detail-lvl[data-lvl='4'] {
+  color: var(--dsv-accent);
+}
+
+.dsh-market-next__detail-lvl[data-lvl='5'] {
+  color: var(--dsv-success);
+}
+
+/* A failed run outranks the rung's colour: the number is the same, the result is not. */
+.dsh-market-next__detail-lvl.is-bad,
+.dsh-market-next__detail-fact-v small.is-bad {
+  color: var(--dsv-danger);
+}
+
+.dsh-market-next__detail-fact-author {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0 8px 16px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dsh-market-next__detail-avatar {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in oklab, var(--dsv-accent), transparent 82%);
+  color: var(--dsv-accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dsh-market-next__detail-author-main {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.dsh-market-next__detail-author-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 120px;
+}
+
+.dsh-market-next__detail-author-k {
+  color: var(--dsv-muted);
+  font-size: 11px;
+}
+
+.dsh-market-next__detail-label {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dsv-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* The verdict: a large letter, the sentence, and a way to the registry's own page. */
+.dsh-market-next__detail-audit {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in oklab, var(--dsv-success), transparent 68%);
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--dsv-success), transparent 94%);
+}
+
+.dsh-market-next__detail-audit-grade {
+  min-width: 30px;
+  font-family: 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  font-size: 38px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--dsv-success);
+}
+
+.dsh-market-next__detail-audit-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--dsv-fg);
+}
+
+.dsh-market-next__detail-audit-sub {
+  margin: 3px 0 0;
+  color: var(--dsv-fg-2);
+  font-size: 12.5px;
+}
+
+.dsh-market-next__detail-audit-when {
+  display: grid;
+  gap: 2px;
+  justify-items: end;
+  color: var(--dsv-muted);
+  font-size: 11.5px;
+  text-align: end;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.dsh-market-next__detail-audit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--dsv-accent);
+  font-weight: 500;
+}
+
+.dsh-market-next__detail-audit-when:hover .dsh-market-next__detail-audit-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.dsh-market-next__detail-audit.is-warn {
+  border-color: color-mix(in oklab, var(--dsv-warn), transparent 66%);
+  background: color-mix(in oklab, var(--dsv-warn), transparent 94%);
+}
+
+.dsh-market-next__detail-audit.is-warn .dsh-market-next__detail-audit-grade {
+  color: var(--dsv-warn);
+}
+
+.dsh-market-next__detail-audit.is-danger {
+  border-color: color-mix(in oklab, var(--dsv-danger), transparent 66%);
+  background: color-mix(in oklab, var(--dsv-danger), transparent 94%);
+}
+
+.dsh-market-next__detail-audit.is-danger .dsh-market-next__detail-audit-grade {
+  color: var(--dsv-danger);
+}
+
+/*
+ * Information, in the accent colour the L4 rung already uses.
+ *
+ * Neither green (a tick would claim a check this release never had) nor amber (a warning
+ * would push people away from a plugin that never failed): the band matches the rung it
+ * describes, so "L4 安装通过" and "可安装，运行未验证" read as one fact.
+ */
+.dsh-market-next__detail-audit.is-info {
+  border-color: color-mix(in oklab, var(--dsv-accent), transparent 68%);
+  background: color-mix(in oklab, var(--dsv-accent), transparent 94%);
+}
+
+.dsh-market-next__detail-audit.is-info .dsh-market-next__detail-audit-grade {
+  color: var(--dsv-accent);
+}
+
+.dsh-market-next__detail-audit.is-pending {
+  border-color: var(--dsv-border);
+  background: var(--dsv-surface-warm);
+}
+
+.dsh-market-next__detail-audit.is-pending .dsh-market-next__detail-audit-grade {
+  color: var(--dsv-muted);
+}
+
+.dsh-market-next__detail-caps {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dsh-market-next__detail-caps li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+  color: var(--dsv-fg-2);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.dsh-market-next__detail-caps svg {
+  margin-top: 3px;
+  color: var(--dsv-success);
+}
+
+.dsh-market-next__detail-meta {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--dsv-muted);
+  font-size: 11.5px;
+}
+
+.dsh-market-next__detail-sep {
+  color: var(--dsv-border);
+}
+
+.dsh-market-next__detail-src {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--dsv-accent);
+  text-decoration: none;
+}
+
+.dsh-market-next__detail-src:hover {
+  color: color-mix(in oklab, var(--dsv-accent), black 8%);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.dsh-market-next__detail-foot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 40px;
+  border-top: 1px solid var(--dsv-border-soft);
+  background: var(--dsv-surface);
+}
+
+.dsh-market-next__detail-foot-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.dsh-market-next__detail-vdd {
+  position: relative;
+}
+
+.dsh-market-next__detail-vbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--dsv-border);
+  border-radius: 9px;
+  background: var(--dsv-surface-warm);
+  color: var(--dsv-fg);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.14s ease;
+}
+
+.dsh-market-next__detail-vbtn:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--dsv-accent), transparent 55%);
+}
+
+.dsh-market-next__detail-vbtn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.dsh-market-next__detail-vlabel {
+  color: var(--dsv-muted);
+  font-size: 11.5px;
+}
+
+.dsh-market-next__detail-vmono {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.dsh-market-next__detail-vbtn .dsh-market-next__detail-lvl {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.dsh-market-next__detail-chev {
+  color: var(--dsv-muted);
+  transition: transform 0.14s ease;
+}
+
+.dsh-market-next__detail-vbtn[aria-expanded='true'] .dsh-market-next__detail-chev {
+  transform: rotate(180deg);
+}
+
+.dsh-market-next__detail-vmenu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 6;
+  width: min(304px, calc(100vw - 40px));
+  padding: 4px;
+  border: 1px solid var(--dsv-border);
+  border-radius: 12px;
+  background: var(--dsv-surface);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16);
+}
+
+.dsh-market-next__detail-vmenu-head {
+  margin: 0 0 4px;
+  padding: 8px 10px 6px;
+  border-bottom: 1px solid var(--dsv-border-soft);
+  color: var(--dsv-muted);
+  font-size: 11px;
+}
+
+.dsh-market-next__detail-vlist {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  max-height: min(340px, 60vh);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.dsh-market-next__detail-vlist li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.dsh-market-next__detail-vlist li:hover,
+.dsh-market-next__detail-vlist li:focus {
+  background: var(--dsv-surface-warm);
+}
+
+.dsh-market-next__detail-vlist li[aria-selected='true'] {
+  background: color-mix(in oklab, var(--dsv-accent), transparent 90%);
+}
+
+.dsh-market-next__detail-vwrap {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dsh-market-next__detail-vline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dsh-market-next__detail-v {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+}
+
+.dsh-market-next__detail-tag {
+  color: var(--dsv-muted);
+  font-size: 10.5px;
+}
+
+.dsh-market-next__detail-vmeta {
+  color: var(--dsv-muted);
+  font-size: 11px;
+}
+
+.dsh-market-next__detail-vlist li.is-off .dsh-market-next__detail-v {
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+
+.dsh-market-next__detail-vlist li .dsh-market-next__detail-lvl {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dsh-market-next__detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.dsh-market-next__detail-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: 600 14px/1 inherit;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, transform 0.14s ease;
+}
+
+.dsh-market-next__detail-btn--primary {
+  min-width: 128px;
+  background: var(--dsv-accent);
+  color: var(--dsv-accent-on);
+}
+
+.dsh-market-next__detail-btn--primary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--dsv-accent), black 8%);
+}
+
+.dsh-market-next__detail-btn--primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.dsh-market-next__detail-btn--danger {
+  background: var(--dsv-danger);
+  color: var(--dsv-accent-on);
+}
+
+.dsh-market-next__detail-btn:disabled {
+  background: var(--dsv-surface-warm);
+  border-color: var(--dsv-border);
+  color: var(--dsv-muted);
+  cursor: not-allowed;
+  transform: none;
+}
+
+.dsh-market-next__detail-btn-ghost {
+  min-height: 40px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dsv-fg-2);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.dsh-market-next__detail-btn-ghost:hover:not(:disabled) {
+  background: var(--dsv-surface-warm);
+  color: var(--dsv-fg);
+}
+
+.dsh-market-next__detail-btn-ghost:disabled {
+  color: var(--dsv-muted);
+  cursor: not-allowed;
+}
+
+.dsh-market-next__detail .dsh-market-next__notice {
+  border-color: var(--dsv-border);
+  background: var(--dsv-surface-warm);
+  color: var(--dsv-fg-2);
+}
+
+.dsh-market-next__detail .dsh-market-next__muted {
+  color: var(--dsv-muted);
+}
+
+@media (max-width: 720px) {
+  .dsh-market-next__detail-sheet {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .dsh-market-next__detail {
+    max-height: 100dvh;
+    height: 100dvh;
+  }
+
+  .dsh-market-next__detail-head {
+    padding: 16px 20px 14px;
+    gap: 12px;
+  }
+
+  .dsh-market-next__detail-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+  }
+
+  .dsh-market-next__detail-title {
+    font-size: 22px;
+  }
+
+  .dsh-market-next__detail-body {
+    padding: 16px 20px 12px;
+    gap: 18px;
+  }
+
+  .dsh-market-next__detail-desc {
+    font-size: 14.5px;
+  }
+
+  .dsh-market-next__detail-factrow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dsh-market-next__detail-fact {
+    padding: 10px 12px;
+  }
+
+  .dsh-market-next__detail-fact:nth-child(3),
+  .dsh-market-next__detail-fact:nth-child(4) {
+    border-top: 1px solid var(--dsv-border-soft);
+  }
+
+  .dsh-market-next__detail-fact-author {
+    grid-column: 1 / -1;
+    border-inline-start: 0;
+    border-top: 1px solid var(--dsv-border-soft);
+    padding: 10px 12px;
+  }
+
+  .dsh-market-next__detail-fact-v {
+    font-size: 17px;
+    flex-wrap: wrap;
+  }
+
+  .dsh-market-next__detail-audit {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 12px 14px;
+  }
+
+  .dsh-market-next__detail-audit-when {
+    grid-column: 1 / -1;
+    justify-items: start;
+    text-align: start;
+    margin-top: 2px;
+  }
+
+  .dsh-market-next__detail-foot {
+    padding: 12px 20px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .dsh-market-next__detail-foot-left {
+    flex: 1 1 100%;
+  }
+
+  .dsh-market-next__detail-actions {
+    width: 100%;
+    margin-inline-start: 0;
+  }
+}
+
+/* Market entry at the sidebar foot, above Settings and the account row. */
+.dsh-market-next-footer-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dsh-market-next-footer-entry:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.dsh-market-next-footer-entry:focus-visible {
+  outline: 2px solid var(--dsw-alias-state-business-primary);
+  outline-offset: 1px;
+}
+
+.dsh-market-next-footer-entry svg {
+  flex: none;
+}
+
+.dsh-market-next-footer-entry-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dsh-market-next-footer-entry.is-rail {
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto;
+  padding: 0;
+}
+
+
+/*
+ * The install command, verbatim from the feed.
+ *
+ * It is the same spec the Install button hands to the manager, so a reader who prefers a
+ * terminal does not have to trust a command rewritten by the panel. The label uses the same
+ * small-heading voice as "what it does" and stands to its left. The command has no spaces
+ * and is often wider than the sheet, so it scrolls sideways instead of wrapping or
+ * ellipsizing: a reader can push the line right and select the tail of a long spec.
+ */
+
+.dsh-market-next__detail-cmd {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.dsh-market-next__detail-cmd-label {
+  margin: 0;
+  white-space: nowrap;
+}
+
+/* The command and its copy affordance share one framed line, so the icon reads as attached. */
+.dsh-market-next__detail-cmd-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 3px 4px 3px 10px;
+  border: 1px solid var(--dshm-line);
+  border-radius: var(--dshm-r-md);
+  background: var(--dshm-surface-2);
+}
+
+.dsh-market-next__detail-cmd-code {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: pre;
+  padding: 3px 0;
+  scrollbar-width: none;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--dshm-text);
+  user-select: text;
+}
+
+.dsh-market-next__detail-cmd-code::-webkit-scrollbar {
+  height: 0;
+  width: 0;
+}
+
+.dsh-market-next__detail-cmd-copy {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--dshm-text-3);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dsh-market-next__detail-cmd-copy:hover {
+  border-color: var(--dshm-line);
+  color: var(--dshm-text);
+}
+
+.dsh-market-next__detail-cmd-copy.is-done {
+  border-color: var(--dshm-success);
+  color: var(--dshm-success);
+}
+
+.dsh-market-next__detail-cmd-none {
+  grid-column: 2;
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--dshm-text-3);
+}

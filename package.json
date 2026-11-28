@@ -1,0 +1,64 @@
+{
+  "name": "@xingcha-lab/dsh-market-next",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "author": "xingcha-lab",
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitee.com/RobotsFutures/dsh-market-next.git"
+  },
+  "homepage": "https://gitee.com/RobotsFutures/dsh-market-next#readme",
+  "bugs": {
+    "url": "https://gitee.com/RobotsFutures/dsh-market-next/issues"
+  },
+  "type": "module",
+  "description": "A DSH plugin market without the guesswork: from 30,000+ plugins on dsh.so, only the ones tested to run get recommended, and every entry shows its security audit and risk level. Compatibility is checked before install, and DSH itself is untouched when an install fails.",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./constants": "./constants.js",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "constants.js",
+    "host/",
+    "cordis.patch.yml",
+    "icon.svg",
+    "locale/*.json",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs --check-only",
+    "test": "node scripts/test-client.mjs && node scripts/test-host.mjs",
+    "validate": "node scripts/validate.mjs",
+    "validate:live": "node scripts/validate.mjs --live"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "esbuild": "^0.25.10",
+    "lucide-react": "^1.73.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "typescript": "^5.9.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  }
+}

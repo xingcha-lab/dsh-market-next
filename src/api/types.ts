@@ -1,0 +1,358 @@
+/**
+ * Shared vocabulary for the panel: response shapes, facet values, formatting.
+ */
+
+/**
+ * The language feed's AI-written display line for one entry.
+ *
+ * `description` stays the author's original text; this is what a reader of the active
+ * language is shown instead. It is written by the registry, not by the author, which is
+ * why the panel labels it.
+ */
+export interface MarketSummary {
+  text: string
+  /** The feed's own kind, when it publishes one; null when it does not. */
+  kind: string | null
+  /** Whether the feed still considers the summary current; null when unreported. */
+  fresh: boolean | null
+}
+
+/**
+ * One per-DSH-release verification record from dsh.so's detail document.
+ *
+ * The registry tests a plugin on one DSH release at a time, so a rung alone never says
+ * which release it belongs to: `version` does. `current` is the registry's own idea of
+ * its newest release, which is not the release the reader is running — the running
+ * version comes from the Host.
+ */
+export interface DshRecord {
+  version?: string | null
+  /** Whether the registry considers this its newest tested release. */
+  current?: boolean
+  /** The rung this record climbed, such as `L5`. */
+  level?: string
+  status?: string
+  verified?: boolean
+  checkedAt?: string
+  /** The upstream id encodes package@pluginVersion@dsh<dshVersion>. */
+  sourceRecordId?: string
+}
+
+/** One normalized index entry, as the Host sends it. */
+export interface MarketEntry {
+  id: string
+  alias: string
+  name: string
+  description: string
+  /**
+   * The AI-written line for the language that produced this entry; absent when the
+   * canonical feed answered or the entry has no qualified summary in that language.
+   */
+  summary?: MarketSummary | null
+  stars: number
+  topics: string[]
+  /** The single domain the feed assigns, or null when it has none. */
+  domain: string | null
+  install: string | null
+  installProfile: string | null
+  installSpec: string | null
+  /** The npm package name the install spec resolves to; empty for repository-only specs. */
+  packageName?: string
+  kind: string
+  source: string | null
+  download: string | null
+  url: string
+  level: number
+  levelRank: number
+  levelLabel: string
+  /**
+   * The per-release records, when the index carries them.
+   *
+   * The index has always been a retrieval projection without them, so this is null for
+   * the bulk of the catalogue; a feed that publishes the same `byDshVersion` block the
+   * detail document uses lights up the version-scoped badge for the whole list.
+   */
+  dshRecords?: DshRecord[] | null
+  securityStatus: string
+  riskLevel: string
+  riskRank: number
+  healthStatus: string
+  renamedTo: string | null
+  /** The name a renamed or merged project now uses; equals `name` otherwise. */
+  displayName: string
+  /** GitHub owner behind the plugin, used for its avatar; null when unknown. */
+  avatarOwner: string | null
+  /** The publisher: npm scope when the alias has one, else the GitHub owner. */
+  author: string | null
+  /** Cumulative npm downloads, or null when the feed has no figure for this package. */
+  downloadsTotal: number | null
+  /** Downloads in the last week, from the same block. */
+  downloadsWeek: number | null
+}
+
+/** One facet value with its count across the whole index. */
+export interface FacetValue {
+  id: string | number
+  count: number
+}
+
+/** Facet counts published with the status, computed over the entire index. */
+export interface FacetLists {
+  topics: FacetValue[]
+  domains: FacetValue[]
+  levels: FacetValue[]
+  risks: FacetValue[]
+  health: FacetValue[]
+  kinds: FacetValue[]
+}
+
+/** One direct dependency recorded in the active profile. */
+export interface PlainDependency {
+  name: string
+  spec: string
+  version: string | null
+}
+
+/** Plain dependencies plus the catalogue entries they match. */
+export interface DependenciesData {
+  dependencies: PlainDependency[]
+  entries: MarketEntry[]
+}
+
+/** One page of search results. */
+export interface MarketPage {
+  total: number
+  entries: MarketEntry[]
+  offset: number
+  limit: number
+  nextOffset: number | null
+  elapsedMs: number
+  missing?: boolean
+}
+
+/** Cache state reported by the Host. */
+export interface MarketStatus {
+  cached: boolean
+  count: number
+  generatedAt: string | null
+  /** The publisher's own credit line, when the feed states one. */
+  attribution?: string | null
+  /** Its licence identifier, such as CC-BY-4.0. */
+  spdx?: string | null
+  savedAt: number
+  stale: boolean
+  error: string | null
+  /** Facets over the whole index; null until the index is cached. */
+  facets: FacetLists | null
+  /** Which feed answered the current language. */
+  language?: FeedLanguage
+  /**
+   * The DSH release the Host is running, or null when it cannot be resolved.
+   *
+   * Verification is only ever true of one release, so every version-scoped claim (and
+   * the "your version" row of the history table) is compared against this.
+   */
+  dshVersion?: string | null
+}
+
+/** Which feed served the active language. */
+export interface FeedLanguage {
+  /** The language the request named. */
+  requested: 'zh' | 'en' | string
+  /** The language that answered, or `canonical` when the language feed was unavailable. */
+  served: string | null
+  /** Whether the canonical feed answered because the language feed could not be read. */
+  fallback: boolean
+  /** The feed URL the cached entries came from. */
+  url: string
+}
+
+/** One install preflight answer. */
+export interface PreflightResult {
+  spec: string
+  source: 'npm' | 'jsdelivr' | 'unknown'
+  name: string | null
+  version: string | null
+  /** Whether the package root has a readable package.json; null when it cannot be read. */
+  package: 'present' | 'missing' | 'unknown' | null
+  /** Whether the package declares dsh.bundle; null when the manifest is unknown. */
+  bundle: boolean | null
+  /** The declared dsh.bundle.patch, which is what the manager actually reads. */
+  bundlePatch: string | null
+  /** Whether the running dsh only accepts bundle packages; null when undecidable. */
+  bundleRequired: boolean | null
+  /** A known no-bundle on a runtime that requires it: the manager would refuse the install. */
+  bundleBlocked: boolean
+  /** A determined missing package.json with no plugin subdirectory: nothing to install. */
+  packageBlocked: boolean
+  /** Either hard refusal above: do not start the install. */
+  blocked: boolean
+  /** A monorepo plugin found in a subdirectory, and the spec that installs it. */
+  suggested: { path: string; spec: string | null } | null
+  installed: boolean
+  /** Install lifecycle scripts that pnpm may ask to approve. */
+  scripts: string[]
+  currentDsh: string | null
+  compatibility: {
+    state: 'met' | 'unmet' | 'malformed' | 'unknown'
+    rule: string | null
+    range: string | null
+    requirements: Record<string, string>
+    reason: string | null
+  }
+}
+
+/** Structural post-install probe returned by the Host. */
+export interface InstallProbe {
+  name: string
+  installed: boolean
+  direct: boolean
+  bundleDeclared: boolean
+  manifest: boolean
+  mainPresent: boolean | null
+  patches: string[]
+  missingPatches: string[]
+  missingBins: string[]
+  issues: string[]
+}
+
+/** The outcome of one refresh. */
+export interface RefreshOutcome {
+  mode: 'delta' | 'full'
+  notModified?: boolean
+  count: number
+  generatedAt: string
+  reason?: string
+  /** Which feed answered the refresh, and whether it had to fall back. */
+  language?: FeedLanguage
+}
+
+/** A per-plugin detail document, from the dsh.so CDN. */
+export interface DetailPayload {
+  schemaVersion?: string
+  id?: string
+  generatedAt?: string
+  registry?: {
+    name?: string
+    description?: string
+    repository?: string
+    license?: string
+    installSource?: string
+    status?: string
+    indexedAt?: string
+    updatedAt?: string
+    tags?: { categories?: string[]; useCases?: string[] }
+  }
+  verification?: {
+    level?: number
+    label?: string
+    lastVerifiedAt?: string
+    byDshVersion?: DshRecord[]
+  }
+  security?: {
+    status?: string
+    riskLevel?: string
+    scannedAt?: string
+    counts?: { critical?: number; warning?: number; info?: number }
+    filesScanned?: number
+  }
+  install?: { command?: string | null; note?: string | null }
+  capability?: {
+    declared?: Array<{ label?: string; taxonomy?: string; source?: string; note?: string }>
+    verified?: Array<{ label?: string }>
+    note?: string
+  }
+  health?: {
+    stars?: number
+    forks?: number
+    lastCommitAt?: string
+    repoHealth?: { status?: string; renamedTo?: string }
+  }
+}
+
+/** A detail read outcome. */
+export interface DetailOutcome {
+  status: 'found' | 'not-found'
+  payload: DetailPayload | null
+  fetchedAt: number
+  /** True when the Host answered from its disk cache instead of the CDN. */
+  cached: boolean
+  /**
+   * True when that cached copy is older than the 24 hour window.
+   *
+   * The document is still shown — it is the only copy available right now — and a refresh
+   * is already running, so the caller asks once more to pick it up.
+   */
+  stale?: boolean
+}
+
+/** The facet values the index actually uses. */
+export const TOPICS = [
+  'ai', 'automation', 'browser', 'content', 'data', 'desktop', 'developer',
+  'finance', 'game', 'interface', 'knowledge', 'launcher', 'media', 'network',
+  'productivity', 'security', 'storage', 'terminal', 'ui', 'vision',
+] as const
+
+/**
+ * The single-value domains the feed assigns.
+ *
+ * These replaced `topics` as the browsing classification: one per plugin instead of a
+ * tag list, so a pill row maps to a partition rather than to overlapping slices. The
+ * order is the feed's own priority (most populated first).
+ */
+export const DOMAINS = [
+  'knowledge', 'office', 'files', 'web', 'ai', 'dev', 'connect', 'appearance',
+  'desktop', 'creator', 'runtime', 'security', 'interface', 'finance', 'client', 'life',
+] as const
+
+/**
+ * The domain behind the Workbench destination.
+ *
+ * The rail offers 工作台 as a destination of its own, not only as a category row, so
+ * the two must agree on which domain they mean.
+ */
+export const WORKBENCH_DOMAIN = 'client'
+
+/**
+ * Domains pinned to the front of the capability-category list, in display order.
+ *
+ * The facet list arrives ordered by population, which buries a small category far
+ * below the fold. `client` (工作台) is where a reader starts — the desktop clients are
+ * the way into the market — so it leads the rail instead of sitting 15th of 16.
+ */
+export const DOMAIN_PINNED: readonly string[] = [WORKBENCH_DOMAIN]
+
+/**
+ * Order domain facets for display, without touching the counts.
+ *
+ * Pinned domains move to the front; everything else keeps the Host's population
+ * order, so the list stays predictable rather than re-sorting on every pin.
+ *
+ * @param facets - domain facets in the Host's order.
+ * @returns a new list with the pinned domains first.
+ */
+export function orderDomains<T extends { id: string | number }>(facets: readonly T[]): T[] {
+  const rank = (facet: T): number => {
+    const index = DOMAIN_PINNED.indexOf(String(facet.id))
+    return index === -1 ? DOMAIN_PINNED.length : index
+  }
+  // Array#sort is stable, so the population order survives inside each group.
+  return [...facets].sort((left, right) => rank(left) - rank(right))
+}
+
+/** Risk levels, most severe first for display. `unknown` is not a level: it means
+ * the plugin has not been scanned, so it is never offered as a filter. */
+export const RISKS = ['critical', 'high', 'medium', 'low'] as const
+
+/** Verification levels, highest first. */
+export const LEVELS = [5, 4, 3, 2, 1] as const
+
+/** Repository health states. */
+export const HEALTH = ['ok', 'deleted', 'renamed', 'merged', 'topic-removed'] as const
+
+/** Bundle kinds. */
+export const KINDS = ['plugin', 'ecosystem-plugin', 'ecosystem-app'] as const
+
+/** Sort orders offered by the toolbar. */
+export const SORTS = ['relevance', 'stars', 'quality', 'name', 'level', 'risk'] as const
+

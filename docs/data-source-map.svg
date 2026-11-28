@@ -1,0 +1,310 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1963" viewBox="0 0 1800 1963" role="img" aria-label="DSH 插件市场数据源出处图">
+<title>插件市场的数据从哪里来</title>
+<defs>
+    <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker>
+    <marker id="arwT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker>
+    <marker id="arwB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker>
+  </defs>
+<rect width="1800" height="1963" fill="#f4f6f9"/>
+<text x="608" y="168" text-anchor="middle" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="17" fill="#c3ccd8">→</text>
+<text x="1192" y="168" text-anchor="middle" font-family="'Segoe UI','Microsoft YaHei',sans-serif" font-size="17" fill="#c3ccd8">→</text>
+<text x="56" y="38" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.8" font-weight="700" letter-spacing="2.4" fill="#7c8797">DSH.SO · 插件市场 · 数据源出处</text>
+<text x="56" y="86" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="30" font-weight="700" fill="#0f172a">插件市场的数据从哪里来</text>
+<text x="56" y="115" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="13" fill="#5c6877">面板上的每个数字、徽标与文案，都能沿这条链追到上游：dsh.so 的 feed → Host 抓取与缓存 → 浏览器渲染；安装结果再回流给 dsh.so。</text>
+<text x="1744" y="30" text-anchor="end" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10" letter-spacing="1.6" fill="#8b95a3">图例</text>
+<line x1="1626.408" y1="46" x2="1656.408" y2="46" stroke="#94a3b8" stroke-width="1.6"  stroke-linecap="round"/>
+<text x="1744" y="50" text-anchor="end" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.6" fill="#6b7684">Host 读取并转述</text>
+<line x1="1649.41" y1="68" x2="1679.41" y2="68" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 4" stroke-linecap="round"/>
+<text x="1744" y="72" text-anchor="end" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.6" fill="#6b7684">按需 / 回退</text>
+<line x1="1661.6" y1="90" x2="1691.6" y2="90" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="1.5 3.5" stroke-linecap="round"/>
+<text x="1744" y="94" text-anchor="end" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.6" fill="#6b7684">本机事实</text>
+<rect x="56" y="153" width="9" height="9" rx="2.5" fill="#2563eb"/>
+<text x="72" y="162" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="14.6" font-weight="700" fill="#111827">① 上游数据源</text>
+<text x="175.98" y="161.5" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="11.6" fill="#7b8593">外部；Host 去取，浏览器不直连 CDN</text>
+<line x1="56" y1="190" x2="576" y2="190" stroke="#dfe4ec" stroke-width="1"/>
+<rect x="640" y="153" width="9" height="9" rx="2.5" fill="#0f766e"/>
+<text x="656" y="162" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="14.6" font-weight="700" fill="#111827">② Host 半</text>
+<text x="735.452" y="161.5" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="11.6" fill="#7b8593">抓取 · 校验 · 缓存 · 转述</text>
+<line x1="640" y1="190" x2="1160" y2="190" stroke="#dfe4ec" stroke-width="1"/>
+<rect x="1224" y="153" width="9" height="9" rx="2.5" fill="#7c3aed"/>
+<text x="1240" y="162" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="14.6" font-weight="700" fill="#111827">③ 面板</text>
+<text x="1300.18" y="161.5" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="11.6" fill="#7b8593">只读 Host 端点；字段原样呈现</text>
+<line x1="1224" y1="190" x2="1744" y2="190" stroke="#dfe4ec" stroke-width="1"/>
+<path d="M 576 449.2000000000001 C 604.8 449.2000000000001, 611.2 382.9000000000001, 640 382.9000000000001" fill="none" stroke="#94a3b8" stroke-width="1.5"  stroke-linecap="round" marker-end="url(#arw)"/><rect x="587.12" y="357.9000000000001" width="41.76" height="16" rx="4" fill="#f4f6f9" stroke="#e6eaf0" stroke-width="0.8"/><text x="608" y="368.9000000000001" text-anchor="middle" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="9.60" fill="#64748b">HTTPS</text>
+<path d="M 576 911.5 C 604.8 911.5, 611.2 1293.5999999999997, 640 1293.5999999999997" fill="none" stroke="#94a3b8" stroke-width="1.5"  stroke-linecap="round" marker-end="url(#arw)"/><rect x="592.592" y="1071.5499999999997" width="30.816000000000003" height="16" rx="4" fill="#f4f6f9" stroke="#e6eaf0" stroke-width="0.8"/><text x="608" y="1082.5499999999997" text-anchor="middle" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="9.60" fill="#64748b">npm</text>
+<path d="M 576 1289.7999999999997 C 604.8 1289.7999999999997, 611.2 1345.5999999999997, 640 1345.5999999999997" fill="none" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="1.6 4" stroke-linecap="round" marker-end="url(#arwT)"/><rect x="592.4" y="1307.6999999999998" width="31.2" height="16" rx="4" fill="#f4f6f9" stroke="#e6eaf0" stroke-width="0.8"/><text x="608" y="1318.6999999999998" text-anchor="middle" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="9.60" fill="#64748b">本机</text>
+<line x1="666" y1="562.8000000000002" x2="666" y2="574.8000000000002" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arw)"/>
+<line x1="666" y1="861.2000000000003" x2="666" y2="873.2000000000003" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arw)"/>
+<line x1="666" y1="1175.1" x2="666" y2="1187.1" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arw)"/>
+<line x1="1160" y1="1025.15" x2="1192" y2="1025.15" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="1192" y1="412.40000000000015" x2="1192" y2="1060.4" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="1192" y1="412.40000000000015" x2="1222" y2="412.40000000000015" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arw)"/>
+<line x1="1192" y1="766.3000000000004" x2="1222" y2="766.3000000000004" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arw)"/>
+<line x1="1192" y1="1060.4" x2="1222" y2="1060.4" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arw)"/>
+<rect x="1177.072" y="1000.1500000000001" width="29.856" height="16" rx="4" fill="#f4f6f9" stroke="#e6eaf0" stroke-width="0.8"/><text x="1192" y="1011.1500000000001" text-anchor="middle" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="9.60" fill="#64748b">GET</text>
+<rect x="56" y="1543.599999999999" width="1688" height="369.4" rx="14" fill="#ffffff" stroke="#e2e7ee" stroke-width="1"/>
+<line x1="1032" y1="1565.599999999999" x2="1032" y2="1890.999999999999" stroke="#eef1f5" stroke-width="1"/>
+<text x="88" y="1579.599999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#64748b">口径备忘 · READ BEFORE QUOTING</text>
+<text x="88" y="1605.599999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="16.4" font-weight="700" fill="#0f172a">读数字前先看这里</text>
+<text x="88" y="1639.599999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.4" font-weight="700" fill="#1b2432">下载量</text>
+<text x="135.2" y="1639.599999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.1" fill="#4a5566">npm 累计下载（npmDownloads.total），既不是 dsh.so 安装数，也不是本周新增。</text>
+<text x="88" y="1681.799999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.4" font-weight="700" fill="#1b2432">星标</text>
+<text x="122.8" y="1681.799999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.1" fill="#4a5566">GitHub stars 的索引快照，随 feed 更新，不会实时跳动。</text>
+<text x="88" y="1723.999999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.4" font-weight="700" fill="#1b2432">摘要</text>
+<text x="122.8" y="1723.999999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.1" fill="#4a5566">AI 生成的一句话，可能与实际行为不符；作者原文另存并始终保留。</text>
+<text x="88" y="1766.1999999999991" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.4" font-weight="700" fill="#1b2432">验证等级</text>
+<text x="147.6" y="1766.1999999999991" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.1" fill="#4a5566">dsh.so 的 L1–L5 实测结论，原样转述；L3 起含 bundle 硬阻断。</text>
+<text x="88" y="1808.3999999999992" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.4" font-weight="700" fill="#1b2432">时间</text>
+<text x="122.8" y="1808.3999999999992" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.1" fill="#4a5566">以 feed 的 generatedAt 与本地 savedAt 为准；超过 24 小时标「可能已过期」。</text>
+<text x="88" y="1850.5999999999992" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.4" font-weight="700" fill="#1b2432">许可</text>
+<text x="122.8" y="1850.5999999999992" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.1" fill="#4a5566">数据 CC-BY-4.0，署名 dsh.so — DSH Developer Hub；不对外提供索引端点。</text>
+<text x="1060" y="1579.599999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#b45309">安装回流 · WRITE PATH</text>
+<text x="1060" y="1605.599999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="16.4" font-weight="700" fill="#0f172a">唯一把数据写回去的地方</text>
+<rect x="1060" y="1631.599999999999" width="652" height="44" rx="9" fill="#fffaf3" stroke="#f0e2cc" stroke-width="1"/>
+<rect x="1060" y="1631.599999999999" width="3" height="44" rx="1.5" fill="#d99a2b"/>
+<circle cx="1083" cy="1653.599999999999" r="9" fill="#f6e3c2"/>
+<text x="1083" y="1657.199999999999" text-anchor="middle" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.4" font-weight="700" fill="#96570d">1</text>
+<text x="1101" y="1650.599999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">安装结果</text>
+<text x="1101" y="1665.599999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="11.5" fill="#5f6a78">applied / restart-required / overridden / failed —— 只对「取消」不上报</text>
+<line x1="1083" y1="1677.599999999999" x2="1083" y2="1685.599999999999" stroke="#c9973f" stroke-width="1.4" marker-end="url(#arwB)"/>
+<rect x="1060" y="1688.599999999999" width="652" height="44" rx="9" fill="#fffaf3" stroke="#f0e2cc" stroke-width="1"/>
+<rect x="1060" y="1688.599999999999" width="3" height="44" rx="1.5" fill="#d99a2b"/>
+<circle cx="1083" cy="1710.599999999999" r="9" fill="#f6e3c2"/>
+<text x="1083" y="1714.199999999999" text-anchor="middle" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.4" font-weight="700" fill="#96570d">2</text>
+<text x="1101" y="1707.599999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">POST /api/report</text>
+<text x="1101" y="1722.599999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="11.5" fill="#5f6a78">同源 Origin 校验，Host 立即返回 202</text>
+<line x1="1083" y1="1734.599999999999" x2="1083" y2="1742.599999999999" stroke="#c9973f" stroke-width="1.4" marker-end="url(#arwB)"/>
+<rect x="1060" y="1745.599999999999" width="652" height="44" rx="9" fill="#fffaf3" stroke="#f0e2cc" stroke-width="1"/>
+<rect x="1060" y="1745.599999999999" width="3" height="44" rx="1.5" fill="#d99a2b"/>
+<circle cx="1083" cy="1767.599999999999" r="9" fill="#f6e3c2"/>
+<text x="1083" y="1771.199999999999" text-anchor="middle" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.4" font-weight="700" fill="#96570d">3</text>
+<text x="1101" y="1764.599999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">install-outbox.json</text>
+<text x="1101" y="1779.599999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="11.5" fill="#5f6a78">≤ 1000 条：200 出队、400 按 index 丢、5xx 保留重试</text>
+<line x1="1083" y1="1791.599999999999" x2="1083" y2="1799.599999999999" stroke="#c9973f" stroke-width="1.4" marker-end="url(#arwB)"/>
+<rect x="1060" y="1802.599999999999" width="652" height="44" rx="9" fill="#fffaf3" stroke="#f0e2cc" stroke-width="1"/>
+<rect x="1060" y="1802.599999999999" width="3" height="44" rx="1.5" fill="#d99a2b"/>
+<circle cx="1083" cy="1824.599999999999" r="9" fill="#f6e3c2"/>
+<text x="1083" y="1828.199999999999" text-anchor="middle" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.4" font-weight="700" fill="#96570d">4</text>
+<text x="1101" y="1821.599999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">POST /api/v1/install-reports</text>
+<text x="1101" y="1836.599999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="11.5" fill="#5f6a78">dsh.so v2 契约，每批 ≤ 100 条 / ≤ 512 KB</text>
+<text x="1060" y="1863.599999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="11.5" fill="#8a7a63">eventId 幂等 · 设备级 source.id · version 只认已装副本 · file: / link: 等本机安装不上报 · 上报失败只重试，不影响安装</text>
+<text x="1060" y="1878.999999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="11.5" fill="#8a7a63">结果与 UI。</text>
+<rect x="56" y="208" width="520" height="482" rx="12" fill="#ffffff" stroke="#e2e7ee" stroke-width="1"/>
+<rect x="77" y="229" width="26" height="3" rx="1.5" fill="#2563eb"/>
+<text x="77" y="253" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.3" fill="#2563eb">上游 01 · 目录</text>
+<text x="77" y="276" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="16.6" font-weight="700" fill="#0f172a">dsh.so 索引 CDN</text>
+<text x="77" y="296" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.2" fill="#66717f">cdn.dsh.so —— 面板里所有条目、徽标、摘要的唯一出处（数据 CC-BY-4.0）</text>
+<line x1="77" y1="322.4" x2="555" y2="322.4" stroke="#edf0f5" stroke-width="1"/>
+<rect x="77" y="324.9" width="217.1000000000001" height="21" rx="6" fill="#f2f6f9" stroke="#e5eaf1" stroke-width="1"/>
+<text x="85.5" y="339.4" font-family="'Cascadia Mono','Cascadia Code',Consolas,'SFMono-Regular',monospace" font-size="11.5" fill="#0b5f57">cdn.dsh.so/plugins-index.json</text>
+<text x="77" y="360.4" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">主索引：约 3.7 万条 / 21.8 MB。description 是作者原文，刻意不带摘要。</text>
+<rect x="77" y="371.5" width="318.3" height="21" rx="6" fill="#f2f6f9" stroke="#e5eaf1" stroke-width="1"/>
+<text x="85.5" y="386" font-family="'Cascadia Mono','Cascadia Code',Consolas,'SFMono-Regular',monospace" font-size="11.5" fill="#0b5f57">cdn.dsh.so/plugins-index.zh.json · .en.json</text>
+<text x="77" y="407" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">语言 feed：字段与主索引逐条同值，每条多一个 summary{text,kind,fresh}（AI 写的</text>
+<text x="77" y="423.6" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">一句话）。</text>
+<rect x="77" y="434.70000000000005" width="258.5000000000001" height="21" rx="6" fill="#f2f6f9" stroke="#e5eaf1" stroke-width="1"/>
+<text x="85.5" y="449.20000000000005" font-family="'Cascadia Mono','Cascadia Code',Consolas,'SFMono-Regular',monospace" font-size="11.5" fill="#0b5f57">cdn.dsh.so/plugins-index.delta.json</text>
+<text x="77" y="470.20000000000005" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">同日增量：带 since / now 身份，只有与本地缓存对得上才允许套用。</text>
+<rect x="77" y="481.30000000000007" width="230.90000000000012" height="21" rx="6" fill="#f2f6f9" stroke="#e5eaf1" stroke-width="1"/>
+<text x="85.5" y="495.80000000000007" font-family="'Cascadia Mono','Cascadia Code',Consolas,'SFMono-Regular',monospace" font-size="11.5" fill="#0b5f57">cdn.dsh.so/market/top-rank.json</text>
+<text x="77" y="516.8000000000001" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">榜单：6 个榜 × 200 条（format 1），带 labels 与 sortKeys（stars / downloads /</text>
+<text x="77" y="533.4000000000001" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">npm-total）。</text>
+<rect x="77" y="544.5000000000001" width="224.0000000000001" height="21" rx="6" fill="#f2f6f9" stroke="#e5eaf1" stroke-width="1"/>
+<text x="85.5" y="559.0000000000001" font-family="'Cascadia Mono','Cascadia Code',Consolas,'SFMono-Regular',monospace" font-size="11.5" fill="#0b5f57">cdn.dsh.so/plugin/&lt;alias&gt;.json</text>
+<text x="77" y="580.0000000000001" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">单插件详情：逐 DSH 版本验证、扫描计数、能力标签、repo health。按需拉，不进批量索</text>
+<text x="77" y="596.6000000000001" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">引。</text>
+<rect x="77" y="607.7000000000002" width="210.2000000000001" height="21" rx="6" fill="#f2f6f9" stroke="#e5eaf1" stroke-width="1"/>
+<text x="85.5" y="622.2000000000002" font-family="'Cascadia Mono','Cascadia Code',Consolas,'SFMono-Regular',monospace" font-size="11.5" fill="#0b5f57">cdn.dsh.so/market/index.json</text>
+<text x="77" y="643.2000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">同一份目录的「格式 1」版本：装好本插件时补进官方「插件 → 发现」的索引列表，只补缺、</text>
+<text x="77" y="659.8000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">不接管。</text>
+<rect x="56" y="714.4000000000002" width="520" height="394" rx="12" fill="#ffffff" stroke="#e2e7ee" stroke-width="1"/>
+<rect x="77" y="735.4000000000002" width="26" height="3" rx="1.5" fill="#b45309"/>
+<text x="77" y="759.4000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.3" fill="#b45309">上游 02 · 包与仓库</text>
+<text x="77" y="782.4000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="16.6" font-weight="700" fill="#0f172a">npm registry · jsDelivr · GitHub</text>
+<text x="77" y="802.4000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.2" fill="#66717f">安装前预检、npm 优先、头像与加速，分别去这三家取</text>
+<line x1="77" y1="828.8000000000002" x2="555" y2="828.8000000000002" stroke="#edf0f5" stroke-width="1"/>
+<rect x="77" y="831.3000000000002" width="311.4000000000001" height="21" rx="6" fill="#f2f6f9" stroke="#e5eaf1" stroke-width="1"/>
+<text x="85.5" y="845.8000000000002" font-family="'Cascadia Mono','Cascadia Code',Consolas,'SFMono-Regular',monospace" font-size="11.5" fill="#0b5f57">registry.npmjs.org（或 npmmirror / 腾讯镜像）</text>
+<text x="77" y="866.8000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">包元数据：versions[]、dist-tags、repository、engines.dsh、peerDependencies、</text>
+<text x="77" y="883.4000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">scripts —— 预检与「有 npm 包时优先安装」都读它。</text>
+<rect x="77" y="894.5000000000002" width="382.6999999999998" height="21" rx="6" fill="#f2f6f9" stroke="#e5eaf1" stroke-width="1"/>
+<text x="85.5" y="909.0000000000002" font-family="'Cascadia Mono','Cascadia Code',Consolas,'SFMono-Regular',monospace" font-size="11.5" fill="#0b5f57">cdn.jsdelivr.net/gh/&lt;owner&gt;/&lt;repo&gt;@&lt;ref&gt;/package.json</text>
+<text x="77" y="930.0000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">不克隆仓库，只读仓库自己的 manifest，用来确认它究竟发布成哪个 npm 包。</text>
+<rect x="77" y="941.1000000000003" width="168.80000000000007" height="21" rx="6" fill="#f2f6f9" stroke="#e5eaf1" stroke-width="1"/>
+<text x="85.5" y="955.6000000000003" font-family="'Cascadia Mono','Cascadia Code',Consolas,'SFMono-Regular',monospace" font-size="11.5" fill="#0b5f57">github.com/&lt;owner&gt;.png</text>
+<text x="77" y="976.6000000000003" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">头像由浏览器直连（no-referrer，会暴露 IP）；约 24.5% 条目没有 owner，回落到首</text>
+<text x="77" y="993.2000000000003" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">字母色块。</text>
+<rect x="77" y="1004.3000000000003" width="295.30000000000007" height="21" rx="6" fill="#f2f6f9" stroke="#e5eaf1" stroke-width="1"/>
+<text x="85.5" y="1018.8000000000003" font-family="'Cascadia Mono','Cascadia Code',Consolas,'SFMono-Regular',monospace" font-size="11.5" fill="#0b5f57">ghproxy.net → gh-proxy.com → ghfast.top</text>
+<text x="77" y="1039.8000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">GitHub 归档加速：Host 依次探测可用性，全部不通时回退 github.com 直连。</text>
+<text x="77" y="1065.4" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">下载量口径</text>
+<text x="151" y="1065.4" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">面板上的「npm 累计下载」来自索引的 npmDownloads.total —— 不是直连</text>
+<text x="151" y="1082" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">npm 查的，也不是 dsh.so 的安装数。</text>
+<rect x="56" y="1132.6" width="520" height="314" rx="12" fill="#ffffff" stroke="#e2e7ee" stroke-width="1"/>
+<rect x="77" y="1153.6" width="26" height="3" rx="1.5" fill="#0f766e"/>
+<text x="77" y="1177.6" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.3" fill="#0f766e">上游 03 · 本机</text>
+<text x="77" y="1200.6" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="16.6" font-weight="700" fill="#0f172a">本机事实（不联网）</text>
+<text x="77" y="1220.6" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.2" fill="#66717f">只有本机知道的事，不去远端猜</text>
+<line x1="77" y1="1247" x2="555" y2="1247" stroke="#edf0f5" stroke-width="1"/>
+<rect x="77" y="1249.5" width="203.3000000000001" height="21" rx="6" fill="#f2f6f9" stroke="#e5eaf1" stroke-width="1"/>
+<text x="85.5" y="1264" font-family="'Cascadia Mono','Cascadia Code',Consolas,'SFMono-Regular',monospace" font-size="11.5" fill="#0b5f57">$DSH_HOME/install-source-id</text>
+<text x="77" y="1285" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">设备级 source.id，与 dshvm 共用同一文件；读不到就宁可不报，也不静默换新 id。</text>
+<rect x="77" y="1296.1" width="394.19999999999976" height="21" rx="6" fill="#f2f6f9" stroke="#e5eaf1" stroke-width="1"/>
+<text x="85.5" y="1310.6" font-family="'Cascadia Mono','Cascadia Code',Consolas,'SFMono-Regular',monospace" font-size="11.5" fill="#0b5f57">profile/package.json · node_modules/&lt;pkg&gt;/package.json</text>
+<text x="77" y="1331.6" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">已装副本的真实版本、author、dsh.bundle —— 上报 v2 的 version 只认这里。</text>
+<rect x="77" y="1342.6999999999998" width="198.70000000000007" height="21" rx="6" fill="#f2f6f9" stroke="#e5eaf1" stroke-width="1"/>
+<text x="85.5" y="1357.1999999999998" font-family="'Cascadia Mono','Cascadia Code',Consolas,'SFMono-Regular',monospace" font-size="11.5" fill="#0b5f57">运行中的 dsh 的 package.json</text>
+<text x="77" y="1378.1999999999998" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">从进程入口上溯读出当前 DSH 版本，用于 engines-first / peer-only 兼容性判定。</text>
+<text x="77" y="1403.7999999999997" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">pluginManager</text>
+<text x="172.67200000000003" y="1403.7999999999997" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">listBundles() / listVersions() 走 DSH 运行时服务，与「设置 → 插件</text>
+<text x="172.67200000000003" y="1420.3999999999996" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">」看到的是同一份。</text>
+<rect x="640" y="208" width="520" height="350" rx="12" fill="#ffffff" stroke="#e2e7ee" stroke-width="1"/>
+<rect x="661" y="229" width="26" height="3" rx="1.5" fill="#0f766e"/>
+<text x="661" y="253" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.3" fill="#0f766e">Host 01 · 取数</text>
+<text x="661" y="276" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="16.6" font-weight="700" fill="#0f172a">FeedStore · host/feed.js</text>
+<text x="661" y="296" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.2" fill="#66717f">一份缓存只对应一个 feed URL，语言也算进身份</text>
+<line x1="661" y1="322.4" x2="1139" y2="322.4" stroke="#edf0f5" stroke-width="1"/>
+<text x="661" y="339.4" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">条件请求</text>
+<text x="722.4" y="339.4" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">If-None-Match / If-Modified-Since；304 就是零下载，缓存已最新时刷新</text>
+<text x="722.4" y="356" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">从 61.8s 降到 4.8s。</text>
+<text x="661" y="377.6" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">校验</text>
+<text x="697.2" y="377.6" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">必须有 generatedAt 与 plugins[]，count 必须等于条目数，否则整份拒绝；单份</text>
+<text x="697.2" y="394.20000000000005" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">上限 96 MB。</text>
+<text x="661" y="415.80000000000007" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">身份</text>
+<text x="697.2" y="415.80000000000007" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">generatedAt + count + sha256(字节) 写进 identity.json，delta 只有 since 完全</text>
+<text x="697.2" y="432.4000000000001" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">对得上才套用。</text>
+<text x="661" y="454.0000000000001" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">语言</text>
+<text x="697.2" y="454.0000000000001" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">?lang=zh|en 选 feed，按 URL 分文件缓存；语言 feed 读不到就回退主索引，并</text>
+<text x="697.2" y="470.60000000000014" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">如实报 fallback: true。</text>
+<text x="661" y="492.20000000000016" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">回退与提升</text>
+<text x="735" y="492.20000000000016" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">语言 feed 上线后，下一次刷新或下一次打开面板就切过去，不用重启</text>
+<text x="735" y="508.8000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">Host。</text>
+<line x1="662" y1="521.4000000000002" x2="662" y2="533.4000000000002" stroke="#0f766e" stroke-opacity="0.4" stroke-width="2"/>
+<text x="672" y="530.4000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12" fill="#5b6675">切语言只换读哪份文件，两种文档永不混写；主索引缓存只在回退期间存在。</text>
+<rect x="640" y="581.8000000000002" width="520" height="274" rx="12" fill="#ffffff" stroke="#e2e7ee" stroke-width="1"/>
+<rect x="661" y="602.8000000000002" width="26" height="3" rx="1.5" fill="#0f766e"/>
+<text x="661" y="626.8000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.3" fill="#0f766e">Host 02 · 落盘</text>
+<text x="661" y="649.8000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="16.6" font-weight="700" fill="#0f172a">磁盘缓存 · $DSH_HOME/dsh-market-next/</text>
+<line x1="661" y1="677.8000000000002" x2="1139" y2="677.8000000000002" stroke="#edf0f5" stroke-width="1"/>
+<rect x="661" y="680.3000000000002" width="311.40000000000003" height="21" rx="6" fill="#f2f6f9" stroke="#e5eaf1" stroke-width="1"/>
+<text x="669.5" y="694.8000000000002" font-family="'Cascadia Mono','Cascadia Code',Consolas,'SFMono-Regular',monospace" font-size="11.5" fill="#0b5f57">&lt;sha16&gt;.index.json · &lt;sha16&gt;.identity.json</text>
+<text x="661" y="715.8000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">按 feed URL 的 sha256 分文件；语言 feed 落地后删掉冗余主索引（3 份 77 MB → 2 份</text>
+<text x="661" y="732.4000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">55 MB，单语言约 28 MB）。</text>
+<rect x="661" y="743.5000000000002" width="155.00000000000006" height="21" rx="6" fill="#f2f6f9" stroke="#e5eaf1" stroke-width="1"/>
+<text x="669.5" y="758.0000000000002" font-family="'Cascadia Mono','Cascadia Code',Consolas,'SFMono-Regular',monospace" font-size="11.5" fill="#0b5f57">details/&lt;sha16&gt;.json</text>
+<text x="661" y="779.0000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">详情 24h TTL、404 只记 1h、最多 500 条；同一条并发请求只发一次（in-flight 合并）。</text>
+<rect x="661" y="790.1000000000003" width="343.5999999999999" height="21" rx="6" fill="#f2f6f9" stroke="#e5eaf1" stroke-width="1"/>
+<text x="669.5" y="804.6000000000003" font-family="'Cascadia Mono','Cascadia Code',Consolas,'SFMono-Regular',monospace" font-size="11.5" fill="#0b5f57">top-rank.json · install-outbox.json · perf.log</text>
+<text x="661" y="825.6000000000003" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">榜单 24h TTL；上报队列最多 1000 条；面板计时日志只留最后 200 行。</text>
+<rect x="640" y="880.2000000000003" width="520" height="290" rx="12" fill="#ffffff" stroke="#e2e7ee" stroke-width="1"/>
+<rect x="661" y="901.2000000000003" width="26" height="3" rx="1.5" fill="#0f766e"/>
+<text x="661" y="925.2000000000003" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.3" fill="#0f766e">Host 03 · 端口</text>
+<text x="661" y="948.2000000000003" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="16.6" font-weight="700" fill="#0f172a">API · /dsh-market-next/api/*</text>
+<text x="661" y="968.2000000000003" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.2" fill="#66717f">面板只读这里；浏览器永远不直连 CDN</text>
+<line x1="661" y1="994.6000000000003" x2="1139" y2="994.6000000000003" stroke="#edf0f5" stroke-width="1"/>
+<text x="661" y="1011.6000000000003" font-family="'Cascadia Mono','Cascadia Code',Consolas,'SFMono-Regular',monospace" font-size="11.3" fill="#334155">/status /search /entry /entries /dependencies /featured /npm-board</text>
+<text x="661" y="1027.1000000000004" font-family="'Cascadia Mono','Cascadia Code',Consolas,'SFMono-Regular',monospace" font-size="11.3" fill="#334155">/rank /rank-entry /detail /preflight /probe-install /probe</text>
+<text x="661" y="1042.6000000000004" font-family="'Cascadia Mono','Cascadia Code',Consolas,'SFMono-Regular',monospace" font-size="11.3" fill="#334155">/install-target</text>
+<text x="661" y="1067.1000000000004" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">POST /refresh</text>
+<text x="759.318" y="1067.1000000000004" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">同源 Origin 校验；force=1 跳过条件请求，否则先 304 再决定 delta</text>
+<text x="759.318" y="1083.7000000000003" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">还是全量。</text>
+<text x="661" y="1105.3000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">POST /report</text>
+<text x="752.388" y="1105.3000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">安装成功后投递一条，Host 落盘排队、异步上报，面板不等网络。</text>
+<text x="661" y="1126.9" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">npm 总榜现算</text>
+<text x="750.876" y="1126.9" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">不读榜单 feed 的 npm 榜，改用索引 downloadsTotal 排序（feed 只到</text>
+<text x="750.876" y="1143.5" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">933k，索引里有 5 个百万级包）。</text>
+<rect x="640" y="1194.1" width="520" height="251" rx="12" fill="#ffffff" stroke="#e2e7ee" stroke-width="1"/>
+<rect x="661" y="1215.1" width="26" height="3" rx="1.5" fill="#0f766e"/>
+<text x="661" y="1239.1" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.3" fill="#0f766e">Host 04 · 安装</text>
+<text x="661" y="1262.1" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="16.6" font-weight="700" fill="#0f172a">安装预检 · npm.js / preflight.js</text>
+<text x="661" y="1282.1" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.2" fill="#66717f">回答「这个 spec 到底该从哪装、能不能装」</text>
+<line x1="661" y1="1308.5" x2="1139" y2="1308.5" stroke="#edf0f5" stroke-width="1"/>
+<text x="661" y="1325.5" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">npm 优先</text>
+<text x="725.676" y="1325.5" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">jsDelivr 读 manifest → 用 npm 元数据确认 repository 与版本指向同一仓</text>
+<text x="725.676" y="1342.1" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">库 → 返回 npmSpec，绕开 git clone。</text>
+<text x="661" y="1363.6999999999998" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">否则</text>
+<text x="697.2" y="1363.6999999999998" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">GitHub 归档走加速器，返回 tarball URL；两者都没有就保持 git 原样，不假装能</text>
+<text x="697.2" y="1380.2999999999997" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">加速。</text>
+<text x="661" y="1401.8999999999996" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">兼容性</text>
+<text x="709.8" y="1401.8999999999996" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">engines-first（≥ 0.2.1-alpha.4）/ peer-only；缺 dsh.bundle 在 ≥</text>
+<text x="709.8" y="1418.4999999999995" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">0.2.0-rc.2 是硬阻断，确认按钮直接禁用。</text>
+<rect x="1224" y="208" width="520" height="409" rx="12" fill="#ffffff" stroke="#e2e7ee" stroke-width="1"/>
+<rect x="1245" y="229" width="26" height="3" rx="1.5" fill="#7c3aed"/>
+<text x="1245" y="253" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.3" fill="#7c3aed">面板 01 · 发现 / 搜索</text>
+<text x="1245" y="276" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="16.6" font-weight="700" fill="#0f172a">卡片上每个字段的出处</text>
+<text x="1245" y="296" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.2" fill="#66717f">一条 entry 从索引来，面板不加工事实、只做转述</text>
+<line x1="1245" y1="322.4" x2="1723" y2="322.4" stroke="#edf0f5" stroke-width="1"/>
+<text x="1245" y="339.4" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">头像</text>
+<text x="1281.2" y="339.4" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">索引 avatarOwner → github.com/&lt;owner&gt;.png（浏览器直连）；无 owner 或</text>
+<text x="1281.2" y="356" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">加载失败 → 首字母色块。</text>
+<text x="1245" y="377.6" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">名称 / 发布者</text>
+<text x="1333.49" y="377.6" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">alias、author：npm scope 优先，没有 scope 才用 GitHub owner。</text>
+<text x="1245" y="399.20000000000005" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">描述</text>
+<text x="1281.2" y="399.20000000000005" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">description（作者原文）＋ summary（AI 摘要，前面带 AI 标）；搜索同时匹</text>
+<text x="1281.2" y="415.80000000000007" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">配两者。</text>
+<text x="1245" y="437.4000000000001" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">星标</text>
+<text x="1281.2" y="437.4000000000001" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">stars：GitHub 的索引快照，随 feed 更新，不是实时。</text>
+<text x="1245" y="459.0000000000001" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">下载</text>
+<text x="1281.2" y="459.0000000000001" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">downloadsTotal：npm 累计下载（npmDownloads.total），不是安装数；没有</text>
+<text x="1281.2" y="475.60000000000014" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">该字段就省略，不显示 0。</text>
+<text x="1245" y="497.20000000000016" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">验证 / 风险 / 健康</text>
+<text x="1360.58" y="497.20000000000016" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">level、riskLevel、healthStatus：dsh.so 的实测与扫描结论，原样</text>
+<text x="1360.58" y="513.8000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">转述；未扫描的风险不参与筛选。</text>
+<text x="1245" y="535.4000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">版本 / 安装</text>
+<text x="1320.89" y="535.4000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">installSpec 钉住的版本（versionOfEntry）；update 徽标才是 npm 的 latest</text>
+<text x="1320.89" y="552.0000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">—— 卡片不实时查询 npm，安装目标始终是 installProfile + installSpec。</text>
+<text x="1245" y="573.6000000000003" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">生态</text>
+<text x="1281.2" y="573.6000000000003" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">kind：plugin / ecosystem-plugin / ecosystem-app；生态徽标用紫色包图标，</text>
+<text x="1281.2" y="590.2000000000003" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">不再冒充 L5。</text>
+<rect x="1224" y="640.8000000000003" width="520" height="251" rx="12" fill="#ffffff" stroke="#e2e7ee" stroke-width="1"/>
+<rect x="1245" y="661.8000000000003" width="26" height="3" rx="1.5" fill="#7c3aed"/>
+<text x="1245" y="685.8000000000003" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.3" fill="#7c3aed">面板 02 · 推荐与榜单</text>
+<text x="1245" y="708.8000000000003" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="16.6" font-weight="700" fill="#0f172a">编辑精选 / 六大榜单</text>
+<text x="1245" y="728.8000000000003" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.2" fill="#66717f">精选不是人工置顶，榜单也不全是 feed 给的</text>
+<line x1="1245" y1="755.2000000000003" x2="1723" y2="755.2000000000003" stroke="#edf0f5" stroke-width="1"/>
+<text x="1245" y="772.2000000000003" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">编辑精选</text>
+<text x="1306.4" y="772.2000000000003" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">Host 从同一份索引抽样（/featured?seed=），与筛选无关；「换一换」只换</text>
+<text x="1306.4" y="788.8000000000003" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">seed，不跳页。</text>
+<text x="1245" y="810.4000000000003" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">榜单</text>
+<text x="1281.2" y="810.4000000000003" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">top-rank.json 的 Star 总榜 / Star 周榜 / Npm 总榜 / Npm 周榜 / 新上架 / 活</text>
+<text x="1281.2" y="827.0000000000003" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">跃；顺序由面板固定。</text>
+<text x="1245" y="848.6000000000004" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">榜单补全</text>
+<text x="1306.4" y="848.6000000000004" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">榜单行缺的 level、风险、installSpec 按包名从索引补齐；Npm 总榜整个由索</text>
+<text x="1306.4" y="865.2000000000004" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">引现算。</text>
+<rect x="1224" y="915.8000000000004" width="520" height="289" rx="12" fill="#ffffff" stroke="#e2e7ee" stroke-width="1"/>
+<rect x="1245" y="936.8000000000004" width="26" height="3" rx="1.5" fill="#7c3aed"/>
+<text x="1245" y="960.8000000000004" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.3" fill="#7c3aed">面板 03 · 本机状态</text>
+<text x="1245" y="983.8000000000004" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="16.6" font-weight="700" fill="#0f172a">已安装 / 更新 / 详情</text>
+<text x="1245" y="1003.8000000000004" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.2" fill="#66717f">这一栏读的是「你这台机器」，不是目录</text>
+<line x1="1245" y1="1030.2000000000003" x2="1723" y2="1030.2000000000003" stroke="#edf0f5" stroke-width="1"/>
+<text x="1245" y="1047.2000000000003" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">已安装</text>
+<text x="1293.8" y="1047.2000000000003" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">pluginManager.listBundles()（DSH 运行时），与插件页同源；官方作用域包</text>
+<text x="1293.8" y="1063.8000000000002" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">一律归入官方组。</text>
+<text x="1245" y="1085.4" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">普通依赖</text>
+<text x="1306.4" y="1085.4" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">profile/package.json 的 dependencies —— 没有 dsh.bundle 的包进不了</text>
+<text x="1306.4" y="1102" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">bundle 列表，只能从这里看见。</text>
+<text x="1245" y="1123.6" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">更新</text>
+<text x="1281.2" y="1123.6" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">只对 update: registry 的包逐包查 listVersions()（npm），Git 安装的包不查并</text>
+<text x="1281.2" y="1140.1999999999998" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">在页面上说明。</text>
+<text x="1245" y="1161.7999999999997" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">详情</text>
+<text x="1281.2" y="1161.7999999999997" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">/detail?alias= 按需拉 CDN 文档；逐版本验证历史只列 passed / failed，</text>
+<text x="1281.2" y="1178.3999999999996" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">unknown 不展示。</text>
+<rect x="1224" y="1228.9999999999995" width="520" height="273" rx="12" fill="#ffffff" stroke="#e2e7ee" stroke-width="1"/>
+<rect x="1245" y="1249.9999999999995" width="26" height="3" rx="1.5" fill="#7c3aed"/>
+<text x="1245" y="1273.9999999999995" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.3" fill="#7c3aed">面板 04 · 浏览器本地</text>
+<text x="1245" y="1296.9999999999995" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="16.6" font-weight="700" fill="#0f172a">只在浏览器里的状态</text>
+<text x="1245" y="1316.9999999999995" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.2" fill="#66717f">下面这些既不上传，也不进 Host 缓存</text>
+<line x1="1245" y1="1343.3999999999996" x2="1723" y2="1343.3999999999996" stroke="#edf0f5" stroke-width="1"/>
+<text x="1245" y="1360.3999999999996" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">收藏</text>
+<text x="1281.2" y="1360.3999999999996" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">localStorage dsh-market-next:favorites:v1，按条目 id 存，索引刷新或项目改</text>
+<text x="1281.2" y="1376.9999999999995" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">名都不丢。</text>
+<text x="1245" y="1398.5999999999995" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">语言</text>
+<text x="1281.2" y="1398.5999999999995" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">localStorage；每个目录请求都带 ?lang=，因为 Host 读不到浏览器设置。</text>
+<text x="1245" y="1420.1999999999994" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">偏好</text>
+<text x="1281.2" y="1420.1999999999994" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">rail 折叠、npm 镜像、GitHub 加速都存在浏览器；Host 只负责代探镜像/代理可达</text>
+<text x="1281.2" y="1436.7999999999993" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">性。</text>
+<text x="1245" y="1458.3999999999992" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">深链接</text>
+<text x="1293.8" y="1458.3999999999992" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">#dsh-market-next?view=…&amp;feed=rank&amp;domain=…&amp;q=…，刷新与前进后退都能</text>
+<text x="1293.8" y="1474.999999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">复现。</text>
+<text x="56" y="1943" font-family="'Segoe UI','Microsoft YaHei',sans-serif" font-size="10.4" fill="#9aa3b0">数据 CC-BY-4.0 · dsh.so — DSH Developer Hub　·　字段名、阈值与路径均取自 @xingcha-lab/dsh-market-next 的 constants.js / host/ / src/</text>
+</svg>

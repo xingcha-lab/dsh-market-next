@@ -1,0 +1,1247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DSH.SO Plugin Market — a DSH plugin that installs only the plugins that run</title>
+<meta name="description" content="A DSH plugin, not another app: it adds a market panel to your sidebar, defaults to L5 run-tested plugins, checks compatibility before install and verifies the install after." />
+<link rel="canonical" id="canonical" href="https://www.dsh.so/market/plugin/" />
+<link rel="alternate" hreflang="en" href="https://www.dsh.so/market/plugin/" />
+<link rel="alternate" hreflang="zh-CN" href="https://www.dsh.so/zh/market/plugin/" />
+<link rel="alternate" hreflang="x-default" href="https://www.dsh.so/market/plugin/" />
+<meta name="robots" content="index,follow" />
+<meta name="theme-color" content="#f7f3ea" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="DSH.SO" />
+<meta property="og:title" id="ogTitle" content="DSH.SO Plugin Market — a DSH plugin that installs only the plugins that run" />
+<meta property="og:description" id="ogDesc" content="A DSH plugin, not another app: a market panel in your sidebar, L5 run-tested by default, compatibility checked before install and verified after." />
+<meta property="og:url" id="ogUrl" content="https://www.dsh.so/market/plugin/" />
+<meta property="og:locale" id="ogLocale" content="en_US" />
+<meta name="twitter:card" content="summary" />
+<script type="application/ld+json" id="ld">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"DSH.SO Plugin Market","applicationCategory":"DeveloperApplication","operatingSystem":"DeepSeek Harness (dsh)","softwareVersion":"0.1.0","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<style>
+:root{
+  --paper:#f7f3ea; --paper-2:#fffdf8; --ink:#14161a; --ink-2:#3c3f45; --muted:#6d6b66;
+  --line:rgba(20,22,26,.14); --line-soft:rgba(20,22,26,.075);
+  --accent:#e2431f;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC",serif;
+  --bg:#F3F4F6; --surface:#fff; --surface-2:#FAFBFC;
+  --a-ink:#11151C; --a-ink-2:#3F4854; --a-muted:#626A76; --a-faint:#8A929E;
+  --hairline:#E3E6EB; --hairline-strong:#CDD3DC;
+  --indigo:#2A46C4; --indigo-ink:#1D36A2; --indigo-tint:#EEF1FC;
+  --dark:#14181F; --ok:#0F6B4F; --ok-tint:#E9F4EF; --star:#A9791A; --danger:#A3341F;
+  --font-app:"PingFang SC","Microsoft YaHei","Hiragino Sans GB","Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-display:"Bahnschrift","DIN Alternate","Helvetica Neue","Segoe UI",sans-serif;
+  --mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(1100px 620px at 50% -8%, rgba(226,67,31,.10), transparent 60%),radial-gradient(900px 500px at 85% 22%, rgba(42,70,196,.06), transparent 65%),repeating-linear-gradient(to right, var(--line-soft) 0 1px, transparent 1px 88px),repeating-linear-gradient(to bottom, var(--line-soft) 0 1px, transparent 1px 88px);
+  background-attachment:fixed}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+
+.nav-wrap{position:sticky;top:0;z-index:60;padding:18px 24px 10px;display:flex;justify-content:center}
+.nav{width:min(1180px,100%);display:flex;align-items:center;gap:26px;background:rgba(255,253,248,.76);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;padding:8px 8px 8px 20px;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 10px 30px rgba(20,22,26,.05)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:650;letter-spacing:-.02em;font-size:15px;white-space:nowrap}
+.brand .mark{width:22px;height:22px;border-radius:6px;background:linear-gradient(150deg,#2a46c4,#5b74ff);display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700}
+.brand small{font-weight:500;color:var(--muted);letter-spacing:0}
+.nav-links{display:flex;gap:4px;flex:1;justify-content:center}
+.nav-links a{font-size:13.5px;color:var(--ink-2);padding:8px 12px;border-radius:999px;transition:background .15s}
+.nav-links a:hover{background:rgba(20,22,26,.05)}
+.nav-right{display:flex;align-items:center;gap:8px}
+.lang{border:1px solid var(--line);background:transparent;border-radius:999px;padding:7px 12px;font-size:12.5px;color:var(--ink-2)}
+.btn-dark{background:var(--ink);color:#fff;border:1px solid var(--ink);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:550}
+.btn-dark:hover{background:#000}
+@media(max-width:860px){.nav-links{display:none}}
+
+.wrap{width:min(1180px,100%);margin:0 auto;padding:0 24px}
+.hero{padding:64px 0 34px;text-align:center}
+.badge{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line);background:rgba(255,253,248,.7);border-radius:999px;padding:6px 14px;font-size:12.5px;color:var(--ink-2)}
+.badge .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(226,67,31,.12)}
+h1{margin:26px auto 0;max-width:1080px;font-size:clamp(34px,4.9vw,72px);line-height:1.02;letter-spacing:-.04em;font-weight:660}
+h1 .em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--accent);letter-spacing:-.01em}
+html[lang="zh-CN"] h1 .em{font-family:inherit;font-style:normal;font-weight:800;letter-spacing:0}
+.lede{margin:26px auto 0;max-width:640px;font-size:17px;line-height:1.62;color:var(--ink-2)}
+.cmd{margin:30px auto 0;display:inline-flex;align-items:center;gap:6px;background:var(--paper-2);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 18px;box-shadow:0 1px 0 #fff inset,0 6px 18px rgba(20,22,26,.05);max-width:100%}
+.cmd code{font-family:var(--mono);font-size:13px;color:var(--ink);white-space:nowrap;overflow:auto;max-width:min(62vw,560px)}
+.cmd button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font-size:12.5px;color:var(--ink-2)}
+.cmdnote{margin:12px auto 0;font-size:12.5px;color:var(--muted)}
+.actions{margin-top:10px;display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+.actions .ghost{font-size:13.5px;color:var(--ink-2);border-bottom:1px solid var(--line);padding-bottom:2px}
+.trust{margin-top:22px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.trust b{color:var(--ink-2);font-weight:600;font-variant-numeric:tabular-nums}
+.trust .sep{opacity:.5}
+.asof{display:block;width:100%;margin-top:6px;font-size:11.5px;color:var(--muted);opacity:.85}
+
+.artifact{width:min(1360px,calc(100vw - 48px));margin:0 auto;padding:26px 0 0;position:relative;scroll-margin-top:96px}
+#what,#probe,#start{scroll-margin-top:96px}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:14px;flex-wrap:wrap}
+.eyebrow{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.hint{font-size:12.5px;color:var(--muted)}
+.browser{position:relative;border:1px solid rgba(20,22,26,.22);border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 30px 70px -30px rgba(20,22,26,.35),0 2px 0 rgba(255,255,255,.8) inset}
+.browser::before{content:"";position:absolute;inset:-90px -60px auto -60px;height:220px;z-index:-1;background:radial-gradient(closest-side,rgba(226,67,31,.22),transparent 75%);filter:blur(10px)}
+.chrome{display:flex;align-items:center;gap:14px;padding:10px 14px;background:#fbfaf6;border-bottom:1px solid var(--hairline)}
+.dots{display:flex;gap:6px}
+.dots i{width:10px;height:10px;border-radius:50%;background:#e2ded4;display:block}
+.dots i:nth-child(1){background:#f0a99b}.dots i:nth-child(2){background:#f2d3a0}.dots i:nth-child(3){background:#b8d8bf}
+.url{margin:0 auto;font-family:var(--mono);font-size:11.5px;color:var(--a-muted);border:1px solid var(--hairline);background:#fff;border-radius:7px;padding:5px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+.chrome .spacer{width:44px}
+
+/* ===== app mock ===== */
+.mk-fit{position:relative;overflow:hidden;background:var(--bg)}
+.mk{width:1600px;transform-origin:top left;font-family:var(--font-app);color:var(--a-ink);background:var(--bg);display:grid;grid-template-columns:68px 252px minmax(0,1fr);font-size:14px;line-height:1.55}
+.mk :where(button){font:inherit;color:inherit;border:0;background:none;padding:0}
+.mk h4,.mk p{margin:0}
+
+.mk-host{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0;background:var(--surface);border-right:1px solid var(--hairline)}
+.mk-hostbtn{display:grid;place-items:center;width:38px;height:38px;border-radius:9px;color:#6B727D}
+.mk-hostbtn.on{background:var(--a-ink);color:#fff}
+.mk-host .grow{flex:1}
+.mk-hostavatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(150deg,#F3C8B6,#D89A82);display:grid;place-items:center;font-size:11px;color:#5A2E20}
+
+.mk-side{display:flex;flex-direction:column;padding:20px 14px 14px;background:var(--surface);border-right:1px solid var(--hairline)}
+.mk-brand{display:flex;align-items:center;gap:10px;padding:2px 6px 16px}
+.mk-mark{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--a-ink);flex:none}
+.mk-brand-name{display:block;font-family:var(--font-display);font-size:15px;font-weight:600;letter-spacing:.1em;line-height:1.2}
+.mk-brand-sub{display:block;margin-top:1px;font-size:11px;letter-spacing:.04em;color:var(--a-muted)}
+.mk-toggle{display:grid;place-items:center;width:28px;height:28px;margin-left:auto;border-radius:7px;color:var(--a-muted)}
+.mk-nav{display:flex;flex-direction:column;gap:2px;padding-bottom:12px;border-bottom:1px solid var(--hairline)}
+.mk-navitem{display:flex;align-items:center;gap:10px;height:36px;padding:0 9px;border-radius:8px;font-size:13px;color:var(--a-ink-2);text-align:left}
+.mk-navitem svg{color:var(--a-faint);flex:none}
+.mk-navitem.on{background:var(--indigo-tint);color:var(--indigo-ink);font-weight:600}
+.mk-navitem.on svg{color:var(--indigo)}
+.mk-count{margin-left:auto;min-width:16px;text-align:right;font-size:11px;color:var(--a-muted);font-family:var(--mono);font-variant-numeric:tabular-nums}
+.mk-navitem.on .mk-count{color:var(--indigo)}
+.mk-scroll{flex:1;min-height:0;padding:12px 0 6px}
+.mk-slabel{display:flex;justify-content:space-between;padding:0 10px 6px;font-size:10px;letter-spacing:.14em;color:var(--a-muted)}
+.mk-cat{display:flex;justify-content:space-between;gap:8px;width:100%;padding:5px 10px;border-radius:6px;font-size:12.5px;color:var(--a-ink-2);text-align:left}
+.mk-cat.on{background:#F4F6FD;color:var(--indigo-ink);font-weight:600}
+.mk-cat span:last-child{font-size:10.5px;color:var(--a-muted);font-variant-numeric:tabular-nums}
+.mk-foot{padding:10px 4px 0;border-top:1px solid var(--hairline)}
+.mk-date{display:flex;justify-content:space-between;padding:0 6px 6px;font-size:10.5px;color:var(--a-muted)}
+.mk-account{display:flex;align-items:center;gap:9px;padding:6px;border-radius:8px;width:100%;text-align:left}
+.mk-acc-avatar{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--a-ink);color:#fff;font-size:11px;font-weight:600;flex:none}
+.mk-acc-name{display:block;font-size:12px;font-weight:600;line-height:1.3}
+.mk-acc-plan{display:block;font-size:10.5px;color:var(--a-muted)}
+
+.mk-main{min-width:0;display:flex;flex-direction:column}
+.mk-top{display:flex;align-items:center;gap:12px;min-height:68px;padding:14px 32px;border-bottom:1px solid var(--hairline)}
+.mk-search{display:flex;align-items:center;gap:8px;flex:1;max-width:440px;height:40px;padding:0 10px;background:var(--surface);border:1px solid var(--hairline);border-radius:10px;color:var(--a-faint);font-size:13px}
+.mk-search .ph{color:var(--a-muted);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk-kbd{flex:none;padding:2px 5px;border:1px solid var(--hairline);border-bottom-color:var(--hairline-strong);border-radius:4px;background:var(--surface-2);font-family:var(--mono);font-size:10px;color:var(--a-muted)}
+.mk-top-actions{display:flex;align-items:center;gap:6px;margin-left:auto}
+.mk-iconbtn{display:grid;place-items:center;width:34px;height:34px;border-radius:8px;color:#5C6470}
+.mk-publish{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:8px;background:var(--a-ink);color:#fff;font-size:13px;font-weight:500;margin-left:4px}
+.mk-content{padding:26px 32px 40px;max-width:1360px;width:100%}
+.mk-eyebrow-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.mk-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:10.5px;font-weight:600;letter-spacing:.16em;color:var(--a-muted)}
+.mk-tick{display:inline-block;width:14px;height:1px;background:var(--hairline-strong)}
+.mk-more{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--a-muted)}
+
+.mk-hero{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px}
+.mk-feat{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;min-height:356px;padding:26px 28px;border-radius:14px;background:var(--dark);color:#fff}
+.mk-feat-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:10px;font-weight:600;letter-spacing:.16em;color:#A9B3C2}
+.mk-feat h3{margin:14px 0 14px;font-size:32px;line-height:1.36;font-weight:600;letter-spacing:-.015em;color:#F6F8FB;max-width:20em}
+.mk-feat-id{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.mk-glyph{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:10px;background:hsl(var(--g-h,220) 46% 95%);border:1px solid hsl(var(--g-h,220) 36% 87%);color:hsl(var(--g-h,220) 40% 31%);font-family:var(--font-display);font-size:13px;font-weight:600;letter-spacing:.04em;line-height:1}
+.mk-feat .mk-glyph{background:linear-gradient(140deg,#2E3A5C,#3D4E86);border-color:rgba(140,165,255,.35);color:#C7D4FF}
+.mk-feat-name{font-family:var(--font-display);font-size:13.5px;font-weight:600;letter-spacing:.01em;color:#F1F4F9}
+.mk-feat-by{font-size:11px;color:#A9B3C2}
+.mk-feat p{display:block;margin:0 0 14px;max-width:34em;font-size:12.8px;line-height:1.7;color:#A9B3C2}
+.mk-feat-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:18px;font-size:11.5px;color:#B9C2CE;font-variant-numeric:tabular-nums}
+.mk-feat-actions{display:flex;gap:8px;margin-top:auto}
+.mk-btn-light{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 18px;border-radius:8px;background:#F5F7FA;color:#11151C;font-size:13px;font-weight:500}
+.mk-btn-outline{display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 16px;border-radius:8px;border:1px solid rgba(255,255,255,.26);color:#EDF1F7;font-size:13px}
+.mk-feat-art{position:absolute;right:-6px;bottom:-6px;z-index:-1;width:330px;opacity:.55}
+.mk-ai{display:inline-flex;align-items:center;justify-content:center;height:15px;padding:0 4px;margin-right:6px;border:1px solid #D8DDE5;border-radius:3px;background:#F7F8FA;color:#6F7885;font-family:var(--mono);font-size:9px;line-height:1;vertical-align:1px}
+.mk-feat .mk-ai{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:#B9C2CE}
+
+.mk-picks{display:grid;grid-template-rows:1fr 1fr;gap:16px}
+.mk-pick{display:flex;flex-direction:column;gap:8px;padding:16px;background:var(--surface);border:1px solid var(--hairline);border-radius:14px}
+.mk-pick-head{display:flex;align-items:flex-start;gap:10px}
+.mk-pick-id{flex:1;min-width:0}
+.mk-pick-name{display:block;font-size:13.5px;font-weight:600;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk-pick-pub{display:block;margin-top:2px;font-size:11px;color:var(--a-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk-pick-desc{font-size:12px;line-height:1.6;color:var(--a-ink-2);height:38px;overflow:hidden}
+.mk-pick-foot{display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:4px}
+.mk-pick-foot .mk-install{margin-left:auto}
+.mk-dl-txt{font-size:11px;color:var(--a-muted);font-variant-numeric:tabular-nums}
+
+.mk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.mk-card{display:flex;flex-direction:column;min-height:214px;padding:17px 17px 14px;background:var(--surface);border:1px solid var(--hairline);border-radius:12px;transition:border-color .18s,box-shadow .18s,transform .18s}
+.mk-card:hover{border-color:#D5DAE2;box-shadow:0 6px 18px rgba(17,21,28,.06);transform:translateY(-1px)}
+.mk-card-head{display:flex;align-items:flex-start;gap:11px}
+.mk-card-id{flex:1;min-width:0}
+.mk-card-title{font-size:14.5px;font-weight:600;line-height:1.35;letter-spacing:-.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk-card-pub{margin-top:2px;font-size:11px;color:var(--a-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk-fav{display:grid;place-items:center;flex:none;width:30px;height:30px;margin:-4px -4px 0 0;border-radius:7px;color:#7A838F}
+.mk-fav.on{color:#E0455F}
+.mk-card-desc{margin-top:9px;height:40px;overflow:hidden;font-size:12.5px;line-height:1.62;color:var(--a-ink-2)}
+.mk-card-meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:9px;font-size:11.5px;color:var(--a-muted);font-variant-numeric:tabular-nums}
+.mk-badges{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 10px}
+.mk-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border-radius:5px;border:1px solid transparent;font-size:10px;font-weight:500;line-height:1.5;white-space:nowrap}
+.mk-badge.ok{background:var(--ok-tint);border-color:#D3E8DF;color:var(--ok)}
+.mk-badge.eco{background:#F4F1FB;border-color:#E4DCF5;color:#5B4BC4}
+.mk-badge.upd{background:#FBF1E3;border-color:#F0E0C7;color:#8A5300}
+.mk-dot{width:5px;height:5px;border-radius:50%;background:currentColor;flex:none;opacity:.8}
+.mk-card-foot{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--hairline)}
+.mk-install{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:32px;min-width:84px;padding:0 12px;border-radius:7px;background:var(--a-ink);color:#fff;font-size:12px;font-weight:500;white-space:nowrap;border:1px solid transparent}
+.mk-install:hover{background:#232B36}
+.mk-install.blocked{background:var(--surface);color:var(--danger);border-color:#E6C4BB}
+.mk-install.installed{background:var(--ok-tint);border-color:#CBE5DA;color:var(--ok)}
+.mk-detail{display:inline-flex;align-items:center;gap:3px;margin-left:auto;font-size:11.5px;color:var(--a-muted)}
+
+.mk-results{margin-top:38px}
+.mk-res-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mk-res-title{display:flex;align-items:baseline;gap:9px;font-size:19px;font-weight:600;letter-spacing:-.01em}
+.mk-res-sub{margin-top:3px;font-size:11.5px;color:var(--a-muted)}
+.mk-res-tools{display:flex;align-items:center;gap:10px}
+.mk-tool{display:grid;place-items:center;width:30px;height:30px;border-radius:7px;color:#5C6470}
+.mk-sort{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--a-muted)}
+.mk-select{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;background:var(--surface);border:1px solid var(--hairline);border-radius:7px;font-size:12px;color:var(--a-ink-2)}
+
+.mk-swipe{display:none;margin:10px 2px 0;font-size:11.5px;color:var(--muted)}
+@media(max-width:760px){.url{display:none}.hero{padding-top:36px}.cmd{display:flex;width:100%;padding:8px 8px 8px 12px}.cmd code{max-width:none;flex:1;min-width:0;font-size:11.5px}.cmd button{flex:none}.brand small{display:none}.mk-swipe{display:block}.cta-box{padding:26px;flex-direction:column;align-items:stretch}.cta-box .cmd{width:100%}.cta-box h2{font-size:24px}.cmd code{white-space:normal;word-break:break-all;overflow:hidden}}
+
+/* sections */
+.secs{padding:84px 0 0}
+.sec{width:min(1180px,100%);margin:0 auto;padding:0 24px 84px;scroll-margin-top:104px}
+.sec-head{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:end;margin-bottom:26px}
+.sec-eyebrow{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.16em;color:var(--muted);font-weight:600;text-transform:uppercase}
+.sec-eyebrow b{color:var(--accent);font-weight:700}
+.sec-eyebrow i{width:48px;height:1px;background:var(--line);display:block}
+.sec h2{margin:14px 0 0;font-size:clamp(26px,3vw,40px);line-height:1.18;letter-spacing:-.03em;font-weight:650}
+.sec h2 .em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--accent)}
+html[lang="zh-CN"] .sec h2 .em{font-family:inherit;font-style:normal;font-weight:800}
+.sec-lede{margin:0;font-size:15px;line-height:1.72;color:var(--ink-2)}
+.sec-proof{display:grid;grid-template-columns:.92fr 1.08fr;gap:30px;background:rgba(255,253,248,.72);border:1px solid var(--line);border-radius:18px;padding:26px 28px}
+.sec-points{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:13px}
+.sec-points li{display:flex;gap:10px;font-size:13.5px;line-height:1.6;color:var(--ink-2)}
+.sec-points .tick{flex:none;width:18px;height:18px;border-radius:50%;background:#e7f3ee;color:var(--ok);display:grid;place-items:center;font-size:10px;margin-top:2px}
+.viz{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px;font-size:12.5px;min-height:100%}
+.viz-row{display:flex;justify-content:space-between;color:var(--ink-2)}
+.viz-row b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.bar{height:8px;border-radius:99px;background:#eceef2;overflow:hidden}
+.bar i{display:block;height:100%;background:#c9ceda;border-radius:99px}
+.bar.acc i{background:linear-gradient(90deg,#2a46c4,#5b74ff)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:11px;padding:4px 8px;border-radius:6px;border:1px solid var(--line);color:var(--muted);background:#fafbfc}
+.chip.on{border-color:#cfd8f5;background:#eef1fc;color:#1d36a2}
+.viz-note{font-size:11.5px;color:var(--muted);margin:0;line-height:1.6}
+.mini-pf{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mini-pf .hd{display:flex;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line);font-weight:600}
+.mini-pf .rows{padding:2px 12px}
+.mini-pf .r{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #f2f4f7;font-size:12px}
+.mini-pf .r:last-child{border:0}
+.mini-pf .r span:first-child{color:var(--muted)}
+.mini-pf .r span:last-child{font-family:var(--mono);font-size:11.5px}
+.mini-pf .bad{padding:10px 12px;background:#fbedea;color:#7f2a19;font-size:11.5px;border-top:1px solid #f0cec5;line-height:1.55}
+.probe-list{display:flex;flex-direction:column;gap:8px}
+.probe-list .pl{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2)}
+.probe-list .pl i{width:16px;height:16px;border-radius:50%;background:#e9f4ef;color:#0f6b4f;display:grid;place-items:center;font-size:9px;font-style:normal;flex:none}
+.probe-ok{font-size:12px;font-weight:600;color:#0b5340;background:#e9f4ef;border-radius:8px;padding:8px 10px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.trio .cell{background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:12px 8px}
+.trio .n{font-size:20px;font-weight:650;letter-spacing:-.02em}
+.trio .l{font-size:10.5px;color:var(--muted);margin-top:3px;line-height:1.4}
+.badge-grid{display:flex;flex-direction:column;gap:8px}
+.badge-grid .bg{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fafbfc;font-size:12px}
+.badge-grid .bg span:last-child{color:var(--muted);font-size:11px}
+.ai-line{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--ink-2);background:#fafbfc;border:1px dashed var(--line);border-radius:8px;padding:10px;line-height:1.6}
+.rule-list{display:flex;flex-direction:column;gap:9px}
+.rule-list .rl{display:flex;gap:8px;align-items:baseline;font-size:12.5px;color:var(--ink-2)}
+.rule-list .rl b{color:var(--ink)}
+.secv-head{display:flex;align-items:center;gap:10px}
+.secv-grade{width:38px;height:38px;border-radius:9px;background:#E9F4EF;color:#0F6B4F;display:grid;place-items:center;font-weight:700;font-size:18px;flex:none}
+.secv-risk{font-size:13px;font-weight:650}
+.secv-sub{font-size:11px;color:var(--a-muted)}
+.secv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.secv-cell{background:#fafbfc;border:1px solid var(--line);border-radius:7px;padding:7px 6px;text-align:center}
+.secv-cell b{display:block;font-size:14px;letter-spacing:-.01em}
+.secv-cell span{font-size:10px;color:var(--a-muted)}
+
+.qs{width:min(1180px,100%);margin:0 auto;padding:0 24px 84px;scroll-margin-top:104px}
+.qs h2{margin:0 0 8px;font-size:clamp(26px,3vw,40px);line-height:1.18;letter-spacing:-.03em;font-weight:650}
+.qs-sub{margin:0;font-size:15px;color:var(--ink-2)}
+.qs-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:26px}
+.qs-card{background:rgba(255,253,248,.72);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:8px}
+.qs-num{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.12em}
+.qs-card h3{margin:0;font-size:15.5px;letter-spacing:-.01em}
+.qs-card p{margin:0;font-size:12.5px;line-height:1.65;color:var(--ink-2)}
+.qs-card code{display:block;margin-top:4px;font-family:var(--mono);font-size:11px;background:#fff;border:1px solid var(--line);border-radius:7px;padding:7px 9px;color:var(--ink-2);overflow-x:auto;white-space:nowrap}
+.faq{width:min(1180px,100%);margin:0 auto;padding:0 24px 84px;scroll-margin-top:104px}
+.faq h2{margin:0 0 18px;font-size:clamp(26px,3vw,40px);line-height:1.18;letter-spacing:-.03em;font-weight:650}
+.faq details{border-top:1px solid var(--line);padding:15px 0}
+.faq details:last-child{border-bottom:1px solid var(--line)}
+.faq summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px;font-size:14.5px;font-weight:550}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";color:var(--muted);font-weight:400}
+.faq details[open] summary::after{content:"−"}
+.faq p{margin:10px 0 0;font-size:13px;line-height:1.75;color:var(--ink-2);max-width:76ch}
+.cta{width:min(1180px,100%);margin:0 auto;padding:0 24px 28px;scroll-margin-top:104px}
+.cta-box{background:#14181f;color:#fff;border-radius:20px;padding:44px;display:flex;justify-content:space-between;gap:28px;align-items:center;flex-wrap:wrap}
+.cta-box h2{margin:0 0 8px;font-size:clamp(24px,2.6vw,34px);line-height:1.2;letter-spacing:-.02em}
+.cta-box p{margin:0;color:#b9bec7;font-size:14px}
+.cta-box .cmd{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.18);margin:0}
+.cta-box .cmd code{color:#fff}
+.cta-box .cmd button{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.22)}
+.legal{width:min(1180px,100%);margin:0 auto;padding:20px 24px 58px;font-size:11px;line-height:1.7;color:var(--muted);border-top:1px solid var(--line-soft)}
+.legal-row{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.legal-row a{text-decoration:underline;text-underline-offset:2px}
+.legal-fine{margin-top:7px;font-size:10.5px;color:#96938c;max-width:78ch}
+.legal a{text-decoration:underline;text-underline-offset:2px}
+@media(max-width:1000px){.sec-head{grid-template-columns:1fr;gap:14px}.sec-proof{grid-template-columns:1fr}.qs-grid{grid-template-columns:1fr}}
+
+
+
+/* install dialog (matches the real install page) */
+.dlg{width:min(500px,100%);background:#fff;border-radius:14px;border:1px solid rgba(20,22,26,.12);box-shadow:0 30px 80px -24px rgba(20,22,26,.45);padding:20px 22px 18px;font-family:var(--font-app);color:var(--a-ink);animation:pop .18s ease-out}
+.dlg h3{margin:0 0 10px;font-size:18px;font-weight:650;letter-spacing:-.01em;line-height:1.4}
+.dlg-spec{margin:0 0 8px;font-size:13px;line-height:1.7;color:var(--a-ink-2)}
+.dlg-spec code{font-family:var(--mono);font-size:11.5px;background:#F5F6F8;border:1px solid #E6E9ED;border-radius:5px;padding:1px 5px;color:var(--a-ink)}
+.dlg-risk{margin:0 0 12px;font-size:12.5px;line-height:1.7;color:var(--a-ink-2)}
+.dlg-hint{margin:0 0 12px;background:#F7F8FA;border:1px solid var(--hairline);border-radius:9px;padding:9px 12px;font-size:12px;color:var(--a-muted)}
+.dlg-pf{border:1px solid var(--hairline);border-radius:10px;overflow:hidden}
+.dlg-pfh{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-bottom:1px solid var(--hairline);font-size:12.5px;font-weight:600}
+.dlg-st{font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:5px}
+.dlg-st.ok{background:#E9F4EF;color:#0F6B4F}
+.dlg-st.bad{background:#FBEDEA;color:#A3341F}
+.dlg-rows{padding:2px 12px 6px}
+.dlg-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:12px;color:var(--a-muted);border-bottom:1px solid #F2F4F7;line-height:1.5}
+.dlg-row:last-child{border:0}
+.dlg-row b{color:var(--a-ink);font-weight:550}
+.dlg-row code{font-family:var(--mono);font-size:11px;color:var(--a-ink-2)}
+.dlg-row span:last-child{text-align:right}
+.dlg .probe{padding:2px 12px 8px}
+.dlg .result{margin-top:6px}
+.dlg-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.dlg-foot button{border-radius:8px;padding:8px 18px;font-size:13px;font-weight:550}
+.dlg-foot .cancel{background:#fff;border:1px solid var(--hairline);color:var(--a-ink-2)}
+.dlg-foot .confirm{background:var(--a-ink);color:#fff;border:1px solid var(--a-ink)}
+.dlg-foot .confirm[disabled]{opacity:.35;cursor:not-allowed}
+
+/* detail sheet (matches plugin detail overlay) */
+.dsheet{position:relative;width:min(720px,100%);max-height:calc(100vh - 48px);overflow:auto;background:#fff;border-radius:18px;border:1px solid rgba(20,22,26,.12);box-shadow:0 40px 90px -30px rgba(20,22,26,.5);font-family:var(--font-app);color:var(--a-ink);animation:pop .18s ease-out}
+.dhead{display:flex;gap:12px;align-items:center;padding:22px 24px 14px;position:relative}
+.dglyph{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:12px;background:linear-gradient(140deg,#E8E2FB,#CDBFF7);color:#5B4BC4;font-family:var(--font-display);font-size:16px;font-weight:600}
+.dname{font-size:18px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dver{font-family:var(--mono);font-size:10.5px;font-weight:500;color:var(--a-muted);background:#F3F4F6;border-radius:5px;padding:2px 6px}
+.dmeta{margin-top:3px;font-size:11.5px;color:var(--a-muted)}
+.dx{position:absolute;right:16px;top:16px;width:28px;height:28px;border-radius:8px;border:1px solid var(--hairline);background:#fff;color:var(--a-muted);display:grid;place-items:center}
+.dai{display:flex;gap:8px;padding:0 24px 14px;font-size:13px;line-height:1.65;color:var(--a-ink-2)}
+.dorig{padding:14px 24px 18px;border-top:1px dashed var(--hairline);font-size:12.5px;line-height:1.7;color:var(--a-muted)}
+.dlabel{display:block;font-size:10.5px;letter-spacing:.12em;color:var(--a-muted);margin-bottom:3px}
+.dstrip{display:grid;grid-template-columns:repeat(5,1fr);margin:0 24px;border:1px solid var(--hairline);border-radius:11px;overflow:hidden}
+.dcell{padding:10px 12px;border-right:1px solid var(--hairline);background:#fff}
+.dcell:last-child{border-right:0}
+.dcell .k{font-size:10.5px;color:var(--a-muted);margin-bottom:4px}
+.dcell .v{font-size:15px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:5px}
+.dcell .v small{font-size:10.5px;font-weight:500;color:var(--a-muted)}
+.dcell .v.ok{color:var(--ok)}
+.dcell.star .v{color:var(--a-ink)}
+.dauthor{display:flex;align-items:center;gap:7px;min-width:0;max-width:100%}
+.dauthor .dn{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dav{width:22px;height:22px;border-radius:50%;background:#EEF1FC;color:var(--indigo);display:grid;place-items:center;font-size:10px;font-weight:600;flex:none}
+.dbar{display:flex;align-items:center;gap:8px;margin:16px 24px 0;padding:12px 14px;border-radius:10px;font-size:13px;font-weight:600;background:#EDF7F2;color:#0B5340;border:1px solid #D3E8DF}
+.dbar.warn{background:#FBF1E3;color:#6F4402;border-color:#EFDCC1}
+.dbar a{margin-left:auto;font-size:11.5px;font-weight:500;color:var(--indigo);text-decoration:underline;text-underline-offset:2px}
+.dbody{padding:18px 24px 6px}
+.dbody h4{margin:0 0 8px;font-size:13.5px;font-weight:600}
+.dcaps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.dcaps li{display:flex;gap:8px;font-size:12.5px;line-height:1.6;color:var(--a-ink-2)}
+.dcaps li i{color:var(--ok);font-style:normal;font-size:11px;margin-top:2px}
+.dfoot{display:flex;align-items:center;gap:10px;padding:14px 24px;border-top:1px solid var(--hairline);background:#FCFCFD;font-size:11.5px;color:var(--a-muted);flex-wrap:wrap}
+.dfoot .right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.dtoggle{width:34px;height:18px;border-radius:99px;background:#E3E6EB;position:relative;flex:none}
+.dtoggle::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.dtoggle.on{background:var(--ok)}
+.dtoggle.on::after{left:18px}
+.dverify{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--hairline);border-radius:7px;background:#fff;font-size:11.5px;color:var(--a-ink-2)}
+.dverify b{color:var(--ok);font-weight:600}
+
+
+.dvgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 24px 0}
+.dvbox{border:1px solid var(--hairline);border-radius:10px;padding:12px;background:#fff}
+.dvh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:600;margin-bottom:8px}
+.dvchip{font-size:10.5px;font-weight:600;padding:2px 6px;border-radius:5px;background:#E9F4EF;color:#0F6B4F;white-space:nowrap}
+.dvline{font-size:11.5px;color:var(--a-ink-2);line-height:1.75}
+.dvline.muted{color:var(--a-muted)}
+.dvlink{display:inline-block;margin-top:6px;font-size:11px;color:var(--indigo);text-decoration:underline;text-underline-offset:2px}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(20,22,26,.34);backdrop-filter:blur(3px);z-index:100;display:none;align-items:center;justify-content:center;padding:24px}
+.overlay.on{display:flex}
+.sheet{width:min(560px,100%);background:#fff;border-radius:16px;border:1px solid rgba(20,22,26,.12);box-shadow:0 40px 90px -30px rgba(20,22,26,.5);overflow:hidden;animation:pop .18s ease-out;font-family:var(--font-app);color:var(--a-ink)}
+@keyframes pop{from{transform:translateY(6px) scale(.99);opacity:0}to{transform:none;opacity:1}}
+.sheet header{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--hairline)}
+.sheet header .pkg{font-size:14px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet header .x{margin-left:auto;border:1px solid var(--hairline);background:#fff;border-radius:8px;width:28px;height:28px;display:grid;place-items:center;color:var(--a-muted);font-size:14px;line-height:1}
+.facts{padding:8px 18px}
+.facts .row{display:flex;gap:14px;padding:9px 0;border-bottom:1px solid #F0F2F5;font-size:12.5px}
+.facts .row:last-child{border-bottom:0}
+.facts .k{color:var(--a-muted);width:130px;flex:none}
+.facts .v{color:var(--a-ink);font-weight:550;font-family:var(--mono);font-size:12px}
+.facts .v.plain{font-family:inherit;font-weight:500}
+.banner{margin:10px 18px 0;border-radius:10px;padding:12px 14px;font-size:12.5px;line-height:1.55;display:none}
+.banner.on{display:block}
+.banner.ok{background:var(--ok-tint);color:#0B5340;border:1px solid #CFE6DC}
+.banner.warn{background:#FBF1E3;color:#6F4402;border:1px solid #EFDCC1}
+.banner.block{background:#FBEDEA;color:#7F2A19;border:1px solid #F0CEC5}
+.banner b{display:block;margin-bottom:3px;font-size:12.5px}
+.banner a{display:inline-block;margin-top:7px;text-decoration:underline;text-underline-offset:2px}
+.sheet footer{display:flex;gap:9px;justify-content:flex-end;padding:16px 18px;border-top:1px solid var(--hairline);margin-top:14px;background:#FCFCFD}
+.sheet footer button{border-radius:9px;padding:9px 14px;font-size:12.5px;font-weight:600}
+.sheet footer .cancel{background:#fff;border:1px solid var(--hairline);color:#3C4048}
+.sheet footer .confirm{background:var(--a-ink);border:1px solid var(--a-ink);color:#fff}
+.sheet footer .confirm[disabled]{opacity:.35;cursor:not-allowed}
+.probe{padding:14px 18px 4px;display:none}
+.probe.on{display:block}
+.step{display:flex;align-items:center;gap:10px;font-size:12.5px;padding:7px 0;color:var(--a-muted)}
+.step .dot{width:16px;height:16px;border-radius:50%;border:1px solid #D7DBE2;display:grid;place-items:center;font-size:10px;color:#fff;flex:none}
+.step.done{color:var(--a-ink)}
+.step.done .dot{background:var(--ok);border-color:var(--ok)}
+.step.run .dot{border-color:var(--indigo);border-top-color:transparent;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.result{margin:8px 0 2px;padding:10px 12px;border-radius:9px;background:var(--ok-tint);color:#0B5340;font-size:12.5px;font-weight:600;display:none}
+.result.on{display:block}
+
+.stats{width:min(1180px,100%);margin:0 auto;padding:56px 24px 20px}
+.stats .row{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:20px 0}
+.statcell .num{font-size:26px;letter-spacing:-.02em;font-weight:650;font-variant-numeric:tabular-nums}
+.statcell .lab{font-size:11.5px;color:var(--muted);margin-top:3px}
+.stats .asof{text-align:left;margin-top:12px}
+.nextfoot{width:min(1180px,100%);margin:0 auto;padding:26px 24px 60px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid var(--line-soft)}
+@media(max-width:1080px){.stats .row{grid-template-columns:repeat(3,1fr);gap:18px}}
+@media(max-width:760px){.stats .row{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<div class="nav-wrap">
+  <nav class="nav">
+    <a class="brand" href="#"><span class="mark">D</span> DSH.SO <small data-i18n="brandTag">Plugin market</small></a>
+    <div class="nav-links">
+      <a href="#what" data-i18n="nav1">What it is</a>
+      <a href="#artifact" data-i18n="nav2">Preflight</a>
+      <a href="#probe" data-i18n="nav3">Probe</a>
+      <a href="#qs" data-i18n="nav4">Get started</a>
+    </div>
+    <div class="nav-right">
+      <button class="lang" id="langBtn">中文</button>
+      <a class="btn-dark" href="#qs" data-i18n="navInstall">Install</a>
+    </div>
+  </nav>
+</div>
+
+<main>
+  <section class="hero wrap" id="what">
+    <div class="badge"><span class="dot"></span><span data-i18n="badge">v0.1.0 · Runs alongside the official Discover</span></div>
+    <h1>
+      <span data-i18n="h1a">37,000 plugins.</span><br />
+      <span data-i18n="h1b1">Install only the ones that </span><span class="em" data-i18n="h1b2">run</span><span data-i18n="h1b3">.</span>
+    </h1>
+    <p class="lede" data-i18n="lede">dsh.so indexes 37,000+ DSH plugins. The market shows only the L5 run-tested ones by default, checks compatibility before install, and confirms the package actually landed.</p>
+    <div class="cmd">
+      <code id="cmdText">dsh plugin --profile web add @xingcha-lab/dsh-market-next</code>
+      <button id="copyBtn" data-i18n="copy">Copy</button>
+    </div>
+    <p class="cmdnote" data-i18n="cmdnote">One command. It adds a panel above Settings — no separate app to install.</p>
+    <div class="actions"><a class="ghost" href="#artifact" data-i18n="seeBad">See it stop a bad install ↓</a></div>
+    <div class="trust">
+      <span><b>37,068</b> <span data-i18n="t1">indexed</span></span><span class="sep">·</span>
+      <span><b>22,492</b> <span data-i18n="t2">L5 run-tested</span></span><span class="sep">·</span>
+      <span><b>2,391</b> <span data-i18n="t3">dynamic audit records</span></span><span class="sep">·</span>
+      <span><b>0</b> <span data-i18n="t4">CDN calls from the browser</span></span>
+      <span class="asof" data-i18n="asof">as of 2026-11-25 · moves as the index refreshes</span>
+    </div>
+  </section>
+
+  <section class="artifact" id="artifact">
+    <div class="sec-head">
+      <div><span class="eyebrow" data-i18n="live">Live artifact</span></div>
+      <div class="hint" data-i18n="hint">Demo data. Click Install on any card to see the preflight.</div>
+    </div>
+
+    <div class="browser">
+      <div class="chrome">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <div class="url">dsh.so/market/plugin</div>
+        <div class="spacer"></div>
+      </div>
+
+      <div class="mk-fit" id="mkFit"><div class="mk" id="mk">
+        <aside class="mk-host">
+          <button class="mk-hostbtn on"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 5.6A1.6 1.6 0 0 1 5.6 4h8.8A1.6 1.6 0 0 1 16 5.6v6.8a1.6 1.6 0 0 1-1.6 1.6H8l-4 3V5.6Z"/></svg></button>
+          <button class="mk-hostbtn"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg></button>
+          <button class="mk-hostbtn"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="m4 13 4-4 3 3 5-6"/></svg></button>
+          <button class="mk-hostbtn"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="6.6"/><path d="M10 6.4V10l2.6 1.6"/></svg></button>
+          <button class="mk-hostbtn"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 16.4V9.8M10 16.4V4.4M16 16.4v-4.2"/></svg></button>
+          <button class="mk-hostbtn"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3.6" y="3.6" width="5" height="5" rx="1.2"/><rect x="11.4" y="3.6" width="5" height="5" rx="1.2"/><rect x="3.6" y="11.4" width="5" height="5" rx="1.2"/><rect x="11.4" y="11.4" width="5" height="5" rx="1.2"/></svg></button>
+          <button class="mk-hostbtn"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3.6 6.4h12.8v8.2a1.4 1.4 0 0 1-1.4 1.4H5a1.4 1.4 0 0 1-1.4-1.4V6.4Z"/><path d="M3.6 6.4 5.2 4h9.6l1.6 2.4"/></svg></button>
+          <span class="grow"></span>
+          <button class="mk-hostbtn"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="9" cy="9" r="5.4"/><path d="m13.2 13.2 3.1 3.1"/></svg></button>
+          <button class="mk-hostbtn"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.8v1.6M10 15.6v1.6M2.8 10h1.6M15.6 10h1.6M4.9 4.9l1.1 1.1M14 14l1.1 1.1M15.1 4.9 14 6M6 14l-1.1 1.1"/></svg></button>
+          <span class="mk-hostavatar">周</span>
+        </aside>
+
+        <aside class="mk-side">
+          <div class="mk-brand">
+            <span class="mk-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 4h6.5a8 8 0 0 1 0 16H6V4Z" stroke="#fff" stroke-width="2"/><path d="M10.5 9h2a3 3 0 0 1 0 6h-2V9Z" fill="#fff" fill-opacity=".55"/></svg></span>
+            <span><span class="mk-brand-name">DSH.SO</span><span class="mk-brand-sub" data-i18n="mkBrandSub">插件市场</span></span>
+            <button class="mk-toggle" aria-label="toggle"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3.2" y="4.2" width="13.6" height="11.6" rx="2.4"/><path d="M7.7 4.4v11.2"/></svg></button>
+          </div>
+
+          <nav class="mk-nav">
+            <button class="mk-navitem on"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="6.5"/><path d="m12.7 7.3-1.6 3.8-3.8 1.6 1.6-3.8 3.8-1.6Z"/></svg><span data-i18n="mkDiscover">发现</span></button>
+            <button class="mk-navitem"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3.5" y="3.5" width="5.2" height="5.2" rx="1.2"/><rect x="11.3" y="3.5" width="5.2" height="5.2" rx="1.2"/><rect x="3.5" y="11.3" width="5.2" height="5.2" rx="1.2"/><rect x="11.3" y="11.3" width="5.2" height="5.2" rx="1.2"/></svg><span data-i18n="mkWorkbench">工作台</span><span class="mk-count">538</span></button>
+            <button class="mk-navitem"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 16.5v-4.8M10 16.5v-9M16 16.5v-6.6"/></svg><span data-i18n="mkRanks">榜单</span></button>
+            <button class="mk-navitem"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3.5" y="3.5" width="5.2" height="5.2" rx="1.2"/><rect x="11.3" y="3.5" width="5.2" height="5.2" rx="1.2"/><rect x="3.5" y="11.3" width="5.2" height="5.2" rx="1.2"/><rect x="11.3" y="11.3" width="5.2" height="5.2" rx="1.2"/></svg><span data-i18n="mkInstalled">已安装</span><span class="mk-count">17</span></button>
+            <button class="mk-navitem"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M16.2 9.2a6.3 6.3 0 1 1-1.9-4.4"/><path d="M16.4 3.6v4.2h-4.2"/></svg><span data-i18n="mkUpdates">更新</span></button>
+            <button class="mk-navitem"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 16.2S3.8 12.6 3.8 8.4A3.3 3.3 0 0 1 10 6.5a3.3 3.3 0 0 1 6.2 1.9c0 4.2-6.2 7.8-6.2 7.8Z"/></svg><span data-i18n="mkFav">收藏</span></button>
+          </nav>
+
+          <div class="mk-scroll">
+            <div class="mk-slabel"><span data-i18n="mkCats">能力分类</span><span data-i18n="mkCatCount">16 类</span></div>
+            <button class="mk-cat on"><span data-i18n="mkAll">全部插件</span><span>3.7万</span></button>
+            <button class="mk-cat"><span data-i18n="mkWorkbench">工作台</span><span>538</span></button>
+            <button class="mk-cat"><span data-i18n="mkCatMemory">记忆与知识</span><span>4792</span></button>
+            <button class="mk-cat"><span data-i18n="mkCatModels">模型与智能体</span><span>3323</span></button>
+            <button class="mk-cat"><span data-i18n="mkCatFiles">文件与数据</span><span>3120</span></button>
+            <button class="mk-cat"><span data-i18n="mkCatOffice">办公与文档</span><span>3100</span></button>
+            <button class="mk-cat"><span data-i18n="mkCatFlow">开发工作流</span><span>2674</span></button>
+            <button class="mk-cat"><span data-i18n="mkCatWeb">联网与搜索</span><span>2656</span></button>
+            <button class="mk-cat"><span data-i18n="mkCatSkin">外观与皮肤</span><span>2533</span></button>
+            <button class="mk-cat"><span data-i18n="mkCatMedia">创作与媒体</span><span>2375</span></button>
+          </div>
+
+          <div class="mk-foot">
+            <div class="mk-date"><span data-i18n="mkIndex">索引日期</span><span>2026-11-25</span></div>
+            <button class="mk-account"><span class="mk-acc-avatar">D</span><span><span class="mk-acc-name">dsh.so</span><span class="mk-acc-plan">3.7万条 · CC-BY-4.0</span></span></button>
+          </div>
+        </aside>
+
+        <div class="mk-main">
+          <div class="mk-top">
+            <div class="mk-search">
+              <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="5.4"/><path d="m13.2 13.2 3.1 3.1"/></svg>
+              <span class="ph" data-i18n="mkSearch">搜索插件、能力或发布者</span>
+              <span class="mk-kbd">Ctrl K</span>
+            </div>
+            <div class="mk-top-actions">
+              <button class="mk-iconbtn" aria-label="new"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M10 4.4v11.2M4.4 10h11.2"/></svg></button>
+              <button class="mk-iconbtn" aria-label="settings"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.8v1.6M10 15.6v1.6M2.8 10h1.6M15.6 10h1.6M4.9 4.9l1.1 1.1M14 14l1.1 1.1M15.1 4.9 14 6M6 14l-1.1 1.1"/></svg></button>
+              <button class="mk-publish"><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg><span data-i18n="mkPublish">发布插件</span></button>
+            </div>
+          </div>
+
+          <div class="mk-content">
+            <div class="mk-eyebrow-row">
+              <span class="mk-eyebrow"><i class="mk-tick"></i><span data-i18n="mkPick">编辑精选</span></span>
+              <span class="mk-more"><span data-i18n="mkShuffle">换一换</span> <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M16 7.6a6.4 6.4 0 1 0 .2 4.4"/><path d="M16.4 3.8v4.2h-4.2"/></svg></span>
+            </div>
+
+            <div class="mk-hero">
+              <article class="mk-feat">
+                <span class="mk-feat-eyebrow"><span data-i18n="mkFeatKick">编辑推荐</span><span>·</span><span data-i18n="mkFeatCat">模型与智能体</span></span>
+                <h3 data-i18n="mkFeatTitle">把能力装进 DSH，让想法跑起来。</h3>
+                <div class="mk-feat-id">
+                  <span class="mk-glyph">LP</span>
+                  <span><span class="mk-feat-name">@loopx-project/loopx</span><span class="mk-feat-by"> by loopx-project</span></span>
+                </div>
+                <p><span class="mk-ai">AI</span><span data-i18n="mkFeatDesc">面向常驻自主智能体的控制平台，把长期目标转化为可验证成果，支持 Codex、Claude Code 与自定义运行时。</span></p>
+                <div class="mk-feat-meta">
+                  <span>☆ <b>6745</b></span><span>·</span><span data-i18n="mkLow">低风险</span><span>·</span><span>L5</span><span>·</span><span data-i18n="mkEco">生态插件</span>
+                </div>
+                <div class="mk-feat-actions">
+                  <button class="mk-btn-light" onclick="openInstall('loopx')" data-i18n="mkInstall">安装</button>
+                  <button class="mk-btn-outline" onclick="openDetail('loopx')" data-i18n="mkDetail">查看详情</button>
+                </div>
+                <svg class="mk-feat-art" viewBox="0 0 360 200" fill="none" aria-hidden="true">
+                  <g stroke="#4F63FF" stroke-width="1.2" opacity=".85">
+                    <path d="M20 150c40 0 40-46 82-46s42 62 84 62 44-70 86-70 30 26 66 26"/>
+                    <path d="M18 96c44 0 44 30 84 30s44-52 86-52 40 58 84 58 34-34 70-34"/>
+                  </g>
+                  <g fill="rgba(79,99,255,.10)" stroke="#5B72FF" stroke-width="1.2">
+                    <rect x="96" y="128" width="40" height="28" rx="6"/>
+                    <rect x="176" y="96" width="40" height="28" rx="6"/>
+                    <rect x="256" y="52" width="40" height="28" rx="6"/>
+                  </g>
+                </svg>
+              </article>
+
+              <div class="mk-picks">
+                <article class="mk-pick">
+                  <div class="mk-pick-head">
+                    <span class="mk-glyph" style="--g-h:330">R</span>
+                    <span class="mk-pick-id"><span class="mk-pick-name">@reactive-resume/reactive-resume</span><span class="mk-pick-pub">reactive-resume · <span data-i18n="mkCatMedia">创作与媒体</span></span></span>
+                  </div>
+                  <div class="mk-pick-desc"><span class="mk-ai">AI</span><span data-i18n="pick1desc">开源且注重隐私的简历生成器，可创建安全、可定制、便于携带的简历。</span></div>
+                  <div class="mk-pick-foot">
+                    <span class="mk-badge eco">L5 · <span data-i18n="mkEco">生态插件</span></span>
+                    <span class="mk-badge ok"><i class="mk-dot"></i><span data-i18n="mkLow">低风险</span></span>
+                    <span class="mk-dl-txt">1203 <span data-i18n="mkDl">下载</span></span>
+                    <button class="mk-install" onclick="openInstall('reactive')" data-i18n="mkInstall">安装</button>
+                  </div>
+                </article>
+                <article class="mk-pick">
+                  <div class="mk-pick-head">
+                    <span class="mk-glyph" style="--g-h:268">F</span>
+                    <span class="mk-pick-id"><span class="mk-pick-name">@Fei2411/DS-Bot</span><span class="mk-pick-pub">Fei2411 · <span data-i18n="mkCatModels">模型与智能体</span></span></span>
+                  </div>
+                  <div class="mk-pick-desc"><span class="mk-ai">AI</span><span data-i18n="pick2desc">为 DSH 提供长期运行的机器人团队，支持主机器人、机器人间消息和群聊。</span></div>
+                  <div class="mk-pick-foot">
+                    <span class="mk-badge ok"><i class="mk-dot"></i>L5 <span data-i18n="mkPassed">运行通过</span></span>
+                    <span class="mk-badge ok"><i class="mk-dot"></i><span data-i18n="mkLow">低风险</span></span>
+                    <span class="mk-dl-txt">14.0万 <span data-i18n="mkDl">下载</span></span>
+                    <button class="mk-install installed" onclick="openInstall('dsbot')"><span data-i18n="mkInstalledBtn">已安装</span></button>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <div class="mk-results">
+              <div class="mk-res-head">
+                <div>
+                  <div class="mk-res-title"><span data-i18n="mkAllPluginsTitle">全部插件</span></div>
+                  <div class="mk-res-sub">22,469 <span data-i18n="mkPluginUnit">个插件</span> · <span data-i18n="mkIndex">索引日期</span> 2026-11-25 · <span data-i18n="mkUpdated">更新于</span> 20:27</div>
+                </div>
+                <div class="mk-res-tools">
+                  <button class="mk-tool" aria-label="refresh"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M16 7.6a6.4 6.4 0 1 0 .2 4.4"/><path d="M16.4 3.8v4.2h-4.2"/></svg></button>
+                  <button class="mk-tool" aria-label="filter"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3.6 5h12.8l-5 6v4.4l-2.8-1.4V11l-5-6Z"/></svg></button>
+                  <div class="mk-sort"><span data-i18n="mkSort">排序</span><span class="mk-select"><span data-i18n="mkSortBest">综合推荐</span> ▾</span></div>
+                </div>
+              </div>
+              <div class="mk-grid" id="grid"></div>
+            </div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+    <p class="mk-swipe" data-i18n="swipe">Swipe to explore the panel →</p>
+  </section>
+
+  <section class="stats" id="probe">
+    <div class="row">
+      <div class="statcell"><div class="num">37,068</div><div class="lab" data-i18n="st1">indexed entries</div></div>
+      <div class="statcell"><div class="num">22,492</div><div class="lab" data-i18n="st2">L5 run-tested</div></div>
+      <div class="statcell"><div class="num">6</div><div class="lab" data-i18n="st3">destinations</div></div>
+      <div class="statcell"><div class="num">4</div><div class="lab" data-i18n="st4">badge families</div></div>
+      <div class="statcell"><div class="num">2</div><div class="lab" data-i18n="st5">summary languages</div></div>
+      <div class="statcell"><div class="num">0</div><div class="lab" data-i18n="st6">CDN calls from the browser</div></div>
+    </div>
+    <span class="asof" data-i18n="asof">as of 2026-11-25 · moves as the index refreshes</span>
+  </section>
+
+  <div id="secs"></div>
+  <div id="qs" class="qs"></div>
+  <div id="faq" class="faq"></div>
+  <div id="cta" class="cta"></div>
+  <div class="legal" id="legal"></div>
+</main>
+
+
+<div class="overlay" id="detail">
+  <div class="dsheet" role="dialog" aria-modal="true" id="detailSheet"></div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="dlg" role="dialog" aria-modal="true">
+    <h3 id="mTitle">安装 @Ebony-Vinyl/dsh-our-free-model?</h3>
+    <p class="dlg-spec" id="mSpec"></p>
+    <p class="dlg-risk" id="mRisk"></p>
+    <div class="dlg-hint" id="mHint"></div>
+    <div class="dlg-pf">
+      <div class="dlg-pfh"><span id="mPfh">安装前检查</span><span class="dlg-st ok" id="mStatus">通过</span></div>
+      <div class="dlg-rows" id="mRows"></div>
+      <div class="probe" id="mProbe">
+        <div class="step"><span class="dot"></span><span data-i18n="p1">Resolve package</span></div>
+        <div class="step"><span class="dot"></span><span data-i18n="p2">Download and verify</span></div>
+        <div class="step"><span class="dot"></span><span data-i18n="p3">Write to the web profile</span></div>
+        <div class="step"><span class="dot"></span><span data-i18n="p4">Probe the installed copy</span></div>
+        <div class="result" id="mResult"></div>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button class="cancel" onclick="closeModal()" data-i18n="cancel">Cancel</button>
+      <button class="confirm" id="mConfirm" data-i18n="confirm">Install</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var PLUGINS = [
+  { id:'free', name:'@Ebony-Vinyl/dsh-our-free-model', pub:'Ebony-Vinyl', cat:{en:'Models & agents',zh:'模型与智能体'}, desc:{en:'Install this and skip login and API keys: DeepSeek V4.1 Flash, Kimi K3 and more frontier models, free and unlimited.',zh:'在 dsh 安装此插件即可免登录、免 API Key 使用 DeepSeek V4.1 Flash、Kimi K3 等前沿模型，完全免费不限量。'}, hue:330, av:'E', stars:'8.4万', dl:'34.8万', ver:'L5', req:'>= 0.2.0-rc.2', block:false, installed:false, fav:false, round:true },
+  { id:'dsbot', name:'@Fei2411/DS-Bot', pub:'Fei2411', cat:{en:'Models & agents',zh:'模型与智能体'}, desc:{en:'A long-running bot team for DSH: main bot, bot-to-bot messages and group chats.',zh:'为 DSH 提供长期运行的机器人团队，支持主机器人、机器人间消息和群聊。'}, hue:268, av:'F', stars:'8695', dl:'14.0万', ver:'L5', req:'>= 0.2.0-rc.2', block:false, installed:true, fav:false, round:true },
+  { id:'context', name:'@ranxianglei/billion-context', pub:'ranxianglei', cat:{en:'Memory & knowledge',zh:'记忆与知识'}, desc:{en:'An upper-bound compressor so even sessions with millions of tokens fit into a 100K context window.',zh:'一个上下文压缩插件，让长达数月的单次会话即使有数十亿 token，也能在 100K 的小上下文窗口内运行。'}, hue:330, av:'R', stars:'8122', dl:'682.6万', ver:'L5', req:'>= 0.2.0-rc.2', block:false, installed:false, fav:false, round:true },
+  { id:'wallpaper', name:'dsh-wallpaper-engine', pub:'elysia395', cat:{en:'Skins & themes',zh:'外观与皮肤'}, desc:{en:'Wallpaper Engine integration for dsh: tune brightness, borders and glass effects with a slider.',zh:'用于 dsh 切换 Wallpaper Engine 壁纸，并通过滑动条调节模糊、亮度、边框和液态玻璃效果。'}, hue:200, av:'D', stars:'7786', dl:'34.8万', ver:'L5', req:'>= 0.2.0-rc.2', block:false, installed:false, fav:true, round:false },
+  { id:'seabreeze', name:'theme-seabreeze', pub:'community', cat:{en:'Skins & themes',zh:'外观与皮肤'}, desc:{en:'A calm ocean palette for the entire Harness UI.',zh:'一套平静的海色主题，覆盖整个 Harness 界面。'}, hue:196, av:'T', stars:'240', dl:'1.2万', ver:'L4', req:'—', block:true, installed:false, fav:false, round:false },
+  { id:'loopx', hidden:true, name:'@loopx-project/loopx', pub:'loopx-project', cat:{en:'Models & agents',zh:'模型与智能体'}, desc:{en:'A control plane for always-on autonomous agents: turn long-running goals into verifiable outcomes.',zh:'面向常驻自主智能体的控制平台，把长期目标转化为可验证成果。'}, hue:232, av:'L', stars:'6745', dl:'9.6万', ver:'L5', req:'>= 0.2.0-rc.2', block:false, installed:false, fav:false, round:true },
+  { id:'reactive', hidden:true, name:'@reactive-resume/reactive-resume', pub:'reactive-resume', cat:{en:'Media',zh:'创作与媒体'}, desc:{en:'Open-source, privacy-first resume builder: safe, customizable, portable resumes.',zh:'开源且注重隐私的简历生成器，可创建安全、可定制、便于携带的简历。'}, hue:330, av:'R', stars:'1.3万', dl:'1203', ver:'L5', req:'—', block:false, installed:false, fav:false, round:true },
+  { id:'pet', name:'dsh-pet', pub:'PC2005-cloud', cat:{en:'UI add-ons',zh:'界面功能增强'}, desc:{en:'A desktop pet for DSH: AI prompts, easter eggs, GIFs and a one-click installer.',zh:'DSH 桌面宠物插件，提供 AI 提示词、彩蛋、透明动画和可安装插件的完整素材生成链。'}, hue:38, av:'D', stars:'6597', dl:'145.3万', ver:'L5', req:'>= 0.2.0-rc.2', block:false, installed:true, fav:false, round:false }
+];
+
+var PKGVER = { free:'2.9.0', dsbot:'0.3.8', context:'0.1.216', wallpaper:'1.4.3', seabreeze:'0.9.0', pet:'0.4.9', loopx:'2.4.1', reactive:'4.1.0' };
+var SPEC = {
+  free:'github:Ebony-Vinyl/dsh-our-free-model#v2.9.0',
+  dsbot:'npm:@Fei2411/DS-Bot@0.3.8',
+  context:'github:ranxianglei/billion-context#v0.1.216',
+  wallpaper:'npm:dsh-wallpaper-engine@1.4.3',
+  seabreeze:'github:community/theme-seabreeze#v0.9.0',
+  pet:'npm:dsh-pet@0.4.9',
+  loopx:'github:loopx-project/loopx#v2.4.1',
+  reactive:'github:reactive-resume/reactive-resume#v4.1.0'
+};
+var DETAILS = {
+  loopx: { lic:'MIT', upd:'2026-11-25', author:'loopx-project', av:'L', orig:'A control plane for always-on autonomous agents: turn long-running goals into verifiable outcomes, with Codex, Claude Code and custom runtimes.', caps:[{en:'Long-running goals become verifiable outcomes',zh:'长期目标变成可验证成果'},{en:'Works with Codex, Claude Code and custom runtimes',zh:'支持 Codex、Claude Code 与自定义运行时'}] },
+  reactive: { lic:'MIT', upd:'2026-11-23', author:'reactive-resume', av:'R', orig:'Open-source, privacy-first resume builder: safe, customizable, portable resumes.', caps:[{en:'Self-hosted and privacy-first',zh:'自托管、注重隐私'},{en:'Portable resumes you can export anywhere',zh:'可导出、随处携带的简历'}] },
+  free: { lic:'MIT', upd:'2026-11-24', author:'Ebony-Vinyl', av:'E',
+    orig:'Install this plugin and use DeepSeek V4.1 Flash, Kimi K3 and other frontier models without login or API keys.',
+    caps:[{en:'No login and no API key required',zh:'免登录、免 API Key'},{en:'Free and unlimited while the upstream keys hold',zh:'上游额度在时免费不限量'}] },
+  dsbot: { lic:'Apache-2.0', upd:'2026-11-22', author:'Fei2411', av:'F',
+    orig:'A team of long-lived bots for DSH, with main bots, bot-to-bot messages and group chats.',
+    caps:[{en:'Main bot plus bot-to-bot messages',zh:'主机器人 + 机器人间消息'},{en:'Group chats for bot teams',zh:'机器人团队的群聊'}] },
+  context: { lic:'MIT', upd:'2026-11-20', author:'ranxianglei', av:'R',
+    orig:'An upper-bound compressor so sessions with billions of tokens still fit a 100K context window.',
+    caps:[{en:'Compresses months-long single sessions',zh:'压缩长达数月的单次会话'},{en:'Keeps a 100K window usable',zh:'让 100K 窗口继续可用'}] },
+  wallpaper: { lic:'MIT', upd:'2026-11-19', author:'elysia395', av:'D',
+    orig:'Switch Wallpaper Engine wallpapers inside dsh and tune blur, brightness, borders and glass with a slider.',
+    caps:[{en:'Live wallpaper inside the Harness window',zh:'在 Harness 窗口里放动态壁纸'},{en:'Sliders for blur, brightness and borders',zh:'滑动条调节模糊、亮度与边框'}] },
+  seabreeze: { lic:'MIT', upd:'2026-11-18', author:'community', av:'T',
+    orig:'A calm ocean palette for the entire Harness UI.',
+    caps:[{en:'A full light and dark palette',zh:'一套完整的明暗色板'}] },
+  pet: { lic:'Apache-2.0', upd:'2026-11-21', author:'PC2005-cloud', av:'D',
+    orig:'A desktop pet for DSH: AI prompts, easter eggs, GIFs and a one-click installer.',
+    caps:[{en:'AI prompts and easter eggs',zh:'AI 提示词与彩蛋'},{en:'Transparent animation plus a one-click installer',zh:'透明动画与一键安装'}] }
+};
+
+var LANG = 'en';
+var I18N = {
+  en: {
+    nav1:'What it is', nav2:'Preflight', nav3:'Probe', nav4:'Get started', navInstall:'Install', brandTag:'Plugin market',
+    cmdnote:'One command. It adds a panel above Settings — no separate app to install.',
+    badge:'v0.1.0 · Runs alongside the official Discover',
+    h1a:'37,000 plugins.', h1b1:'Install only the ones that ', h1b2:'run', h1b3:'.',
+    lede:'dsh.so indexes 37,000+ DSH plugins. This is a DSH plugin, not another app: it puts a market panel in your sidebar, shows only L5 run-tested plugins by default, checks compatibility before install, and confirms the package actually landed.',
+    copy:'Copy', copied:'Copied', seeBad:'See it stop a bad install ↓',
+    t1:'indexed', t2:'L5 run-tested', t3:'dynamic audit records', t4:'CDN calls from the browser',
+    asof:'as of 2026-11-25 · moves as the index refreshes',
+    live:'Live artifact', hint:'Demo data. Click Install on any card to see the preflight.', swipe:'Swipe to explore the panel →',
+    mkBrandSub:'Plugin market', mkDiscover:'Discover', mkWorkbench:'Workbench', mkRanks:'Ranks', mkInstalled:'Installed', mkUpdates:'Updates', mkFav:'Favorites',
+    mkCats:'Capabilities', mkCatCount:'16 categories', mkAll:'All plugins', mkCatMemory:'Memory', mkCatModels:'Models & agents', mkCatFiles:'Files', mkCatOffice:'Office', mkCatFlow:'Workflow', mkCatWeb:'Web', mkCatSkin:'Skins', mkCatMedia:'Media',
+    mkIndex:'Index date', mkWorkspace:'Workspace', mkSearch:'Search plugins, capabilities or publishers', mkPublish:'Publish',
+    mkPick:'Editor’s pick', mkShuffle:'Shuffle', mkFeatKick:'Editor’s pick', mkFeatCat:'Models & agents',
+    mkFeatTitle:'Put capabilities into DSH, and let ideas run.',
+    mkFeatDesc:'A control plane for always-on autonomous agents: turn long-running goals into verifiable outcomes, with Codex, Claude Code and custom runtimes.',
+    mkInstalls:'installs', mkPassed:'run tested', mkInstall:'Install', mkDetail:'Details',
+    mkPlugin:'plugin', mkLow:'low risk', mkEco:'Ecosystem plugin', mkDl:'downloads', mkInstalledBtn:'Installed',
+    mkAllPluginsTitle:'All plugins', mkPluginUnit:'plugins', mkUpdated:'updated', mkSort:'Sort', mkSortBest:'Recommended',
+    pick1desc:'Open-source, privacy-first resume builder: safe, customizable, portable resumes.',
+    pick2desc:'A long-running bot team for DSH, with bot-to-bot messages and group chats.',
+    st1:'indexed entries', st2:'L5 run-tested', st3:'destinations', st4:'badge families', st5:'summary languages', st6:'CDN calls from the browser',
+    next:'Prototype scope: hero + live artifact + stats. Sections 01–06 follow.', planLink:'Read the plan ↗', dl:'downloads', done:'Done',
+    p1:'Resolve package', p2:'Download and verify', p3:'Write to the web profile', p4:'Probe the installed copy',
+    cancel:'Cancel', confirm:'Install',
+    fPkg:'Package', fType:'Type', fReq:'Requires DSH', fRun:'Running DSH', fInst:'Already installed', fScripts:'Install scripts',
+    fCompat:'Compatibility', fBun:'bundle', fDep:'dependency', fNone:'none', fYes:'yes', fNo:'no', fPass:'pass', fWarn:'warn', fBlock:'block',
+    bOkT:'Compatible.', bOkD:'Confirm to write it into the web profile.',
+    bWarnT:'Compatibility warning.', bWarnD:'This package asks for DSH >= 0.2.3; you are on 0.2.3-alpha.2. You can still continue.',
+    bBlockT:'Blocked · no dsh.bundle declared.', bBlockD:'The official manager would reject this install as not-bundle and roll it back. The confirm button is disabled.',
+    bLink:'See how its repo asks you to install ↗',
+    probeOk:'4/4 passed — bundle listed and enabled'
+  },
+  zh: {
+    nav1:'它是什么', nav2:'装前预检', nav3:'装后探针', nav4:'快速开始', navInstall:'安装', brandTag:'插件市场',
+    cmdnote:'一行命令。它只是在侧栏底部加一个入口——不是另一个应用。',
+    badge:'v0.1.0 · 与官方 Discover 并存',
+    h1a:'3.7 万个插件。', h1b1:'只装「', h1b2:'跑得起来', h1b3:'」的那些。',
+    lede:'dsh.so 收录了 3.7 万个 DSH 插件。它本身也是一个 DSH 插件——在侧栏里加一个市场面板，默认只给你 L5 运行实测的，装之前先验兼容性，装完再确认它真的进去了。',
+    copy:'复制', copied:'已复制', seeBad:'看它怎么拦下一次坏安装 ↓',
+    t1:'条收录', t2:'条 L5 运行实测', t3:'条动态审计', t4:'次浏览器直连 CDN',
+    asof:'截至 2026-11-25 · 随索引刷新变化',
+    live:'实时面板', hint:'演示数据。点任意一张卡片的「安装」，看预检说什么。', swipe:'左右滑动查看面板 →',
+    mkBrandSub:'插件市场', mkDiscover:'发现', mkWorkbench:'工作台', mkRanks:'榜单', mkInstalled:'已安装', mkUpdates:'更新', mkFav:'收藏',
+    mkCats:'能力分类', mkCatCount:'16 类', mkAll:'全部插件', mkCatMemory:'记忆与知识', mkCatModels:'模型与智能体', mkCatFiles:'文件与数据', mkCatOffice:'办公与文档', mkCatFlow:'开发工作流', mkCatWeb:'联网与搜索', mkCatSkin:'外观与皮肤', mkCatMedia:'创作与媒体',
+    mkIndex:'索引日期', mkWorkspace:'工作区', mkSearch:'搜索插件、能力或发布者', mkPublish:'发布插件',
+    mkPick:'编辑精选', mkShuffle:'换一换', mkFeatKick:'编辑推荐', mkFeatCat:'模型与智能体',
+    mkFeatTitle:'把能力装进 DSH，让想法跑起来。',
+    mkFeatDesc:'面向常驻自主智能体的控制平台，把长期目标转化为可验证成果，支持 Codex、Claude Code 与自定义运行时。',
+    mkInstalls:'安装', mkPassed:'运行通过', mkInstall:'安装', mkDetail:'查看详情',
+    mkPlugin:'插件', mkLow:'低风险', mkEco:'生态插件', mkDl:'下载', mkInstalledBtn:'已安装',
+    mkAllPluginsTitle:'全部插件', mkPluginUnit:'个插件', mkUpdated:'更新于', mkSort:'排序', mkSortBest:'综合推荐',
+    pick1desc:'开源且注重隐私的简历生成器，可创建安全、可定制、便于携带的简历。',
+    pick2desc:'为 DSH 提供长期运行的机器人团队，支持主机器人、机器人间消息和群聊。',
+    st1:'条收录', st2:'条 L5 运行实测', st3:'个目的地', st4:'套徽标', st5:'种语言摘要', st6:'次浏览器直连 CDN',
+    next:'原型范围：首屏 + 实时面板 + 数字带。01–06 章节随后。', planLink:'查看方案 ↗', dl:'下载', done:'完成',
+    p1:'解析包身份', p2:'下载并校验', p3:'写入 web profile', p4:'对已安装副本做探针',
+    cancel:'取消', confirm:'确认安装',
+    fPkg:'包身份', fType:'类型', fReq:'要求 DSH', fRun:'当前 DSH', fInst:'已安装', fScripts:'安装脚本',
+    fCompat:'兼容性', fBun:'bundle', fDep:'普通依赖', fNone:'无', fYes:'是', fNo:'否', fPass:'通过', fWarn:'警告', fBlock:'拦截',
+    bOkT:'兼容。', bOkD:'确认后会写入 web profile。',
+    bWarnT:'兼容性警告。', bWarnD:'该包要求 DSH >= 0.2.3，你当前是 0.2.3-alpha.2。仍然可以继续。',
+    bBlockT:'已拦截 · 未声明 dsh.bundle。', bBlockD:'官方管理器会以 not-bundle 拒绝并回滚这次安装。确认按钮已禁用。',
+    bLink:'去仓库看它的安装方式 ↗',
+    probeOk:'探针 4/4 通过 — bundle 已列出并启用'
+  }
+};
+var dict = I18N.en, current = null, currentDetail = null, timers = [];
+function t(k){ return (dict[k] !== undefined) ? dict[k] : k; }
+
+function applyI18n(){
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+  var nodes = document.querySelectorAll('[data-i18n]');
+  for (var i=0;i<nodes.length;i++){ nodes[i].textContent = t(nodes[i].getAttribute('data-i18n')); }
+  document.getElementById('langBtn').textContent = LANG === 'zh' ? 'English' : '中文';
+  renderCards();
+  renderSections(); renderQS(); renderFAQ(); renderCTA();
+  setSeo();
+  if (current) renderFacts(current);
+  if (currentDetail) renderDetail(currentDetail);
+}
+
+function renderCards(){
+  var html = '';
+  for (var i=0;i<PLUGINS.length;i++){
+    var p = PLUGINS[i];
+    if (p.hidden) continue;
+    var badge = p.block
+      ? '<span class="mk-badge eco"><i class="mk-dot"></i>L4 · ' + (LANG==='zh'?'生态插件':'Ecosystem plugin') + '</span>'
+      : '<span class="mk-badge ok"><i class="mk-dot"></i>' + p.ver + ' · ' + t('mkPassed') + '</span>';
+    var risk = '<span class="mk-badge ok"><i class="mk-dot"></i>' + t('mkLow') + '</span>';
+    var btn = p.block
+      ? '<button class="mk-install blocked" onclick="openInstall(\'' + p.id + '\')">' + (LANG==='zh'?'查看原因':'Why blocked') + '</button>'
+      : (p.installed
+        ? '<button class="mk-install installed" onclick="openInstall(\'' + p.id + '\')">✓ ' + t('mkInstalledBtn') + '</button>'
+        : '<button class="mk-install" onclick="openInstall(\'' + p.id + '\')">+ ' + t('mkInstall') + '</button>');
+    var heart = '<button class="mk-fav' + (p.fav?' on':'') + '" aria-label="favorite"><svg width="16" height="16" viewBox="0 0 20 20" fill="' + (p.fav?'currentColor':'none') + '" stroke="currentColor" stroke-width="1.5"><path d="M10 16.2S3.8 12.6 3.8 8.4A3.3 3.3 0 0 1 10 6.5a3.3 3.3 0 0 1 6.2 1.9c0 4.2-6.2 7.8-6.2 7.8Z"/></svg></button>';
+    html += '<article class="mk-card">'
+      + '<div class="mk-card-head">'
+      + '<span class="mk-glyph" style="--g-h:' + p.hue + ';' + (p.round?'border-radius:50%':'') + '">' + p.av + '</span>'
+      + '<div class="mk-card-id"><h4 class="mk-card-title"><button onclick="openDetail(\'' + p.id + '\')">' + p.name + '</button></h4><p class="mk-card-pub">' + p.pub + ' · ' + p.cat[LANG] + '</p></div>'
+      + heart
+      + '</div>'
+      + '<p class="mk-card-desc"><span class="mk-ai">AI</span>' + p.desc[LANG] + '</p>'
+      + '<div class="mk-card-meta"><span>☆ ' + p.stars + '</span><span>↓ ' + p.dl + '</span><span>v1.4.3</span></div>'
+      + '<div class="mk-badges">' + badge + risk + '</div>'
+      + '<div class="mk-card-foot">' + btn + '<button class="mk-detail" onclick="openDetail(' + (String.fromCharCode(39)) + p.id + (String.fromCharCode(39)) + ')">' + (LANG==='zh'?'详情':'Details') + ' ↗</button></div>'
+      + '</article>';
+  }
+  document.getElementById('grid').innerHTML = html;
+}
+
+function openInstall(id){
+  var p = null;
+  for (var i=0;i<PLUGINS.length;i++){ if (PLUGINS[i].id === id) p = PLUGINS[i]; }
+  if (!p) return;
+  current = p; clearTimers();
+  document.getElementById('mProbe').classList.remove('on');
+  document.getElementById('mResult').classList.remove('on');
+  document.getElementById('overlay').classList.add('on');
+  renderFacts(p);
+}
+
+function renderFacts(p){
+  var ver = PKGVER[p.id] || '1.0.0';
+  var spec = SPEC[p.id] || ('npm:' + p.name + '@' + ver);
+  document.getElementById('mTitle').textContent = L('Install ','安装 ') + p.name + '?';
+  document.getElementById('mSpec').innerHTML = L('The host will install ','宿主将把 ') + '<code>' + spec + '</code>' + L(' into the current profile.',' 安装到当前 profile。');
+  document.getElementById('mRisk').textContent = L('Risk level: low (automated scan, not a human audit). Third-party plugins run with the permissions of the current profile.','风险等级：低风险（自动扫描，非人工审计）。第三方插件会以当前 profile 的权限运行。');
+  var hint = document.getElementById('mHint');
+  if (spec.indexOf('github:') === 0){
+    hint.style.display = 'block';
+    hint.textContent = L('GitHub acceleration is off; turn it on in install settings.','GitHub 加速未启用；可在安装设置中打开。');
+  } else { hint.style.display = 'none'; }
+
+  var shortName = p.name.indexOf('/') > -1 ? p.name.split('/')[1] : p.name;
+  var rows = '';
+  rows += '<div class="dlg-row"><span>' + L('Package','包') + '</span><span><b>' + shortName + '@' + ver + '</b> · ' + (p.block ? L('plain dependency','普通依赖') : L('plugin bundle','插件 bundle')) + '</span></div>';
+  rows += '<div class="dlg-row"><span>' + L('Locator','定位符') + '</span><span><code>' + spec + '</code></span></div>';
+  rows += '<div class="dlg-row"><span>' + L('DSH constraint','DSH 版本约束') + '</span><span>' + (p.req === '—' ? L('none declared','未声明') : p.req + ' · ' + L('running','当前') + ' 0.2.3-alpha.2') + '</span></div>';
+  if (p.block) rows += '<div class="dlg-row"><span>dsh.bundle</span><span>' + L('not declared — the official manager would reject this install','未声明 — 官方管理器会拒绝这次安装并回滚') + '</span></div>';
+  document.getElementById('mRows').innerHTML = rows;
+
+  var st = document.getElementById('mStatus');
+  st.className = 'dlg-st ' + (p.block ? 'bad' : 'ok');
+  st.textContent = p.block ? L('Blocked','拦截') : L('Passed','通过');
+  document.getElementById('mPfh').textContent = L('Preflight','安装前检查');
+
+  var c = document.getElementById('mConfirm');
+  c.disabled = !!p.block;
+  c.textContent = p.installed ? L('Update','更新') : L('Install','安装');
+  c.onclick = function(){ if (!p.block) startProbe(); };
+}
+
+function startProbe(){
+  var steps = document.querySelectorAll('#mProbe .step');
+  for (var i=0;i<steps.length;i++){ steps[i].className = 'step'; steps[i].querySelector('.dot').textContent = ''; }
+  document.getElementById('mProbe').classList.add('on');
+  document.getElementById('mResult').classList.remove('on');
+  var st = document.getElementById('mStatus');
+  st.className = 'dlg-st ok';
+  st.textContent = L('Installing','安装中');
+  var i = 0;
+  function next(){
+    if (i > 0){ steps[i-1].className = 'step done'; steps[i-1].querySelector('.dot').textContent = '✓'; }
+    if (i >= steps.length){
+      document.getElementById('mResult').textContent = t('probeOk');
+      document.getElementById('mResult').classList.add('on');
+      var cbtn = document.getElementById('mConfirm');
+      cbtn.textContent = t('done');
+      cbtn.onclick = closeModal;
+      var stt = document.getElementById('mStatus');
+      stt.textContent = L('Done','完成');
+      return;
+    }
+    steps[i].className = 'step run';
+    i++;
+    timers.push(setTimeout(next, 520));
+  }
+  next();
+}
+
+function clearTimers(){ for (var i=0;i<timers.length;i++){ clearTimeout(timers[i]); } timers = []; }
+function closeModal(){ document.getElementById('overlay').classList.remove('on'); clearTimers(); current = null; }
+document.getElementById('overlay').addEventListener('click', function(e){ if (e.target === this) closeModal(); });
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape'){ closeModal(); closeDetail(); } });
+document.getElementById('detail').addEventListener('click', function(e){ if (e.target === this) closeDetail(); });
+
+var SEC_DATA = [
+  { num:'01', tag:{en:'DEFAULT',zh:'默认'},
+    title:{en:'By default, only what has <em>run</em>.', zh:'默认，只给<em>跑得通</em>的。'},
+    lede:{en:'One index, two views. All 37,068 entries are the raw material; the default view keeps the 22,492 that passed an L5 run test.', zh:'同一份索引，两种视图。全量 37,068 条是原料；默认视图只留 L5 运行实测的 22,492 条。'},
+    points:[
+      {en:'L5 + kind=plugin is the default query, not a switch you have to find.', zh:'L5 + kind=plugin 就是默认查询，不需要你先去找开关。'},
+      {en:'L4, L1–L3 and ecosystem entries stay behind the funnel.', zh:'L4、L1–L3 和生态条目没有消失，它们在漏斗里。'},
+      {en:'Nothing is deleted — just not recommended first.', zh:'什么都没删，只是不先推荐给你。'}
+    ], viz:'default' },
+  { num:'02', tag:{en:'PREFLIGHT',zh:'装前'},
+    title:{en:'Checked <em>before</em> it reaches your machine.', zh:'装<em>之前</em>，先替你验一遍。'},
+    lede:{en:'Install opens a preflight card first: package identity, bundle or plain dependency, required DSH version, and whether you already have it.', zh:'点安装先看一张预检卡：包身份、是 bundle 还是普通依赖、要求哪个 DSH 版本、你是不是已经装过。'},
+    points:[
+      {en:'Reads the candidate package.json from npm or jsDelivr.', zh:'从 npm 或 jsDelivr 读候选包的 package.json。'},
+      {en:'Applies engines-first / peer-only against the DSH you run.', zh:'按 engines-first / peer-only 对照你正在跑的 DSH。'},
+      {en:'No dsh.bundle means a hard block: the confirm button is disabled.', zh:'没有 dsh.bundle 就硬拦截：确认按钮禁用。'}
+    ], viz:'preflight' },
+  { num:'03', tag:{en:'AFTERMATH',zh:'装后'},
+    title:{en:'Installed is not the same as <em>working</em>.', zh:'装完不猜：它到底<em>进没进去</em>。'},
+    lede:{en:'A success toast is not proof. The probe checks the files, then cross-checks the official bundle list.', zh:'安装成功不等于装对了。探针检查文件，再对照官方列表确认它真的被列出。'},
+    points:[
+      {en:'The package lands in node_modules and its manifest reads.', zh:'包真的落在 node_modules，manifest 能读。'},
+      {en:'Bundle patch, main and bin exist.', zh:'bundle 的 patch / main / bin 都在。'},
+      {en:'listBundles() confirms it is listed and enabled.', zh:'listBundles() 确认它被列出并启用。'}
+    ], viz:'probe' },
+  { num:'04', tag:{en:'LOCAL FIRST',zh:'本地优先'},
+    title:{en:'37,000 entries, still <em>instant</em>.', zh:'3.7 万条，也在<em>毫秒</em>内。'},
+    lede:{en:'The index lives on your machine, not in the browser. The host fetches, validates, caches and renews by delta; the panel only reads local endpoints.', zh:'索引在你的机器上，不在浏览器里。Host 抓全量、校验、落盘、按 delta 续订；面板只读本地端点。'},
+    points:[
+      {en:'27.7 MB fetched once, then deltas only.', zh:'27.7 MB 只抓一次，之后只补 delta。'},
+      {en:'Search is a lookup, not a download.', zh:'搜索是本地检索，不是下载。'},
+      {en:'Offline still browses the cached index.', zh:'断网也能翻已缓存的目录。'}
+    ], viz:'local' },
+  { num:'05', tag:{en:'SECURITY',zh:'安全验证'},
+    title:{en:'Running is not the same as <em>safe</em>.', zh:'跑得起来，不等于<em>安全</em>。'},
+    lede:{en:'L5 only says it runs. Security is a separate line: a static scan across the whole index, plus a model-driven dynamic audit only for entries that need attention.', zh:'L5 只说明它跑得起来；安全是另一条线：全库静态扫描，加上只针对需注意条目的模型动态审计。'},
+    points:[
+      {en:'Static scan covers dependencies, permissions, secrets and supply chain.', zh:'静态扫描覆盖依赖、权限、密钥与供应链。'},
+      {en:'A dynamic finding sets the tier — it can raise or lower it.', zh:'有动态结论时以它定档，可上调也可下调。'},
+      {en:'Exemptions are written by hand; scripts never grant them.', zh:'豁免只能人工手写，脚本不能自己豁免。'}
+    ], viz:'security' },
+  { num:'06', tag:{en:'HONESTY',zh:'诚实'},
+    title:{en:'Every number points back to its <em>source</em>.', zh:'每个数字，都能指回它的<em>出处</em>。'},
+    lede:{en:'Verification levels are quoted verbatim, risk is its own badge, downloads are npm cumulative, and AI summaries carry a mark.', zh:'验证等级原样转述，风险单独成徽标，下载量写的是 npm 累计下载，AI 摘要带标。'},
+    points:[
+      {en:'Four badge families, never merged.', zh:'四套徽标并存，不合并。'},
+      {en:'Downloads are not installs, and missing means missing.', zh:'下载量不是安装数，缺了就不显示。'},
+      {en:'Author text stays below the AI summary.', zh:'作者原文永远在 AI 摘要下面。'}
+    ], viz:'honest' },
+  { num:'07', tag:{en:'BOUNDARIES',zh:'边界'},
+    title:{en:'It does not take over your <em>DSH</em>.', zh:'它不接管你的 <em>DSH</em>。'},
+    lede:{en:'It adds two index sources to the official Discover, only where missing — and never deletes, reorders or claims your config.', zh:'只往官方 Discover 补两个索引源，只补缺；不删除、不排序、不接管你的配置。'},
+    points:[
+      {en:'Adds only what is missing.', zh:'只补缺。'},
+      {en:'Never reorders your existing sources.', zh:'不改你已有索引的顺序。'},
+      {en:'Uninstalling does not remove them.', zh:'卸载本插件不会把它们带走。'}
+    ], viz:'boundary' }
+];
+
+var QS_DATA = {
+  title:{en:'Three steps, one command.', zh:'三步，一条命令。'},
+  sub:{en:'It is a plugin: no separate app, no installer wizard.', zh:'它是一个插件：没有独立应用，也没有安装向导。'},
+  steps:[
+    { n:'01', t:{en:'Add it to the web profile', zh:'装进 web profile'}, d:{en:'One dsh plugin add. The panel appears above Settings.', zh:'一条 dsh plugin add，面板就出现在设置上方。'}, cmd:'dsh plugin --profile web add @xingcha-lab/dsh-market-next' },
+    { n:'02', t:{en:'Restart dsh web once', zh:'重启一次 dsh web'}, d:{en:'The host half mounts at startup; without it you get the panel but no data.', zh:'Host 半在启动时挂载；不重启只有面板，没有数据。'} },
+    { n:'03', t:{en:'Sidebar, then Plugin market', zh:'侧栏底部，插件市场'}, d:{en:'Search, hit install, let the preflight talk.', zh:'搜索，点安装，让预检先说话。'} }
+  ]
+};
+
+var FAQ_DATA = [
+  { q:{en:'Where does the security verdict come from?', zh:'安全结论是怎么来的？'},
+    a:{en:'Two layers. A static scan runs across the whole index (dependencies, permissions, secrets, supply chain). A model-driven dynamic audit only covers entries that need attention; when it has a finding, that finding sets the tier. Exemptions are written by hand, never by scripts. It is automated, not a human audit.', zh:'两层。全库静态扫描（依赖、权限、密钥、供应链）；模型驱动的动态审计只覆盖需要关注的条目，有结论时以它定档。豁免只能人工手写，脚本不能自己豁免。整套是自动化的，不是人工审计。'} },
+  { q:{en:'How is this different from the official Discover?', zh:'和官方「插件 → 发现」是什么关系？'},
+    a:{en:'It sits alongside it. The plugin adds two sources — the full market and the six-board selection — only where they are missing; existing sources keep their order, and nothing is written if both are already there.', zh:'并存，不接管。只往自定义插件索引里补两个源——全量市场与六大榜单精选；已配置的源原样保留、顺序不动，两个源都在时一条 Settings 都不写。'} },
+  { q:{en:'Does it upload my installed list?', zh:'会不会上传我的插件列表？'},
+    a:{en:'No. Favorites and install state are local. Every install attempt sends one anonymous report — a failure carries only a shortened, de-localized error and no version — with a device-level id; local-path, link: and local-tarball installs are never reported. Reports can be turned off.', zh:'不会。收藏与已安装状态都在本地；每次安装尝试（成功或失败）发一条匿名报告——失败只带截短并脱敏的错误原因，不带版本——设备级 id，可关闭；本机路径、link:、本地 tarball 这类安装根本不上报。'} },
+  { q:{en:'Where does the data come from?', zh:'数据从哪来，多久更新？'},
+    a:{en:'The public dsh.so index, CC-BY-4.0. One full fetch, then daily deltas. Every figure carries an as-of date; nothing pretends to be live. An empty index usually means the host half never mounted — restart dsh web.', zh:'dsh.so 公开索引，CC-BY-4.0。首次全量，之后按每日 delta 续订；数字都带 as-of，不假装实时。索引一直空，通常是 Host 半没挂载——重启一次 dsh web。'} },
+  { q:{en:'Why are some L4 or ecosystem entries blocked?', zh:'为什么有些 L4 / 生态插件不让我装？'},
+    a:{en:'Packages without dsh.bundle cannot mount plugin capabilities; the official manager rejects them as not-bundle and rolls back. The market blocks the click and points you to the repo install instructions.', zh:'未声明 dsh.bundle 的包挂不上插件能力，官方管理器会以 not-bundle 拒绝并回滚。市场在点击前就拦下，并告诉你去仓库看它自己的安装方式。'} },
+  { q:{en:'Who writes the Chinese summaries?', zh:'中文摘要是谁写的？'},
+    a:{en:'dsh.so publishes them; they carry an AI mark. The detail page shows the summary above the author original text; when they disagree, the original wins. Search matches both.', zh:'是 dsh.so 发布的模型摘要，前面带 AI 标。详情页摘要在上、作者原文在下；冲突时以原文为准，搜索同时匹配两者。'} },
+  { q:{en:'Which DSH versions are supported?', zh:'支持哪些 DSH 版本？'},
+    a:{en:'Preflight compares the requirement against the DSH you run. A mismatch warns but still lets you continue; only a missing dsh.bundle is a hard block.', zh:'预检按你当前运行的 DSH 版本对照要求。版本对不上给警告，仍可继续；只有缺少 dsh.bundle 才是硬阻断。'} }
+];
+
+function L(en, zh){ return LANG === 'zh' ? zh : en; }
+
+function vizSecurity(){
+  function cell(n, l){ return '<div class="secv-cell"><b>' + n + '</b><span>' + l + '</span></div>'; }
+  return '<div class="secv-head"><span class="secv-grade">A</span><div><div class="secv-risk">' + L('Low risk','低风险') + '</div><div class="secv-sub">' + L('Static scan + dynamic audit','静态扫描 + 动态审计') + '</div></div></div>'
+    + '<div class="secv-grid">' + cell('0','critical') + cell('0','high') + cell('2','warning') + cell('0','info') + '</div>'
+    + '<p class="viz-note">' + L('Scanned 2026-11-22 · the dynamic audit covers this entry.','扫描于 2026-11-22 · 该条目已覆盖动态审计。') + '</p>';
+}
+function vizDefault(){
+  return '<div class="viz-row"><span>37,068 ' + L('indexed','条收录') + '</span><b>100%</b></div>'
+    + '<div class="bar"><i style="width:100%"></i></div>'
+    + '<div class="viz-row"><span>22,492 ' + L('default view','默认视图') + '</span><b>61%</b></div>'
+    + '<div class="bar acc"><i style="width:61%"></i></div>'
+    + '<div class="chips"><span class="chip on">L5 · ' + L('run tested','运行实测') + '</span><span class="chip on">kind = plugin</span><span class="chip">L4</span><span class="chip">L1–L3</span><span class="chip">' + L('ecosystem','生态') + '</span></div>'
+    + '<p class="viz-note">' + L('The rest are one click away in the funnel.','其余的在漏斗里，一次点击就能打开。') + '</p>';
+}
+function vizPreflight(){
+  function row(k,v){ return '<div class="r"><span>' + k + '</span><span>' + v + '</span></div>'; }
+  return '<div class="mini-pf"><div class="hd"><span>community/theme-seabreeze</span><span>@0.9.0</span></div><div class="rows">'
+    + row(L('Package','包身份'), 'community/theme-seabreeze')
+    + row(L('Type','类型'), L('dependency','普通依赖'))
+    + row(L('Requires DSH','要求 DSH'), '—')
+    + row(L('Running DSH','当前 DSH'), '0.2.3-alpha.2')
+    + row(L('Compatibility','兼容性'), L('block','拦截'))
+    + '</div><div class="bad"><b>' + L('Blocked · no dsh.bundle declared.','已拦截 · 未声明 dsh.bundle。') + '</b> ' + L('The official manager would reject this install and roll it back.','官方管理器会拒绝并回滚这次安装。') + '</div></div>';
+}
+function vizProbe(){
+  var items = ['node_modules','manifest','bundle patch · main · bin','listBundles()'];
+  var h = '<div class="probe-list">';
+  for (var i=0;i<items.length;i++){ h += '<div class="pl"><i>✓</i><span>' + items[i] + '</span></div>'; }
+  h += '</div><div class="probe-ok">' + L('4/4 passed — bundle listed and enabled','探针 4/4 通过 — bundle 已列出并启用') + '</div>';
+  return h;
+}
+function vizLocal(){
+  return '<div class="trio">'
+    + '<div class="cell"><div class="n">27.7 MB</div><div class="l">' + L('fetched once','首次全量') + '</div></div>'
+    + '<div class="cell"><div class="n">1×</div><div class="l">' + L('delta per day','每日增量') + '</div></div>'
+    + '<div class="cell"><div class="n">0</div><div class="l">' + L('CDN calls','浏览器直连 CDN') + '</div></div>'
+    + '</div><p class="viz-note">' + L('Switch language = switch feed. Never three copies on disk.','切语言 = 换一份 feed，不会在磁盘上叠三份。') + '</p>';
+}
+function vizHonest(){
+  function bg(name, val){ return '<div class="bg"><span>' + name + '</span><span>' + val + '</span></div>'; }
+  return '<div class="badge-grid">'
+    + bg('L5 · ' + L('Run tested','运行实测'), L('verification','验证等级'))
+    + bg(L('Risk · low','风险 · low'), L('security','安全'))
+    + bg(L('Ecosystem plugin','生态插件'), L('no dsh.bundle','未挂载插件能力'))
+    + bg('npm 1.2万', L('cumulative downloads','累计下载'))
+    + '</div><div class="ai-line"><span class="mk-ai">AI</span><span>' + L('Summaries are model-written and marked; the author original stays below.','摘要是模型写的、带标；作者原文永远在下面。') + '</span></div>';
+}
+function vizBoundary(){
+  function rl(b, t){ return '<div class="rl"><b>' + b + '</b><span>' + t + '</span></div>'; }
+  return '<div class="rule-list">'
+    + rl(L('Add only missing','只补缺'), L('two index sources','两个索引源'))
+    + rl(L('Never reorder','不排序'), L('your sources keep their order','已有源顺序不动'))
+    + rl(L('Uninstall safe','卸载安全'), L('the indexes stay','索引不会被带走'))
+    + rl(L('Install reports','安装上报'), L('only on success, can be disabled','仅成功时、可关闭'))
+    + '</div>';
+}
+function viz(kind){
+  if (kind === 'security') return vizSecurity();
+  if (kind === 'preflight') return vizPreflight();
+  if (kind === 'probe') return vizProbe();
+  if (kind === 'local') return vizLocal();
+  if (kind === 'honest') return vizHonest();
+  if (kind === 'boundary') return vizBoundary();
+  return vizDefault();
+}
+
+function renderSections(){
+  var html = '';
+  for (var i=0;i<SEC_DATA.length;i++){
+    var s = SEC_DATA[i];
+    html += '<section class="sec"><div class="sec-head"><div>'
+      + '<div class="sec-eyebrow"><b>' + s.num + '</b><span>' + s.tag[LANG] + '</span><i></i></div>'
+      + '<h2>' + s.title[LANG] + '</h2></div>'
+      + '<p class="sec-lede">' + s.lede[LANG] + '</p></div>'
+      + '<div class="sec-proof"><ul class="sec-points">';
+    for (var j=0;j<s.points.length;j++){
+      html += '<li><span class="tick">✓</span><span>' + s.points[j][LANG] + '</span></li>';
+    }
+    html += '</ul><div class="viz">' + viz(s.viz) + '</div></div></section>';
+  }
+  document.getElementById('secs').innerHTML = html;
+}
+
+function renderQS(){
+  var q = QS_DATA;
+  var html = '<h2>' + q.title[LANG] + '</h2><p class="qs-sub">' + q.sub[LANG] + '</p><div class="qs-grid">';
+  for (var i=0;i<q.steps.length;i++){
+    var s = q.steps[i];
+    html += '<div class="qs-card"><span class="qs-num">' + s.n + '</span><h3>' + s.t[LANG] + '</h3><p>' + s.d[LANG] + '</p>'
+      + (s.cmd ? '<code>' + s.cmd + '</code>' : '') + '</div>';
+  }
+  html += '</div>';
+  document.getElementById('qs').innerHTML = html;
+}
+
+function renderFAQ(){
+  var html = '<h2>' + L('Questions people ask','常被问到的问题') + '</h2>';
+  for (var i=0;i<FAQ_DATA.length;i++){
+    html += '<details><summary>' + FAQ_DATA[i].q[LANG] + '</summary><p>' + FAQ_DATA[i].a[LANG] + '</p></details>';
+  }
+  document.getElementById('faq').innerHTML = html;
+}
+
+function renderCTA(){
+  var cmd = 'dsh plugin --profile web add @xingcha-lab/dsh-market-next';
+  var html = '<div class="cta-box"><div>'
+    + '<h2>' + L('Stop guessing. Add a market that checks first.','别再猜了。装一个会先替你验一遍的市场。') + '</h2>'
+    + '<p>' + L('One command, one sidebar entry. Nothing else on your DSH moves.','一行命令，一个侧栏入口，DSH 里的其它东西一个都不动。') + '</p></div>'
+    + '<div class="cmd"><code id="ctaCmd">' + cmd + '</code><button onclick="copyCmd(this)">' + L('Copy','复制') + '</button></div></div>';
+  document.getElementById('cta').innerHTML = html;
+  var legal = document.getElementById('legal');
+  legal.innerHTML = '<div class="legal-row"><span>' + L('Data: dsh.so — DSH Developer Hub (CC-BY-4.0) · index as of 2026-11-25','数据：dsh.so — DSH Developer Hub（CC-BY-4.0）· 索引截至 2026-11-25') + '</span>'
+    + '<a href="../../README.md">' + L('Repository','仓库') + ' · v0.1.0</a></div>'
+    + '<div class="legal-fine">' + L('Scans and dynamic audits are automated, not human-reviewed, and are not an endorsement of any plugin.','扫描与动态审计均为自动化，不是人工审计，也不构成对任何插件的背书。') + '</div>';
+}
+
+function copyCmd(btn){
+  var el = document.getElementById('ctaCmd');
+  if (!el) return;
+  var done = function(){ var old = btn.textContent; btn.textContent = L('Copied','已复制'); setTimeout(function(){ btn.textContent = old; }, 1400); };
+  if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(el.textContent).then(done, done); } else { done(); }
+}
+
+var SEO = {
+  en: {
+    title: 'DSH.SO Plugin Market — a DSH plugin that installs only the plugins that run',
+    desc: 'A DSH plugin, not another app: a market panel in your sidebar, L5 run-tested by default, compatibility checked before install and verified after.',
+    url: 'https://www.dsh.so/market/plugin/', locale: 'en_US'
+  },
+  zh: {
+    title: 'DSH.SO 插件市场 — 3.7 万个插件，只装跑得起来的',
+    desc: '它本身也是一个 DSH 插件：在侧栏加一个市场面板，默认只给 L5 运行实测的插件，装前预检兼容性，装后探针确认。',
+    url: 'https://www.dsh.so/zh/market/plugin/', locale: 'zh_CN'
+  }
+};
+function setSeo(){
+  var s = SEO[LANG] || SEO.en;
+  document.title = s.title;
+  var c = document.getElementById('canonical'); if (c) c.href = s.url;
+  var og = document.getElementById('ogUrl'); if (og) og.content = s.url;
+  var ot = document.getElementById('ogTitle'); if (ot) ot.content = s.title;
+  var od = document.getElementById('ogDesc'); if (od) od.content = s.desc;
+  var ol = document.getElementById('ogLocale'); if (ol) ol.content = s.locale;
+  var ld = document.getElementById('ld');
+  if (!ld) return;
+  var app = {
+    '@context': 'https://schema.org', '@type': 'SoftwareApplication',
+    name: LANG === 'zh' ? 'DSH.SO 插件市场' : 'DSH.SO Plugin Market',
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'DeepSeek Harness (dsh)',
+    softwareVersion: '0.1.0',
+    description: s.desc, url: s.url,
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    author: { '@type': 'Organization', name: 'DSH.SO', url: 'https://www.dsh.so/' }
+  };
+  var faq = {
+    '@context': 'https://schema.org', '@type': 'FAQPage',
+    mainEntity: FAQ_DATA.map(function (x) {
+      return { '@type': 'Question', name: x.q[LANG], acceptedAnswer: { '@type': 'Answer', text: x.a[LANG] } };
+    })
+  };
+  ld.textContent = JSON.stringify([app, faq]);
+}
+
+function openDetail(id){
+  var p = null;
+  for (var i=0;i<PLUGINS.length;i++){ if (PLUGINS[i].id === id) p = PLUGINS[i]; }
+  if (!p) return;
+  currentDetail = p;
+  renderDetail(p);
+  document.getElementById('detail').classList.add('on');
+}
+function closeDetail(){
+  document.getElementById('detail').classList.remove('on');
+  currentDetail = null;
+}
+function renderDetail(p){
+  var d = DETAILS[p.id] || { lic:'MIT', upd:'2026-11-20', author:p.pub, av:p.av, orig:p.desc.en, caps:[] };
+  var safe = 'A';
+  var level = p.ver + ' · ' + (p.block ? L('Ecosystem plugin','生态插件') : L('run tested','运行通过'));
+  function cell(k, v, cls, sub){ return '<div class="dcell ' + (cls||'') + '"><div class="k">' + k + '</div><div class="v ' + (cls||'') + '">' + v + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>'; }
+  var strip = '<div class="dstrip">'
+    + cell(L('Security','安全等级'), safe + ' ' + L('low risk','低风险'), 'ok')
+    + cell(L('Verification','安装级别'), p.ver, 'ok', L('run tested','运行通过'))
+    + cell(L('Installs','安装'), p.dl, '', '↓')
+    + '<div class="dcell star"><div class="k">GitHub Star</div><div class="v">★ ' + p.stars + '</div></div>'
+    + '<div class="dcell"><div class="k">' + L('Author','作者') + '</div><div class="v"><span class="dauthor"><span class="dav">' + d.av + '</span><span class="dn">' + d.author + '</span></span></div></div>'
+    + '</div>';
+
+  var caps = '';
+  for (var i=0;i<d.caps.length;i++){ caps += '<li><i>✓</i><span>' + d.caps[i][LANG] + '</span></li>'; }
+
+  var html = '<button class="dx" onclick="closeDetail()" aria-label="Close">✕</button>'
+    + '<div class="dhead"><span class="dglyph" style="' + (p.round?'border-radius:50%':'') + '">' + p.av + '</span>'
+    + '<div><div class="dname">' + p.name + '<span class="dver">v' + (p.id === 'dsbot' ? '0.3.8' : '1.4.3') + '</span></div>'
+    + '<div class="dmeta">' + p.pub + ' · ' + p.cat[LANG] + ' · ' + L('updated','更新于') + ' ' + d.upd + '</div></div></div>'
+    + '<div class="dai"><span class="mk-ai">AI</span><span>' + p.desc[LANG] + '</span></div>'
+    + '<div class="dorig"><span class="dlabel">' + L('AUTHOR ORIGINAL','作者原文') + '</span>' + d.orig + '</div>'
+    + strip
+    + '<div class="dvgrid">'
+    + '<div class="dvbox"><div class="dvh"><span>' + L('Security verification','安全验证') + '</span><span class="dvchip">A · ' + L('low risk','低风险') + '</span></div>'
+    + '<div class="dvline">' + L('Static scan · 0 critical / 0 high / 2 warnings','静态扫描 · 0 critical / 0 high / 2 warning') + '</div>'
+    + '<div class="dvline">' + L('Dynamic audit · covered by the model','动态审计 · 已由模型覆盖') + '</div>'
+    + '<div class="dvline muted">' + L('Scanned 2026-11-22','扫描于 2026-11-22') + '</div>'
+    + '<a class="dvlink" href="#" onclick="return false">' + L('Open security report','查看安全报告') + ' ↗</a></div>'
+    + '<div class="dvbox"><div class="dvh"><span>' + L('Install verification','安装验证') + '</span><span class="dvchip">' + p.ver + ' · ' + L('run tested','运行通过') + '</span></div>'
+    + '<div class="dvline">dsh 0.2.3-alpha.2</div>'
+    + '<div class="dvline">' + L('plugin','插件') + ' ' + (PKGVER[p.id] || '1.0.0') + '</div>'
+    + '<div class="dvline muted">2026-11-21</div>'
+    + '<a class="dvlink" href="#" onclick="return false">' + L('Open version history','查看版本历史') + ' ↗</a></div>'
+    + '</div>'
+    + (p.block
+        ? '<div class="dbar warn">✓ ' + L('Needs a manual install','需手动安装') + '<a href="#" onclick="return false">DSH.SO ' + L('view details','查看插件详情') + ' ↗</a></div>'
+        : '<div class="dbar">✓ ' + L('Safe to install','可放心安装') + '<a href="#" onclick="return false">DSH.SO ' + L('view details','查看插件详情') + ' ↗</a></div>')
+    + '<div class="dbody"><h4>' + L('What it does','它做什么') + '</h4><ul class="dcaps">' + caps + '</ul></div>'
+    + '<div class="dfoot"><div>' + d.lic + ' · ' + L('Source','数据来源') + ' dsh.so ↗</div>'
+    + '<div class="right">' + (p.installed ? '<span class="dtoggle on"></span><span>' + L('Uninstall','卸载') + '</span>' : '')
+    + '<button class="dverify">' + L('Install verified','安装验证') + ' <span style="color:var(--a-muted)">dsh 0.2.3-alpha.2</span> <b>' + p.ver + '</b> ▾</button></div></div>';
+
+  document.getElementById('detailSheet').innerHTML = html;
+}
+
+function fitMock(){
+  var fit = document.getElementById('mkFit'), mk = document.getElementById('mk');
+  if (!fit || !mk) return;
+  var w = fit.clientWidth, s = w / 1600;
+  if (s < 0.42){ s = 0.42; fit.style.overflowX = 'auto'; } else { fit.style.overflowX = 'hidden'; }
+  mk.style.transform = 'scale(' + s + ')';
+  fit.style.height = (mk.offsetHeight * s) + 'px';
+}
+window.addEventListener('resize', fitMock);
+
+document.getElementById('langBtn').addEventListener('click', function(){
+  LANG = LANG === 'en' ? 'zh' : 'en';
+  dict = I18N[LANG];
+  applyI18n(); fitMock();
+  if (current) renderFacts(current);
+});
+document.getElementById('copyBtn').addEventListener('click', function(){
+  var txt = document.getElementById('cmdText').textContent;
+  var btn = this;
+  var done = function(){ btn.textContent = t('copied'); setTimeout(function(){ btn.textContent = t('copy'); }, 1400); };
+  if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done, done); } else { done(); }
+});
+applyI18n();
+fitMock();
+setTimeout(fitMock, 200);
+</script>
+</body>
+</html>

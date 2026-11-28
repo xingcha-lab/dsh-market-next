@@ -1,0 +1,127 @@
+/**
+ * Identities shared by the Host and browser halves.
+ *
+ * Kept in one plain ESM module so the sidebar id, the panel key, the API prefix,
+ * and the cache directory cannot drift apart between the two bundles.
+ */
+
+/** Panel key shared by the sidebar entry and the `main` slot. */
+export const PANEL_ID = 'dsh-market-next'
+
+/** Absolute API prefix on the Harness web server; never ends with a slash. */
+export const API_PREFIX = '/dsh-market-next/api'
+
+/** The install-report route shares the unified prefix now that every route carries the package identity. */
+export const REPORT_API_PREFIX = API_PREFIX
+
+/** Cache directory name under `$DSH_HOME`. */
+export const STORE_NAME = 'dsh-market-next'
+
+/** Canonical full index feed; also the fallback when a language feed is unavailable. */
+export const INDEX_URL = 'https://cdn.dsh.so/plugins-index.json'
+
+/**
+ * Per-language feeds, published beside the canonical index from 2026-11-24.
+ *
+ * Each one is self-contained: every record of `INDEX_URL`, field for field, plus one
+ * extra per entry — `summary { text, kind, fresh }`, an AI-written display line for that
+ * language. `description` stays the author's original text, so keyword search is
+ * unaffected. The main feed is deliberately not inflated with summaries, which is why a
+ * reader has to load one of these instead of it.
+ */
+export const LANGUAGE_FEEDS = Object.freeze({
+  zh: 'https://cdn.dsh.so/plugins-index.zh.json',
+  en: 'https://cdn.dsh.so/plugins-index.en.json',
+})
+
+/** Languages this market asks a summary in; anything else resolves to the default. */
+export const FEED_LANGS = Object.freeze(['zh', 'en'])
+
+/** The language a request that names none is served in. */
+export const DEFAULT_FEED_LANG = 'zh'
+
+/** Same-day delta feed; applied only when its `since` block matches the cache. */
+export const DELTA_URL = 'https://cdn.dsh.so/plugins-index.delta.json'
+
+/**
+ * Per-plugin detail documents.
+ *
+ * The CDN mirror is the one that answers: measured over 20 catalogue entries, the CDN
+ * returned a document for 20 and `www.dsh.so/plugin/` for 0, because the scoped
+ * packages (`@scope/name`) are only published at the CDN path. The same host serves the
+ * bulk index, so detail reads and index reads share one origin.
+ */
+export const DETAIL_BASE = 'https://cdn.dsh.so/plugin/'
+
+/** A found detail document stays fresh for a day. */
+export const DETAIL_TTL_MS = 24 * 60 * 60 * 1000
+
+/** A missing detail document is remembered briefly so a 404 is not re-asked. */
+export const NOT_FOUND_TTL_MS = 60 * 60 * 1000
+
+/** Upper bound on cached detail documents. */
+export const DETAIL_CACHE_LIMIT = 500
+
+/** Upper bound on a network body; the full index is ~15 MB today. */
+export const MAX_FEED_BYTES = 96 * 1024 * 1024
+
+/** Upper bound on a request body the API accepts. */
+export const MAX_BODY_BYTES = 64 * 1024
+
+/**
+ * Where a GitHub repository's files can be read without cloning it.
+ *
+ * Used only to answer "is this repository also published to npm?" — reading `package.json`
+ * through the CDN costs one small request, while a git clone would cost the whole install.
+ */
+export const CDN_PLUGIN_BASE = 'https://cdn.jsdelivr.net/gh/'
+
+/** GitHub archive accelerators, tried in this order when acceleration is on. */
+export const GITHUB_ACCELERATORS = [
+  'https://ghproxy.net/',
+  'https://gh-proxy.com/',
+  'https://ghfast.top/',
+]
+
+/** Market identity shown on the About tab. Keep in sync with package.json. */
+export const MARKET_VERSION = '0.1.0'
+export const MARKET_PACKAGE = '@xingcha-lab/dsh-market-next'
+export const MARKET_REPOSITORY = 'https://github.com/xingcha-lab/dsh-market-next'
+export const MARKET_WEBSITE = 'https://dsh.so'
+
+/** The npm mirror offered in the settings sheet. */
+export const NPMMIRROR_REGISTRY = 'https://registry.npmmirror.com'
+
+/** Where a publisher submits a plugin to the registry. */
+export const PUBLISH_URL = 'https://www.dsh.so/submit'
+
+/**
+ * The feed that serves one language.
+ *
+ * An unknown or missing language falls back to the default language's feed, never to
+ * `INDEX_URL`: the canonical feed carries no summaries, so it is only a fallback when a
+ * language feed cannot be fetched at all, a decision the Host makes after a failed read.
+ *
+ * @param {string} lang - a language id, such as `zh` or `en-US`.
+ * @returns {string} an absolute feed URL.
+ */
+export function feedUrlFor(lang) {
+  const key = feedLanguageOf(lang)
+  return LANGUAGE_FEEDS[key] ?? INDEX_URL
+}
+
+/**
+ * Reduce a request's language parameter to one this market serves.
+ *
+ * The panel sends `zh` or `en`; a longer tag (`en-GB`) and a differently cased one are
+ * accepted so a hand-written request still lands on a real feed. Anything else is the
+ * default, matching the panel's own fallback.
+ *
+ * @param {unknown} value - the raw parameter.
+ * @returns {string} `zh` or `en`.
+ */
+export function feedLanguageOf(value) {
+  const text = typeof value === 'string' ? value.trim().toLowerCase() : ''
+  const base = text.split(/[-_]/)[0]
+  return FEED_LANGS.includes(base) ? base : DEFAULT_FEED_LANG
+}

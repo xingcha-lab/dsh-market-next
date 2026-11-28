@@ -1,0 +1,275 @@
+/**
+ * The panel's data layer: one hook that owns the list request, its cancellation,
+ * and the Host's cache status.
+ *
+ * Requests are aborted when the query changes, so a slow answer for an older
+ * query can never overwrite a newer one.
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+
+import { apiGet, apiRefresh, isAbort } from '../api/client'
+import { toSearchParams, type QueryState } from '../api/query-state'
+import type { MarketEntry, MarketPage, MarketStatus, RefreshOutcome } from '../api/types'
+import { getLang, subscribeLang, type Lang } from '../i18n'
+
+/** Page size the panel asks for. */
+export const PAGE_SIZE = 50
+
+/** The dsh.so dataset changes about once a day; 12 hours is the revalidation floor. */
+export const CATALOGUE_REFRESH_AGE_MS = 12 * 60 * 60 * 1000
+
+/**
+ * Whether a cached catalogue is old enough for a background revalidation.
+ *
+ * @param savedAt - the Host cache timestamp in milliseconds; 0 means no cache.
+ * @param now - current timestamp, injectable for tests.
+ * @returns whether the age has crossed the threshold.
+ */
+export function catalogueNeedsRefresh(savedAt: number, now: number = Date.now()): boolean {
+  if (!Number.isFinite(savedAt) || savedAt <= 0) return true
+  return now - savedAt >= CATALOGUE_REFRESH_AGE_MS
+}
+
+
+
+/**
+ * The panel's current language, as something a component re-renders for.
+ *
+ * The Host serves one feed at a time and the choice lives in this browser's storage, so
+ * every request names it (see the API client). A data hook that must refetch when it
+ * changes subscribes here instead of receiving the language as a prop, which keeps the
+ * panel from threading one string through a dozen components.
+ *
+ * @returns the active language.
+ */
+export function useLang(): Lang {
+  return useSyncExternalStore(subscribeLang, getLang, getLang)
+}
+
+/** What the panel knows about the current listing. */
+export interface ListingState {
+  page: MarketPage | null
+  loading: boolean
+  error: string | null
+  /** Entries accumulated across "Show more". */
+  loaded: import('../api/types').MarketEntry[]
+}
+
+/**
+ * Read the Host's cache status once, and again after a refresh.
+ *
+ * @returns the status plus a reloader.
+ */
+export function useStatus(): {
+  status: MarketStatus | null
+  statusError: string | null
+  reloadStatus: () => void
+} {
+  const [status, setStatus] = useState<MarketStatus | null>(null)
+  const [statusError, setStatusError] = useState<string | null>(null)
+  const [nonce, setNonce] = useState(0)
+  const lang = useLang()
+
+  useEffect(() => {
+    let cancelled = false
+    const controller = new AbortController()
+    apiGet<MarketStatus>('/status', {}, { signal: controller.signal })
+      .then((data) => {
+        if (cancelled) return
+        setStatus(data)
+        setStatusError(null)
+      })
+      .catch((error: unknown) => {
+        if (cancelled || isAbort(error)) return
+        setStatusError(error instanceof Error ? error.message : String(error))
+      })
+    return () => {
+      cancelled = true
+      controller.abort()
+    }
+  }, [nonce, lang])
+
+  const reloadStatus = useCallback(() => setNonce((value) => value + 1), [])
+  return { status, statusError, reloadStatus }
+}
+
+/**
+ * Run the listing for one query.
+ *
+ * @param query - the query to answer.
+ * @param refreshToken - bump to re-run the same query after a refresh.
+ * @returns the listing state, plus a page loader and a retry.
+ */
+export function useListing(
+  query: QueryState,
+  refreshToken: number,
+): {
+  state: ListingState
+  showMore: () => void
+  retry: () => void
+} {
+  const [page, setPage] = useState<MarketPage | null>(null)
+  const [loaded, setLoaded] = useState<import('../api/types').MarketEntry[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [retryToken, setRetryToken] = useState(0)
+  const requestRef = useRef(0)
+  /* The language is part of the request the API layer builds, so it re-runs the listing. */
+  const lang = useLang()
+
+  // Only the catalogue has a listing; the installed view owns its bundles, the
+  // leaderboard its own feed, and saved/updates their own reads.
+  const enabled = query.view === 'market' && !query.rank
+
+  /**
+   * The request this query produces, and a stable key for it.
+   *
+   * The effect depends on the serialized key instead of on individual query fields: a
+   * field that reaches the Host but is missing from a hand-written dependency list stops
+   * updating the list silently — which is exactly what happened when the domain filter
+   * was added and the pills appeared to do nothing. Any future field participates
+   * automatically.
+   */
+  const params = useMemo(() => toSearchParams(query, PAGE_SIZE), [query])
+  const requestKey = JSON.stringify(params)
+
+  useEffect(() => {
+    if (!enabled) return
+    const controller = new AbortController()
+    const requestId = requestRef.current + 1
+    requestRef.current = requestId
+    setLoading(true)
+
+    apiGet<MarketPage>('/search', params, { signal: controller.signal })
+      .then((data) => {
+        if (requestRef.current !== requestId) return
+        setPage(data)
+        setLoaded(data.entries)
+        setError(null)
+        setLoading(false)
+      })
+      .catch((failure: unknown) => {
+        if (requestRef.current !== requestId || isAbort(failure)) return
+        setError(failure instanceof Error ? failure.message : String(failure))
+        setLoading(false)
+      })
+
+    return () => controller.abort()
+  }, [enabled, requestKey, refreshToken, retryToken, lang])
+
+  // A scroll near the bottom can fire the observer several times inside one frame,
+  // and the `loading` state does not update until the next render, so the guard has
+  // to be synchronous.
+  const inFlight = useRef(false)
+
+  const showMore = useCallback(() => {
+    if (page === null || page.nextOffset === null || loading || inFlight.current) return
+    inFlight.current = true
+    setLoading(true)
+    const params = toSearchParams(query, PAGE_SIZE)
+    params.offset = String(page.nextOffset)
+    apiGet<MarketPage>('/search', params)
+      .then((next) => {
+        setPage(next)
+        setLoaded((current) => {
+          const seen = new Set(current.map((entry) => entry.id))
+          return [...current, ...next.entries.filter((entry) => !seen.has(entry.id))]
+        })
+        setError(null)
+        setLoading(false)
+      })
+      .catch((failure: unknown) => {
+        setError(failure instanceof Error ? failure.message : String(failure))
+        setLoading(false)
+      })
+      .finally(() => {
+        inFlight.current = false
+      })
+  }, [page, loading, query])
+
+  const retry = useCallback(() => setRetryToken((value) => value + 1), [])
+
+  return { state: { page, loading, error, loaded }, showMore, retry }
+}
+
+/**
+ * Read specific catalogue entries by id.
+ *
+ * Used by the saved view, whose ids are local bookmarks rather than a Host query. The
+ * Host answers in the order asked, with missing ids omitted.
+ *
+ * @param ids - the entry ids to read.
+ * @returns the entries, plus loading and error state.
+ */
+export function useEntries(ids: string[]): {
+  entries: MarketEntry[]
+  loading: boolean
+  error: string | null
+} {
+  const [entries, setEntries] = useState<MarketEntry[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const key = ids.join(',')
+  const lang = useLang()
+
+  useEffect(() => {
+    if (key === '') {
+      setEntries([])
+      setLoading(false)
+      setError(null)
+      return undefined
+    }
+    let cancelled = false
+    const controller = new AbortController()
+    setLoading(true)
+    apiGet<{ entries: MarketEntry[] }>('/entries', { ids: key }, { signal: controller.signal })
+      .then((data) => {
+        if (cancelled) return
+        setEntries(Array.isArray(data.entries) ? data.entries : [])
+        setError(null)
+        setLoading(false)
+      })
+      .catch((failure: unknown) => {
+        if (cancelled || isAbort(failure)) return
+        setError(failure instanceof Error ? failure.message : String(failure))
+        setLoading(false)
+      })
+    return () => {
+      cancelled = true
+      controller.abort()
+    }
+  }, [key, lang])
+
+  return { entries, loading, error }
+}
+
+/**
+ * Ask the Host to refresh, reporting the branch it took.
+ *
+ * @returns the refresh function and its in-flight state.
+ */
+export function useRefresh(): {
+  refreshing: boolean
+  refresh: (force?: boolean) => Promise<RefreshOutcome | null>
+  error: string | null
+} {
+  const [refreshing, setRefreshing] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const refresh = useCallback(async (force = false): Promise<RefreshOutcome | null> => {
+    setRefreshing(true)
+    try {
+      const outcome = await apiRefresh<RefreshOutcome>({ force })
+      setError(null)
+      return outcome
+    } catch (failure: unknown) {
+      setError(failure instanceof Error ? failure.message : String(failure))
+      return null
+    } finally {
+      setRefreshing(false)
+    }
+  }, [])
+
+  return { refreshing, refresh, error }
+}

@@ -1,0 +1,371 @@
+/**
+ * The curated leaderboard index.
+ *
+ * This is a second feed with a different shape from the plugin index: format 1, with
+ * localized metadata, six boards of 200 entries each, and per-entry labels. It is
+ * fetched and cached separately, so the plugin catalogue keeps working when this
+ * feed is unavailable.
+ */
+
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+
+import { STORE_DIR } from './paths.js'
+
+/** The curated leaderboard feed. */
+export const TOP_RANK_URL = 'https://cdn.dsh.so/market/top-rank.json'
+
+/** A day is enough for a curated list that changes slowly. */
+const TTL_MS = 24 * 60 * 60 * 1000
+
+/** Where the cache lives. */
+const CACHE_FILE = path.join(STORE_DIR, 'top-rank.json')
+
+/** Error carrying a stable code for the API layer. */
+export class RankError extends Error {
+  /**
+   * @param {string} code - stable code, such as `rank-fetch-failed`.
+   * @param {string} message - human-readable reason.
+   */
+  constructor(code, message) {
+    super(message)
+    this.name = 'RankError'
+    this.code = code
+  }
+}
+
+/**
+ * Pick the text for one locale from a `LocalizedText` value.
+ *
+ * @param value - a string, or a map of locale to string.
+ * @param lang - preferred language.
+ * @returns the text, or an empty string.
+ */
+function localized(value, lang) {
+  if (typeof value === 'string') return value
+  if (value === null || typeof value !== 'object') return ''
+  if (typeof value[lang] === 'string') return value[lang]
+  if (typeof value.en === 'string') return value.en
+  const first = Object.values(value).find((entry) => typeof entry === 'string')
+  return typeof first === 'string' ? first : ''
+}
+
+/**
+ * The install target one leaderboard entry implies.
+ *
+ * @param {any} entry - the raw feed entry.
+ * @param {any} newest - its newest published version.
+ * @returns {string|null} a spec the package manager accepts, or null.
+ */
+function installSpecOf(entry, newest) {
+  const version = typeof newest?.version === 'string' ? newest.version : ''
+  const source = newest?.source && typeof newest.source === 'object' ? newest.source : null
+
+  if (source?.type === 'npm') {
+    return version === '' ? entry.name : `${entry.name}@${version}`
+  }
+
+  const url = typeof source?.url === 'string' ? source.url : entry.repository?.url
+  if (typeof url !== 'string' || url === '') return null
+  const github = /github\.com\/([^/]+)\/([^/#?]+)/i.exec(url)
+  if (github !== null) {
+    const repo = github[2].replace(/\.git$/i, '')
+    const ref = typeof source?.commit === 'string' && source.commit !== '' ? `#${source.commit}` : ''
+    return `github:${github[1]}/${repo}${ref}`
+  }
+  return null
+}
+
+/**
+ * The risk verdict carried by a leaderboard entry's labels.
+ *
+ * @param {string[]} labels - the entry's labels.
+ * @returns {{ riskLevel: string, securityStatus: string } | null} the verdict, or null when
+ *   the entry states none.
+ */
+function riskOfLabels(labels) {
+  if (labels.includes('risk-critical')) return { riskLevel: 'critical', securityStatus: 'audited' }
+  if (labels.includes('risk-high')) return { riskLevel: 'high', securityStatus: 'audited' }
+  if (labels.includes('risk-medium')) return { riskLevel: 'medium', securityStatus: 'audited' }
+  if (labels.includes('risk-low')) return { riskLevel: 'low', securityStatus: 'audited' }
+  if (labels.includes('risk-pending')) return { riskLevel: 'unknown', securityStatus: 'pending' }
+  return null
+}
+
+/**
+ * Normalize one leaderboard entry.
+ *
+ * @param {any} entry - a feed entry.
+ * @returns {any} the record the panel renders, or null when it has no name.
+ */
+export function normalizeRankEntry(entry) {
+  if (entry === null || typeof entry !== 'object') return null
+  if (typeof entry.name !== 'string' || entry.name === '') return null
+
+  const metadata = entry.metadata && typeof entry.metadata === 'object' ? entry.metadata : {}
+  const sortKeys = metadata.sortKeys && typeof metadata.sortKeys === 'object' ? metadata.sortKeys : {}
+  const category = typeof metadata.category === 'string' ? metadata.category : ''
+  const labels = Array.isArray(metadata.labels) ? metadata.labels.filter((item) => typeof item === 'string') : []
+  const versions = Array.isArray(entry.versions) ? entry.versions : []
+  const newest = versions[0]
+
+  return {
+    id: entry.name,
+    name: entry.name,
+    title: localized(entry.title, 'zh'),
+    description: localized(entry.description, 'zh'),
+    author: typeof entry.author === 'string' ? entry.author : '',
+    repository: typeof entry.repository?.url === 'string' ? entry.repository.url : null,
+    category,
+    labels,
+    stars: typeof sortKeys.stars === 'number' ? sortKeys.stars : 0,
+    downloads: typeof sortKeys.downloads === 'number' ? sortKeys.downloads : null,
+    /*
+     * Lifetime npm downloads. The feed began publishing this as its own sort key; an entry
+     * from an older cache simply has none, and the caller falls back to the catalogue.
+     */
+    downloadsTotal: typeof sortKeys['npm-total'] === 'number' ? sortKeys['npm-total'] : null,
+    rank: typeof sortKeys.rank === 'number' ? sortKeys.rank : 0,
+    version: typeof newest?.version === 'string' ? newest.version : null,
+    installSource: typeof newest?.source?.type === 'string' ? newest.source.type : null,
+    installSpec: installSpecOf(entry, newest),
+    // The feed publishes its own verdict; dropping it left rows the catalogue does not list
+    // with no risk level at all.
+    riskLevel: riskOfLabels(labels)?.riskLevel ?? null,
+    securityStatus: riskOfLabels(labels)?.securityStatus ?? null,
+    /* The DSH range the published version declares, and when it was published. */
+    engines: typeof newest?.engines?.dsh === 'string' ? newest.engines.dsh : null,
+    publishedAt: typeof newest?.publishTimestamp === 'number' ? newest.publishTimestamp : null,
+  }
+}
+
+/**
+ * Find one leaderboard entry by plugin name.
+ *
+ * The detail overlay uses this to show leaderboard-only facts (the star gain and npm
+ * buckets, the DSH engine range) for entries that are on a board. Absence is normal:
+ * only 1,200 of the catalogue's entries are curated.
+ *
+ * @param {any} document - the leaderboard document.
+ * @param {string} name - the plugin name.
+ * @returns {any | null} the entry, or null.
+ */
+export function findRankEntry(document, name) {
+  if (document === null || document === undefined) return null
+  if (typeof name !== 'string' || name === '') return null
+  const entry = document.entries.find((item) => item.name === name || item.id === name)
+  if (entry === undefined) return null
+
+  // Labels ship as ids; the document holds their localized titles, so they are
+  // resolved here instead of sending a second lookup to the client.
+  const declared = document.metadata?.labels ?? {}
+  const labelTitles = {}
+  for (const id of entry.labels) {
+    labelTitles[id] = localized(declared[id]?.title, 'zh') || id
+  }
+  return { ...entry, labelTitles }
+}
+
+/**
+ * One page of a leaderboard.
+ *
+ * Entries arrive ordered by board priority then rank, so a board's page is a slice of
+ * the entries filed under it. `all` keeps the feed order across every board.
+ *
+ * @param {any} document - the leaderboard document.
+ * @param {{ board?: string, offset?: number, limit?: number }} options - board id and page.
+ * @returns {{ total: number, entries: any[], offset: number, limit: number, nextOffset: number | null, boards: any[] }} the page.
+ */
+export function rankPage(document, options = {}) {
+  const board = typeof options.board === 'string' && options.board !== '' ? options.board : 'all'
+  const offset = Math.max(0, Math.trunc(options.offset ?? 0))
+  const limit = Math.max(1, Math.min(Math.trunc(options.limit ?? 50), 200))
+
+  const categories = document.metadata?.categories ?? {}
+  const boards = Object.entries(categories).map(([id, declaration]) => ({
+    id,
+    title: localized(declaration?.title, 'zh'),
+    count: document.entries.filter((entry) => entry.category === id).length,
+  }))
+
+  const matched = board === 'all' ? document.entries : document.entries.filter((entry) => entry.category === board)
+  const page = matched.slice(offset, offset + limit)
+
+  // The feed numbers every entry in one sequence across all six boards (stars 1-200,
+  // star-gain 201-400, and so on), so a board read on its own would start at 201 and
+  // look broken. `rank` stays the feed's number; `boardRank` is the position on the
+  // selected board, which is what a reader expects to count from 1.
+  const entries =
+    board === 'all'
+      ? page
+      : page.map((entry, index) => ({ ...entry, boardRank: offset + index + 1 }))
+
+  return {
+    total: matched.length,
+    entries,
+    offset,
+    limit,
+    nextOffset: offset + page.length < matched.length ? offset + page.length : null,
+    boards,
+    labels: document.metadata?.labels ?? {},
+  }
+}
+
+/**
+ * Owns the leaderboard feed and its cache.
+ */
+export class RankStore {
+  /**
+   * @param {{ logger?: { warn?: (message: string) => void } }} options - host hooks.
+   */
+  constructor(options = {}) {
+    this.logger = options.logger
+    /** Cache path; overridable so a test can round-trip a store without touching $DSH_HOME. */
+    this.file = options.file ?? CACHE_FILE
+    this.document = null
+    this.loaded = false
+    this.loading = null
+    this.savedAt = 0
+    this.lastError = null
+  }
+
+  /**
+   * Load the cache from disk once.
+   *
+   * @returns {Promise<boolean>} whether a usable document exists.
+   */
+  async load() {
+    if (this.loaded) return this.document !== null
+    if (!this.loading) {
+      this.loading = (async () => {
+        try {
+          const parsed = JSON.parse(await readFile(this.file, 'utf8'))
+          /*
+           * Validate the record this store writes — `{ savedAt, document }` — not the
+           * upstream feed's `plugins` array. Checking the feed shape here never matched
+           * a saved cache, so every Host start discarded it and re-downloaded the whole
+           * board file before the first leaderboard view.
+           */
+          const document = parsed?.document
+          if (document !== null && typeof document === 'object' && Array.isArray(document.entries)) {
+            this.document = document
+            this.savedAt = typeof parsed.savedAt === 'number' ? parsed.savedAt : 0
+          }
+        } catch {
+          /* a missing cache is the normal first run */
+        }
+        this.loaded = true
+        return this.document !== null
+      })()
+    }
+    return this.loading
+  }
+
+  /**
+   * Fetch the feed and replace the cache.
+   *
+   * @returns {Promise<{ count: number, boards: number }>} the loaded summary.
+   */
+  async refresh() {
+    let response
+    try {
+      response = await fetch(TOP_RANK_URL, { headers: { accept: 'application/json' } })
+    } catch (error) {
+      throw new RankError('rank-fetch-failed', `request failed: ${messageOf(error)}`)
+    }
+    if (!response.ok) {
+      throw new RankError('rank-fetch-failed', `HTTP ${response.status}`)
+    }
+
+    let parsed
+    try {
+      parsed = await response.json()
+    } catch (error) {
+      throw new RankError('rank-invalid', `not valid JSON: ${messageOf(error)}`)
+    }
+    if (parsed === null || typeof parsed !== 'object' || !Array.isArray(parsed.plugins)) {
+      throw new RankError('rank-invalid', 'the feed has no plugins array')
+    }
+    if (parsed.format !== 1) {
+      throw new RankError('rank-invalid', `unsupported format ${String(parsed.format)}`)
+    }
+
+    const document = {
+      generatedAt: new Date().toISOString(),
+      title: parsed.title ?? {},
+      description: parsed.description ?? {},
+      metadata: parsed.metadata ?? { categories: {}, labels: {} },
+      entries: parsed.plugins.map(normalizeRankEntry).filter((entry) => entry !== null),
+    }
+
+    await this.save(document)
+    this.lastError = null
+    return { count: document.entries.length, boards: Object.keys(document.metadata.categories ?? {}).length }
+  }
+
+  /**
+   * Write the document atomically.
+   *
+   * @param {any} document - the normalized feed.
+   * @returns {Promise<void>} resolves once written.
+   */
+  async save(document) {
+    await mkdir(path.dirname(this.file), { recursive: true })
+    const temp = `${this.file}.tmp-${process.pid}-${Date.now()}`
+    const savedAt = Date.now()
+    await writeFile(temp, JSON.stringify({ savedAt, document }), 'utf8')
+    await rename(temp, this.file)
+    this.document = document
+    this.savedAt = savedAt
+    this.loaded = true
+  }
+
+  /**
+   * Read the cache, fetching it when it is missing or stale.
+   *
+   * @returns {Promise<any | null>} the document, or null when it cannot be read.
+   */
+  async ensure() {
+    await this.load()
+    const fresh = this.document !== null && Date.now() - this.savedAt < TTL_MS
+    if (fresh) return this.document
+    try {
+      await this.refresh()
+    } catch (error) {
+      this.lastError = messageOf(error)
+      this.warn(`leaderboard unavailable: ${this.lastError}`)
+    }
+    return this.document
+  }
+
+  /**
+   * Report the cache state for the API.
+   *
+   * @returns {{ cached: boolean, count: number, boards: number, savedAt: number, error: string | null }} state.
+   */
+  status() {
+    return {
+      cached: this.document !== null,
+      count: this.document === null ? 0 : this.document.entries.length,
+      boards: this.document === null ? 0 : Object.keys(this.document.metadata.categories ?? {}).length,
+      savedAt: this.savedAt,
+      error: this.lastError,
+    }
+  }
+
+  /**
+   * @param {string} message - diagnostic text.
+   * @returns {void}
+   */
+  warn(message) {
+    this.logger?.warn?.(`dsh-market-next: ${message}`)
+  }
+}
+
+/**
+ * @param {unknown} error - thrown value.
+ * @returns {string} short reason.
+ */
+function messageOf(error) {
+  return error instanceof Error ? error.message : String(error)
+}

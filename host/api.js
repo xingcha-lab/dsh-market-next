@@ -1,0 +1,653 @@
+/**
+ * The Host HTTP surface under `/dsh-market-next/api`.
+ *
+ * Reads are GET-only and side-effect free; the one mutating route is an
+ * explicit refresh, which requires a same-origin `Origin` so a page on another
+ * host cannot drive the Host's network.
+ */
+
+import { MAX_BODY_BYTES } from '../constants.js'
+import { API_PREFIX, REPORT_API_PREFIX } from '../constants.js'
+import { FeedError } from './feed.js'
+import { dshRuntime } from './preflight.js'
+
+/**
+ * Routes that answer from the catalogue feed.
+ *
+ * Their language is part of the request, so the store can serve `zh` or `en` without a
+ * second endpoint. A route that does not read the catalogue (`/detail`, `/probe`, the
+ * leaderboard) is left alone: switching the feed there would load a 20 MB cache for an
+ * answer that never looks at it.
+ */
+const FEED_ROUTES = new Set([
+  '/status',
+  '/search',
+  '/entry',
+  '/entries',
+  '/dependencies',
+  '/featured',
+  '/npm-board',
+])
+
+/**
+ * Answer one API request.
+ *
+ * @param {import('node:http').IncomingMessage} request - incoming request.
+ * @param {import('node:http').ServerResponse} response - outgoing response.
+ * @param {{ feed: import('./feed.js').FeedStore, query: any, details: import('./detail.js').DetailStore, buildIndex: any }} deps - host dependencies.
+ * @returns {Promise<void>} resolves once the response is ended.
+ */
+export async function handle(request, response, deps) {
+  const url = new URL(request.url || API_PREFIX, `http://${request.headers.host || 'localhost'}`)
+  const route = url.pathname.slice(API_PREFIX.length).replace(/\/+$/, '') || '/'
+
+  try {
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      await handleGet(route, url, response, deps)
+      return
+    }
+    if (request.method === 'POST' && route === '/perf') {
+      await recordPerf(request, deps)
+      sendJson(response, 202, { ok: true })
+      return
+    }
+    if (request.method === 'POST' && route === '/refresh') {
+      await handlePost(request, url, response, deps)
+      return
+    }
+    sendJson(response, 405, { ok: false, code: 'method-not-allowed', error: `method ${request.method} is not allowed` })
+  } catch (error) {
+    const code = error instanceof FeedError ? error.code : 'internal-error'
+    sendJson(response, error instanceof FeedError ? 502 : 500, {
+      ok: false,
+      code,
+      error: messageOf(error),
+    })
+  }
+}
+
+/**
+ * Dispatch a read route.
+ *
+ * @param {string} route - path below the API prefix.
+ * @param {URL} url - parsed request URL.
+ * @param {import('node:http').ServerResponse} response - outgoing response.
+ * @param {any} deps - host dependencies.
+ * @returns {Promise<void>} resolves once answered.
+ */
+async function handleGet(route, url, response, deps) {
+  if (FEED_ROUTES.has(route)) {
+    /*
+     * The panel's language is a per-browser choice the Host cannot read, so every
+     * catalogue request names it. Switching is a cache read at most: the feed files are
+     * keyed by URL, and a language the panel keeps asking for stays loaded.
+     */
+    await deps.selectLanguage(url.searchParams.get('lang'))
+  }
+
+  if (route === '/install-target') {
+    /*
+     * How should this install reach the network?
+     *
+     * Two answers, either of which may be null: an npm spec for the same repository
+     * version (so a registry mirror can serve it), and a proxied GitHub archive URL (so a
+     * network that cannot reach github.com can still install). With neither, the install
+     * goes over git exactly as before.
+     */
+    const spec = url.searchParams.get('spec') ?? ''
+    const registry = url.searchParams.get('registry')
+    const proxy = url.searchParams.get('proxy')
+    const target = await deps.installTarget(spec, {
+      registry: registry === null || registry === '' ? null : registry,
+      proxy: proxy === null || proxy === '' ? null : proxy,
+    })
+    sendJson(response, 200, { ok: true, data: { npmSpec: target.npmSpec, tarball: target.tarball } })
+    return
+  }
+
+  if (route === '/probe-install') {
+    /*
+     * Structural post-install probe. The client already asked the official manager for
+     * the bundle list; this checks the files that the package and its bundle declare.
+     */
+    const name = url.searchParams.get('name') ?? ''
+    if (name.trim() === '') {
+      sendJson(response, 400, { ok: false, code: 'invalid-query', error: 'name is required' })
+      return
+    }
+    const data = await deps.probeInstall(name)
+    sendJson(response, 200, { ok: true, data })
+    return
+  }
+
+  if (route === '/preflight') {
+    /*
+     * Advisory install preflight. The official manager still performs the real checks;
+     * this only lets the confirmation sheet say what the package declares before the
+     * first profile write.
+     */
+    const spec = url.searchParams.get('spec') ?? ''
+    if (spec.trim() === '') {
+      sendJson(response, 400, { ok: false, code: 'invalid-query', error: 'spec is required' })
+      return
+    }
+    const registry = url.searchParams.get('registry')
+    const data = await deps.preflight(spec, {
+      registry: registry === null || registry === '' ? null : registry,
+    })
+    sendJson(response, 200, { ok: true, data })
+    return
+  }
+
+  if (route === '/probe') {
+    /*
+     * Check whether a configured registry or proxy answers at all.
+     *
+     * The browser cannot probe most of these hosts directly because of CORS, so the
+     * settings sheet asks the Host. Any HTTP answer below 500 counts as reachable: a
+     * registry root may legitimately answer 404 for an empty path, and a proxy may
+     * answer 405 to the ranged GET, while both are still usable for installs.
+     */
+    const raw = url.searchParams.get('url') || ''
+    let target
+    try {
+      target = new URL(raw)
+    } catch {
+      sendJson(response, 400, { ok: false, code: 'invalid-query', error: 'url must be an absolute URL' })
+      return
+    }
+    if (target.protocol !== 'http:' && target.protocol !== 'https:') {
+      sendJson(response, 400, { ok: false, code: 'invalid-query', error: 'only http(s) URLs can be probed' })
+      return
+    }
+    const startedAt = Date.now()
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 4000)
+    try {
+      const answer = await fetch(target.toString(), {
+        method: 'GET',
+        redirect: 'follow',
+        signal: controller.signal,
+        headers: { accept: '*/*', range: 'bytes=0-0' },
+      })
+      sendJson(response, 200, {
+        ok: true,
+        data: {
+          reachable: answer.status < 500,
+          status: answer.status,
+          ms: Date.now() - startedAt,
+          error: null,
+        },
+      })
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.name === 'AbortError'
+            ? 'timed out after 4s'
+            : error.message
+          : String(error)
+      sendJson(response, 200, {
+        ok: true,
+        data: { reachable: false, status: null, ms: Date.now() - startedAt, error: message },
+      })
+    } finally {
+      clearTimeout(timer)
+    }
+    return
+  }
+
+  if (route === '/status') {
+    const ready = await deps.feed.load()
+    sendJson(response, 200, {
+      ok: true,
+      data: {
+        ...deps.feed.status(),
+        /*
+         * The release this Host runs.
+         *
+         * Verification is per DSH release, so a version-scoped claim ("passed on your
+         * DSH") is impossible without it. Resolved from the installed package, not from
+         * the feed, so it is the build that will actually load the plugin.
+         */
+        dshVersion: dshRuntime().version,
+        client: deps.clientRow?.() ?? null,
+        // Facets describe the whole index, not the current query, so the
+        // category row stays stable while the user filters.
+        facets: ready ? deps.ensureFacets?.() ?? null : null,
+      },
+    })
+    return
+  }
+
+  if (route === '/search') {
+    const ready = await deps.feed.load()
+    if (!ready) {
+      sendJson(response, 200, { ok: true, data: { total: 0, entries: [], nextOffset: null, missing: true } })
+      return
+    }
+    const index = deps.ensureIndex()
+    sendJson(response, 200, { ok: true, data: deps.query(index, url.searchParams) })
+    return
+  }
+
+  if (route === '/entry') {
+    const id = url.searchParams.get('id')
+    if (typeof id !== 'string' || id === '') {
+      sendJson(response, 400, { ok: false, code: 'invalid-query', error: 'id is required' })
+      return
+    }
+    const ready = await deps.feed.load()
+    if (!ready) {
+      sendJson(response, 404, { ok: false, code: 'not-cached', error: 'the index is not cached yet' })
+      return
+    }
+    const entry = deps.ensureIndex().byId.get(id)
+    if (!entry) {
+      sendJson(response, 404, { ok: false, code: 'unknown-entry', error: `no entry with id ${id}` })
+      return
+    }
+    sendJson(response, 200, { ok: true, data: entry })
+    return
+  }
+
+  if (route === '/dependencies') {
+    /*
+     * Direct dependencies of the active profile.
+     *
+     * A package without a dsh.bundle installs as a plain dependency and is absent from
+     * pluginManager.listBundles(), so the panel cannot see it there. Reading the profile
+     * manifest is the only honest source for "what did this profile install?".
+     */
+    const dependencies = await deps.dependencies()
+    const entries = []
+    if (deps.feed.entries !== undefined && deps.feed.entries !== null && deps.feed.entries.length > 0) {
+      const index = deps.ensureIndex()
+      for (const dependency of dependencies) {
+        const entry = index.byPackage.get(dependency.name)
+        if (entry !== undefined) entries.push(entry)
+      }
+    }
+    sendJson(response, 200, { ok: true, data: { dependencies, entries } })
+    return
+  }
+
+  if (route === '/entries') {
+    /*
+     * Read several catalogue entries by id, in the order asked.
+     *
+     * The saved view keeps a local list of ids, so it cannot use /search: an id is not a
+     * query, and a bookmark may sit outside the default filters. Missing ids are simply
+     * absent from the answer; the panel explains that rather than inventing an entry.
+     */
+    const raw = url.searchParams.get('ids') || ''
+    const ids = raw
+      .split(',')
+      .map((id) => id.trim())
+      .filter((id) => id !== '')
+      .slice(0, 200)
+    if (ids.length === 0) {
+      sendJson(response, 200, { ok: true, data: { entries: [] } })
+      return
+    }
+    const ready = await deps.feed.load()
+    if (!ready) {
+      sendJson(response, 200, { ok: true, data: { entries: [] } })
+      return
+    }
+    const index = deps.ensureIndex()
+    const entries = []
+    for (const id of ids) {
+      const entry = index.byId.get(id)
+      if (entry !== undefined) entries.push(entry)
+    }
+    sendJson(response, 200, { ok: true, data: { entries } })
+    return
+  }
+
+  if (route === '/detail') {
+    const alias = url.searchParams.get('alias')
+    if (typeof alias !== 'string' || alias === '') {
+      sendJson(response, 400, { ok: false, code: 'invalid-query', error: 'alias is required' })
+      return
+    }
+    const outcome = await deps.details.read(alias, { refresh: url.searchParams.get('refresh') === '1' })
+    if (outcome.status === 'error') {
+      sendJson(response, 502, { ok: false, code: 'detail-unavailable', error: outcome.error })
+      return
+    }
+    sendJson(response, 200, { ok: true, data: outcome })
+    return
+  }
+
+
+  if (route === '/featured') {
+    const ready = await deps.feed.load()
+    if (!ready) {
+      sendJson(response, 200, { ok: true, data: [] })
+      return
+    }
+    // No filter parameters: the strip is a recommendation, and it changes only when the
+    // caller advances `seed`.
+    const seed = Number(url.searchParams.get('seed') || '0')
+    const limit = Number(url.searchParams.get('limit') || '4')
+    const entries = deps.featured(deps.ensureIndex(), { seed, limit })
+    sendJson(response, 200, { ok: true, data: entries })
+    return
+  }
+
+  if (route === '/npm-board') {
+    /*
+     * The npm ranking is computed, not curated: see host/query.js for why.
+     */
+    const offset = Number(url.searchParams.get('offset') || '0')
+    const limit = Number(url.searchParams.get('limit') || '50')
+    const ready = await deps.feed.load()
+    if (!ready) {
+      sendJson(response, 200, { ok: true, data: { total: 0, entries: [], offset: 0, limit, nextOffset: null, missing: true } })
+      return
+    }
+    sendJson(response, 200, { ok: true, data: await deps.npmBoard({ offset, limit }) })
+    return
+  }
+
+  if (route === '/rank') {
+    const document = await deps.rank.ensure()
+    if (document === null) {
+      sendJson(response, 200, { ok: true, data: { total: 0, entries: [], boards: [], nextOffset: null, missing: true } })
+      return
+    }
+    const offset = Number(url.searchParams.get('offset') || '0')
+    const limit = Number(url.searchParams.get('limit') || '50')
+    const board = url.searchParams.get('board') || undefined
+    /*
+     * Attach each row's cumulative npm total from the index.
+     *
+     * The leaderboard publishes downloads as a weekly figure and, on the npm-total board,
+     * only a bucket label — the exact lifetime number lives in the catalogue. One map
+     * lookup per row keeps this cheap; a miss stays null and the row falls back to the
+     * bucket.
+     */
+    const page = deps.rankPage(document, { board, offset, limit })
+    const entries = page.entries.map((entry) => {
+      const facts = deps.rankFactsFor?.(entry.name) ?? null
+      return {
+        ...entry,
+        // The feed publishes its own lifetime total now; the catalogue is the fallback for
+        // entries it has not measured.
+        downloadsTotal: entry.downloadsTotal ?? deps.downloadsTotalFor?.(entry.name) ?? null,
+        // Badges and the install action need the catalogue's view of the same package.
+        level: facts?.level ?? null,
+        levelLabel: facts?.levelLabel ?? '',
+        // A catalogue verdict wins; the feed's own label answers for everything else.
+        riskLevel:
+          facts !== null && facts.riskLevel !== 'unknown' ? facts.riskLevel : entry.riskLevel ?? facts?.riskLevel ?? null,
+        securityStatus: facts?.securityStatus ?? entry.securityStatus ?? null,
+        healthStatus: facts?.healthStatus ?? null,
+        // The catalogue's spec is authoritative when it has one; otherwise the feed's own
+        // published source is enough to install from.
+        installSpec: facts?.installSpec ?? entry.installSpec ?? null,
+        source: facts?.source ?? entry.repository,
+      }
+    })
+    sendJson(response, 200, { ok: true, data: { ...page, entries } })
+    return
+  }
+
+  if (route === '/rank-entry') {
+    // Leaderboard-only facts for one entry, used by the detail overlay. A miss is a
+    // normal answer: most catalogue entries are not curated.
+    const name = url.searchParams.get('name') || ''
+    const document = await deps.rank.ensure()
+    sendJson(response, 200, { ok: true, data: deps.findRankEntry(document, name) })
+    return
+  }
+
+
+  sendJson(response, 404, { ok: false, code: 'unknown-route', error: `no route ${route}` })
+}
+
+/**
+ * Accept one finished install attempt and queue it for dsh.so.
+ *
+ * The client reports once the plugin manager applied (or scheduled a restart
+ * for) the install, and also when the attempt failed: a failure is evidence
+ * that the entry does not install on this machine. This route never decides
+ * success itself; it trusts the `ok` flag and the error the client observed,
+ * then hands both to the contract builder. It answers as soon as the report is
+ * on disk; the POST to dsh.so happens in the background and is retried by the
+ * reporter's own queue.
+ *
+ * @param {import('node:http').IncomingMessage} request - incoming request.
+ * @param {import('node:http').ServerResponse} response - outgoing response.
+ * @param {any} deps - host dependencies.
+ * @returns {Promise<void>} resolves once answered.
+ */
+export async function handleReport(request, response, deps) {
+  const url = new URL(request.url || REPORT_API_PREFIX, `http://${request.headers.host || 'localhost'}`)
+  if (request.method !== 'POST' || url.pathname !== `${REPORT_API_PREFIX}/report`) {
+    sendJson(response, 404, { ok: false, code: 'unknown-route', error: `no route ${url.pathname}` })
+    return
+  }
+  await handleInstallReport(request, response, deps)
+}
+
+/**
+ * Accept one finished install attempt and queue it for dsh.so.
+ *
+ * @param {import('node:http').IncomingMessage} request - incoming request.
+ * @param {import('node:http').ServerResponse} response - outgoing response.
+ * @param {any} deps - host dependencies.
+ * @returns {Promise<void>} resolves once answered.
+ */
+async function handleInstallReport(request, response, deps) {
+  /*
+   * Installation is the strongest action this panel triggers, and the report lands
+   * on a third-party service. Only the page this server serves may add one.
+   */
+  if (!sameOrigin(request)) {
+    sendJson(response, 403, { ok: false, code: 'origin-not-allowed', error: 'cross-origin report refused' })
+    return
+  }
+
+  let payload
+  try {
+    payload = JSON.parse(await readJsonBody(request, MAX_BODY_BYTES))
+  } catch (error) {
+    const code = error instanceof FeedError ? error.code : 'invalid-json'
+    sendJson(response, error instanceof FeedError ? 413 : 400, { ok: false, code, error: messageOf(error) })
+    return
+  }
+
+  if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) {
+    sendJson(response, 400, { ok: false, code: 'invalid-report', error: 'the report must be a JSON object' })
+    return
+  }
+
+  const report = await deps.reports.report(payload)
+  if (report === null) {
+    sendJson(response, 400, { ok: false, code: 'invalid-report', error: 'a non-local install spec is required' })
+    return
+  }
+  sendJson(response, 202, { ok: true, data: { queued: 1 } })
+}
+
+/**
+ * Handle an explicit refresh.
+ *
+ * `force=1` skips the conditional request and re-downloads the full feed; the
+ * default path revalidates first, so a cache that is already current costs one
+ * `304` rather than 14.7 MB.
+ *
+ * @param {import('node:http').IncomingMessage} request - incoming request.
+ * @param {URL} url - parsed request URL.
+ * @param {import('node:http').ServerResponse} response - outgoing response.
+ * @param {any} deps - host dependencies.
+ * @returns {Promise<void>} resolves once answered.
+ */
+async function handlePost(request, url, response, deps) {
+  if (!sameOrigin(request)) {
+    sendJson(response, 403, { ok: false, code: 'origin-not-allowed', error: 'cross-origin refresh refused' })
+    return
+  }
+  await readBody(request)
+  // Refresh the feed the caller is reading, not whichever language was asked for last.
+  await deps.selectLanguage(url.searchParams.get('lang'))
+  const outcome = await deps.feed.refresh({ force: url.searchParams.get('force') === '1' })
+  deps.invalidateIndex()
+  sendJson(response, 200, { ok: true, data: outcome })
+}
+
+/**
+ * Only the page this server serves may drive a write.
+ *
+ * @param {import('node:http').IncomingMessage} request - incoming request.
+ * @returns {boolean} whether the request is same-origin or origin-less.
+ */
+function sameOrigin(request) {
+  const origin = request.headers.origin
+  if (!origin) return true
+  try {
+    return new URL(origin).host === request.headers.host
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Drain a request body, rejecting an oversized one.
+ *
+ * @param {import('node:http').IncomingMessage} request - incoming request.
+ * @returns {Promise<void>} resolves once the body was consumed.
+ */
+function readBody(request) {
+  return new Promise((resolve, reject) => {
+    let size = 0
+    let settled = false
+    request.on('data', (chunk) => {
+      if (settled) return
+      size += chunk.length
+      if (size > MAX_BODY_BYTES) {
+        settled = true
+        reject(new FeedError('body-too-large', 'request body is too large'))
+        request.destroy()
+      }
+    })
+    request.on('end', () => {
+      if (settled) return
+      settled = true
+      resolve()
+    })
+    request.on('error', (error) => {
+      if (settled) return
+      settled = true
+      reject(error)
+    })
+  })
+}
+
+/**
+ * Read a JSON request body as text, rejecting an oversized one.
+ *
+ * @param {import('node:http').IncomingMessage} request - incoming request.
+ * @param {number} limit - maximum bytes accepted.
+ * @returns {Promise<string>} the body text.
+ */
+function readJsonBody(request, limit) {
+  return new Promise((resolve, reject) => {
+    let size = 0
+    let settled = false
+    const chunks = []
+    request.on('data', (chunk) => {
+      if (settled) return
+      size += chunk.length
+      if (size > limit) {
+        settled = true
+        reject(new FeedError('body-too-large', 'request body is too large'))
+        request.destroy()
+        return
+      }
+      chunks.push(chunk)
+    })
+    request.on('end', () => {
+      if (settled) return
+      settled = true
+      resolve(Buffer.concat(chunks).toString('utf8'))
+    })
+    request.on('error', (error) => {
+      if (settled) return
+      settled = true
+      reject(error)
+    })
+  })
+}
+
+/**
+ * Write one JSON response.
+ *
+ * @param {import('node:http').ServerResponse} response - outgoing response.
+ * @param {number} status - HTTP status.
+ * @param {unknown} value - JSON payload.
+ * @returns {void}
+ */
+export function sendJson(response, status, value) {
+  if (response.writableEnded) return
+  response.statusCode = status
+  response.setHeader('content-type', 'application/json; charset=utf-8')
+  response.setHeader('cache-control', 'no-store')
+  response.setHeader('x-content-type-options', 'nosniff')
+  response.end(JSON.stringify(value))
+}
+
+/**
+ * @param {unknown} error - thrown value.
+ * @returns {string} short reason.
+ */
+function messageOf(error) {
+  return error instanceof Error ? error.message : String(error)
+}
+
+
+/**
+ * Append one client timing line.
+ *
+ * Fire-and-forget from the panel; a failure here must never disturb the UI.
+ *
+ * @param request - the POST request.
+ * @param deps - host dependencies.
+ * @returns {Promise<void>} resolves once written.
+ */
+async function recordPerf(request, deps) {
+  try {
+    const text = await readTextBody(request, 4096)
+    const line = String(text).replace(/[\r\n]+/g, ' ').slice(0, 500)
+    await deps.appendPerf(line)
+  } catch {
+    /* a diagnostics write must not fail the request */
+  }
+}
+
+/**
+ * Read a small request body as text.
+ *
+ * @param request - the request.
+ * @param limit - maximum bytes accepted.
+ * @returns {Promise<string>} the body.
+ */
+function readTextBody(request, limit) {
+  return new Promise((resolve) => {
+    let size = 0
+    const chunks = []
+    request.on('data', (chunk) => {
+      size += chunk.length
+      if (size > limit) {
+        resolve('')
+        request.destroy()
+        return
+      }
+      chunks.push(chunk)
+    })
+    request.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
+    request.on('error', () => resolve(''))
+  })
+}
+

@@ -1,0 +1,782 @@
+/**
+ * In-memory retrieval over the cached feed: derivation, filtering, ordering.
+ *
+ * Every entry is normalized once into a compact record with pre-computed
+ * comparison keys, so a query over 28k entries stays a linear scan with no
+ * per-request parsing. The index is built lazily and can be dropped so an idle
+ * Host does not hold it.
+ */
+
+/** Rows on the computed npm board: the curated board's length, so the shape is unchanged. */
+const NPM_BOARD_SIZE = 200
+
+/** Risk ordering, lowest first. */
+const RISK_RANK = { low: 0, medium: 1, high: 2, critical: 3, unknown: 4 }
+
+/** Verification levels are 1..5; anything else sorts last. */
+const LEVEL_RANK = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 }
+
+/** Recognized repository health states. */
+const HEALTH_STATES = new Set(['deleted', 'renamed', 'merged', 'topic-removed'])
+
+/** True when the install command can be handed to the package manager. */
+const INSTALL_RE = /^dsh plugin --profile (\S+) add (\S+)$/
+
+/** Pull the GitHub owner out of a repository URL. */
+const SOURCE_OWNER_RE = /github\.com\/([^/?#]+)/i
+
+/** Pull the GitHub owner out of a `github:owner/repo` install spec. */
+const INSTALL_OWNER_RE = /^github:([^/]+)\//i
+
+/** Pull the repository name out of a GitHub URL. */
+const REPO_NAME_RE = /github\.com\/[^/]+\/([^/?#]+)/i
+
+/**
+ * The name a renamed or merged plugin now uses.
+ *
+ * The feed keeps the entry under its old name and records only the new repository
+ * URL. 994 of the 995 renamed/merged entries yield a name from that URL; the rest
+ * keep the published name. Cards show this so a moved project is recognisable
+ * without opening a detail page.
+ *
+ * @param name - the name the feed publishes.
+ * @param health - the entry's `repoHealth` block, when present.
+ * @returns the display name.
+ */
+export function displayName(name, health) {
+  if (health === null || health === undefined) return name
+  if (health.status !== 'renamed' && health.status !== 'merged') return name
+  if (typeof health.renamedTo !== 'string' || health.renamedTo === '') return name
+  const match = REPO_NAME_RE.exec(health.renamedTo)
+  return match ? match[1] : name
+}
+
+/**
+ * Derive the GitHub owner used for the avatar.
+ *
+ * The index carries no icon, so the owner of the source repository is the only
+ * identity signal available in bulk. An install spec written as `github:` names
+ * the same owner for the entries whose `source` is missing.
+ *
+ * @param source - repository URL, when present.
+ * @param installSpec - the bare install spec, when present.
+ * @returns the owner login, or null.
+ */
+export function avatarOwner(source, installSpec) {
+  if (typeof source === 'string' && source !== '') {
+    const match = SOURCE_OWNER_RE.exec(source)
+    if (match) return match[1]
+  }
+  if (typeof installSpec === 'string' && installSpec !== '') {
+    const match = INSTALL_OWNER_RE.exec(installSpec)
+    if (match) return match[1]
+  }
+  return null
+}
+
+/**
+ * The publisher behind one entry.
+ *
+ * Two identities exist in the feed and neither covers everything: the npm scope in the
+ * alias (`@ranxianglei/billion-context`) names the npm publisher, while the GitHub owner
+ * comes from the repository URL and exists for plugins that are not on npm under their
+ * own scope. The scope wins because it is the identity the install spec resolves to;
+ * the GitHub login fills in otherwise.
+ *
+ * @param alias - the entry's alias.
+ * @param owner - the derived GitHub owner, when any.
+ * @returns the publisher name, or null.
+ */
+export function authorOf(alias, owner) {
+  if (typeof alias === 'string') {
+    const match = /^@([^/]+)\//.exec(alias)
+    if (match && match[1] !== '') return match[1]
+  }
+  return typeof owner === 'string' && owner !== '' ? owner : null
+}
+
+/**
+ * Reduce one language feed's `summary` block to what the panel renders.
+ *
+ * The block is `{ text, kind, fresh }` on the localized feeds. Only `text` is required:
+ * the other two are kept for callers that want to distinguish an AI-written line from a
+ * translation, and a feed that ships only text must still work.
+ *
+ * @param {any} value - the raw `summary` member.
+ * @returns {{ text: string, kind: string | null, fresh: boolean | null } | null} the summary, or null.
+ */
+export function normalizeSummary(value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return null
+  const text = typeof value.text === 'string' ? value.text.trim() : ''
+  if (text === '') return null
+  return {
+    text,
+    kind: typeof value.kind === 'string' ? value.kind : null,
+    fresh: typeof value.fresh === 'boolean' ? value.fresh : null,
+  }
+}
+
+/**
+ * Normalize one feed entry.
+ *
+ * @param {any} entry - raw feed entry.
+ * @returns {any} normalized record, or null when it has no usable id.
+ */
+export function normalize(entry) {
+  if (entry === null || typeof entry !== 'object') return null
+  if (typeof entry.id !== 'string' || entry.id === '') return null
+
+  const alias = typeof entry.alias === 'string' ? entry.alias : ''
+  const name = typeof entry.name === 'string' ? entry.name : ''
+  const description = typeof entry.description === 'string' ? entry.description : ''
+  /*
+   * The language feed's AI-written display line.
+   *
+   * `description` stays the author's original text, so keyword search keeps matching the
+   * words a publisher wrote; `summary` is what the panel shows for the active language. An
+   * entry without one (the canonical feed, or no qualified summary in that language)
+   * leaves the field null, and every caller falls back to `description`.
+   */
+  const summary = normalizeSummary(entry.summary)
+  const install = typeof entry.install === 'string' ? entry.install : null
+  const installMatch = install === null ? null : INSTALL_RE.exec(install)
+
+  const verification = entry.verification && typeof entry.verification === 'object' ? entry.verification : {}
+  const security = entry.security && typeof entry.security === 'object' ? entry.security : {}
+  const health = entry.repoHealth && typeof entry.repoHealth === 'object' ? entry.repoHealth : null
+  /** GitHub owner, when the entry names a repository; feeds the avatar and the author. */
+  const owner = avatarOwner(
+    typeof entry.source === 'string' ? entry.source : null,
+    installMatch ? installMatch[2] : null,
+  )
+  const healthStatus = health && HEALTH_STATES.has(health.status) ? health.status : 'ok'
+
+  const level = typeof verification.level === 'number' ? verification.level : 0
+  const riskLevel = typeof security.riskLevel === 'string' ? security.riskLevel : 'unknown'
+
+  return {
+    id: entry.id,
+    alias,
+    name,
+    description,
+    summary,
+    stars: typeof entry.stars === 'number' ? entry.stars : 0,
+    topics: Array.isArray(entry.topics) ? entry.topics.filter((topic) => typeof topic === 'string') : [],
+    install,
+    installProfile: installMatch ? installMatch[1] : null,
+    installSpec: installMatch ? installMatch[2] : null,
+    kind: typeof entry.kind === 'string' ? entry.kind : 'plugin',
+    source: typeof entry.source === 'string' ? entry.source : null,
+    download: typeof entry.download === 'string' ? entry.download : null,
+    url: typeof entry.url === 'string' ? entry.url : '',
+    level,
+    levelRank: LEVEL_RANK[level] ?? 0,
+    levelLabel: typeof verification.label === 'string' ? verification.label : '',
+    /*
+     * Per-release records, when the feed carries them.
+     *
+     * The index has been a retrieval projection without them, so most entries keep null
+     * here and the panel shows the published rung unscoped. A feed that publishes the
+     * same block the detail document uses turns the version-scoped badge on for the whole
+     * list without another request per card.
+     */
+    dshRecords: normalizeRecords(verification.byDshVersion),
+    securityStatus: typeof security.status === 'string' ? security.status : 'unknown',
+    riskLevel,
+    riskRank: RISK_RANK[riskLevel] ?? RISK_RANK.unknown,
+    healthStatus,
+    renamedTo: health && typeof health.renamedTo === 'string' ? health.renamedTo : null,
+    /* The name a moved project now uses; equal to `name` for a healthy entry. */
+    displayName: displayName(name, health),
+    /*
+     * npm download figures.
+     *
+     * The feed publishes them per entry as `{ week, month, total, official, mirror }`
+     * for the packages it could measure; `total` is the cumulative count and is what a
+     * card shows. Entries without the block (most of the catalogue) get nulls, and the
+     * panel omits the figure rather than showing a zero.
+     */
+    downloadsTotal: numeric(entry.npmDownloads?.total),
+    downloadsWeek: numeric(entry.npmDownloads?.week),
+    /*
+     * The single-value domain the feed assigns (16 values, `desktop` … `web`).
+     *
+     * It is the "what is this for" classification: one per plugin, unlike `topics`,
+     * which is a multi-tag list. Entries without one keep null so the panel can fall
+     * back rather than invent a category.
+     */
+    domain: typeof entry.domain === 'string' && entry.domain !== '' ? entry.domain : null,
+    avatarOwner: owner,
+    /** The publisher, so the panel can list everything one author made. */
+    author: authorOf(alias, owner),
+    // The summary is part of the visible copy, so a search matches what the reader sees.
+    searchText: `${name}\u0000${alias}\u0000${description}\u0000${summary === null ? '' : summary.text}\u0000${(entry.topics || []).join(' ')}`.toLowerCase(),
+  }
+}
+
+/**
+ * Keep only the per-release verification fields the panel reads.
+ *
+ * A feed may publish a long history; the card badge and the "your version" row need the
+ * release, the result, the rung and the date, so the rest is dropped rather than carried
+ * through a query on every keystroke.
+ *
+ * @param value - the feed's `verification.byDshVersion`.
+ * @returns the trimmed records, or null when the feed has none.
+ */
+function normalizeRecords(value) {
+  if (!Array.isArray(value) || value.length === 0) return null
+  const records = []
+  for (const record of value.slice(0, 24)) {
+    if (record === null || typeof record !== 'object') continue
+    records.push({
+      version: typeof record.version === 'string' ? record.version : null,
+      current: record.current === true,
+      level: typeof record.level === 'string' ? record.level : '',
+      status: typeof record.status === 'string' ? record.status : '',
+      verified: record.verified === true,
+      checkedAt: typeof record.checkedAt === 'string' ? record.checkedAt : undefined,
+      sourceRecordId: typeof record.sourceRecordId === 'string' ? record.sourceRecordId : undefined,
+    })
+  }
+  return records.length === 0 ? null : records
+}
+
+/**
+ * A finite count, or null.
+ *
+ * The feed leaves fields out rather than sending zeros, so "absent" has to survive
+ * normalization as null instead of becoming 0 and reading as "no downloads".
+ *
+ * @param {unknown} value - candidate.
+ * @returns {number | null} the count.
+ */
+function numeric(value) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
+/**
+ * The npm package name one entry installs from.
+ *
+ * The leaderboard identifies a plugin by its npm name, while the catalogue keys entries
+ * by a repository id, so the package name is the only field the two share. An install
+ * spec carries it with a trailing version; a GitHub spec carries none at all.
+ *
+ * @param {any} entry - a normalized catalogue record.
+ * @returns {string} the lower-cased package name, or an empty string.
+ */
+export function packageNameOf(entry) {
+  const spec = typeof entry?.installSpec === 'string' ? entry.installSpec : ''
+  if (spec !== '' && !/^[a-z][a-z0-9+.-]*:/i.test(spec)) {
+    const at = spec.lastIndexOf('@')
+    return (at > 0 ? spec.slice(0, at) : spec).toLowerCase()
+  }
+  const alias = typeof entry?.alias === 'string' ? entry.alias : ''
+  return alias.startsWith('@') ? alias.toLowerCase() : ''
+}
+
+/**
+ * Build the queryable index from cached entries.
+ *
+ * @param {any[]} entries - raw feed entries.
+ * @returns {{ entries: any[], byId: Map<string, any> }} the index.
+ */
+export function buildIndex(entries) {
+  const normalized = []
+  const byId = new Map()
+  const byPackage = new Map()
+  for (const entry of entries) {
+    const record = normalize(entry)
+    if (record === null) continue
+    record.packageName = packageNameOf(record)
+    normalized.push(record)
+    byId.set(record.id, record)
+    if (record.packageName !== '' && !byPackage.has(record.packageName)) {
+      byPackage.set(record.packageName, record)
+    }
+  }
+  /*
+   * The listable entries, and one cached ordering per sort key.
+   *
+   * Sorting 30k entries costs more than everything else in a request put together, and
+   * the panel asks for the same unfiltered first page on every open. Caching the order
+   * per key turns that into a slice; the cache dies with the index, so a feed refresh
+   * cannot serve a stale order.
+   */
+  const visible = normalized.filter((record) => record.healthStatus === 'ok')
+  return { entries: normalized, byId, byPackage, visible, orderCache: new Map() }
+}
+
+/**
+ * The visible entries in one order, sorted once per index generation.
+ *
+ * The panel always sends a kind selection (plugins only by default, ecosystem kinds
+ * opt-in), so "narrowed by kinds and levels only" is the most common request there is.
+ * Caching per facet combination keeps that path a slice instead of a 30k-entry sort.
+ *
+ * @param {any} index - built index.
+ * @param {string} order - sort key.
+ * @param {string[]} kinds - kinds to include; empty means every kind.
+ * @returns {any[]} the sorted list (shared, do not mutate).
+ */
+function sortedVisible(index, order, kinds = [], levels = []) {
+  // Sorted so `plugin,ecosystem-plugin` and `ecosystem-plugin,plugin` share one entry.
+  const kindKey = kinds.length === 0 ? '*' : [...kinds].sort().join(',')
+  const levelKey = levels.length === 0 ? '*' : [...levels].sort((a, b) => a - b).join(',')
+  const key = `${order}|${kindKey}|${levelKey}`
+  const cached = index.orderCache.get(key)
+  if (cached !== undefined) return cached
+
+  const kindSet = kinds.length === 0 ? null : new Set(kinds)
+  const levelSet = levels.length === 0 ? null : new Set(levels)
+  const pool = index.visible.filter(
+    (entry) =>
+      (kindSet === null || kindSet.has(entry.kind)) &&
+      (levelSet === null || levelSet.has(entry.level)),
+  )
+  const sorted = [...pool].sort(comparatorFor(order))
+
+  // A handful of facet combinations are actually reachable; the cap keeps a hand-written
+  // link with an odd combination from growing the cache without bound.
+  if (index.orderCache.size >= 12) {
+    const oldest = index.orderCache.keys().next().value
+    if (oldest !== undefined) index.orderCache.delete(oldest)
+  }
+  index.orderCache.set(key, sorted)
+  return sorted
+}
+
+/**
+ * Split one comma-separated query parameter.
+ *
+ * @param {string | null} value - raw parameter.
+ * @returns {string[]} trimmed, non-empty values.
+ */
+function listParam(value) {
+  if (typeof value !== 'string' || value === '') return []
+  return value
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part !== '')
+}
+
+/**
+ * Rank one entry against a query.
+ *
+ * @param {any} entry - normalized record.
+ * @param {string} needle - lowercase query text.
+ * @returns {number} rank; lower is better, `Infinity` means no match.
+ */
+function relevance(entry, needle) {
+  if (needle === '') return 0
+  const alias = entry.alias.toLowerCase()
+  const name = entry.name.toLowerCase()
+  if (alias === needle || name === needle) return 0
+  if (alias.startsWith(needle) || name.startsWith(needle)) return 1
+  if (name.includes(needle) || alias.includes(needle)) return 2
+  if (entry.searchText.includes(needle)) return 3
+  return Infinity
+}
+
+/**
+ * Sort comparator for one order key.
+ *
+ * `quality` blends the two signals the feed actually publishes: how far the plugin
+ * got through the verification ladder, and whether its security scan came back
+ * clean. Stars are a popularity signal, not a quality one, so they only break ties.
+ *
+ * @param {string} order - the requested order.
+ * @returns {(a: any, b: any) => number} comparator.
+ */
+function comparatorFor(order) {
+  switch (order) {
+    case 'stars':
+      return (a, b) => b.stars - a.stars || a.name.localeCompare(b.name)
+    case 'name':
+      return (a, b) => a.name.localeCompare(b.name) || a.alias.localeCompare(b.alias)
+    case 'level':
+      return (a, b) => b.levelRank - a.levelRank || b.stars - a.stars
+    case 'risk':
+      return (a, b) => a.riskRank - b.riskRank || b.stars - a.stars
+    case 'quality':
+      return (a, b) =>
+        b.levelRank - a.levelRank ||
+        a.riskRank - b.riskRank ||
+        b.stars - a.stars ||
+        a.name.localeCompare(b.name)
+    default:
+      return (a, b) => b.stars - a.stars || a.name.localeCompare(b.name)
+  }
+}
+
+/**
+ * Count the values of one facet across the whole index.
+ *
+ * The panel's category row is built from this rather than a hard-coded list, so
+ * a topic the feed stops publishing disappears instead of filtering to nothing.
+ *
+ * @param {{ entries: any[] }} index - built index.
+ * @returns {{ topics: Array<{ id: string, count: number }>, levels: Array<{ id: number, count: number }>, risks: Array<{ id: string, count: number }>, health: Array<{ id: string, count: number }>, kinds: Array<{ id: string, count: number }> }} facet counts, each sorted by count.
+ */
+export function facets(index) {
+  const topics = new Map()
+  const domains = new Map()
+  const levels = new Map()
+  const risks = new Map()
+  const health = new Map()
+  const kinds = new Map()
+
+  for (const entry of index.entries) {
+    // These counts drive the filter chips, so they describe the entries a reader can
+    // reach by default: a hidden state would make a chip promise more results than it
+    // returns. The health group is the exception — it is how a state is asked for.
+    const hidden = entry.healthStatus !== 'ok'
+    if (!hidden) {
+      for (const topic of entry.topics) topics.set(topic, (topics.get(topic) || 0) + 1)
+      if (entry.domain !== null) domains.set(entry.domain, (domains.get(entry.domain) || 0) + 1)
+      levels.set(entry.level, (levels.get(entry.level) || 0) + 1)
+      risks.set(entry.riskLevel, (risks.get(entry.riskLevel) || 0) + 1)
+      kinds.set(entry.kind, (kinds.get(entry.kind) || 0) + 1)
+    }
+    health.set(entry.healthStatus, (health.get(entry.healthStatus) || 0) + 1)
+  }
+
+  /**
+   * Turn a count map into a sorted list.
+   *
+   * @param map - value to count.
+   * @returns entries sorted by descending count, then id.
+   */
+  const toList = (map) =>
+    [...map.entries()]
+      .map(([id, count]) => ({ id, count }))
+      .sort((left, right) => right.count - left.count || String(left.id).localeCompare(String(right.id)))
+
+  return {
+    topics: toList(topics),
+    domains: toList(domains),
+    levels: toList(levels),
+    risks: toList(risks),
+    health: toList(health),
+    kinds: toList(kinds),
+  }
+}
+
+/**
+ * Pick a featured set for one category.
+ *
+ * Featured entries are a separate sample, not the head of the list: repeating the
+ * first rows of the grid would waste the strip. Candidates are the installable,
+ * non-hidden entries of that category ordered by the quality blend, then a seeded
+ * shuffle picks from the strongest slice so "another batch" stays worth clicking
+ * without ever surfacing a poor plugin.
+ *
+ * @param {{ entries: any[] }} index - built index.
+ * @param {{ topic?: string, seed?: number, limit?: number }} options - category, shuffle seed, and size.
+ * @returns {any[]} the featured entries.
+ */
+/**
+ * Pick a featured set.
+ *
+ * Featured entries are a separate sample, not the head of the list: repeating the first
+ * rows of the grid would waste the strip. Candidates are the installable, healthy
+ * entries ordered by the quality blend, then a seeded shuffle picks from the strongest
+ * slice so "another batch" stays worth clicking without ever surfacing a poor plugin.
+ *
+ * The sample is deliberately independent of every list filter, including the domain
+ * pills: the strip is a recommendation, not a filtered view, and it only changes when
+ * the caller advances the seed.
+ *
+ * @param {{ entries: any[] }} index - built index.
+ * @param {{ seed?: number, limit?: number }} options - shuffle seed and size.
+ * @returns {any[]} the featured entries.
+ */
+export function featured(index, options = {}) {
+  const limit = Math.max(1, Math.min(options.limit ?? 4, 12))
+  const seed = Number.isFinite(options.seed) ? Math.abs(Math.trunc(options.seed)) : 0
+
+  const candidates = []
+  /*
+   * The candidate ranking is the same for every seed and only changes with the index, so
+   * it is computed once per generation. Before this, every "another batch" and every
+   * panel open re-sorted the whole catalogue to pick four cards.
+   */
+  let pool = index.featuredPool
+  if (pool === undefined) {
+    const candidates = []
+    for (const entry of index.entries) {
+      // A featured card must be something a reader can install and trust to exist.
+      if (entry.installSpec === null) continue
+      if (entry.healthStatus !== 'ok') continue
+      candidates.push(entry)
+    }
+
+    candidates.sort(
+      (a, b) =>
+        b.levelRank - a.levelRank ||
+        a.riskRank - b.riskRank ||
+        b.stars - a.stars ||
+        a.name.localeCompare(b.name),
+    )
+
+    // Only the strongest slice is eligible, so a reshuffle cannot promote a weak entry.
+    pool = candidates.slice(0, Math.min(candidates.length, Math.max(limit * 10, 40)))
+    index.featuredPool = pool
+  }
+
+  if (pool.length <= limit) return pool
+
+  // Deterministic shuffle: the same seed yields the same batch, which keeps a shared
+  // link reproducible while "another batch" only advances the seed.
+  const order = pool.map((entry, position) => ({ entry, key: hashSeed(`${seed}:${entry.id}`) }))
+  order.sort((a, b) => (a.key === b.key ? 0 : a.key - b.key))
+  return order.slice(0, limit).map((item) => item.entry)
+}
+
+/**
+ * A small deterministic hash used to shuffle by seed.
+ *
+ * @param {string} value - the seed and entry id.
+ * @returns a number in [0, 1).
+ */
+function hashSeed(value) {
+  let hash = 2166136261
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index)
+    hash = Math.imul(hash, 16777619)
+  }
+  return ((hash >>> 0) % 100000) / 100000
+}
+
+/**
+ * Run one query.
+ *
+ * @param {{ entries: any[] }} index - built index.
+ * @param {URLSearchParams} params - query parameters.
+ * @returns {{ total: number, entries: any[], offset: number, limit: number, nextOffset: number | null, elapsedMs: number }} page.
+ */
+export function query(index, params) {
+  const startedAt = Date.now()
+  const text = (params.get('q') || '').trim().toLowerCase()
+  const levels = new Set(listParam(params.get('level')).map(Number))
+  const risks = new Set(listParam(params.get('risk')))
+  const kinds = new Set(listParam(params.get('kind')))
+  const topics = listParam(params.get('topic'))
+  const domains = new Set(listParam(params.get('domain')))
+  const authors = new Set(listParam(params.get('author')))
+  const installableOnly = params.get('installable') === '1'
+  /**
+   * Repository-health states to include, beyond the default.
+   *
+   * The list shows only healthy repositories. A caller may still ask for a moved or
+   * delisted state by name (`health=renamed`), which is how a shared link or a direct
+   * API query reaches those entries even though the panel offers no control for it.
+   */
+  const health = new Set(listParam(params.get('health')))
+  const order = text !== '' && params.get('sort') === null ? 'relevance' : params.get('sort') || 'stars'
+
+  /*
+   * Whether only facets narrow the list.
+   *
+   * The panel sends a kind and level selection on every visit (`plugin` + `level=5` by
+   * default, ecosystem kinds and lower rungs opt-in): cached ordering per facet
+   * combination turns that into a slice instead of a 30k sort. Both are cache keys.
+   */
+  const facetOnly =
+    text === '' &&
+    risks.size === 0 &&
+    domains.size === 0 &&
+    authors.size === 0 &&
+    topics.length === 0 &&
+    health.size === 0 &&
+    !installableOnly &&
+    order !== 'relevance'
+
+  if (facetOnly) {
+    const all = sortedVisible(
+      index,
+      order,
+      kinds.size === 0 ? [] : [...kinds],
+      levels.size === 0 ? [] : [...levels],
+    )
+    const offset = Math.max(0, Math.min(Number(params.get('offset') || '0') || 0, Math.max(0, all.length - 1)))
+    const limit = Math.max(1, Math.min(Number(params.get('limit') || '50') || 50, 200))
+    const page = all.slice(offset, offset + limit)
+    return {
+      total: all.length,
+      entries: page,
+      offset,
+      limit,
+      nextOffset: offset + page.length < all.length ? offset + page.length : null,
+      elapsedMs: Date.now() - startedAt,
+    }
+  }
+
+  const matched = []
+  for (const entry of index.entries) {
+    /*
+     * A `deleted` repository usually fails to install, `renamed` and `merged` have
+     * moved, and `topic-removed` is a delisted listing — none of them belongs on a
+     * browsing surface, so the default is healthy only. `health=<state>` selects those
+     * states instead, on the same "the parameter decides the set" rule every other
+     * facet follows, so a shared link can still reach them.
+     */
+    if (health.size > 0) {
+      if (!health.has(entry.healthStatus)) continue
+    } else if (entry.healthStatus !== 'ok') {
+      continue
+    }
+    if (levels.size > 0 && !levels.has(entry.level)) continue
+    if (risks.size > 0 && !risks.has(entry.riskLevel)) continue
+    if (kinds.size > 0 && !kinds.has(entry.kind)) continue
+    // The domain is a single value, so this filter selects one (or a few) of the 16.
+    if (domains.size > 0 && !domains.has(entry.domain)) continue
+    if (authors.size > 0 && !authors.has(entry.author)) continue
+    if (installableOnly && entry.install === null) continue
+    if (topics.length > 0) {
+      let hit = true
+      for (const topic of topics) {
+        if (!entry.topics.includes(topic)) {
+          hit = false
+          break
+        }
+      }
+      if (!hit) continue
+    }
+    const rank = relevance(entry, text)
+    if (rank === Infinity) continue
+    matched.push(rank === 0 ? entry : { entry, rank })
+  }
+
+  if (order === 'relevance') {
+    matched.sort((a, b) => {
+      const left = a.entry ? a.rank : 0
+      const right = b.entry ? b.rank : 0
+      if (left !== right) return left - right
+      const leftEntry = a.entry || a
+      const rightEntry = b.entry || b
+      return rightEntry.stars - leftEntry.stars || leftEntry.name.localeCompare(rightEntry.name)
+    })
+  } else {
+    const compare = comparatorFor(order)
+    matched.sort((a, b) => compare(a.entry || a, b.entry || b))
+  }
+
+  const offset = Math.max(0, Math.min(Number(params.get('offset') || '0') || 0, Math.max(0, matched.length - 1)))
+  const limit = Math.max(1, Math.min(Number(params.get('limit') || '50') || 50, 200))
+  const page = matched.slice(offset, offset + limit).map((item) => item.entry || item)
+  const nextOffset = offset + page.length < matched.length ? offset + page.length : null
+
+  return {
+    total: matched.length,
+    entries: page,
+    offset,
+    limit,
+    nextOffset,
+    elapsedMs: Date.now() - startedAt,
+  }
+}
+
+/**
+ * The catalogue's npm ranking, by lifetime downloads.
+ *
+ * Built from the entries that actually publish a total; an entry without one cannot be
+ * placed on a list whose only ordering is that number.
+ *
+ * @param {any} index - built index.
+ * @param {{ offset?: number, limit?: number }} options - paging.
+ * @returns {{ total: number, entries: any[], offset: number, limit: number, nextOffset: number|null }} the page.
+ */
+export function npmBoard(index, options = {}) {
+  const totals = options.totals instanceof Map ? options.totals : null
+
+  /*
+   * Rebuilt when the feed map changes identity, which happens once per feed refresh. The
+   * grouping and the sort are the expensive part; both ride along with it.
+   */
+  if (index.npmRanked === undefined || index.npmTotals !== totals) {
+    index.npmTotals = totals
+
+    /*
+     * How many catalogue repositories publish each package name, counted before the
+     * measurement filter: a fork with no npm data still publishes the same name.
+     */
+    const publishers = new Map()
+    for (const entry of index.visible) {
+      const name = packageNameOf(entry) || entry.name.toLowerCase()
+      publishers.set(name, (publishers.get(name) ?? 0) + 1)
+    }
+
+    /** One group per npm package name: the row to show, and which repos share it. */
+    const groups = new Map()
+    for (const entry of index.visible) {
+      const name = packageNameOf(entry) || entry.name.toLowerCase()
+      const total = (totals !== null ? totals.get(name) : undefined) ?? entry.downloadsTotal
+      // A package with no measurement, or a mirror with none, cannot join a list ordered
+      // by that number.
+      if (typeof total !== 'number' || total <= 0) continue
+
+      const current = groups.get(name)
+      if (current === undefined) {
+        groups.set(name, { entry, total })
+        continue
+      }
+      // The best-known repository represents the package: most stars first, then the
+      // better-verified one, then whichever names a real repository.
+      const better =
+        entry.stars > current.entry.stars ||
+        (entry.stars === current.entry.stars && entry.level > current.entry.level) ||
+        (entry.stars === current.entry.stars &&
+          entry.level === current.entry.level &&
+          current.entry.source === null &&
+          entry.source !== null)
+      if (better) current.entry = entry
+    }
+
+    index.npmRanked = [...groups.entries()]
+      .map(([name, group]) => ({
+        ...group.entry,
+        packageName: name,
+        downloadsTotal: group.total,
+        sharedBy: publishers.get(name) ?? 1,
+      }))
+      .sort((a, b) => b.downloadsTotal - a.downloadsTotal)
+      // A ranking, not an inventory: the board keeps the curated list's length.
+      .slice(0, NPM_BOARD_SIZE)
+  }
+
+  const all = index.npmRanked
+  const offset = Math.max(0, Math.trunc(options.offset ?? 0))
+  const limit = Math.max(1, Math.min(Math.trunc(options.limit ?? 50), 200))
+  const page = all.slice(offset, offset + limit)
+
+  return {
+    total: all.length,
+    entries: page.map((entry, position) => ({
+      // The id stays the catalogue id so the detail overlay can find the entry; the name
+      // is the npm package the download total belongs to.
+      id: entry.id,
+      name: entry.packageName ?? entry.name,
+      title: entry.displayName === '' ? entry.name : entry.displayName,
+      description: entry.description,
+      summary: entry.summary ?? null,
+      author: entry.author ?? '',
+      repository: entry.source,
+      category: 'npm-total',
+      labels: [],
+      stars: entry.stars,
+      downloads: entry.downloadsWeek,
+      downloadsTotal: entry.downloadsTotal,
+      sharedBy: entry.sharedBy ?? 1,
+      rank: offset + position + 1,
+      boardRank: offset + position + 1,
+      version: null,
+      installSource: entry.installSpec,
+      engines: null,
+      publishedAt: null,
+    })),
+    offset,
+    limit,
+    nextOffset: offset + page.length < all.length ? offset + page.length : null,
+  }
+}
