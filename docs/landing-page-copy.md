@@ -162,7 +162,7 @@
 - 标题：`首屏不是随机洗牌，是挑过的。` / `The first screen is chosen, not shuffled.`
 - 正文：`宿主直接读 dsh.so 发布的「编辑精选」数据，只留在三条同时成立的条目：可安装的插件、L5 运行通过、低风险。` / `The host reads dsh.so's published editor-pick data and keeps only entries where three things hold at once: an installable plugin, an L5 run test, and low risk.`
 - 证据：三个亮起的筛子 `L5 运行实测` / `可安装插件` / `低风险`，后面三个灰掉的 `生态` / `L3/L4` / `高风险`。
-- 三条要点：推荐理由是编辑原话不是 AI 摘要；「换一换」只在清单内换序；抓不到时 6 小时磁盘缓存 → 内置快照，首屏不会空。
+- 三条要点：推荐理由是编辑原话不是 AI 摘要；「换一换」只在清单内换序；过期也先给上次那份、后台再刷新，首次运行断网才用内置快照，首屏不会空。
 - 新增理由：首屏推荐从「按索引排序」改成了「跟随 dsh.so 编辑精选」，这是 v0.1.0 之后最显眼的行为变化，旧稿没写。
 
 ### 03 SIX DOORS / 六个目的地

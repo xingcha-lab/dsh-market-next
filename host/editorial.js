@@ -22,6 +22,7 @@ import path from 'node:path'
 
 import {
   DEFAULT_FEED_LANG,
+  EDITORIAL_COLD_TIMEOUT_MS,
   EDITORIAL_FEED_URL,
   EDITORIAL_MAX_BYTES,
   EDITORIAL_RETRY_MS,
@@ -159,6 +160,10 @@ async function writeCache(file, value) {
  * The store never throws: a pick list is a recommendation, and a failed read must not
  * turn into a failed panel. Every failure degrades one step — fresh cache, then stale
  * cache, then the shipped snapshot.
+ *
+ * A stale cache is served while it is revalidated in the background, because the list is
+ * a few kilobytes of curation that changes a few times a month: an open panel should not
+ * wait on the CDN for it. Only a cold start, with no list at all, waits on the request.
  */
 export class EditorialStore {
   /**
@@ -186,10 +191,16 @@ export class EditorialStore {
     this.now = now
     /** Settled answers per language, so a request never re-reads the feed. */
     this.memo = new Map()
+    /** Revalidations in flight per language, so concurrent readers share one request. */
+    this.refreshing = new Map()
   }
 
   /**
    * The pick list for one language.
+   *
+   * A fresh list answers from memory or disk. A stale list answers from disk and is
+   * revalidated behind the response; only a cold start, which has no list at all, waits
+   * on the feed.
    *
    * @param {unknown} lang - the panel language; anything unknown is the default.
    * @returns {Promise<{ picks: Array<{ id: string, alias: string, reason: string, rank: number }>, source: 'cache' | 'network' | 'cache-stale' | 'snapshot', fetchedAt: number }>} the picks and where they came from.
@@ -200,32 +211,86 @@ export class EditorialStore {
     const settled = this.memo.get(key)
     if (settled !== undefined && settled.until > now) return settled.value
 
-    const file = this.fileFor(key)
-    const cached = await readCache(file)
+    const cached = await readCache(this.fileFor(key))
     if (cached !== null && cached.fetchedAt > 0 && now - cached.fetchedAt < this.ttlMs) {
       const value = { picks: cached.picks, source: 'cache', fetchedAt: cached.fetchedAt }
       this.memo.set(key, { value, until: cached.fetchedAt + this.ttlMs })
       return value
     }
 
-    const fetched = await this.fetchFeed(key)
-    if (fetched !== null) {
-      const value = { picks: fetched.picks, source: 'network', fetchedAt: fetched.fetchedAt }
-      this.memo.set(key, { value, until: fetched.fetchedAt + this.ttlMs })
-      writeCache(file, fetched).catch((error) => {
-        this.warn(`editorial: cache write failed: ${describe(error)}`)
-      })
-      return value
-    }
-
     if (cached !== null) {
+      // The last good list is still the curation, a few hours older than the CDN copy.
+      // Serve it now and revalidate behind the response: opening the panel is a bad
+      // place to wait on a request for a file measured in kilobytes.
       const value = { picks: cached.picks, source: 'cache-stale', fetchedAt: cached.fetchedAt }
       this.memo.set(key, { value, until: now + this.retryMs })
+      void this.refresh(key)
       return value
     }
 
+    const fetched = await this.fetchFeed(key, EDITORIAL_COLD_TIMEOUT_MS)
+    if (fetched !== null) return this.settle(key, fetched)
+
+    // The short read missed. Show the shipped list, and let a full-length read keep
+    // trying behind it: a list that arrives a second later still becomes the answer.
     const value = { picks: snapshotPicks(), source: 'snapshot', fetchedAt: 0 }
     this.memo.set(key, { value, until: now + this.retryMs })
+    void this.refresh(key)
+    return value
+  }
+
+  /**
+   * Bring one language up to date without making a reader wait.
+   *
+   * Concurrent callers share one request, and a failed revalidation is quiet: the caller
+   * already holds the stale list, and the next read tries again after the retry window.
+   *
+   * @param {unknown} lang - the panel language; anything unknown is the default.
+   * @returns {Promise<{ picks: any[], source: 'network', fetchedAt: number } | null>} the new list, or null.
+   */
+  async refresh(lang = DEFAULT_FEED_LANG) {
+    const key = feedLanguageOf(lang)
+    const running = this.refreshing.get(key)
+    if (running !== undefined) return running
+
+    const run = this.fetchFeed(key).then((fetched) => (fetched === null ? null : this.settle(key, fetched)))
+    this.refreshing.set(key, run)
+    try {
+      return await run
+    } finally {
+      this.refreshing.delete(key)
+    }
+  }
+
+  /**
+   * Warm one language, so the first panel open does not pay for the read.
+   *
+   * Startup is where a network round trip is affordable: the list is fetched here, once,
+   * instead of on the request that paints the strip.
+   *
+   * @param {unknown} lang - the panel language; anything unknown is the default.
+   * @returns {Promise<{ picks: any[], source: string, fetchedAt: number }>} the list, best effort.
+   */
+  async prefetch(lang = DEFAULT_FEED_LANG) {
+    const value = await this.picks(lang)
+    if (value.source === 'network' || value.source === 'cache') return value
+    const refreshed = await this.refresh(lang)
+    return refreshed ?? value
+  }
+
+  /**
+   * Keep a fetched list: memory first, disk behind the response.
+   *
+   * @param {string} key - `zh` or `en`.
+   * @param {{ picks: any[], fetchedAt: number, url: string }} fetched - a parsed feed.
+   * @returns {{ picks: any[], source: 'network', fetchedAt: number }} the answer to hand back.
+   */
+  settle(key, fetched) {
+    const value = { picks: fetched.picks, source: 'network', fetchedAt: fetched.fetchedAt }
+    this.memo.set(key, { value, until: fetched.fetchedAt + this.ttlMs })
+    writeCache(this.fileFor(key), fetched).catch((error) => {
+      this.warn(`editorial: cache write failed: ${describe(error)}`)
+    })
     return value
   }
 
@@ -245,9 +310,10 @@ export class EditorialStore {
    * per-language reason is chosen while parsing, not after a second request.
    *
    * @param {string} lang - `zh` or `en`.
+   * @param {number} [timeoutMs] - how long the read may take.
    * @returns {Promise<{ picks: any[], fetchedAt: number, url: string } | null>} the parsed list, or null.
    */
-  async fetchFeed(lang) {
+  async fetchFeed(lang, timeoutMs = EDITORIAL_TIMEOUT_MS) {
     const url = EDITORIAL_FEED_URL
     const transport = typeof this.fetchImpl === 'function' ? this.fetchImpl : fetch
     let response
@@ -255,7 +321,7 @@ export class EditorialStore {
       response = await transport(url, {
         headers: { accept: 'application/json' },
         redirect: 'follow',
-        signal: AbortSignal.timeout(EDITORIAL_TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       })
     } catch (error) {
       this.warn(`editorial: request failed: ${describe(error)}`)

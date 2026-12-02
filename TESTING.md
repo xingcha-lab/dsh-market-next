@@ -199,7 +199,7 @@ npm 快捷入口：
 | FEA-04 | 分类联动 | 选择分类 | 精选跟随分类，空分类隐藏 | manual |
 | FEA-05 | 数据源 | `node scripts/check-featured.mjs` | 0 号 seed 的整表顺序与 `cdn.dsh.so/data/editor-picks.json` 一致，理由为编辑原话 | check-featured |
 | FEA-06 | 三道门 | 同上，逐条审计 | 只出现 `kind=plugin` + `level=5` + `riskLevel=low` + 可安装 + 健康；生态应用与 L3/L4 条目被剔除 | check-featured / source-featured |
-| FEA-07 | 降级 | 断网后重启宿主 | 先用 6 小时磁盘缓存，再退到内置快照，首屏不为空 | editorial picks（host 用例） |
+| FEA-07 | 降级 | 断网后重启宿主 | 先用最近一次列表（6 小时内读缓存；超过 6 小时也先给旧列表、后台再抓），抓不到才退到内置快照，首屏不为空 | editorial picks（host 用例） |
 
 ### 7.5 详情与作者（DET/AUT）
 

@@ -935,7 +935,7 @@ test('the snapshot keeps the strip populated when the CDN is unreachable', () =>
   assert.ok(shipped.some((pick) => pick.id === 'modlens'))
 })
 
-testAsync('a fetched list is read back from disk', async () => {
+await testAsync('a fetched list is read back from disk', async () => {
   const dir = scratchDir('dsh-market-next-editorial-')
   const file = path.join(dir, 'editorial-zh.json')
   const first = new EditorialStore({
@@ -976,7 +976,7 @@ testAsync('a fetched list is read back from disk', async () => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-testAsync('a failed read keeps the last good list', async () => {
+await testAsync('a failed read keeps the last good list', async () => {
   const dir = scratchDir('dsh-market-next-editorial-')
   const file = path.join(dir, 'editorial-zh.json')
   const writer = new EditorialStore({
@@ -1005,7 +1005,73 @@ testAsync('a failed read keeps the last good list', async () => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-testAsync('a cold start behind a blocked CDN falls back to the snapshot', async () => {
+await testAsync('a stale list answers without waiting on the feed', async () => {
+  const dir = scratchDir('dsh-market-next-editorial-')
+  const file = path.join(dir, 'editorial-zh.json')
+  const writer = new EditorialStore({
+    fetchImpl: async () => new Response(feedText, { status: 200 }),
+    fileFor: () => file,
+    now: () => 1_000,
+  })
+  await writer.picks('zh')
+  for (let attempt = 0; attempt < 50 && !existsSync(file); attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+
+  // The feed is reachable but slow: the panel must not wait for it to open.
+  let fetched = 0
+  const store = new EditorialStore({
+    fetchImpl: async () => {
+      fetched += 1
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      return new Response(feedText, { status: 200 })
+    },
+    fileFor: () => file,
+    now: () => 1_000 + 24 * 60 * 60 * 1000,
+  })
+  const startedAt = Date.now()
+  const value = await store.picks('zh')
+  assert.equal(value.source, 'cache-stale')
+  assert.ok(Date.now() - startedAt < 300, 'a stale list must not wait on the feed')
+  assert.deepEqual(
+    value.picks.map((pick) => pick.id),
+    ['modlens', 'dsh-better-sidebar', 'deepseek-harness'],
+  )
+
+  // One revalidation was started behind the answer; it fills the store once it lands.
+  const refreshed = await store.refresh('zh')
+  assert.equal(fetched, 1)
+  assert.equal(refreshed.source, 'network')
+  assert.equal((await store.picks('zh')).source, 'network')
+  rmSync(dir, { recursive: true, force: true })
+})
+
+await testAsync('the startup prefetch leaves the panel a fresh list', async () => {
+  const dir = scratchDir('dsh-market-next-editorial-')
+  const file = path.join(dir, 'editorial-zh.json')
+  let fetched = 0
+  const store = new EditorialStore({
+    fetchImpl: async () => {
+      fetched += 1
+      return new Response(feedText, { status: 200 })
+    },
+    fileFor: () => file,
+  })
+  const warmed = await store.prefetch('zh')
+  assert.equal(fetched, 1)
+  assert.equal(warmed.source, 'network')
+  for (let attempt = 0; attempt < 50 && !existsSync(file); attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+
+  // The panel then reads memory, not the feed.
+  const value = await store.picks('zh')
+  assert.equal(value.source, 'network')
+  assert.equal(fetched, 1)
+  rmSync(dir, { recursive: true, force: true })
+})
+
+await testAsync('a cold start behind a blocked CDN falls back to the snapshot', async () => {
   const dir = scratchDir('dsh-market-next-editorial-')
   const store = new EditorialStore({
     fetchImpl: async () => {
@@ -1019,7 +1085,7 @@ testAsync('a cold start behind a blocked CDN falls back to the snapshot', async 
   rmSync(dir, { recursive: true, force: true })
 })
 
-testAsync('a feed with no items is not a list', async () => {
+await testAsync('a feed with no items is not a list', async () => {
   // A curation that emptied out must not leave the strip claiming anything.
   const dir = scratchDir('dsh-market-next-editorial-')
   const store = new EditorialStore({
@@ -1031,7 +1097,7 @@ testAsync('a feed with no items is not a list', async () => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-testAsync('a body that is not JSON is not a list', async () => {
+await testAsync('a body that is not JSON is not a list', async () => {
   // A CDN error page or a stale HTML route must degrade like any other failed read.
   const dir = scratchDir('dsh-market-next-editorial-')
   const store = new EditorialStore({

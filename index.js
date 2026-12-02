@@ -407,10 +407,15 @@ export function apply(ctx, config) {
   )
 
   // Warm the cache shortly after activation: the first panel open should render
-  // from disk instead of waiting on a 14.7 MB download.
+  // from disk instead of waiting on a 14.7 MB download, and the editorial strip
+  // should not wait on a request for a 7 KB feed. Neither read depends on the
+  // other, so they warm in parallel rather than one after the other.
   const warmup = setTimeout(() => {
     ensureStoreDir()
-      .then(() => feed.load())
+      .then(() => Promise.all([
+        feed.load(),
+        editorial.prefetch(feed.lang),
+      ]))
       .catch((error) => logger.warn(`dsh-market-next: warmup failed: ${messageOf(error)}`))
   }, 1200)
   warmup.unref?.()

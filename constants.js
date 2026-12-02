@@ -128,8 +128,22 @@ export const EDITORIAL_TTL_MS = 6 * 60 * 60 * 1000
 /** After a failed read, wait this long before asking dsh.so again. */
 export const EDITORIAL_RETRY_MS = 10 * 60 * 1000
 
-/** Upper bound on the feed read. */
+/**
+ * Upper bound on a revalidation read.
+ *
+ * A revalidation runs behind a response the panel already has, so it may take the time
+ * a slow CDN needs (measured ~0.3-2.3 s) without costing anyone a paint.
+ */
 export const EDITORIAL_TIMEOUT_MS = 8000
+
+/**
+ * Upper bound on the read a cold start waits for.
+ *
+ * A cold start has no list at all, so this is the one read a panel can be made to wait
+ * on. It is deliberately shorter than a revalidation: if the CDN misses it, the strip
+ * shows the shipped snapshot and the full-length read continues in the background.
+ */
+export const EDITORIAL_COLD_TIMEOUT_MS = 2500
 
 /** Upper bound on the feed's size; the document is ~7 KB today. */
 export const EDITORIAL_MAX_BYTES = 4 * 1024 * 1024
