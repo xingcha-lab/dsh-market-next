@@ -1303,6 +1303,18 @@
   white-space: nowrap;
 }
 
+/*
+ * The editorial marker.
+ *
+ * Same chip, tinted: a curated reason is a different claim from a registry summary, and
+ * the strip is the one place a reader meets it.
+ */
+.dsh-market-next--app .dsm-ai-tag--pick {
+  border-color: color-mix(in srgb, var(--dshm-accent) 32%, transparent);
+  background: color-mix(in srgb, var(--dshm-accent) 10%, transparent);
+  color: var(--dshm-accent);
+}
+
 .dsh-market-next--app .dsm-fav {
   display: grid;
   place-items: center;

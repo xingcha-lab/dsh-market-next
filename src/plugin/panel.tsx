@@ -1106,12 +1106,11 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   )
 
   /*
-   * The featured strip is an independent recommendation.
+   * The featured strip is dsh.so's editorial list, not a recommendation of our own.
    *
-   * It is drawn from the whole index and deliberately ignores the pill row: switching
-   * domain filters the grid below, while the strip only changes through its own "another
-   * batch" control. Tying it to the filter made the strip reshuffle on every pill click,
-   * which read as the page losing its place rather than as a filtered view.
+   * The Host mirrors the "编辑精选" pack and keeps only its L5, low-risk, installable
+   * plugins; the strip therefore ignores the pill row entirely. It changes when the seed
+   * advances and when the editors change their list, never when a filter changes.
    */
   const featuredState = useFeatured()
   // The leaderboard is a second feed, so its board selection is local to this view

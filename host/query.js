@@ -463,74 +463,129 @@ export function facets(index) {
 }
 
 /**
- * Pick a featured set for one category.
+ * Pick the editorial picks for one batch.
  *
- * Featured entries are a separate sample, not the head of the list: repeating the
- * first rows of the grid would waste the strip. Candidates are the installable,
- * non-hidden entries of that category ordered by the quality blend, then a seeded
- * shuffle picks from the strongest slice so "another batch" stays worth clicking
- * without ever surfacing a poor plugin.
+ * The strip mirrors dsh.so's "编辑精选" feed instead of sampling the whole
+ * catalogue: the panel's job here is to follow that curation, not to invent one. The
+ * picks keep the editors' order, so the first card is their first recommendation; the
+ * seed only rotates among them so "another batch" still has something else to show.
  *
- * @param {{ entries: any[] }} index - built index.
- * @param {{ topic?: string, seed?: number, limit?: number }} options - category, shuffle seed, and size.
- * @returns {any[]} the featured entries.
- */
-/**
- * Pick a featured set.
+ * Three gates apply, because the curation is broader than the promise the strip makes: a
+ * pick must be a plugin (the feed also lists ecosystem apps, which cannot be installed
+ * this way), the catalogue must agree it reached L5 at low risk, and it must still be
+ * installable and reachable. The feed carries no badges itself, so every gate here is
+ * read from the catalogue.
  *
- * Featured entries are a separate sample, not the head of the list: repeating the first
- * rows of the grid would waste the strip. Candidates are the installable, healthy
- * entries ordered by the quality blend, then a seeded shuffle picks from the strongest
- * slice so "another batch" stays worth clicking without ever surfacing a poor plugin.
- *
- * The sample is deliberately independent of every list filter, including the domain
- * pills: the strip is a recommendation, not a filtered view, and it only changes when
- * the caller advances the seed.
- *
- * @param {{ entries: any[] }} index - built index.
- * @param {{ seed?: number, limit?: number }} options - shuffle seed and size.
- * @returns {any[]} the featured entries.
+ * @param {{ entries: any[], byId: Map<string, any>, byPackage: Map<string, any> }} index - built index.
+ * @param {{ seed?: number, limit?: number, picks?: Array<{ id: string, alias?: string, reason?: string, rank?: number }> }} options - the editorial picks, shuffle seed, and size.
+ * @returns {any[]} the featured entries, in the batch's order.
  */
 export function featured(index, options = {}) {
   const limit = Math.max(1, Math.min(options.limit ?? 4, 12))
   const seed = Number.isFinite(options.seed) ? Math.abs(Math.trunc(options.seed)) : 0
+  const picks = selectPicks(options.picks)
 
-  const candidates = []
   /*
-   * The candidate ranking is the same for every seed and only changes with the index, so
-   * it is computed once per generation. Before this, every "another batch" and every
-   * panel open re-sorted the whole catalogue to pick four cards.
+   * The pool only changes when the editorial list or the index does, so it is cached on
+   * the index beside the orderings buildIndex() owns. The key carries the reason as well
+   * as the id: a pick's copy can change without its position changing.
    */
-  let pool = index.featuredPool
-  if (pool === undefined) {
-    const candidates = []
-    for (const entry of index.entries) {
-      // A featured card must be something a reader can install and trust to exist.
-      if (entry.installSpec === null) continue
-      if (entry.healthStatus !== 'ok') continue
-      candidates.push(entry)
-    }
-
-    candidates.sort(
-      (a, b) =>
-        b.levelRank - a.levelRank ||
-        a.riskRank - b.riskRank ||
-        b.stars - a.stars ||
-        a.name.localeCompare(b.name),
-    )
-
-    // Only the strongest slice is eligible, so a reshuffle cannot promote a weak entry.
-    pool = candidates.slice(0, Math.min(candidates.length, Math.max(limit * 10, 40)))
-    index.featuredPool = pool
+  const key = picks.map((pick) => `${pick.id}\u0000${pick.reason}`).join('\u0001')
+  if (index.featuredPool === undefined || index.featuredPoolKey !== key) {
+    index.featuredPool = buildEditorialPool(index, picks)
+    index.featuredPoolKey = key
   }
+  const pool = index.featuredPool
+  if (pool.length === 0) return []
 
-  if (pool.length <= limit) return pool
+  // The editors' order is already the ranking, so a fresh open leads with their first pick.
+  if (seed === 0 || pool.length <= 1) return pool.slice(0, limit)
 
-  // Deterministic shuffle: the same seed yields the same batch, which keeps a shared
+  // Deterministic rotation: the same seed yields the same batch, which keeps a shared
   // link reproducible while "another batch" only advances the seed.
-  const order = pool.map((entry, position) => ({ entry, key: hashSeed(`${seed}:${entry.id}`) }))
-  order.sort((a, b) => (a.key === b.key ? 0 : a.key - b.key))
+  const order = pool.map((entry, position) => ({
+    entry,
+    position,
+    key: hashSeed(`${seed}:${position}:${entry.id}`),
+  }))
+  order.sort((left, right) => left.key - right.key || left.position - right.position)
   return order.slice(0, limit).map((item) => item.entry)
+}
+
+/**
+ * Turn a request's picks into a validated list in editorial order.
+ *
+ * @param {unknown} value - the picks the caller passed.
+ * @returns {Array<{ id: string, alias: string, reason: string, rank: number }>} the picks.
+ */
+function selectPicks(value) {
+  if (!Array.isArray(value)) return []
+  const picks = []
+  for (const pick of value) {
+    if (pick === null || typeof pick !== 'object') continue
+    const id = typeof pick.id === 'string' ? pick.id.trim() : ''
+    if (id === '') continue
+    picks.push({
+      id,
+      alias: typeof pick.alias === 'string' ? pick.alias : '',
+      reason: typeof pick.reason === 'string' ? pick.reason : '',
+      rank: typeof pick.rank === 'number' && Number.isFinite(pick.rank) ? pick.rank : picks.length + 1,
+    })
+  }
+  return picks.sort((left, right) => left.rank - right.rank)
+}
+
+/**
+ * Map the editorial picks onto catalogue entries the strip may show.
+ *
+ * A pick names a catalogue id; the feed also carries the package name, so the package map
+ * is the second chance. Every gate is checked against the catalogue rather than the feed,
+ * because the catalogue is what an install would resolve to.
+ *
+ * @param {{ byId: Map<string, any>, byPackage: Map<string, any> }} index - built index.
+ * @param {Array<{ id: string, alias: string, reason: string, rank: number }>} picks - the editorial picks.
+ * @returns {any[]} the entries, each carrying its editorial line.
+ */
+function buildEditorialPool(index, picks) {
+  const pool = []
+  const seen = new Set()
+  for (const pick of picks) {
+    const entry = resolvePick(index, pick)
+    if (entry === null || seen.has(entry.id)) continue
+    // A card promises an installable, reachable plugin that was verified to run at low risk.
+    if (entry.kind !== 'plugin') continue
+    if (entry.level !== 5) continue
+    if (entry.riskLevel !== 'low') continue
+    if (entry.installSpec === null) continue
+    if (entry.healthStatus !== 'ok') continue
+    seen.add(entry.id)
+    /*
+     * Renumbered after the gates, not before: the feed's rank counts every curated item,
+     * including the ecosystem apps and the below-L5 picks this strip cannot show. A card
+     * numbered 1 must therefore be the first card a reader can actually install, or the
+     * strip would open on a gap it never fills.
+     */
+    pool.push({ ...entry, editorial: { rank: pool.length + 1, reason: pick.reason } })
+  }
+  return pool
+}
+
+/**
+ * Find the catalogue entry one pick names.
+ *
+ * @param {{ byId: Map<string, any>, byPackage: Map<string, any> }} index - built index.
+ * @param {{ id: string, alias: string }} pick - one editorial pick.
+ * @returns {any | null} the entry, or null when the catalogue does not have it.
+ */
+function resolvePick(index, pick) {
+  const byId = index.byId.get(pick.id)
+  if (byId !== undefined) return byId
+  for (const name of [pick.alias, pick.id]) {
+    if (typeof name !== 'string' || name === '') continue
+    const byPackage = index.byPackage?.get(name.toLowerCase())
+    if (byPackage !== undefined) return byPackage
+  }
+  return null
 }
 
 /**

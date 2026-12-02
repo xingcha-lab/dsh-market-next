@@ -326,11 +326,15 @@ async function handleGet(route, url, response, deps) {
       sendJson(response, 200, { ok: true, data: [] })
       return
     }
-    // No filter parameters: the strip is a recommendation, and it changes only when the
-    // caller advances `seed`.
+    /*
+     * No filter parameters: the strip follows dsh.so's editorial list, so it changes
+     * only when the caller advances `seed` or that list itself does. The picks are
+     * filtered against the catalogue in query.featured().
+     */
     const seed = Number(url.searchParams.get('seed') || '0')
     const limit = Number(url.searchParams.get('limit') || '4')
-    const entries = deps.featured(deps.ensureIndex(), { seed, limit })
+    const editorial = await deps.editorial.picks(deps.feed.lang)
+    const entries = deps.featured(deps.ensureIndex(), { seed, limit, picks: editorial.picks })
     sendJson(response, 200, { ok: true, data: entries })
     return
   }

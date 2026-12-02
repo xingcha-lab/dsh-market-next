@@ -43,8 +43,10 @@ import { withDshUtm } from '../src/plugin/links'
 import { titleFromSpec } from '../src/plugin/spec-title'
 import { shouldLoad } from '../src/plugin/infinite'
 import { blurbOf, sentencesOf } from '../src/plugin/blurb'
-import { HealthBadge, LevelBadge, PluginCard, RiskBadge } from '../src/plugin/badges'
-import { MarketCard, VerifiedBadge } from '../src/plugin/market-ui'
+import { AiSummaryTag, HealthBadge, LevelBadge, PluginCard, RiskBadge } from '../src/plugin/badges'
+import { EditorialTag } from '../src/plugin/badges'
+import { FeatureHero, FeatureSpot, MarketCard, VerifiedBadge } from '../src/plugin/market-ui'
+import { editorialReasonOf } from '../src/plugin/blurb'
 import { VersionTag } from '../src/plugin/badges'
 import { installedVersionOf, resolvePluginVersion, testedVersionOf, versionInSpec } from '../src/plugin/plugin-version'
 import { bootReleaseVersion } from '../src/plugin/runtime'
@@ -1587,6 +1589,67 @@ test('a card puts the version at the right of its category line', () => {
   assert.equal(installedTag.value, '0.12.0')
   // Nothing known: the tag resolves to unknown and therefore renders nothing.
   assert.equal(tagOf(null).kind, 'unknown')
+})
+
+test('the strip shows the editors reason and labels it, not as an AI summary', () => {
+  setLang('zh')
+
+  /** Depth-first search for the element carrying one class name. */
+  const findByClass = (node: unknown, name: string): { props: Record<string, any> } | null => {
+    if (node === null || typeof node !== 'object') return null
+    const element = node as { props?: Record<string, any> }
+    const className = element.props?.className
+    if (typeof className === 'string' && className.split(' ').includes(name)) return element as { props: Record<string, any> }
+    const children = element.props?.children
+    for (const child of Array.isArray(children) ? children : [children]) {
+      const hit = findByClass(child, name)
+      if (hit !== null) return hit
+    }
+    return null
+  }
+
+  const entryOf = (editorial: { rank: number; reason: string } | null) =>
+    ({
+      id: 'modlens', alias: '@liustack/modlens', name: 'modlens', description: '作者原文', stars: 1,
+      topics: [], install: null, installProfile: null, installSpec: '@liustack/modlens', kind: 'plugin',
+      source: null, download: null, url: '', level: 5, levelRank: 5, levelLabel: 'L5 · Run tested',
+      securityStatus: 'audited', riskLevel: 'low', riskRank: 0, healthStatus: 'ok', renamedTo: null,
+      avatarOwner: 'liustack', summary: { text: 'AI 摘要' }, editorial,
+    }) as unknown as MarketEntry
+
+  const reason = '纯文本模型看不了图：贴一张图，直接拿到结构化证据。'
+  const props = {
+    state: { status: 'not-installed' } as never,
+    latest: null,
+    onOpen: () => {},
+    onInstall: () => {},
+    onUpdate: () => {},
+  }
+
+  const hero = findByClass(FeatureHero({ entry: entryOf({ rank: 3, reason }), ...props }), 'dsm-hero-desc')
+  assert.ok(hero !== null, 'the hero must have a description line')
+  const heroChildren = hero.props.children as unknown[]
+  assert.equal((heroChildren[0] as { type?: unknown }).type, EditorialTag, 'the copy must carry the editorial label')
+  assert.equal(heroChildren[1], reason, 'the copy must be the editors reason, not the summary')
+
+  const spot = findByClass(FeatureSpot({ entry: entryOf({ rank: 3, reason }), runtimeVersion: null, ...props }), 'dsm-spot-desc')
+  const spotChildren = spot?.props.children as unknown[] | undefined
+  assert.ok(spotChildren !== undefined, 'the secondary card must have a description line')
+  assert.equal((spotChildren[0] as { type?: unknown }).type, EditorialTag)
+  assert.equal(spotChildren[1], reason)
+
+  // A grid card is not curated: it keeps the summary and never borrows the label.
+  const grid = MarketCard({ entry: entryOf({ rank: 3, reason: '' }), ...props, favorite: false, onToggleFavorite: () => {}, runtimeVersion: null })
+  const gridText = JSON.stringify(grid)
+  assert.ok(!gridText.includes(t('editorialTag')), 'a grid card must not carry the editorial label')
+
+  // No editorial line: the old path is unchanged, AI label and summary.
+  const fallback = findByClass(FeatureHero({ entry: entryOf(null), ...props }), 'dsm-hero-desc')
+  const fallbackChildren = fallback?.props.children as unknown[]
+  assert.equal((fallbackChildren[0] as { type?: unknown }).type, AiSummaryTag)
+  assert.equal(fallbackChildren[1], 'AI 摘要')
+  assert.equal(editorialReasonOf({ editorial: null }), '')
+  assert.equal(editorialReasonOf({ editorial: { rank: 1, reason: '  ' } }), '')
 })
 
 console.log('version scope')

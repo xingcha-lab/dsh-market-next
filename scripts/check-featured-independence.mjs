@@ -2,15 +2,19 @@
 /**
  * Guard the featured strip's independence from the list filters.
  *
- * The strip is a recommendation, not a filtered view. Tying it to the pill row made it
- * reshuffle on every pill click, which read as the page losing its place. Three things
- * must stay true:
+ * The strip mirrors dsh.so's "编辑精选" list, and only its promises. It is not a filtered
+ * view, so tying it to the pill row made it reshuffle on every pill click, which read as
+ * the page losing its place. Five things must stay true:
  *
  *   1. the panel asks for a batch without passing any filter,
  *   2. the hook re-fetches only when the seed advances or the panel language changes —
  *      the language is the copy the strip is written in, not a filter over which plugins
- *      qualify — and
- *   3. the Host exposes no filter parameter for it.
+ *      qualify —
+ *   3. the Host exposes no filter parameter for it,
+ *   4. the picks come from the editorial store, never from the client and never from a
+ *      sample of the catalogue, and
+ *   5. a card still promises an installable plugin, verified at L5, at low risk — the
+ *      feed is only a curation, so that promise can only come from the catalogue.
  *
  * Usage: node scripts/check-featured-independence.mjs
  */
@@ -46,6 +50,35 @@ const route = api.slice(api.indexOf("route === '/featured'"), api.indexOf("route
 if (/searchParams\.get\('(topic|domain)'\)/.test(route)) {
   problems.push('the featured route still reads a filter parameter')
 }
+if (/searchParams\.get\('picks'\)/.test(route)) {
+  problems.push('the featured route lets the caller name the picks; the list must come from the editorial store')
+}
+if (!/deps\.editorial\.picks\(/.test(route)) {
+  problems.push('the featured route does not read the editorial store')
+}
+
+// The three gates are the reason the strip can be trusted; each must survive an edit.
+for (const gate of ["entry.kind !== 'plugin'", 'entry.level !== 5', "entry.riskLevel !== 'low'"]) {
+  if (!featuredBlock.includes(gate)) {
+    problems.push(`the featured pool no longer applies ${gate}`)
+  }
+}
+
+// The feed is a curation, not a verification: it carries no rung, no risk and no install
+// command. The three gates above are therefore the whole promise, and the editorial
+// module must neither claim a badge it cannot read nor lose the editors' own reasons.
+const editorial = readFileSync(path.join(root, 'host', 'editorial.js'), 'utf8')
+for (const claim of ['pick.level', 'pick.risk', 'pick.installable']) {
+  if (editorial.includes(claim)) {
+    problems.push(`the editorial module still reads ${claim}, which the feed does not carry`)
+  }
+}
+if (!editorial.includes('EDITORIAL_FEED_URL')) {
+  problems.push('the editorial module no longer reads the published feed')
+}
+if (!editorial.includes('reason[lang]')) {
+  problems.push("the editorial module no longer reads the editor's reason per language")
+}
 
 if (problems.length > 0) {
   console.log('')
@@ -53,4 +86,4 @@ if (problems.length > 0) {
   process.exit(1)
 }
 
-console.log('the featured strip answers to its own seed, not to the list filters')
+console.log('the featured strip follows the editorial list, at L5 low risk, on its own seed')

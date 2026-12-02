@@ -829,6 +829,12 @@ const DICT: Record<string, Entry> = {
   publishPlugin: { zh: '发布插件', en: 'Publish a plugin' },
   featuredEyebrow: { zh: '编辑推荐 · {domain}', en: "Editor's pick · {domain}" },
   featuredPick: { zh: '编辑精选', en: "Editor's pick" },
+  /** Marks copy that is dsh.so's editorial reason for a pick, not the entry's own words. */
+  editorialTag: { zh: '编辑推荐', en: "Editor's pick" },
+  editorialHint: {
+    zh: 'dsh.so 编辑为本条精选写的推荐理由',
+    en: "Why dsh.so's editors put this in the editorial list",
+  },
   featuredShuffle: { zh: '换一换', en: 'Shuffle' },
   featuredShuffleHint: { zh: '换一组编辑精选', en: 'Draw another editor’s pick batch' },
   sortLabel: { zh: '排序', en: 'Sort' },

@@ -5,7 +5,7 @@
 > 已定：英文默认 `https://www.dsh.so/market/plugin/`，中文镜像 `https://www.dsh.so/zh/market/plugin/`；品牌写法 `DSH.SO 插件市场` / `DSH.SO Plugin Market`；版本 `v0.1.0`。
 > **身份红线（2026-11-26 修正）**：它是 **DSH 插件**，不是应用。禁止「app / 应用 / 独立客户端 / 下载安装包」；正确说法是「一行 `dsh plugin add`，侧栏底部多一个入口」。路径已定为 `/market/plugin/`（原 `/market/app/` 作废）。
 > 下图与正文中英并列，**英文是默认语言**（根路径），中文只出现在 `/zh/`。
-> 数字口径：截至 2026-11-25。收录 37,068；L5 运行实测 22,492；动态审计记录 2,391。所有数字在页面上必须带 as-of，不得写成「实时」。
+> 数字口径：截至 2026-12-02（本机缓存索引 32,347 条，`generatedAt` = 2026-12-02T00:01Z，刷新于 04:49Z）。收录 **32,347**；**默认视图 20,847 条**（= L5 运行实测 + 插件，宿主首屏的实际请求口径）；再叠加低风险是 **20,075 条**（编辑精选/推荐的三道门）。`kind` 字段实际只有 `ecosystem-app / ecosystem-plugin / none`，页面统一说「插件」（`kind` 里没有 plugin 这个值，别把内部过滤条件写上去）。旧稿的 22,492 是 11-25 的「L5 总数」，31,764 / 20,384 / 19,612 分别是 11-30 快照的收录、默认视图、低风险推荐，均已过期。**2,391「动态审计记录」在索引里无法复现（`security` 只有 status/riskLevel），暂不上首屏。** 所有数字在页面上必须带 as-of，不得写成「实时」；可用 `node docs/verify-numbers.mjs` 复现。
 
 ---
 
@@ -16,7 +16,7 @@
 3. **禁用词**：最安全、100% 安全、零风险、官方认证、永久免费、革命性。
 4. **形容词每句最多一个**，能用动词就不用形容词。
 5. **诚实三件套**必须出现：AI 摘要带标、审计是自动化非人工、数据是 CC-BY 且非背书。
-6. 英文：短句、主动语态、句首大写、不用感叹号；数字用 `37,000+`，中文用「3.7 万」。
+6. 英文：短句、主动语态、句首大写、不用感叹号；数字用 `30,000+`，中文用「3 万多个」。
 
 ---
 
@@ -31,17 +31,17 @@
 | 导航④ | 快速开始 | Get started |
 | 导航⑤ | 常见问题 | FAQ |
 | 顶部 CTA | 安装 | Install |
-| 页脚 · 数据 | 数据：dsh.so — DSH Developer Hub（CC-BY-4.0）· 索引截至 2026-11-25 | Data: dsh.so — DSH Developer Hub (CC-BY-4.0) · index as of 2026-11-25 |
+| 页脚 · 数据 | 数据：dsh.so — DSH Developer Hub（CC-BY-4.0）· 索引截至 2026-11-30 | Data: dsh.so — DSH Developer Hub (CC-BY-4.0) · index as of 2026-11-30 |
 | 页脚 · 免责 | 扫描与动态审计均为自动化，不是人工审计，也不构成对任何插件的背书。 | Scans and dynamic audits are automated, not human-reviewed, and are not an endorsement of any plugin. |
 | 页脚 · 其它 | 仓库 · 版本 v0.1.0 · 安装报告可关闭 | Repository · v0.1.0 · install reports can be turned off |
 
 **SEO / OG**
 
 - EN（默认）title：`DSH.SO Plugin Market — install only the plugins that run`
-- 中文 title（`/zh/`）：`DSH.SO 插件市场 — 3.7 万个插件，只装跑得起来的`
+- 中文 title（`/zh/`）：`DSH.SO 插件市场 — 3 万多个插件，只装跑得起来的`
 - 中文 description：`默认只展示 L5 运行实测的 DSH 插件；安装前预检兼容性，安装后探针确认，安装、更新、启停都在一个面板里。`
 - EN description：`Only L5 run-tested DSH plugins by default. Compatibility is checked before install and verified after, with install, update and enable in one panel.`
-- OG 图：预检卡被拦截的一帧（红色 L3 拦截条 + 禁用的确认按钮），右下角小字 `as of 2026-11-25`。
+- OG 图：预检卡被拦截的一帧（红色 L3 拦截条 + 禁用的确认按钮），右下角小字 `as of 2026-11-30`。
 
 ---
 
@@ -52,21 +52,22 @@
 - 英：`v0.1.0 · Runs alongside the official Discover`
 
 **主标题（两行，第二行的重点词做衬线强调）**
-- 中：`3.7 万个插件。` / `只装「跑得起来」的那些。`
-- 英：`37,000 plugins.` / `Install only the ones that *run*.*`
+- 中：`3 万多个插件。` / `只装「跑得起来」的那些。`
+- 英：`30,000+ plugins.` / `Install only the ones that *run*.*`
 > 中文强调落在「跑得起来」四字，用衬线或加粗，不要斜体。英文强调 `run`，用衬线斜体。
 
 **副文案**
-- 中：`dsh.so 收录了 3.7 万个 DSH 插件。它本身也是一个 DSH 插件——在侧栏里加一个市场面板，默认只给你 L5 运行实测的，装之前先验兼容性，装完再确认它真的进去了。`
-- 英：`dsh.so indexes 37,000+ DSH plugins. This is a DSH plugin, not another app: it puts a market panel in your sidebar, shows only L5 run-tested plugins by default, checks compatibility before install, and confirms the package actually landed.`
+- 中：`dsh.so 收录了 3 万多个 DSH 插件。它本身也是一个 DSH 插件——在侧栏里加一个市场面板，默认只给你 L5 运行实测的，装之前先验兼容性，装完再确认它真的进去了。`
+- 英：`dsh.so indexes 30,000+ DSH plugins. This is a DSH plugin, not another app: it puts a market panel in your sidebar, shows only L5 run-tested plugins by default, checks compatibility before install, and confirms the package actually landed.`
 
 **动作**
 - 主：命令框 `dsh plugin --profile web add dsh-market-next`，右侧按钮 `复制` / `已复制`（Copy / Copied）。
 - 次：`看它怎么拦下一次坏安装` / `See it stop a bad install` → 锚到 Live artifact。
 
 **信任行**
-- 中：`37,068 条收录 · 22,492 条 L5 运行实测 · 2,391 条动态审计 · 浏览器不直连 CDN`，行末小字 `截至 2026-11-25`。
-- 英：`37,068 indexed · 22,492 L5 run-tested · 2,391 dynamic audit records · 0 CDN calls from the browser` + `as of 2026-11-25`。
+- 中：`32,347 条收录 · 20,847 条 L5 运行实测（默认视图）· 20,075 条低风险推荐 · 浏览器不直连 CDN`，行末小字 `截至 2026-12-02`。
+- 英文同序，t2 的口径必须点明「默认视图」，否则读者会以为 20,847 是全部运行实测数。
+- 英：`32,347 indexed · 20,847 L5 run-tested · the default view · 20,075 L5 run-tested at low risk · 0 CDN calls from the browser` + `as of 2026-12-02`。
 
 ---
 
@@ -79,7 +80,7 @@
 | --- | --- | --- |
 | 窗口标题 | 插件市场 — 发现 | Plugin market — Discover |
 | 标签 | 发现 / 工作台 / 榜单 / 已安装 / 更新 / 收藏 | Discover / Workbench / Ranks / Installed / Updates / Favorites |
-| 搜索占位 | 搜索 3.7 万个插件，按名字、能力或发布者 | Search 37,000 plugins by name, capability or publisher |
+| 搜索占位 | 搜索 3 万多个插件，按名字、能力或发布者 | Search 30,000+ plugins by name, capability or publisher |
 | 角标 | 演示数据 | Demo data |
 
 ### 3.2 演示脚本（三步，必须 15 秒内看完）
@@ -136,61 +137,76 @@
 
 | 中文 | English |
 | --- | --- |
-| 3.7 万 条收录 | 37,000+ indexed |
-| 2.2 万 条 L5 运行实测 | 22,000+ L5 run-tested |
+| 3 万+ 条收录 | 30,000+ indexed |
+| 2.08 万 条 L5 运行实测（默认视图） | 20,847 L5 run-tested · the default view |
 | 6 个目的地 | 6 destinations |
 | 4 套徽标 | 4 badge families |
 | 2 种语言摘要 | 2 summary languages |
 | 0 次浏览器直连 CDN | 0 CDN calls from the browser |
 
-整条下方一行注释：`数字截至 2026-11-25，随索引刷新变化。` / `As of 2026-11-25; these move as the index refreshes.`
+整条下方一行注释：`数字截至 2026-11-30，随索引刷新变化。` / `As of 2026-11-30; these move as the index refreshes.`
 
 ---
 
-## 5. 六个编号章节
+## 5. 九个编号章节（01–09）
 
 ### 01 DEFAULT / 默认
 - 小标签：`01 · 默认视图` / `01 · The default`
 - 标题：`默认，只给跑得通的。` / `By default, only what has run.`
-- 正文：`同一份索引，两种视图。全量 37,068 条是原料；默认视图只留 L5 运行实测的 22,492 条。L4、L1–L3 和生态条目没有消失，它们在漏斗里，等你主动打开。` / `One index, two views. All 37,068 entries are the raw material; the default view keeps the 22,492 that passed an L5 run test. L4, L1–L3 and ecosystem entries are still there — behind the funnel, one click away.`
+- 正文：`同一份索引，两种视图。全量 32,347 条是原料；默认视图只留同时满足 L5 运行实测与插件的 20,847 条。L4、L1–L3 和生态条目没有消失，它们在漏斗里，等你主动打开。` / `One index, two views. All 32,347 entries are the raw material; the default view keeps the 20,847 that are both L5 run-tested and plugins. L4, L1–L3 and ecosystem entries are still there — behind the funnel, one click away.`
 - 证据图注：`漏斗：验证等级 · 安全风险 · 类型 · 仅看可安装 · 重新校验索引` / `Funnel: verification level · risk · type · installable only · revalidate index`
-- 角落小注：`22,492 / 37,068` `默认 = L5 + 插件`
+- 角落小注：`20,847 / 32,347` `默认 = L5 + 插件`
 
-### 02 PREFLIGHT / 装前
-- 小标签：`02 · 装之前` / `02 · Before install`
+### 02 EDITOR'S PICK / 编辑精选（2026-11-29 新增）
+- 小标签：`02 · 编辑精选` / `02 · Editor's pick`
+- 标题：`首屏不是随机洗牌，是挑过的。` / `The first screen is chosen, not shuffled.`
+- 正文：`宿主直接读 dsh.so 发布的「编辑精选」数据，只留在三条同时成立的条目：可安装的插件、L5 运行通过、低风险。` / `The host reads dsh.so's published editor-pick data and keeps only entries where three things hold at once: an installable plugin, an L5 run test, and low risk.`
+- 证据：三个亮起的筛子 `L5 运行实测` / `可安装插件` / `低风险`，后面三个灰掉的 `生态` / `L3/L4` / `高风险`。
+- 三条要点：推荐理由是编辑原话不是 AI 摘要；「换一换」只在清单内换序；抓不到时 6 小时磁盘缓存 → 内置快照，首屏不会空。
+- 新增理由：首屏推荐从「按索引排序」改成了「跟随 dsh.so 编辑精选」，这是 v0.1.0 之后最显眼的行为变化，旧稿没写。
+
+### 03 SIX DOORS / 六个目的地
+- 小标签：`03 · 六个目的地` / `03 · Six doors`
+- 标题：`逛，是六个地方，不是一张列表。` / `Browsing is a place, not one list.`
+- 正文：`发现回答「哪些跑得起来」，工作台回答「哪些能改客户端」，榜单回答「别人在用哪些」。已安装、更新、收藏，管的是你自己的那些。` / `Discover answers “what runs”, Workbench answers “what can change the client”, Ranks answers “what everyone else is using”. Installed, Updates and Favorites are the ones you own.`
+- 要点：`工作台 = 目录收窄到客户端类插件（domain=client），筛选条件写进地址 hash，链接发出去打开就是同一屏` / `榜单六个榜：Star 总榜/周榜、npm 总榜/周榜、新上架、活跃；每榜 200 条，滚动续读；npm 总榜写累计下载，其余写周下载` / `已安装列出 listBundles() 全部条目（普通依赖单独一组）、更新只查 npm 装、收藏在浏览器本地`
+- 证据：六格目的地卡（工作台与榜单高亮）+ 六个榜名 chip + 一行说明 `npm 总榜写累计下载，其余五个榜写周下载`。
+### 04 PREFLIGHT / 装前
+- 小标签：`03 · 装之前` / `03 · Before install`
 - 标题：`装之前，先替你验一遍。` / `Checked before it reaches your machine.`
 - 正文：`点安装，先看一张预检卡：包的身份、是 bundle 还是普通依赖、要求哪个 DSH 版本、你是不是已经装过。对不上就当场拦住——不是装完失败再回滚。` / `Install opens a preflight card first: package identity, bundle or plain dependency, required DSH version, whether you already have it. If it does not line up, it stops there — not after a failed install and a rollback.`
 - 证据：`当前 DSH 0.2.3-alpha.2` → `要求 >= 0.2.0-rc.2` → `未声明 dsh.bundle` → `L3 拦截`；末行 `官方管理器会以 not-bundle 拒绝并回滚。市场把这句话摆在按钮前面。` / `The official manager would reject this as not-bundle and roll it back. The market puts that on screen before you click.`
 
-### 03 AFTERMATH / 装后
-- 小标签：`03 · 装之后` / `03 · After install`
+### 05 AFTERMATH / 装后
+- 小标签：`04 · 装之后` / `04 · After install`
 - 标题：`装完不猜：它到底进没进去。` / `Installed is not the same as working.`
 - 正文：`安装成功不等于装对了。探针会逐项检查包是否落在 node_modules、manifest 能不能读、bundle 的 patch/main/bin 在不在，再对照官方列表确认它真的被列出。` / `A success toast is not proof. The probe checks that the package landed in node_modules, that its manifest reads, that the bundle patch/main/bin exist, then cross-checks the official list to confirm it is actually listed.`
 - 证据：四行清单 `node_modules` / `manifest` / `bundle patch · main · bin` / `listBundles()`，每行右侧一个勾。
 - 补充：`安装队列不随面板关闭而消失；失败可重试，日志还在。` / `The install queue survives closing the panel; failures can be retried with the log intact.`
 
-### 04 LOCAL FIRST / 本地
-- 小标签：`04 · 本地优先` / `04 · Local first`
-- 标题：`3.7 万条，也在毫秒内。` / `37,000 entries, still instant.`
-- 正文：`索引在你的机器上，不在浏览器里。Host 抓全量、校验、落盘、按 delta 续订；面板只读本地端点。所以搜索是检索，不是等 15 MB 下载完。` / `The index lives on your machine, not in the browser. The host fetches, validates, caches and renews by delta; the panel only reads local endpoints. Search is a lookup, not a 15 MB download.`
-- 证据：`全量 27.7 MB → 本地缓存` / `delta 只补变化` / `切语言 = 换一份 feed，不叠三份` / `断网也能翻已缓存目录`
+### 06 LOCAL FIRST / 本地
+- 小标签：`05 · 本地优先` / `05 · Local first`
+- 标题：`3 万多条，搜一个词 17 毫秒。` / `30,000+ entries, a search in 17 ms.`
+- 正文：`索引在你的机器上，不在浏览器里。Host 抓全量、校验、落盘、按 delta 续订；面板只读本地端点。所以搜索是检索，不是等几十 MB 下载完。` / `The index lives on your machine, not in the browser. The host fetches, validates, caches and renews by delta; the panel only reads local endpoints. Search is a lookup, not a tens-of-MB download.`
+- 单位口径（2026-12-02 实测，31,764 条缓存索引，进程内 query）：`q=design` 中位 **16.6 ms**、`domain=knowledge` **7.3 ms**、无过滤首页 **0.01 ms**、`buildIndex` 118 ms。**17 毫秒指一次搜索**；`4.8 秒`指增量刷新（拉 delta + 校验 + 落盘），两者不是同一件事，标题不得混用。
+- 证据：`全量 21.8 MB（线上实际约 6.5 MB）→ 本地缓存` / `增量刷新实测 61.8 秒 → 4.8 秒` / `切语言 = 换一份 feed，不叠三份` / `断网也能翻已缓存目录`
 
-### 05 SECURITY / 安全验证
-- 小标签：`05 · 安全验证` / `05 · Security`
+### 07 SECURITY / 安全验证
+- 小标签：`06 · 安全验证` / `06 · Security`
 - 标题：`跑得起来，不等于安全。` / `Running is not the same as safe.`
 - 正文：`L5 只说明它跑得起来；安全是另一条线：全库静态扫描，加上只针对需注意条目的模型动态审计。有动态结论时以它定档，可上调也可下调。` / `L5 only says it runs. Security is a separate line: a static scan across the index, plus a model-driven audit only for entries that need attention. A dynamic finding sets the tier, up or down.`
 - 证据卡：`A · 低风险` / `0 critical · 0 high · 2 warning · 0 info` / `扫描于 2026-11-22 · 动态审计已覆盖`
 - 免责声明**不进章节正文**，只作为页脚最后一行小字（10.5px、浅灰）：`扫描与动态审计均为自动化，不是人工审计，也不构成对任何插件的背书。`
 
-### 06 HONESTY / 诚实
-- 小标签：`06 · 数字有出处` / `06 · Numbers with provenance`
+### 08 HONESTY / 诚实
+- 小标签：`07 · 数字有出处` / `07 · Numbers with provenance`
 - 标题：`每个数字，都能指回它的出处。` / `Every number points back to its source.`
 - 正文：`验证等级原样转述，安全风险单独成徽标，生态条目标紫，下载量写的是 npm 累计下载而不是安装数。中文摘要前面有 AI 标，详情页永远保留作者原文。` / `Verification levels are quoted verbatim, security risk is its own badge, ecosystem entries are marked purple, and the download figure is npm cumulative downloads — not installs. Chinese summaries carry an AI mark; the author's own words stay on the detail page.`
 - 证据：`L5 · 运行实测` / `风险 · low` / `生态 · 未挂载插件能力` / `npm 累计下载 1.2 万`
 - 角标：`四套徽标互不替代，不合并、不改写、不美化。` / `Four badge families, never merged, rewritten or rounded up.`
 
-### 07 BOUNDARY / 边界
-- 小标签：`07 · 边界` / `07 · Boundaries`
+### 09 BOUNDARY / 边界
+- 小标签：`08 · 边界` / `08 · Boundaries`
 - 标题：`它不接管你的 DSH。` / `It does not take over your DSH.`
 - 正文：`只往官方 Discover 补两个索引源，只补缺、不删、不排序；卸载本插件也不会把它们带走。安装失败不会留下半装状态；成功和失败都投一条匿名安装报告（失败只带脱敏原因、不带版本），而且可以关掉。` / `It adds two index sources to the official Discover — only where missing, never deleting or reordering. Uninstalling the plugin does not remove them. A failed install leaves nothing half-written, and every attempt — success or failure — sends one anonymous report (a failure carries only a de-localized error and no version), which you can turn off.`
 - 证据：`只补缺` / `不改已有索引顺序` / `卸载不删索引` / `DSH_MARKET_SUBMIT_URL=0 关闭上报`

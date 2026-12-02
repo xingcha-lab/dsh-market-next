@@ -6,9 +6,9 @@
 <title>DSH.SO Plugin Market — a DSH plugin that installs only the plugins that run</title>
 <meta name="description" content="A DSH plugin, not another app: it adds a market panel to your sidebar, defaults to L5 run-tested plugins, checks compatibility before install and verifies the install after." />
 <link rel="canonical" id="canonical" href="https://www.dsh.so/market/plugin/" />
-<link rel="alternate" hreflang="en" href="https://www.dsh.so/market/plugin/" />
-<link rel="alternate" hreflang="zh-CN" href="https://www.dsh.so/zh/market/plugin/" />
-<link rel="alternate" hreflang="x-default" href="https://www.dsh.so/market/plugin/" />
+<link rel="alternate" hreflang="en" id="hlEn" href="https://www.dsh.so/market/plugin/" />
+<link rel="alternate" hreflang="zh-CN" id="hlZh" href="https://www.dsh.so/zh/market/plugin/" />
+<link rel="alternate" hreflang="x-default" id="hlDefault" href="https://www.dsh.so/market/plugin/" />
 <meta name="robots" content="index,follow" />
 <meta name="theme-color" content="#f7f3ea" />
 <meta property="og:type" content="website" />
@@ -246,6 +246,12 @@ html[lang="zh-CN"] .sec h2 .em{font-family:inherit;font-style:normal;font-weight
 .trio .cell{background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:12px 8px}
 .trio .n{font-size:20px;font-weight:650;letter-spacing:-.02em}
 .trio .l{font-size:10.5px;color:var(--muted);margin-top:3px;line-height:1.4}
+.doors{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.doors .door{background:#fafbfc;border:1px solid var(--line);border-radius:9px;padding:9px 10px}
+.doors .door b{display:block;font-size:12.5px;letter-spacing:-.01em;font-weight:650}
+.doors .door span{display:block;margin-top:3px;font-size:10.5px;color:var(--a-muted);line-height:1.45}
+.doors .door.on{border-color:#cfd8f5;background:#eef1fc}
+.doors .door.on b{color:#1d36a2}
 .badge-grid{display:flex;flex-direction:column;gap:8px}
 .badge-grid .bg{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fafbfc;font-size:12px}
 .badge-grid .bg span:last-child{color:var(--muted);font-size:11px}
@@ -439,10 +445,10 @@ html[lang="zh-CN"] .sec h2 .em{font-family:inherit;font-style:normal;font-weight
   <section class="hero wrap" id="what">
     <div class="badge"><span class="dot"></span><span data-i18n="badge">v0.1.0 · Runs alongside the official Discover</span></div>
     <h1>
-      <span data-i18n="h1a">37,000 plugins.</span><br />
+      <span data-i18n="h1a">30,000+ plugins.</span><br />
       <span data-i18n="h1b1">Install only the ones that </span><span class="em" data-i18n="h1b2">run</span><span data-i18n="h1b3">.</span>
     </h1>
-    <p class="lede" data-i18n="lede">dsh.so indexes 37,000+ DSH plugins. The market shows only the L5 run-tested ones by default, checks compatibility before install, and confirms the package actually landed.</p>
+    <p class="lede" data-i18n="lede">dsh.so indexes 30,000+ DSH plugins. The market shows only the L5 run-tested ones by default, checks compatibility before install, and confirms the package actually landed.</p>
     <div class="cmd">
       <code id="cmdText">dsh plugin --profile web add dsh-market-next</code>
       <button id="copyBtn" data-i18n="copy">Copy</button>
@@ -450,11 +456,11 @@ html[lang="zh-CN"] .sec h2 .em{font-family:inherit;font-style:normal;font-weight
     <p class="cmdnote" data-i18n="cmdnote">One command. It adds a panel above Settings — no separate app to install.</p>
     <div class="actions"><a class="ghost" href="#artifact" data-i18n="seeBad">See it stop a bad install ↓</a></div>
     <div class="trust">
-      <span><b>37,068</b> <span data-i18n="t1">indexed</span></span><span class="sep">·</span>
-      <span><b>22,492</b> <span data-i18n="t2">L5 run-tested</span></span><span class="sep">·</span>
-      <span><b>2,391</b> <span data-i18n="t3">dynamic audit records</span></span><span class="sep">·</span>
+      <span><b>32,347</b> <span data-i18n="t1">indexed</span></span><span class="sep">·</span>
+      <span><b>20,847</b> <span data-i18n="t2">L5 run-tested · the default view</span></span><span class="sep">·</span>
+      <span><b>20,075</b> <span data-i18n="t3">L5 run-tested · low risk</span></span><span class="sep">·</span>
       <span><b>0</b> <span data-i18n="t4">CDN calls from the browser</span></span>
-      <span class="asof" data-i18n="asof">as of 2026-11-25 · moves as the index refreshes</span>
+      <span class="asof" data-i18n="asof">as of 2026-12-02 · moves as the index refreshes</span>
     </div>
   </section>
 
@@ -467,7 +473,7 @@ html[lang="zh-CN"] .sec h2 .em{font-family:inherit;font-style:normal;font-weight
     <div class="browser">
       <div class="chrome">
         <div class="dots"><i></i><i></i><i></i></div>
-        <div class="url">dsh.so/market/plugin</div>
+        <div class="url">dsh.so · plugin market</div>
         <div class="spacer"></div>
       </div>
 
@@ -504,7 +510,7 @@ html[lang="zh-CN"] .sec h2 .em{font-family:inherit;font-style:normal;font-weight
 
           <div class="mk-scroll">
             <div class="mk-slabel"><span data-i18n="mkCats">能力分类</span><span data-i18n="mkCatCount">16 类</span></div>
-            <button class="mk-cat on"><span data-i18n="mkAll">全部插件</span><span>3.7万</span></button>
+            <button class="mk-cat on"><span data-i18n="mkAll">全部插件</span><span>3.2万</span></button>
             <button class="mk-cat"><span data-i18n="mkWorkbench">工作台</span><span>538</span></button>
             <button class="mk-cat"><span data-i18n="mkCatMemory">记忆与知识</span><span>4792</span></button>
             <button class="mk-cat"><span data-i18n="mkCatModels">模型与智能体</span><span>3323</span></button>
@@ -517,8 +523,8 @@ html[lang="zh-CN"] .sec h2 .em{font-family:inherit;font-style:normal;font-weight
           </div>
 
           <div class="mk-foot">
-            <div class="mk-date"><span data-i18n="mkIndex">索引日期</span><span>2026-11-25</span></div>
-            <button class="mk-account"><span class="mk-acc-avatar">D</span><span><span class="mk-acc-name">dsh.so</span><span class="mk-acc-plan">3.7万条 · CC-BY-4.0</span></span></button>
+            <div class="mk-date"><span data-i18n="mkIndex">索引日期</span><span>2026-12-02</span></div>
+            <button class="mk-account"><span class="mk-acc-avatar">D</span><span><span class="mk-acc-name">dsh.so</span><span class="mk-acc-plan">3.2万条 · CC-BY-4.0</span></span></button>
           </div>
         </aside>
 
@@ -605,7 +611,7 @@ html[lang="zh-CN"] .sec h2 .em{font-family:inherit;font-style:normal;font-weight
               <div class="mk-res-head">
                 <div>
                   <div class="mk-res-title"><span data-i18n="mkAllPluginsTitle">全部插件</span></div>
-                  <div class="mk-res-sub">22,469 <span data-i18n="mkPluginUnit">个插件</span> · <span data-i18n="mkIndex">索引日期</span> 2026-11-25 · <span data-i18n="mkUpdated">更新于</span> 20:27</div>
+                  <div class="mk-res-sub">20,847 <span data-i18n="mkPluginUnit">个插件</span> · <span data-i18n="mkIndex">索引日期</span> 2026-12-02 · <span data-i18n="mkUpdated">更新于</span> 12:49</div>
                 </div>
                 <div class="mk-res-tools">
                   <button class="mk-tool" aria-label="refresh"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M16 7.6a6.4 6.4 0 1 0 .2 4.4"/><path d="M16.4 3.8v4.2h-4.2"/></svg></button>
@@ -624,14 +630,14 @@ html[lang="zh-CN"] .sec h2 .em{font-family:inherit;font-style:normal;font-weight
 
   <section class="stats" id="probe">
     <div class="row">
-      <div class="statcell"><div class="num">37,068</div><div class="lab" data-i18n="st1">indexed entries</div></div>
-      <div class="statcell"><div class="num">22,492</div><div class="lab" data-i18n="st2">L5 run-tested</div></div>
+      <div class="statcell"><div class="num">32,347</div><div class="lab" data-i18n="st1">indexed entries</div></div>
+      <div class="statcell"><div class="num">20,847</div><div class="lab" data-i18n="st2">L5 run-tested · default view</div></div>
       <div class="statcell"><div class="num">6</div><div class="lab" data-i18n="st3">destinations</div></div>
       <div class="statcell"><div class="num">4</div><div class="lab" data-i18n="st4">badge families</div></div>
       <div class="statcell"><div class="num">2</div><div class="lab" data-i18n="st5">summary languages</div></div>
       <div class="statcell"><div class="num">0</div><div class="lab" data-i18n="st6">CDN calls from the browser</div></div>
     </div>
-    <span class="asof" data-i18n="asof">as of 2026-11-25 · moves as the index refreshes</span>
+    <span class="asof" data-i18n="asof">as of 2026-12-02 · moves as the index refreshes</span>
   </section>
 
   <div id="secs"></div>
@@ -716,17 +722,28 @@ var DETAILS = {
     caps:[{en:'AI prompts and easter eggs',zh:'AI 提示词与彩蛋'},{en:'Transparent animation plus a one-click installer',zh:'透明动画与一键安装'}] }
 };
 
-var LANG = 'en';
+// 语言由 URL 决定，不再是运行时状态：/ 是英文，/zh/ 是中文。
+// 构建脚本（scripts/build-landing.mjs）用 ?lang= 触发对应语言的预渲染快照，
+// 产物里首字节就带该语言正文；线上不需要再靠 JS 换文案。
+var LANG = (function(){
+  // 预渲染时用 ?lang= 指定语言（构建脚本）；线上则由产物里的 data-locale 决定，
+  // 两条兜底是给直接打开文件看稿的人用的。绝不能让 /zh/ 靠 JS 再换一次文案。
+  var q = /[?&]lang=(zh|en)\b/.exec(location.search);
+  if (q) return q[1];
+  var d = document.documentElement.getAttribute('data-locale');
+  if (d === 'zh' || d === 'en') return d;
+  return location.pathname.indexOf('/zh/') !== -1 ? 'zh' : 'en';
+})();
 var I18N = {
   en: {
     nav1:'What it is', nav2:'Preflight', nav3:'Probe', nav4:'Get started', navInstall:'Install', brandTag:'Plugin market',
     cmdnote:'One command. It adds a panel above Settings — no separate app to install.',
     badge:'v0.1.0 · Runs alongside the official Discover',
-    h1a:'37,000 plugins.', h1b1:'Install only the ones that ', h1b2:'run', h1b3:'.',
-    lede:'dsh.so indexes 37,000+ DSH plugins. This is a DSH plugin, not another app: it puts a market panel in your sidebar, shows only L5 run-tested plugins by default, checks compatibility before install, and confirms the package actually landed.',
+    h1a:'30,000+ plugins.', h1b1:'Install only the ones that ', h1b2:'run', h1b3:'.',
+    lede:'dsh.so indexes 30,000+ DSH plugins. This is a DSH plugin, not another app: it puts a market panel in your sidebar, follows dsh.so’s editor picks on the first screen, shows only L5 run-tested plugins by default, checks compatibility before install, and confirms the package actually landed.',
     copy:'Copy', copied:'Copied', seeBad:'See it stop a bad install ↓',
-    t1:'indexed', t2:'L5 run-tested', t3:'dynamic audit records', t4:'CDN calls from the browser',
-    asof:'as of 2026-11-25 · moves as the index refreshes',
+    t1:'indexed', t2:'L5 run-tested · the default view', t3:'L5 run-tested · low risk', t4:'CDN calls from the browser',
+    asof:'as of 2026-12-02 · moves as the index refreshes',
     live:'Live artifact', hint:'Demo data. Click Install on any card to see the preflight.', swipe:'Swipe to explore the panel →',
     mkBrandSub:'Plugin market', mkDiscover:'Discover', mkWorkbench:'Workbench', mkRanks:'Ranks', mkInstalled:'Installed', mkUpdates:'Updates', mkFav:'Favorites',
     mkCats:'Capabilities', mkCatCount:'16 categories', mkAll:'All plugins', mkCatMemory:'Memory', mkCatModels:'Models & agents', mkCatFiles:'Files', mkCatOffice:'Office', mkCatFlow:'Workflow', mkCatWeb:'Web', mkCatSkin:'Skins', mkCatMedia:'Media',
@@ -739,7 +756,7 @@ var I18N = {
     mkAllPluginsTitle:'All plugins', mkPluginUnit:'plugins', mkUpdated:'updated', mkSort:'Sort', mkSortBest:'Recommended',
     pick1desc:'Open-source, privacy-first resume builder: safe, customizable, portable resumes.',
     pick2desc:'A long-running bot team for DSH, with bot-to-bot messages and group chats.',
-    st1:'indexed entries', st2:'L5 run-tested', st3:'destinations', st4:'badge families', st5:'summary languages', st6:'CDN calls from the browser',
+    st1:'indexed entries', st2:'L5 run-tested · the default view', st3:'destinations', st4:'badge families', st5:'summary languages', st6:'CDN calls from the browser',
     next:'Prototype scope: hero + live artifact + stats. Sections 01–06 follow.', planLink:'Read the plan ↗', dl:'downloads', done:'Done',
     p1:'Resolve package', p2:'Download and verify', p3:'Write to the web profile', p4:'Probe the installed copy',
     cancel:'Cancel', confirm:'Install',
@@ -755,11 +772,11 @@ var I18N = {
     nav1:'它是什么', nav2:'装前预检', nav3:'装后探针', nav4:'快速开始', navInstall:'安装', brandTag:'插件市场',
     cmdnote:'一行命令。它只是在侧栏底部加一个入口——不是另一个应用。',
     badge:'v0.1.0 · 与官方 Discover 并存',
-    h1a:'3.7 万个插件。', h1b1:'只装「', h1b2:'跑得起来', h1b3:'」的那些。',
-    lede:'dsh.so 收录了 3.7 万个 DSH 插件。它本身也是一个 DSH 插件——在侧栏里加一个市场面板，默认只给你 L5 运行实测的，装之前先验兼容性，装完再确认它真的进去了。',
+    h1a:'3 万多个插件。', h1b1:'只装「', h1b2:'跑得起来', h1b3:'」的那些。',
+    lede:'dsh.so 收录了 3 万多个 DSH 插件。它本身也是一个 DSH 插件——在侧栏里加一个市场面板：首屏推荐跟随 dsh.so 的编辑精选，默认只给你 L5 运行实测的，装之前先验兼容性，装完再确认它真的进去了。',
     copy:'复制', copied:'已复制', seeBad:'看它怎么拦下一次坏安装 ↓',
-    t1:'条收录', t2:'条 L5 运行实测', t3:'条动态审计', t4:'次浏览器直连 CDN',
-    asof:'截至 2026-11-25 · 随索引刷新变化',
+    t1:'条收录', t2:'条 L5 运行实测 · 默认视图', t3:'条低风险推荐', t4:'次浏览器直连 CDN',
+    asof:'截至 2026-12-02 · 随索引刷新变化',
     live:'实时面板', hint:'演示数据。点任意一张卡片的「安装」，看预检说什么。', swipe:'左右滑动查看面板 →',
     mkBrandSub:'插件市场', mkDiscover:'发现', mkWorkbench:'工作台', mkRanks:'榜单', mkInstalled:'已安装', mkUpdates:'更新', mkFav:'收藏',
     mkCats:'能力分类', mkCatCount:'16 类', mkAll:'全部插件', mkCatMemory:'记忆与知识', mkCatModels:'模型与智能体', mkCatFiles:'文件与数据', mkCatOffice:'办公与文档', mkCatFlow:'开发工作流', mkCatWeb:'联网与搜索', mkCatSkin:'外观与皮肤', mkCatMedia:'创作与媒体',
@@ -772,7 +789,7 @@ var I18N = {
     mkAllPluginsTitle:'全部插件', mkPluginUnit:'个插件', mkUpdated:'更新于', mkSort:'排序', mkSortBest:'综合推荐',
     pick1desc:'开源且注重隐私的简历生成器，可创建安全、可定制、便于携带的简历。',
     pick2desc:'为 DSH 提供长期运行的机器人团队，支持主机器人、机器人间消息和群聊。',
-    st1:'条收录', st2:'条 L5 运行实测', st3:'个目的地', st4:'套徽标', st5:'种语言摘要', st6:'次浏览器直连 CDN',
+    st1:'条收录', st2:'条 L5 运行实测 · 默认视图', st3:'个目的地', st4:'套徽标', st5:'种语言摘要', st6:'次浏览器直连 CDN',
     next:'原型范围：首屏 + 实时面板 + 数字带。01–06 章节随后。', planLink:'查看方案 ↗', dl:'下载', done:'完成',
     p1:'解析包身份', p2:'下载并校验', p3:'写入 web profile', p4:'对已安装副本做探针',
     cancel:'取消', confirm:'确认安装',
@@ -785,7 +802,7 @@ var I18N = {
     probeOk:'探针 4/4 通过 — bundle 已列出并启用'
   }
 };
-var dict = I18N.en, current = null, currentDetail = null, timers = [];
+var dict = I18N[LANG], current = null, currentDetail = null, timers = [];
 function t(k){ return (dict[k] !== undefined) ? dict[k] : k; }
 
 function applyI18n(){
@@ -909,13 +926,29 @@ document.getElementById('detail').addEventListener('click', function(e){ if (e.t
 var SEC_DATA = [
   { num:'01', tag:{en:'DEFAULT',zh:'默认'},
     title:{en:'By default, only what has <em>run</em>.', zh:'默认，只给<em>跑得通</em>的。'},
-    lede:{en:'One index, two views. All 37,068 entries are the raw material; the default view keeps the 22,492 that passed an L5 run test.', zh:'同一份索引，两种视图。全量 37,068 条是原料；默认视图只留 L5 运行实测的 22,492 条。'},
+    lede:{en:'One index, two views. All 32,347 entries are the raw material; the default view keeps the 20,847 that are both L5 run-tested and plugins.', zh:'同一份索引，两种视图。全量 32,347 条是原料；默认视图只留同时满足 L5 运行实测与插件的 20,847 条。'},
     points:[
-      {en:'L5 + kind=plugin is the default query, not a switch you have to find.', zh:'L5 + kind=plugin 就是默认查询，不需要你先去找开关。'},
+      {en:'L5 + plugin is the default query, not a switch you have to find.', zh:'L5 + 插件就是默认查询，不需要你先去找开关。'},
       {en:'L4, L1–L3 and ecosystem entries stay behind the funnel.', zh:'L4、L1–L3 和生态条目没有消失，它们在漏斗里。'},
       {en:'Nothing is deleted — just not recommended first.', zh:'什么都没删，只是不先推荐给你。'}
     ], viz:'default' },
-  { num:'02', tag:{en:'PREFLIGHT',zh:'装前'},
+  { num:'02', tag:{en:'EDITOR’S PICK',zh:'编辑精选'},
+    title:{en:'The first screen is <em>chosen</em>, not shuffled.', zh:'首屏不是随机洗牌，是<em>挑过</em>的。'},
+    lede:{en:'The host reads dsh.so’s published editor-pick data and keeps only entries where three things hold at once: an installable plugin, an L5 run test, and low risk.', zh:'宿主直接读 dsh.so 发布的「编辑精选」数据，只留在三条同时成立的条目：可安装的插件、L5 运行通过、低风险。'},
+    points:[
+      {en:'The recommendation line is the editor’s own words, not an AI summary.', zh:'推荐理由用编辑原话，不是 AI 摘要。'},
+      {en:'“Shuffle” only reshuffles inside that list — it never falls back to the whole catalogue.', zh:'「换一换」只在这份清单里换顺序，不会退回整个目录随机抽。'},
+      {en:'Page unreachable: 6-hour disk cache, then a built-in snapshot. The first screen never goes empty.', zh:'抓不到时按 6 小时磁盘缓存 → 内置快照逐级降级，首屏不会变空。'}
+    ], viz:'pick' },
+  { num:'03', tag:{en:'SIX DOORS',zh:'六个目的地'},
+    title:{en:'Browsing is a <em>place</em>, not one list.', zh:'逛，是六个<em>地方</em>，不是一张列表。'},
+    lede:{en:'Discover answers “what runs”, Workbench answers “what can change the client”, Ranks answers “what everyone else is using”. Installed, Updates and Favorites are the ones you own.', zh:'发现回答「哪些跑得起来」，工作台回答「哪些能改客户端」，榜单回答「别人在用哪些」。已安装、更新、收藏，管的是你自己的那些。'},
+    points:[
+      {en:'Workbench is the catalogue narrowed to client-side plugins, and the filters live in the address hash — send the link and the other side opens the same screen.', zh:'工作台 = 目录收窄到客户端类插件，筛选条件写进地址 hash——把链接发出去，对方打开就是同一屏，不用再讲一遍怎么筛。'},
+      {en:'Ranks is six boards: Star all-time and weekly, npm all-time and weekly, new arrivals, active. 200 rows each, more as you scroll; the npm total board shows lifetime downloads, the rest weekly.', zh:'榜单是六个榜：Star 总榜 / 周榜、npm 总榜 / 周榜、新上架、活跃。每榜 200 条，滚动续读；npm 总榜写累计下载，其余写周下载。'},
+      {en:'Your three: Installed lists everything in listBundles() with plain dependencies in their own group, Updates only checks npm installs, Favorites stay in the browser and survive a rename or an index refresh.', zh:'你自己的三个：已安装列出 listBundles() 全部条目（普通依赖单独一组），更新只查从 npm 装的包，收藏存在浏览器本地，改名、刷新都不会丢。'}
+    ], viz:'doors' },
+  { num:'04', tag:{en:'PREFLIGHT',zh:'装前'},
     title:{en:'Checked <em>before</em> it reaches your machine.', zh:'装<em>之前</em>，先替你验一遍。'},
     lede:{en:'Install opens a preflight card first: package identity, bundle or plain dependency, required DSH version, and whether you already have it.', zh:'点安装先看一张预检卡：包身份、是 bundle 还是普通依赖、要求哪个 DSH 版本、你是不是已经装过。'},
     points:[
@@ -923,23 +956,23 @@ var SEC_DATA = [
       {en:'Applies engines-first / peer-only against the DSH you run.', zh:'按 engines-first / peer-only 对照你正在跑的 DSH。'},
       {en:'No dsh.bundle means a hard block: the confirm button is disabled.', zh:'没有 dsh.bundle 就硬拦截：确认按钮禁用。'}
     ], viz:'preflight' },
-  { num:'03', tag:{en:'AFTERMATH',zh:'装后'},
+  { num:'05', tag:{en:'AFTERMATH',zh:'装后'},
     title:{en:'Installed is not the same as <em>working</em>.', zh:'装完不猜：它到底<em>进没进去</em>。'},
-    lede:{en:'A success toast is not proof. The probe checks the files, then cross-checks the official bundle list.', zh:'安装成功不等于装对了。探针检查文件，再对照官方列表确认它真的被列出。'},
+    lede:{en:'A success toast is not proof. The probe checks the files, then cross-checks the official bundle list — and reports one of four outcomes: active, restart needed, overridden, failed. It never folds them into “done”.', zh:'安装成功不等于装对了。探针检查文件，再对照官方列表确认它真的被列出——结论只有四种：已生效 / 需重启 / 被覆盖 / 失败，绝不折叠成一句「完成」。'},
     points:[
       {en:'The package lands in node_modules and its manifest reads.', zh:'包真的落在 node_modules，manifest 能读。'},
       {en:'Bundle patch, main and bin exist.', zh:'bundle 的 patch / main / bin 都在。'},
       {en:'listBundles() confirms it is listed and enabled.', zh:'listBundles() 确认它被列出并启用。'}
     ], viz:'probe' },
-  { num:'04', tag:{en:'LOCAL FIRST',zh:'本地优先'},
-    title:{en:'37,000 entries, still <em>instant</em>.', zh:'3.7 万条，也在<em>毫秒</em>内。'},
+  { num:'06', tag:{en:'LOCAL FIRST',zh:'本地优先'},
+    title:{en:'30,000+ entries, a search in <em>17 ms</em>.', zh:'3 万多条，搜一个词 <em>17 毫秒</em>。'},
     lede:{en:'The index lives on your machine, not in the browser. The host fetches, validates, caches and renews by delta; the panel only reads local endpoints.', zh:'索引在你的机器上，不在浏览器里。Host 抓全量、校验、落盘、按 delta 续订；面板只读本地端点。'},
     points:[
-      {en:'27.7 MB fetched once, then deltas only.', zh:'27.7 MB 只抓一次，之后只补 delta。'},
-      {en:'Search is a lookup, not a download.', zh:'搜索是本地检索，不是下载。'},
+      {en:'21.8 MB once (about 6.5 MB over the wire), then deltas only — 61.8 s → 4.8 s measured.', zh:'全量 21.8 MB（线上实际传输约 6.5 MB）只抓一次，之后只补增量——实测从 61.8 秒降到 4.8 秒。'},
+      {en:'A search filters the local index — a full pass over 30,000+ entries takes about 17 ms. Nothing is downloaded. 4.8 s is the delta refresh, not the search.', zh:'搜索是在本机索引上过滤——三万多条全扫一遍约 17 毫秒，不下载任何东西。4.8 秒是增量刷新，不是搜索。'},
       {en:'Offline still browses the cached index.', zh:'断网也能翻已缓存的目录。'}
     ], viz:'local' },
-  { num:'05', tag:{en:'SECURITY',zh:'安全验证'},
+  { num:'07', tag:{en:'SECURITY',zh:'安全验证'},
     title:{en:'Running is not the same as <em>safe</em>.', zh:'跑得起来，不等于<em>安全</em>。'},
     lede:{en:'L5 only says it runs. Security is a separate line: a static scan across the whole index, plus a model-driven dynamic audit only for entries that need attention.', zh:'L5 只说明它跑得起来；安全是另一条线：全库静态扫描，加上只针对需注意条目的模型动态审计。'},
     points:[
@@ -947,7 +980,7 @@ var SEC_DATA = [
       {en:'A dynamic finding sets the tier — it can raise or lower it.', zh:'有动态结论时以它定档，可上调也可下调。'},
       {en:'Exemptions are written by hand; scripts never grant them.', zh:'豁免只能人工手写，脚本不能自己豁免。'}
     ], viz:'security' },
-  { num:'06', tag:{en:'HONESTY',zh:'诚实'},
+  { num:'08', tag:{en:'HONESTY',zh:'诚实'},
     title:{en:'Every number points back to its <em>source</em>.', zh:'每个数字，都能指回它的<em>出处</em>。'},
     lede:{en:'Verification levels are quoted verbatim, risk is its own badge, downloads are npm cumulative, and AI summaries carry a mark.', zh:'验证等级原样转述，风险单独成徽标，下载量写的是 npm 累计下载，AI 摘要带标。'},
     points:[
@@ -955,7 +988,7 @@ var SEC_DATA = [
       {en:'Downloads are not installs, and missing means missing.', zh:'下载量不是安装数，缺了就不显示。'},
       {en:'Author text stays below the AI summary.', zh:'作者原文永远在 AI 摘要下面。'}
     ], viz:'honest' },
-  { num:'07', tag:{en:'BOUNDARIES',zh:'边界'},
+  { num:'09', tag:{en:'BOUNDARIES',zh:'边界'},
     title:{en:'It does not take over your <em>DSH</em>.', zh:'它不接管你的 <em>DSH</em>。'},
     lede:{en:'It adds two index sources to the official Discover, only where missing — and never deletes, reorders or claims your config.', zh:'只往官方 Discover 补两个索引源，只补缺；不删除、不排序、不接管你的配置。'},
     points:[
@@ -989,7 +1022,11 @@ var FAQ_DATA = [
   { q:{en:'Who writes the Chinese summaries?', zh:'中文摘要是谁写的？'},
     a:{en:'dsh.so publishes them; they carry an AI mark. The detail page shows the summary above the author original text; when they disagree, the original wins. Search matches both.', zh:'是 dsh.so 发布的模型摘要，前面带 AI 标。详情页摘要在上、作者原文在下；冲突时以原文为准，搜索同时匹配两者。'} },
   { q:{en:'Which DSH versions are supported?', zh:'支持哪些 DSH 版本？'},
-    a:{en:'Preflight compares the requirement against the DSH you run. A mismatch warns but still lets you continue; only a missing dsh.bundle is a hard block.', zh:'预检按你当前运行的 DSH 版本对照要求。版本对不上给警告，仍可继续；只有缺少 dsh.bundle 才是硬阻断。'} }
+    a:{en:'Preflight compares the requirement against the DSH you run. A mismatch warns but still lets you continue; only a missing dsh.bundle is a hard block.', zh:'预检按你当前运行的 DSH 版本对照要求。版本对不上给警告，仍可继续；只有缺少 dsh.bundle 才是硬阻断。'} },
+  { q:{en:'Which version is the run test measured against?', zh:'运行实测是拿哪个版本测的？'},
+    a:{en:'Yours. The panel takes the DSH version you are actually running and compares it against the per-version records: passed on this version, passed historically, not passed on this version, no record, unknown. Only “passed on this version” reads as safe to install. The same release line counts as the same version — 0.2.2-rc.5 equals 0.2.2.', zh:'你正在跑的这一版。面板拿宿主报上来的运行版本比对逐版本记录，给出五种结论：本版通过 / 历史通过 / 本版未通过 / 无通过记录 / 未知。只有「本版通过」才算可放心安装；同一发行线算同版本——0.2.2-rc.5 就等于 0.2.2。'} },
+  { q:{en:'Where do I browse, rank and update?', zh:'去哪儿逛、看榜单、查更新？'},
+    a:{en:'Six destinations: Discover (the default L5 view), Workbench (client-only plugins, shareable by URL), Ranks (six boards — Star all-time and weekly, npm all-time and weekly, new, active), Installed (everything listBundles() reports, with plain dependencies in their own group), Updates (npm installs only) and Favorites (kept locally).', zh:'六个目的地：发现（默认只看 L5）、工作台（只留客户端类插件，地址可直接分享）、榜单（Star 总榜/周榜、npm 总榜/周榜、新上架、活跃，共六个）、已安装（listBundles() 报告的全部条目，普通依赖单独归组）、更新（只查 npm 装出来的包）与收藏（存本地）。'} }
 ];
 
 function L(en, zh){ return LANG === 'zh' ? zh : en; }
@@ -1001,11 +1038,11 @@ function vizSecurity(){
     + '<p class="viz-note">' + L('Scanned 2026-11-22 · the dynamic audit covers this entry.','扫描于 2026-11-22 · 该条目已覆盖动态审计。') + '</p>';
 }
 function vizDefault(){
-  return '<div class="viz-row"><span>37,068 ' + L('indexed','条收录') + '</span><b>100%</b></div>'
+  return '<div class="viz-row"><span>32,347 ' + L('indexed','条收录') + '</span><b>100%</b></div>'
     + '<div class="bar"><i style="width:100%"></i></div>'
-    + '<div class="viz-row"><span>22,492 ' + L('default view','默认视图') + '</span><b>61%</b></div>'
-    + '<div class="bar acc"><i style="width:61%"></i></div>'
-    + '<div class="chips"><span class="chip on">L5 · ' + L('run tested','运行实测') + '</span><span class="chip on">kind = plugin</span><span class="chip">L4</span><span class="chip">L1–L3</span><span class="chip">' + L('ecosystem','生态') + '</span></div>'
+    + '<div class="viz-row"><span>20,847 ' + L('default view','默认视图') + '</span><b>64%</b></div>'
+    + '<div class="bar acc"><i style="width:64%"></i></div>'
+    + '<div class="chips"><span class="chip on">L5 · ' + L('run tested','运行实测') + '</span><span class="chip on">plugin</span><span class="chip">L4</span><span class="chip">L1–L3</span><span class="chip">' + L('ecosystem','生态') + '</span></div>'
     + '<p class="viz-note">' + L('The rest are one click away in the funnel.','其余的在漏斗里，一次点击就能打开。') + '</p>';
 }
 function vizPreflight(){
@@ -1027,10 +1064,14 @@ function vizProbe(){
 }
 function vizLocal(){
   return '<div class="trio">'
-    + '<div class="cell"><div class="n">27.7 MB</div><div class="l">' + L('fetched once','首次全量') + '</div></div>'
-    + '<div class="cell"><div class="n">1×</div><div class="l">' + L('delta per day','每日增量') + '</div></div>'
+    + '<div class="cell"><div class="n">21.8 MB</div><div class="l">' + L('fetched once','首次全量') + '</div></div>'
+    + '<div class="cell"><div class="n">4.8 s</div><div class="l">' + L('delta refresh','增量刷新') + '</div></div>'
     + '<div class="cell"><div class="n">0</div><div class="l">' + L('CDN calls','浏览器直连 CDN') + '</div></div>'
     + '</div><p class="viz-note">' + L('Switch language = switch feed. Never three copies on disk.','切语言 = 换一份 feed，不会在磁盘上叠三份。') + '</p>';
+}
+function vizPick(){
+  return '<div class="chips"><span class="chip on">L5 · ' + L('run tested','运行实测') + '</span><span class="chip on">' + L('installable plugin','可安装插件') + '</span><span class="chip on">' + L('low risk','低风险') + '</span><span class="chip">' + L('ecosystem','生态') + '</span><span class="chip">L3 / L4</span><span class="chip">' + L('high risk','高风险') + '</span></div>'
+    + '<p class="viz-note">' + L('Three must hold at once: the card is only drawn after the other three are filtered out.','三条必须同时成立；另外三类在画卡之前就被筛掉。') + '</p>';
 }
 function vizHonest(){
   function bg(name, val){ return '<div class="bg"><span>' + name + '</span><span>' + val + '</span></div>'; }
@@ -1050,10 +1091,32 @@ function vizBoundary(){
     + rl(L('Install reports','安装上报'), L('only on success, can be disabled','仅成功时、可关闭'))
     + '</div>';
 }
+function vizDoors(){
+  function door(name, sub, on){
+    return '<div class="door' + (on ? ' on' : '') + '"><b>' + name + '</b><span>' + sub + '</span></div>';
+  }
+  function chip(name){ return '<span class="chip">' + name + '</span>'; }
+  return '<div class="doors">'
+    + door(L('Discover','发现'), L('default L5 view','默认只给 L5'), false)
+    + door(L('Workbench','工作台'), L('client-side only · the URL is the view','只留客户端类 · URL 即视图'), true)
+    + door(L('Ranks','榜单'), L('six boards · 200 rows each','六个榜 · 每榜 200 条'), true)
+    + door(L('Installed','已安装'), L('everything in listBundles()','listBundles() 全量'), false)
+    + door(L('Updates','更新'), L('npm installs only','只查 npm 安装'), false)
+    + door(L('Favorites','收藏'), L('browser-local · survives a rename','浏览器本地 · 改名不丢'), false)
+    + '</div>'
+    + '<div class="chips" style="margin-top:10px">'
+    + chip('Star ' + L('all-time','总榜')) + chip('Star ' + L('weekly','周榜'))
+    + chip('npm ' + L('all-time','总榜')) + chip('npm ' + L('weekly','周榜'))
+    + chip(L('New arrivals','新上架')) + chip(L('Active','活跃'))
+    + '</div>'
+    + '<p class="viz-note" style="margin-top:8px">' + L('The npm total board shows lifetime downloads, every other board the weekly figure.','npm 总榜写累计下载，其余五个榜写周下载。') + '</p>';
+}
 function viz(kind){
+  if (kind === 'doors') return vizDoors();
   if (kind === 'security') return vizSecurity();
   if (kind === 'preflight') return vizPreflight();
   if (kind === 'probe') return vizProbe();
+  if (kind === 'pick') return vizPick();
   if (kind === 'local') return vizLocal();
   if (kind === 'honest') return vizHonest();
   if (kind === 'boundary') return vizBoundary();
@@ -1105,8 +1168,8 @@ function renderCTA(){
     + '<div class="cmd"><code id="ctaCmd">' + cmd + '</code><button onclick="copyCmd(this)">' + L('Copy','复制') + '</button></div></div>';
   document.getElementById('cta').innerHTML = html;
   var legal = document.getElementById('legal');
-  legal.innerHTML = '<div class="legal-row"><span>' + L('Data: dsh.so — DSH Developer Hub (CC-BY-4.0) · index as of 2026-11-25','数据：dsh.so — DSH Developer Hub（CC-BY-4.0）· 索引截至 2026-11-25') + '</span>'
-    + '<a href="../../README.md">' + L('Repository','仓库') + ' · v0.1.0</a></div>'
+  legal.innerHTML = '<div class="legal-row"><span>' + L('Data: dsh.so — DSH Developer Hub (CC-BY-4.0) · index as of 2026-12-02','数据：dsh.so — DSH Developer Hub（CC-BY-4.0）· 索引截至 2026-12-02') + '</span>'
+    + '<a href="https://gitee.com/RobotsFutures/dsh-market-next" target="_blank" rel="noopener">' + L('Repository','仓库') + ' · v0.1.0</a></div>'
     + '<div class="legal-fine">' + L('Scans and dynamic audits are automated, not human-reviewed, and are not an endorsement of any plugin.','扫描与动态审计均为自动化，不是人工审计，也不构成对任何插件的背书。') + '</div>';
 }
 
@@ -1121,18 +1184,23 @@ var SEO = {
   en: {
     title: 'DSH.SO Plugin Market — a DSH plugin that installs only the plugins that run',
     desc: 'A DSH plugin, not another app: a market panel in your sidebar, L5 run-tested by default, compatibility checked before install and verified after.',
-    url: 'https://www.dsh.so/market/plugin/', locale: 'en_US'
+    url: 'https://www.dsh.so/market/plugin/', locale: 'en_US',
+    alt: { en: 'https://www.dsh.so/market/plugin/', zh: 'https://www.dsh.so/zh/market/plugin/' }
   },
   zh: {
-    title: 'DSH.SO 插件市场 — 3.7 万个插件，只装跑得起来的',
+    title: 'DSH.SO 插件市场 — 3 万多个插件，只装跑得起来的',
     desc: '它本身也是一个 DSH 插件：在侧栏加一个市场面板，默认只给 L5 运行实测的插件，装前预检兼容性，装后探针确认。',
-    url: 'https://www.dsh.so/zh/market/plugin/', locale: 'zh_CN'
+    url: 'https://www.dsh.so/zh/market/plugin/', locale: 'zh_CN',
+    alt: { en: 'https://www.dsh.so/market/plugin/', zh: 'https://www.dsh.so/zh/market/plugin/' }
   }
 };
 function setSeo(){
   var s = SEO[LANG] || SEO.en;
   document.title = s.title;
   var c = document.getElementById('canonical'); if (c) c.href = s.url;
+  var hlEn = document.getElementById('hlEn'); if (hlEn) hlEn.href = s.alt.en;
+  var hlZh = document.getElementById('hlZh'); if (hlZh) hlZh.href = s.alt.zh;
+  var hlDef = document.getElementById('hlDefault'); if (hlDef) hlDef.href = s.alt.en;
   var og = document.getElementById('ogUrl'); if (og) og.content = s.url;
   var ot = document.getElementById('ogTitle'); if (ot) ot.content = s.title;
   var od = document.getElementById('ogDesc'); if (od) od.content = s.desc;
@@ -1227,11 +1295,17 @@ function fitMock(){
 }
 window.addEventListener('resize', fitMock);
 
+// 语言切换 = 跳到另一个语言的真实 URL（file:// 下退化为原地切换，方便本地看稿）
 document.getElementById('langBtn').addEventListener('click', function(){
-  LANG = LANG === 'en' ? 'zh' : 'en';
-  dict = I18N[LANG];
-  applyI18n(); fitMock();
-  if (current) renderFacts(current);
+  if (location.protocol === 'file:'){
+    LANG = LANG === 'en' ? 'zh' : 'en';
+    dict = I18N[LANG];
+    applyI18n(); fitMock();
+    if (current) renderFacts(current);
+    return;
+  }
+  // 两个语言在 www.dsh.so 上是两条独立路径（不是根路径），别写死成 '/'
+  location.href = LANG === 'zh' ? '/market/plugin/' : '/zh/market/plugin/';
 });
 document.getElementById('copyBtn').addEventListener('click', function(){
   var txt = document.getElementById('cmdText').textContent;

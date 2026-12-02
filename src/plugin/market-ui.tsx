@@ -13,8 +13,8 @@ import { WORKBENCH_DOMAIN, type FacetValue, type MarketEntry } from '../api/type
 import { compact, domainLabel, formatDate, levelLabel, riskLabel, scopeDetail, t } from '../i18n'
 import { installedVersionOf, resolvePluginVersion } from './plugin-version'
 import { scopeOf } from './version-scope'
-import { AiSummaryTag, PluginAvatar, PluginTile, VersionTag } from './badges'
-import { blurbOf } from './blurb'
+import { AiSummaryTag, EditorialTag, PluginAvatar, PluginTile, VersionTag } from './badges'
+import { blurbOf, editorialReasonOf } from './blurb'
 import { withDshUtm } from './links'
 import {
   IconArrowRight,
@@ -753,6 +753,9 @@ export function FeatureHero({
   const name = nameOf(entry)
   const author = entry.author ?? entry.avatarOwner ?? ''
   const blurb = blurbOf(entry)
+  // The strip mirrors a curated list, so the editor's reason leads when there is one.
+  const editorial = editorialReasonOf(entry)
+  const copy = editorial === '' ? blurb.text : editorial
 
   return (
     <section className="dsm-hero">
@@ -777,8 +780,8 @@ export function FeatureHero({
         </div>
 
         <p className="dsm-hero-desc">
-          {blurb.ai && <AiSummaryTag />}
-          {blurb.text === '' ? t('noDescription') : blurb.text}
+          {editorial === '' ? blurb.ai && <AiSummaryTag /> : <EditorialTag />}
+          {copy === '' ? t('noDescription') : copy}
         </p>
 
         <div className="dsm-hero-stats">
@@ -856,6 +859,8 @@ export function FeatureSpot({
   const update = installed && latest !== null && latest !== version ? latest : null
   const name = nameOf(entry)
   const blurb = blurbOf(entry)
+  const editorial = editorialReasonOf(entry)
+  const copy = editorial === '' ? blurb.text : editorial
 
   return (
     <article
@@ -883,8 +888,8 @@ export function FeatureSpot({
       </div>
 
       <p className="dsm-spot-desc">
-        {blurb.ai && <AiSummaryTag />}
-        {blurb.text === '' ? t('noDescription') : blurb.text}
+        {editorial === '' ? blurb.ai && <AiSummaryTag /> : <EditorialTag />}
+        {copy === '' ? t('noDescription') : copy}
       </p>
 
       <div className="dsm-spot-foot">

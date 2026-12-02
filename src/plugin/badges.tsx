@@ -36,6 +36,24 @@ export function AiSummaryTag() {
 }
 
 /**
+ * The marker beside an editor's reason.
+ *
+ * The featured strip mirrors dsh.so's editorial list, so the line under a pick is
+ * someone's recommendation rather than the plugin's own description. Same shape as
+ * the AI chip — one word plus a tooltip — because both answer "whose words are these".
+ *
+ * @returns the chip.
+ */
+export function EditorialTag() {
+  const hint = t('editorialHint')
+  return (
+    <span className="dsm-ai-tag dsm-ai-tag--pick" title={hint} aria-label={hint}>
+      {t('editorialTag')}
+    </span>
+  )
+}
+
+/**
  * A plugin version, printed where the entry's category is.
  *
  * The version belongs to the identity line, not to the statistics: it answers "which

@@ -25,6 +25,7 @@ import { handle, handleReport } from './host/api.js'
 import { DetailStore } from './host/detail.js'
 import { ensureDiscoverIndexes } from './host/discover.js'
 import { FeedStore, ensureStoreDir } from './host/feed.js'
+import { EditorialStore } from './host/editorial.js'
 import { buildIndex, facets, featured, npmBoard, packageNameOf, query } from './host/query.js'
 import { installTarget, resolveNpmFallback } from './host/npm.js'
 import { preflight } from './host/preflight.js'
@@ -117,6 +118,12 @@ export function apply(ctx, config) {
   const feed = new FeedStore({ logger })
   const details = new DetailStore({ logger })
   const rank = new RankStore({ logger })
+  /*
+   * The editorial picks the strip mirrors, read from the published feed. The read is
+   * cached on disk, so a panel opened twice in a day costs one request, and a failed
+   * read keeps the last good list instead of emptying the strip.
+   */
+  const editorial = new EditorialStore({ logger })
   /*
    * Installs reported by the browser land here: the Host owns the outbox and the
    * network, so a closed panel or a reload cannot drop a queued report. The
@@ -351,6 +358,7 @@ export function apply(ctx, config) {
     query,
     facets,
     featured,
+    editorial,
     rank,
     rankPage,
     findRankEntry,

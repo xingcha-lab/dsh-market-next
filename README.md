@@ -9,7 +9,7 @@
   <a href="package.json"><img alt="version" src="https://img.shields.io/badge/version-0.1.0-11151c"></a>
   <a href="https://www.dsh.so"><img alt="catalogue" src="https://img.shields.io/badge/catalogue-37k%20plugins-0f6b4f"></a>
   <a href="https://www.dsh.so"><img alt="data licence" src="https://img.shields.io/badge/data-CC--BY--4.0-a9791a"></a>
-  <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-415%20passed-2a46c4"></a>
+  <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-428%20passed-2a46c4"></a>
 </p>
 
 > 给 **DeepSeek Harness 加一个不用猜的插件市场**：从三万多个插件里，只把真的跑通过、并且把风险标清楚的那些推给你。装之前先验一遍兼容性，装坏了也不动你的 DSH。
@@ -39,7 +39,8 @@ DSH.SO 插件市场就是想接着做这件事：**左侧栏多一个入口，�
 
 | 特性 | 说明 |
 | --- | --- |
-| 🧪 只推荐跑通过的 | 默认只请求 `L5 运行实测 + 插件`：3.7 万条在首屏收成 19,612 条（2026-11-27 实测）。L4、L1–L3 和生态条目要主动在漏斗或 URL 里打开 |
+| 🧪 只推荐跑通过的 | 默认只请求 `L5 运行实测 + 插件`：32,347 条在首屏收成 20,847 条，再叠加低风险是 20,075 条（2026-12-02 实测，`node docs/verify-numbers.mjs` 可复现）。L4、L1–L3 和生态条目要主动在漏斗或 URL 里打开 |
+| 🗞️ 编辑精选跟着 dsh.so | 首屏那条不是随机洗牌：宿主直接读 dsh.so 发布的[编辑精选数据](https://cdn.dsh.so/data/editor-picks.json)，只留可安装的插件、L5 运行通过、低风险三条同时成立的条目（数据本身不带等级与风险，三道门一律对索引核），推荐理由用编辑原话；「换一换」只在这份清单里换顺序 |
 | 🛡️ 每条都有安全审计 | `low / medium / high / critical / unknown` 与验证等级**同时显示**，仓库已删也单独标，互不顶掉 |
 | 🔍 装前兼容性预检 | 读候选包的 `package.json`，按 `engines-first / peer-only` 的规则和你当前的 DSH 版本比一遍；同时告诉你它是 bundle 还是普通依赖、装没装过、带不带安装脚本 |
 | ⛔ 没有 `dsh.bundle` 直接拦 | 当前 DSH ≥ `0.2.0-rc.2` 且候选包没声明 bundle 时，预检直接判为不可安装、确认按钮置灰——官方管理器本来也会以 `not-bundle` 拒绝并回滚 |
@@ -179,6 +180,7 @@ dsh.so 的 L5 是按 DSH 版本一次一次测出来的，所以面板不把等�
 - **上游**：`cdn.dsh.so` 的索引、delta、榜单与单插件详情；候选包的 manifest 来自 npm registry / jsDelivr / GitHub。浏览器不直连 CDN。
 - **宿主那一半**：抓取、校验、按语言选索引、谈增量、整体替换缓存；对外提供检索、详情、预检、探针、刷新和上报的接口。
 - **本机事实**：运行中的 DSH 版本、`listBundles()`、profile 的直接依赖、安装副本的 `package.json`——这些只从本机读，不凭远端猜。
+- **编辑精选**：首屏的推荐位跟随 dsh.so 发布的 [编辑精选数据](https://cdn.dsh.so/data/editor-picks.json)（CC-BY-4.0，与 dsh.so 首页那条精选 rail 同一份人工清单，不是按指标排序；schema 见 [editor-picks.schema.json](https://cdn.dsh.so/data/editor-picks.schema.json)）。一份 JSON 同时供中英两语：每条带 `reason.zh` / `reason.en`，宿主按面板语言取那句原话。数据是**策展**不是**验证**——它同时列生态应用，也不带验证等级与风险字段，所以**可安装的插件 + L5 运行已验证 + 低风险**这三道门一律对索引核（生态应用、L3/L4 与高风险条目由索引侧剔除）；卡片上的推荐理由用编辑写的那句原话，不是 AI 摘要。「换一换」只在编辑清单内部换顺序，不会退回整个目录随机抽。抓不到时按 6 小时磁盘缓存 → 内置快照逐级降级，首屏不会变空。
 
 ### 缓存与合规
 

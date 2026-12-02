@@ -88,6 +88,14 @@ export interface MarketEntry {
   downloadsTotal: number | null
   /** Downloads in the last week, from the same block. */
   downloadsWeek: number | null
+  /**
+   * The editorial line, on the featured strip only.
+   *
+   * The strip mirrors dsh.so's "编辑精选" list, whose whole point is the one-line reason
+   * an editor wrote for each pick. Only the featured copies carry it, so a grid card is
+   * never labelled with editorial prose.
+   */
+  editorial?: { rank: number; reason: string } | null
 }
 
 /** One facet value with its count across the whole index. */

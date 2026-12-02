@@ -96,6 +96,61 @@ export const NPMMIRROR_REGISTRY = 'https://registry.npmmirror.com'
 export const PUBLISH_URL = 'https://www.dsh.so/submit'
 
 /**
+ * The editorial picks, one JSON feed for both languages.
+ *
+ * The strip used to sample the strongest entries of the whole catalogue, so which
+ * plugins it showed was this panel's own choice. It now mirrors the list dsh.so
+ * curates: "编辑精选", published as a feed built from the same hand-curated list as the
+ * homepage rail (CC-BY-4.0, not a metric ranking). Every item carries its reason in
+ * every language, so one document serves both: `reason.zh` and `reason.en`.
+ *
+ * The feed is a curation, not a verification: it also lists ecosystem apps, and an item
+ * carries no verification rung and no risk level. The three promises the strip makes are
+ * checked against the catalogue index in host/query.js, where an install would resolve.
+ *
+ * Schema: https://cdn.dsh.so/data/editor-picks.schema.json
+ */
+export const EDITORIAL_FEED_URL = 'https://cdn.dsh.so/data/editor-picks.json'
+
+/**
+ * The only rung a pick may carry to be shown.
+ *
+ * A curated entry is not necessarily a verified one: the feed lists ecosystem apps and
+ * projects this panel cannot install, and the current list includes entries that never
+ * reached L5. The strip promises "tested to run", so the rung is checked against the
+ * catalogue index, which is what an install would resolve to.
+ */
+export const EDITORIAL_PICK_LEVEL = 5
+
+/** A parsed pick list stays fresh for six hours; the curation changes a few times a month. */
+export const EDITORIAL_TTL_MS = 6 * 60 * 60 * 1000
+
+/** After a failed read, wait this long before asking dsh.so again. */
+export const EDITORIAL_RETRY_MS = 10 * 60 * 1000
+
+/** Upper bound on the feed read. */
+export const EDITORIAL_TIMEOUT_MS = 8000
+
+/** Upper bound on the feed's size; the document is ~7 KB today. */
+export const EDITORIAL_MAX_BYTES = 4 * 1024 * 1024
+
+/**
+ * The picks as of 2026-11-24, in the pack's own order.
+ *
+ * Only used when neither the network nor a cache answers — a first run behind a
+ * blocked dsh.so. The ids are the catalogue's entry ids; a pick missing from the
+ * index is skipped, so a stale snapshot degrades to a shorter strip rather than to
+ * an empty one.
+ */
+export const EDITORIAL_SNAPSHOT = Object.freeze([
+  'modlens',
+  'dshgo',
+  'dsh-purge-2',
+  'dsh-our-free-model-2',
+  'dsh-bili-whale',
+])
+
+/**
  * The feed that serves one language.
  *
  * An unknown or missing language falls back to the default language's feed, never to

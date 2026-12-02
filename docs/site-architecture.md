@@ -107,6 +107,7 @@ dshvm 两条必须出现的声明：**社区项目、与 DeepSeek 官方无隶�
 ## 6. 索引与站点文件（只增量，不重做）
 
 - 新 URL 追加进现有 sitemap 体系：新建 `sitemap-market-plugin.xml`、`sitemap-dshvm.xml`，在 `sitemap.xml` 里追加两个 `<sitemap>` 条目。**不改动 `sitemap-1..4.xml` 的既有内容**。
+  2026-11-29 按现实现修正：主站 sitemap 由 `src/data/sitemap-static-pages.ts`（静态页清单）+ `src/data/sitemap-entries.ts`（分片）产出，`/sitemap.xml` 是 index，子片在 `/sitemap-<n>.xml`；加一条静态页只需往 `sitemap-static-pages.ts` 加 `{ path: '/market/plugin/', ... }`，`pair()` 自动产出 en + zh 并挂 hreflang，**不要**新建 `sitemap-market-plugin.xml`。
 - `/market/` 既有页只加一行链接，`lastmod` 自然更新即可，不要改 canonical、不要改 title。
 - 结构化数据：市场页 `SoftwareApplication`，dshvm 首页 `SoftwareApplication`，下载页 `SoftwareApplication` + `offers`，兼容性页 `TechArticle`，FAQ 区 `FAQPage`（只标页面上真实可见的问答）。
 - 已在原型 `landing/index.html` 落地：canonical（随语言切换）、`hreflang` en / zh-CN / x-default、OG 四项、`SoftwareApplication` + `FAQPage` 两段 JSON-LD。**上线前必须改成服务端渲染**：中文页要是独立 URL 输出的静态 HTML（而不是 JS 换文案），FAQ 正文与 JSON-LD 都要在首字节里。
@@ -118,6 +119,7 @@ dshvm 两条必须出现的声明：**社区项目、与 DeepSeek 官方无隶�
 
 - 面板内 `#dsh-market-next?view=...` 是应用路由，与站点 URL 无关，**不需要也不应该做 301**。
 - 如果 `market.dsh.so` 曾经被用过或对外发过，做 301 到 `/market/plugin/`；没有就完全不要创建这个子域（空子域被解析本身就是噪音）。
+  2026-11-29 复核：子域方案评估后撤回，本行维持有效。
 - 旧版 `$DSH_HOME/dsh-so-market/` 目录迁移是本机行为，与站点无关。
 
 ---
@@ -136,6 +138,7 @@ dshvm 两条必须出现的声明：**社区项目、与 DeepSeek 官方无隶�
 **已定（2026-11-26）**
 
 1. 市场产品页 = `https://www.dsh.so/market/plugin/`，中文镜像 `https://www.dsh.so/zh/market/plugin/`。不建子域，不做 301。
+   2026-11-29 复核：子域方案评估后撤回，本条维持（详见仓库根 `DEPLOY.md`）。
 2. 语言：英文默认在根路径，中文在 `/zh/`；`x-default` 指向英文。
 3. 不新建插件详情、榜单、分类、文档目录；一律链接既有 `/artifact/<alias>/`、`/rankings/`、`/categories/`、`/dsh-plugins/`。
 

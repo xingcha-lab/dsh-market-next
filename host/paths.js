@@ -41,6 +41,20 @@ export function detailPathFor(alias) {
 }
 
 /**
+ * The parsed editorial pick list for one language.
+ *
+ * One feed serves every language, but a reason is written per language, so the pick
+ * order is shared and the copy is not; each language keeps its own file. The file is a
+ * cache of a derived read, so a damaged one is simply re-fetched.
+ *
+ * @param {string} lang - a language id, such as `zh`.
+ * @returns {string} absolute path.
+ */
+export function editorialPathFor(lang) {
+  return path.join(STORE_DIR, `editorial-${lang}.json`)
+}
+
+/**
  * Move a cache written under the old package identity into the new directory.
  *
  * The cache is derived data, but re-downloading the 14.7 MB feed and dropping a

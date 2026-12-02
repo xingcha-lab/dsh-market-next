@@ -33,6 +33,21 @@ export function blurbOf(entry: Pick<MarketEntry, 'description'> & { summary?: Ma
 }
 
 /**
+ * The editor's reason for a featured pick, when the Host sent one.
+ *
+ * A featured card shows this instead of the summary: the strip mirrors a curated list,
+ * and the reason is what makes the list worth following. Everything else keeps using
+ * blurbOf().
+ *
+ * @param entry - a catalogue entry, or any object with the field.
+ * @returns the reason, trimmed, or an empty string.
+ */
+export function editorialReasonOf(entry: { editorial?: MarketEntry['editorial'] }): string {
+  const reason = entry.editorial?.reason
+  return typeof reason === 'string' ? reason.trim() : ''
+}
+
+/**
  * Split copy into sentence-sized pieces for the detail page's feature bullets.
  *
  * The split keeps the terminator, so a bullet still reads as a sentence. Chinese ends in

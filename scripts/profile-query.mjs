@@ -7,6 +7,7 @@
 
 import { readFileSync } from 'node:fs'
 
+import { snapshotPicks } from '../host/editorial.js'
 import { buildIndex, facets, featured, query } from '../host/query.js'
 
 const feed = JSON.parse(readFileSync('.scratch/plugins-index.json', 'utf8'))
@@ -31,9 +32,11 @@ for (const [label, params] of [
   console.log(`${label.padEnd(18)}${Date.now() - started} ms  (${page.total} hits)`)
 }
 
-featured(index, { seed: 1, limit: 4 })
+// The strip's input is the editorial list, so the measurement uses the shipped one.
+const picks = snapshotPicks()
+featured(index, { seed: 1, limit: 4, picks })
 started = Date.now()
-featured(index, { seed: 1, limit: 4 })
+featured(index, { seed: 1, limit: 4, picks })
 console.log(`featured          ${Date.now() - started} ms`)
 
 // Serialization cost for a page of 50, which is what the HTTP layer adds.

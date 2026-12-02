@@ -1,7 +1,10 @@
 # dsh-market-next 官方站点 · 落地页梳理（v0.1）
 
 > 状态：只做梳理与方案，不含代码。
-> 已定（2026-11-26）：站点 = `dsh.so/market/plugin/`（英文默认、中文 `/zh/market/plugin/`）；不建子域，不动 dsh.so 既有目录。
+> **数字已过期（2026-12-02）**：本文的 37,068 / 22,492 / 2,391 是 11-25 的测量记录，保留作过程；页面现行数字见 `docs/landing-selling-points-v2.md` §5。
+
+> 已定（2026-11-26）：站点 = `https://www.dsh.so/market/plugin/`（英文默认、中文 `/zh/market/plugin/`）；不建子域，不动 dsh.so 既有目录。
+> 2026-11-29 复核：独立子域 `market.dsh.so` 曾评估并跑通构建 / DNS / 证书链路，随后**撤回**——流量来自主站首页模块，留在同域可继承权重与站内入口，少维护一套 GSC / sitemap / DNS。结论维持 11-26 的判断。部署方式见仓库根 `DEPLOY.md`。
 > 身份修正：本插件市场是 **DSH 插件**，不是应用；写作时禁止「app / 应用」类表述。
 > 参考对象：https://archify.si/ （结构、叙事、视觉节奏）
 > 事实来源：本仓库 README.md / REQUIREMENTS.md / package.json；dsh.so 首页；archify.si 实页截图（2026-11-25）。

@@ -135,7 +135,7 @@ npm 快捷入口：
 
 1. /status：cached 为布尔、count 为数字。
 2. /search?level=5&kind=plugin：条目全部 level=5、kind=plugin。
-3. /featured：返回数组。
+3. /featured：返回数组；每条 `kind=plugin`、`level=5`、`riskLevel=low`，带 `editorial.reason` 与 `editorial.rank`，`seed=0` 顺序即 dsh.so 编辑清单顺序。
 4. /rank?board=all：boards 首项为 stars。
 5. /dependencies：dependencies 与 entries 都是数组。
 6. /preflight?spec=@liustack/modlens：compatibility.state 存在。
@@ -194,9 +194,12 @@ npm 快捷入口：
 | ID | 场景 | 步骤 | 预期 | 自动化 |
 | --- | --- | --- | --- | --- |
 | FEA-01 | 主推卡 | 打开发现 | 1 主推 + 2 副推 | manual |
-| FEA-02 | 换一换 | 点击右上角 | 重新取 seed，三卡切换，不跳转 | manual |
+| FEA-02 | 换一换 | 点击右上角 | 重新取 seed，三卡只在编辑清单内换顺序，不跳转 | manual |
 | FEA-03 | 不与网格重复 | 对比精选与首屏 | 无重复 | source-featured |
 | FEA-04 | 分类联动 | 选择分类 | 精选跟随分类，空分类隐藏 | manual |
+| FEA-05 | 数据源 | `node scripts/check-featured.mjs` | 0 号 seed 的整表顺序与 `cdn.dsh.so/data/editor-picks.json` 一致，理由为编辑原话 | check-featured |
+| FEA-06 | 三道门 | 同上，逐条审计 | 只出现 `kind=plugin` + `level=5` + `riskLevel=low` + 可安装 + 健康；生态应用与 L3/L4 条目被剔除 | check-featured / source-featured |
+| FEA-07 | 降级 | 断网后重启宿主 | 先用 6 小时磁盘缓存，再退到内置快照，首屏不为空 | editorial picks（host 用例） |
 
 ### 7.5 详情与作者（DET/AUT）
 

@@ -406,7 +406,7 @@ $DSH_HOME/dsh-market-next/
 
 ---
 
-## 8. 验收标准（v1，共 16 条）
+## 8. 验收标准（v1，共 18 条）
 
 1. 左侧栏出现「插件市场」（order 1，紧邻内置 Plugins）；折叠态有 tooltip；点击进入无 `slot entry crashed`。
 2. 首次打开完成全量下载（含进度）并渲染列表；第二次秒开读 `$DSH_HOME/dsh-market-next/`。
@@ -425,6 +425,7 @@ $DSH_HOME/dsh-market-next/
 15. 详情页固定展示「自动化非人工审计」与「非官方背书」限定 + `verification` 链接。
 16. 卸载本插件后 `sidebar.panellist`、`main`、popstate 监听与 hash 全部清理，无残留。
 17. **双语摘要**：切换语言后目录、卡片、精选、作者页与详情都换成该语言的摘要并带 `AI` 标；语言 feed 404 时回退主索引、页面不报错，`/status.language.fallback` 为 `true`；语言 feed 上线后下一次刷新自动切回（无需重启或升级）。
+18. **编辑精选跟随 dsh.so**：首屏推荐位取 dsh.so 发布的编辑精选数据 `https://cdn.dsh.so/data/editor-picks.json`（CC-BY-4.0，与首页 rail 同一份人工清单；一份 JSON 带 `reason.zh`/`reason.en`）。数据本身只是策展：不带验证等级、风险与安装命令，所以**可安装的插件 + L5 运行已验证 + 低风险**三条一律对索引核；卡片带「编辑精选」标与编辑原话理由；`/featured` 不接受任何过滤参数，`seed` 只换顺序不换集合、同 seed 可复现；上游 404/超时/非 JSON/条目为空时依次降级到磁盘缓存、内置快照，首屏不为空。
 
 ---
 
@@ -467,7 +468,7 @@ $DSH_HOME/dsh-market-next/
 | M2 | Host 抓取 + 缓存 + delta 协商 + `status`/`search`/`entry`/`refresh` + **`detail` 代理与缓存** | `curl` 可验证 |
 | M3 | 列表 + 搜索 + 筛选 + 排序 + 详情（含按需补拉与站点限定） | 只读闭环 |
 | M4 | 安装 / 卸载 / 更新 / **启停** + 确认框 + 结果呈现 + 已安装视图 | 管理闭环 |
-| M5 | **URL hash 自持**（写/读/前进后退/清理）+ 校验脚本 + 浏览器实测 + 署名 | 验收 16 条逐项勾选 |
+| M5 | **URL hash 自持**（写/读/前进后退/清理）+ 校验脚本 + 浏览器实测 + 署名 | 验收 18 条逐项勾选 |
 
 ---
 

@@ -33,6 +33,7 @@ import { handle } from '../host/api.js'
 import { FeedStore, applyDelta, deltaMatches, identityDescribes, validateDelta, validateFullFeed } from '../host/feed.js'
 import { DetailStore } from '../host/detail.js'
 import { DISCOVER_INDEX_URLS, ensureDiscoverIndexes, indexSourceKey, mergeIndexSources } from '../host/discover.js'
+import { EditorialStore, parseEditorialFeed, snapshotPicks } from '../host/editorial.js'
 import { authorOf, buildIndex, facets, featured, normalize, normalizeSummary, npmBoard, query } from '../host/query.js'
 import { installTarget, proxyTarball, resolveNpmFallback } from '../host/npm.js'
 import { BUNDLE_REQUIRED_FROM, bundleRequiredFrom, evaluateCompatibility, parseNpmSpec, preflight } from '../host/preflight.js'
@@ -670,47 +671,377 @@ test('a search does not surface them', () => {
 })
 
 console.log('featured selection')
-test('a batch is drawn from installable, visible entries', () => {
-  const page = featured(built, { seed: 1, limit: 4 })
-  assert.equal(page.length, 4)
-  for (const entry of page) {
-    assert.notEqual(entry.installSpec, null, `${entry.name} is not installable`)
+// The strip mirrors dsh.so's "编辑精选" list, so the picks are its input: the catalogue
+// only decides whether a pick may still be shown.
+const verifiedPicks = built.entries.filter(
+  (entry) =>
+    entry.kind === 'plugin' &&
+    entry.level === 5 &&
+    entry.riskLevel === 'low' &&
+    entry.installSpec !== null &&
+    entry.healthStatus === 'ok',
+)
+
+/**
+ * Wrap catalogue entries as the picks the editorial page would name.
+ *
+ * @param {any[]} entries - catalogue entries.
+ * @returns {Array<{ id: string, alias: string, reason: string, rank: number }>} picks.
+ */
+const picksOf = (entries) =>
+  entries.map((entry, position) => ({
+    id: entry.id,
+    alias: entry.alias ?? '',
+    reason: `推荐理由 ${position + 1}`,
+    rank: position + 1,
+  }))
+
+const editorialPicks = picksOf(verifiedPicks.slice(0, 5))
+
+test('the strip follows the editorial list, in its order', () => {
+  assert.ok(verifiedPicks.length >= 3, 'the fixture must hold at least three verified picks')
+  const chosen = [verifiedPicks[2], verifiedPicks[0], verifiedPicks[1]]
+  const page = featured(built, { seed: 0, limit: 4, picks: picksOf(chosen) })
+  assert.deepEqual(
+    page.map((entry) => entry.id),
+    chosen.map((entry) => entry.id),
+  )
+})
+
+test('a pick the catalogue cannot back is dropped', () => {
+  // The pack can outrun the catalogue: a delisted plugin, an ecosystem app, a plugin
+  // that slipped below L5, or one the audit no longer rates low must not reach the strip.
+  const kept = verifiedPicks[0]
+  const belowLevel = built.entries.find(
+    (entry) => entry.kind === 'plugin' && entry.level !== 5 && entry.installSpec !== null,
+  )
+  const risky = built.entries.find(
+    (entry) =>
+      entry.kind === 'plugin' &&
+      entry.level === 5 &&
+      entry.riskLevel !== 'low' &&
+      entry.installSpec !== null,
+  )
+  const notPlugin = built.entries.find((entry) => entry.kind !== 'plugin')
+  assert.ok(belowLevel && risky && notPlugin, 'the fixture must hold one entry of each kind')
+
+  const page = featured(built, {
+    seed: 0,
+    limit: 8,
+    picks: [
+      { id: kept.id, alias: '', reason: 'kept', rank: 1 },
+      { id: 'not-in-the-catalogue', alias: '', reason: 'gone', rank: 2 },
+      { id: notPlugin.id, alias: '', reason: 'an app', rank: 3 },
+      { id: belowLevel.id, alias: '', reason: 'below L5', rank: 4 },
+      { id: risky.id, alias: '', reason: 'riskier', rank: 5 },
+    ],
+  })
+  assert.deepEqual(
+    page.map((entry) => entry.id),
+    [kept.id],
+  )
+})
+
+test('a pick the catalogue found through its package name still resolves', () => {
+  // An older pack page links the artifact slug, not the catalogue id; the package map
+  // is the second chance, so the strip does not go empty over an id it can look up.
+  const entry = verifiedPicks[0]
+  assert.ok(entry.alias !== null, 'the fixture entry must carry a package name')
+  const page = featured(built, {
+    seed: 0,
+    limit: 4,
+    picks: [{ id: `slug-${entry.id}`, alias: entry.alias, reason: 'by package', rank: 1 }],
+  })
+  assert.deepEqual(
+    page.map((item) => item.id),
+    [entry.id],
+  )
+})
+
+test('the strip numbers its cards from one, after the gates', () => {
+  // The feed ranks every curated item, including the ones this strip cannot show, so a
+  // surviving pick must not carry the gap with it: the first card a reader can install
+  // is card 1, not card 3.
+  const entry = verifiedPicks[0]
+  const page = featured(built, {
+    seed: 0,
+    limit: 4,
+    picks: [
+      { id: 'not-in-the-catalogue', alias: '', reason: 'gone', rank: 1 },
+      { id: 'also-not-there', alias: '', reason: 'gone', rank: 2 },
+      { id: entry.id, alias: '', reason: 'kept', rank: 3 },
+    ],
+  })
+  assert.deepEqual(
+    page.map((item) => item.id),
+    [entry.id],
+  )
+  assert.equal(page[0].editorial.rank, 1)
+})
+
+test("a card carries the editor's reason, and the grid does not", () => {
+  const page = featured(built, { seed: 0, limit: 2, picks: editorialPicks })
+  assert.equal(page[0].editorial.reason, editorialPicks[0].reason)
+  assert.equal(page[0].editorial.rank, 1)
+  // The reason belongs to the strip: the grid record must not gain it.
+  assert.equal(built.byId.get(page[0].id).editorial, undefined)
+})
+
+test('another seed rotates inside the list, never outside it', () => {
+  const pool = new Set(editorialPicks.map((pick) => pick.id))
+  for (const seed of [1, 2, 3, 4, 7, 8]) {
+    const page = featured(built, { seed, limit: 4, picks: editorialPicks })
     assert.ok(
-      entry.healthStatus !== 'deleted' && entry.healthStatus !== 'topic-removed',
-      `${entry.name} has a hidden health state`,
+      page.every((entry) => pool.has(entry.id)),
+      `seed ${seed} drew an entry outside the editorial list`,
     )
   }
-})
-
-test('a batch ignores every list filter', () => {
-  // The strip is a recommendation, not a filtered view, so its only input is the seed.
-  // Passing filter-shaped options must change nothing.
-  const plain = featured(built, { seed: 3, limit: 4 }).map((entry) => entry.id)
-  const filtered = featured(built, { seed: 3, limit: 4, topic: 'developer', domain: 'office' }).map(
-    (entry) => entry.id,
-  )
-  assert.deepEqual(filtered, plain)
-})
-
-test('the same seed is reproducible', () => {
-  const first = featured(built, { seed: 7, limit: 4 }).map((entry) => entry.id)
-  const second = featured(built, { seed: 7, limit: 4 }).map((entry) => entry.id)
-  assert.deepEqual(first, second)
-})
-
-test('another seed draws another batch', () => {
-  const first = featured(built, { seed: 7, limit: 4 }).map((entry) => entry.id)
-  const second = featured(built, { seed: 8, limit: 4 }).map((entry) => entry.id)
+  const first = featured(built, { seed: 7, limit: 4, picks: editorialPicks }).map((entry) => entry.id)
+  const second = featured(built, { seed: 8, limit: 4, picks: editorialPicks }).map((entry) => entry.id)
   assert.notDeepEqual(first, second)
 })
 
-test('every batch has entries', () => {
+test('the same seed is reproducible', () => {
+  const first = featured(built, { seed: 7, limit: 4, picks: editorialPicks }).map((entry) => entry.id)
+  const second = featured(built, { seed: 7, limit: 4, picks: editorialPicks }).map((entry) => entry.id)
+  assert.deepEqual(first, second)
+})
+
+test('a batch ignores every list filter', () => {
+  // The strip is a curated list, not a filtered view, so its only inputs are the picks
+  // and the seed. Passing filter-shaped options must change nothing.
+  const plain = featured(built, { seed: 3, limit: 4, picks: editorialPicks }).map((entry) => entry.id)
+  const filtered = featured(built, {
+    seed: 3,
+    limit: 4,
+    picks: editorialPicks,
+    topic: 'developer',
+    domain: 'office',
+  }).map((entry) => entry.id)
+  assert.deepEqual(filtered, plain)
+})
+
+test('every seed has a batch', () => {
   for (const seed of [1, 2, 3, 4]) {
-    const page = featured(built, { seed, limit: 4 })
+    const page = featured(built, { seed, limit: 4, picks: editorialPicks })
     assert.ok(page.length > 0, `seed ${seed} produced nothing`)
   }
 })
 
+test('a call without picks shows nothing', () => {
+  // The old strip sampled the catalogue when it had no list. It must not fall back any
+  // more: an empty strip is the honest answer when the editorial list is unavailable.
+  assert.deepEqual(featured(built, { seed: 3, limit: 4 }), [])
+})
+
+console.log('editorial picks')
+/*
+ * A two-item-shaped capture of the pack page: one installable L5 low-risk pick, one
+ * pick the badges disqualify, one ecosystem app with no install command, and a repeat.
+ */
+/*
+ * A capture of the feed: the curation, in editorial order, with a reason in every
+ * language it speaks. It also lists an ecosystem app and repeats one pick, because a
+ * curation is not a verification — the strip's three gates are checked against the
+ * catalogue index, which is what an install would resolve to.
+ */
+const editorialFeed = {
+  schema: 'https://cdn.dsh.so/data/editor-picks.schema.json',
+  generatedAt: '2026-12-01T00:37:10.636Z',
+  curatedAt: '2026-11-05',
+  count: 4,
+  items: [
+    {
+      rank: 1,
+      id: 'modlens',
+      name: '@liustack/modlens',
+      kind: 'plugin',
+      install: 'dsh plugin --profile web add @liustack/modlens',
+      detailUrl: 'https://www.dsh.so/artifact/modlens/',
+      reason: {
+        zh: '纯文本模型看不了图 & 它补上眼睛。',
+        en: 'Text-only models cannot see images & this adds eyes.',
+      },
+    },
+    {
+      rank: 2,
+      id: 'dsh-better-sidebar',
+      name: '@omdsh-dev/DSH-better-sidebar',
+      kind: 'plugin',
+      install: 'dsh plugin --profile web add @omdsh-dev/DSH-better-sidebar',
+      detailUrl: 'https://www.dsh.so/artifact/dsh-better-sidebar/',
+      reason: { zh: '侧边栏增强。', en: 'A better sidebar.' },
+    },
+    {
+      rank: 3,
+      id: 'deepseek-harness',
+      name: '@deepseek-ai/deepseek-harness',
+      kind: 'ecosystem-app',
+      install: null,
+      detailUrl: 'https://www.dsh.so/artifact/deepseek-harness/',
+      reason: { zh: '生态应用，不是插件。', en: 'An ecosystem app, not a plugin.' },
+    },
+    {
+      rank: 4,
+      id: 'modlens',
+      name: '@liustack/modlens',
+      kind: 'plugin',
+      install: 'dsh plugin --profile web add @liustack/modlens',
+      detailUrl: 'https://www.dsh.so/artifact/modlens/',
+      reason: { zh: '重复出现的一行。', en: 'A repeated row.' },
+    },
+  ],
+}
+const feedText = JSON.stringify(editorialFeed)
+
+test('the feed becomes picks in its own order', () => {
+  const parsed = parseEditorialFeed(editorialFeed, 'zh')
+  assert.deepEqual(
+    parsed.map((pick) => pick.id),
+    ['modlens', 'dsh-better-sidebar', 'deepseek-harness', 'modlens'],
+  )
+  assert.equal(parsed[0].alias, '@liustack/modlens')
+  assert.equal(parsed[0].reason, '纯文本模型看不了图 & 它补上眼睛。')
+  assert.equal(parsed[0].rank, 1)
+  assert.equal(parsed[3].rank, 4)
+})
+
+test("the editor's reason follows the panel, with the default one as a fallback", () => {
+  assert.equal(
+    parseEditorialFeed(editorialFeed, 'en')[0].reason,
+    'Text-only models cannot see images & this adds eyes.',
+  )
+  // A language the feed does not speak reads the default one, never an empty line.
+  assert.equal(parseEditorialFeed(editorialFeed, 'zh-CN')[0].reason, '纯文本模型看不了图 & 它补上眼睛。')
+  assert.equal(parseEditorialFeed(editorialFeed, 'fr')[0].reason, '纯文本模型看不了图 & 它补上眼睛。')
+})
+
+test('the feed is a curation, so this module drops nothing but unusable ids', () => {
+  // The ecosystem app and the repeat survive here: the three promises are checked
+  // against the catalogue index in the featured pool, which is where an install resolves.
+  assert.deepEqual(
+    parseEditorialFeed(editorialFeed, 'zh').map((pick) => pick.id),
+    ['modlens', 'dsh-better-sidebar', 'deepseek-harness', 'modlens'],
+  )
+  assert.deepEqual(parseEditorialFeed(null, 'zh'), [])
+  assert.deepEqual(parseEditorialFeed({}, 'zh'), [])
+  assert.deepEqual(parseEditorialFeed({ items: [{ name: 'no id' }] }, 'zh'), [])
+})
+
+test('the snapshot keeps the strip populated when the CDN is unreachable', () => {
+  const shipped = snapshotPicks()
+  assert.ok(shipped.length > 0)
+  assert.ok(shipped.every((pick) => pick.id !== '' && pick.rank > 0))
+  assert.ok(shipped.some((pick) => pick.id === 'modlens'))
+})
+
+testAsync('a fetched list is read back from disk', async () => {
+  const dir = scratchDir('dsh-market-next-editorial-')
+  const file = path.join(dir, 'editorial-zh.json')
+  const first = new EditorialStore({
+    fetchImpl: async () => new Response(feedText, { status: 200 }),
+    fileFor: () => file,
+    now: () => 1_000,
+  })
+  const value = await first.picks('zh')
+  assert.equal(value.source, 'network')
+  assert.deepEqual(
+    value.picks.map((pick) => pick.id),
+    ['modlens', 'dsh-better-sidebar', 'deepseek-harness'],
+  )
+  assert.equal(value.picks[0].reason, '纯文本模型看不了图 & 它补上眼睛。')
+
+  // The cache write is deliberately not on the response path, so wait it out.
+  for (let attempt = 0; attempt < 50 && !existsSync(file); attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+
+  // A second Host on the same store must not touch the network for a fresh list.
+  let fetched = 0
+  const reader = new EditorialStore({
+    fetchImpl: async () => {
+      fetched += 1
+      throw new Error('offline')
+    },
+    fileFor: () => file,
+    now: () => 1_000 + 60_000,
+  })
+  const cached = await reader.picks('zh')
+  assert.equal(cached.source, 'cache')
+  assert.equal(fetched, 0)
+  assert.deepEqual(
+    cached.picks.map((pick) => pick.id),
+    ['modlens', 'dsh-better-sidebar', 'deepseek-harness'],
+  )
+  rmSync(dir, { recursive: true, force: true })
+})
+
+testAsync('a failed read keeps the last good list', async () => {
+  const dir = scratchDir('dsh-market-next-editorial-')
+  const file = path.join(dir, 'editorial-zh.json')
+  const writer = new EditorialStore({
+    fetchImpl: async () => new Response(feedText, { status: 200 }),
+    fileFor: () => file,
+    now: () => 1_000,
+  })
+  await writer.picks('zh')
+  for (let attempt = 0; attempt < 50 && !existsSync(file); attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+
+  const stale = new EditorialStore({
+    fetchImpl: async () => {
+      throw new Error('offline')
+    },
+    fileFor: () => file,
+    now: () => 1_000 + 24 * 60 * 60 * 1000,
+  })
+  const value = await stale.picks('zh')
+  assert.equal(value.source, 'cache-stale')
+  assert.deepEqual(
+    value.picks.map((pick) => pick.id),
+    ['modlens', 'dsh-better-sidebar', 'deepseek-harness'],
+  )
+  rmSync(dir, { recursive: true, force: true })
+})
+
+testAsync('a cold start behind a blocked CDN falls back to the snapshot', async () => {
+  const dir = scratchDir('dsh-market-next-editorial-')
+  const store = new EditorialStore({
+    fetchImpl: async () => {
+      throw new Error('blocked')
+    },
+    fileFor: () => path.join(dir, 'editorial-zh.json'),
+  })
+  const value = await store.picks('zh')
+  assert.equal(value.source, 'snapshot')
+  assert.equal(value.picks.length, snapshotPicks().length)
+  rmSync(dir, { recursive: true, force: true })
+})
+
+testAsync('a feed with no items is not a list', async () => {
+  // A curation that emptied out must not leave the strip claiming anything.
+  const dir = scratchDir('dsh-market-next-editorial-')
+  const store = new EditorialStore({
+    fetchImpl: async () => new Response('{"items":[]}', { status: 200 }),
+    fileFor: () => path.join(dir, 'editorial-zh.json'),
+  })
+  const value = await store.picks('zh')
+  assert.equal(value.source, 'snapshot')
+  rmSync(dir, { recursive: true, force: true })
+})
+
+testAsync('a body that is not JSON is not a list', async () => {
+  // A CDN error page or a stale HTML route must degrade like any other failed read.
+  const dir = scratchDir('dsh-market-next-editorial-')
+  const store = new EditorialStore({
+    fetchImpl: async () => new Response('<html><body><p>under construction</p></body></html>', { status: 200 }),
+    fileFor: () => path.join(dir, 'editorial-zh.json'),
+  })
+  const value = await store.picks('zh')
+  assert.equal(value.source, 'snapshot')
+  rmSync(dir, { recursive: true, force: true })
+})
 console.log('moved repositories')
 test('a renamed project shows the name it now uses', () => {
   const record = normalize({
@@ -854,8 +1185,10 @@ test('the domain filter narrows the list', () => {
 
 test('featured stays independent of the domain filter', () => {
   // Switching a domain pill must not reshuffle the strip; only the seed may.
-  const first = featured(built, { seed: 5, limit: 4 }).map((entry) => entry.id)
-  const afterPillSwitch = featured(built, { seed: 5, limit: 4, domain: 'office' }).map((entry) => entry.id)
+  const first = featured(built, { seed: 5, limit: 4, picks: editorialPicks }).map((entry) => entry.id)
+  const afterPillSwitch = featured(built, { seed: 5, limit: 4, picks: editorialPicks, domain: 'office' }).map(
+    (entry) => entry.id,
+  )
   assert.deepEqual(afterPillSwitch, first)
   assert.ok(new Set(first).size > 0)
 })
