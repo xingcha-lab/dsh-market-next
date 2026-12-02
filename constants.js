@@ -84,7 +84,7 @@ export const GITHUB_ACCELERATORS = [
 ]
 
 /** Market identity shown on the About tab. Keep in sync with package.json. */
-export const MARKET_VERSION = '0.1.0'
+export const MARKET_VERSION = '0.1.1'
 export const MARKET_PACKAGE = 'dsh-market-next'
 export const MARKET_REPOSITORY = 'https://github.com/xingcha-lab/dsh-market-next'
 export const MARKET_WEBSITE = 'https://dsh.so'
