@@ -132,9 +132,11 @@ export const EDITORIAL_RETRY_MS = 10 * 60 * 1000
  * Upper bound on a revalidation read.
  *
  * A revalidation runs behind a response the panel already has, so it may take the time
- * a slow CDN needs (measured ~0.3-2.3 s) without costing anyone a paint.
+ * a slow CDN needs without costing anyone a paint. The headroom is deliberate: the same
+ * 7 KB document has been measured at 2.7-12.5 s on a throttled route, and an 8 s bound
+ * simply dropped those reads, which kept every reader on the same stale list.
  */
-export const EDITORIAL_TIMEOUT_MS = 8000
+export const EDITORIAL_TIMEOUT_MS = 20000
 
 /**
  * Upper bound on the read a cold start waits for.

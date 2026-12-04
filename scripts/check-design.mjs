@@ -27,6 +27,10 @@ const checks = [
   ['a negative-spread card shadow', /-24px/],
   ['a halo focus ring', /0 0 0 3px var\(--dshm-focus\)/],
   ['the responsive rail replacement', /\.dsm-mobile-nav-item\{/],
+  // The grid widens to a fourth card only when the panel has the room; a fixed
+  // repeat(3) or a viewport breakpoint would lose that.
+  ['a grid that grows to four columns', /repeat\(auto-fill,\s*minmax\(min\(380px,\s*100%\),\s*1fr\)\)/],
+  ['a content column wide enough for four', /max-width:\s*1680px/],
 ]
 
 let failed = 0

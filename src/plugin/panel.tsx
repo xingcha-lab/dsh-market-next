@@ -9,6 +9,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { IconChevronDown, IconFilter, IconRefresh } from './icons'
+import { getThemeMode, nextThemeMode, setThemeMode, subscribeThemeMode } from './theme'
 
 import { apiGet, apiPerf } from '../api/client'
 import { reportInstall } from '../api/report'
@@ -259,6 +260,9 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   )
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [language, setLanguage] = useState<Lang>(() => getLang())
+  /** Host, light or dark — the panel's own palette choice, stored per browser. */
+  const themeMode = useSyncExternalStore(subscribeThemeMode, getThemeMode, getThemeMode)
+  const cycleTheme = useCallback(() => setThemeMode(nextThemeMode(themeMode)), [themeMode])
   /** The acceleration chosen in the install confirmation; null means "use settings". */
   const [installAccel, setInstallAccel] = useState<{ registry: string; proxy: string } | null>(null)
   /** The installed list filter; it lives here because the shared search box edits it. */
@@ -1357,6 +1361,8 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         (embedded ? ' dsh-market-next--embedded' : '') +
         (railOpen ? '' : ' dsh-market-next--rail-collapsed')
       }
+      // 'system' is the absence of a pin: the Host's own dark class decides.
+      data-dshm-theme={themeMode === 'system' ? undefined : themeMode}
     >
       <MarketRail
         active={activeNav}
@@ -1401,6 +1407,10 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
           }}
           publishHref={withDshUtm(PUBLISH_URL)}
           onHome={() => navigate('discover')}
+          themeMode={themeMode}
+          onCycleTheme={cycleTheme}
+          language={language}
+          onToggleLanguage={() => changeLanguage(language === 'zh' ? 'en' : 'zh')}
           mobileNav={<MarketMobileNav active={activeNav} onNavigate={navigate} />}
         >
           <InstallQueue runs={runSummaries} onOpenRun={setOpenRun} onCancelRun={cancelRun} />
@@ -1913,9 +1923,6 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         <SettingsSheet
           settings={settings}
           hostRegistry={hostRegistry}
-          language={language}
-          onLanguageChange={changeLanguage}
-          summaryFallback={status?.language?.fallback === true}
           onClose={() => setSettingsOpen(false)}
           onSave={(next) => {
             saveSettings(next)

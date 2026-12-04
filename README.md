@@ -25,7 +25,7 @@
 - 想给 DSH 加个能力，搜出来一堆同名插件，不知道哪个真的能跑
 - 装完 `dsh web` 起不来，或者侧栏没出现入口，只能手动回滚 `package.json` 和 lockfile
 - 仓库半年前就删了、扫描报告里有 critical，装之前完全看不到
-- 装完不知道有没有生效：要不要重启、是不是被更高优先级的层覆盖了
+- 装完不知道有没有生效：是当场就活了，还是得重启、或者被更高优先级的层盖住了
 
 DSH.SO 插件市场就是想接着做这件事：**左侧栏多一个入口，把三万多条索引收成一份「真的有人跑通过才推荐」的清单**。每个条目都带安全审计、风险等级和逐 DSH 版本的验证记录；装之前做兼容性预检，装完再确认一次它到底生效没有，失败由官方管理器自动回滚。
 
@@ -65,7 +65,9 @@ DSH.SO 插件市场就是想接着做这件事：**左侧栏多一个入口，�
 
 ## 🚀 怎么用
 
-**入口在哪**：装完并重启 `dsh web` 后，左侧栏底部（设置 / 用户名上方）出现 **「插件市场」**；折叠成图标栏时只显示图标。它不占用顶部的 panel 列表，和内置 Plugins / Discover 并存。
+**入口在哪**：装好后左侧栏底部（设置 / 用户名上方）出现 **「插件市场」**；折叠成图标栏时只显示图标。它不占用顶部的 panel 列表，和内置 Plugins / Discover 并存。
+
+**装完要不要重启**：不用，除非管理器说需要。DSH ≥ 0.2.3 的 profile 默认带热重载（`dsh-hmr`），从应用内「插件 → 添加插件」或本面板的安装按钮装进来，返回 `applied` 就是**当场生效**；只有返回 `restart-required` 时才需要重启，原因会一并给出（`no-hmr` / `package-moved` / `host-module` / `unmanaged-plugin` / `module-comparison`）。Web 界面那一半最坏也只是刷新一次页面（F5），不是重启进程。终端里 `dsh plugin add` 是另一个进程直接改 profile 文件，跑着的宿主不一定看得见——那条路仍然建议重启。
 
 **前提**：电脑上已装好 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)。如果终端提示 `dsh: command not found`，先安装：
 
@@ -78,7 +80,7 @@ npm install -g @deepseek-ai/dsh     # 全局安装；验证：dsh --version
 # 1. 装插件
 dsh plugin --profile web add dsh-market-next
 
-# 2. 重启 dsh web（宿主那一半只在启动时挂载）
+# 2. 启动 dsh web（已经在跑：装完直接刷新页面即可，见上一段）
 npx @deepseek-ai/dsh web
 ```
 
@@ -154,11 +156,11 @@ dsh.so 的 L5 是按 DSH 版本一次一次测出来的，所以面板不把等�
 
 | 现象 | 原因与解决 |
 | --- | --- |
-| 侧栏看不到「插件市场」 | 没重启 `dsh web`；确认装进的是 `web` profile（`dsh plugin --profile web add …`），宿主那一半只在启动时挂载 |
+| 侧栏看不到「插件市场」 | 先刷新页面（F5）；还在就确认装进的是 `web` profile（`dsh plugin --profile web add …`，桌面版要在应用内装）；终端装法要重启 `dsh web` 让宿主读 profile；结果是 `restart-required` 时按它给的 `restartReason` 处理 |
 | 第一次打开很慢 / 一片空白 | 宿主正在下载全量索引（约 21.8 MB）。打开 `/dsh-market-next/api/status` 能看到缓存状态和是否正在下载；之后就只拉增量 |
 | 安装按钮是灰的 | 预检直接拦下了：候选包没声明 `dsh.bundle`，当前 DSH 会以 `not-bundle` 拒绝并回滚。如果项目自己提供了别的安装方式，按它的说明来 |
 | 装完 `dsh web` 起不来 | DSH 的启动是全有全无，一个插件加载失败整个进程就停。先在终端执行 `dsh plugin --profile web remove dsh-market-next`，再移除最近装的那个包，回到能启动的状态再逐个排查 |
-| 装完界面没变化 | 结果是 `restart-required` 时必须重启 `dsh web`；`overridden` 表示被更高优先级的层覆盖，去「设置 → 插件」看层级 |
+| 装完界面没变化 | 结果是 `applied` 就刷新一次页面（新面板随 Web 入口热加载，最坏情况 F5）；`restart-required` 才重启 `dsh web`，不是每个插件都要重启；`overridden` 表示被更高优先级的层覆盖，去「设置 → 插件」看层级 |
 | 弹窗让我勾构建脚本 | `pendingBuilds`：带原生依赖的包（node-pty / koffi 等）会被 pnpm 先忽略构建脚本；勾选后重试，脚本在当前 profile 执行 |
 | 高风险包为什么还能装 | 风险是警告不是阻断：`high` / `critical` / 仓库删除要勾「我了解风险」；只有缺 `dsh.bundle` 是硬阻断 |
 | 更新页说没有新版本 | 只查 `update: "registry"` 的包；Git 安装没有版本列表，不在自动检查范围内 |

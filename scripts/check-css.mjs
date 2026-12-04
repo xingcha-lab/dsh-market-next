@@ -217,14 +217,23 @@ if (!paletteBlock) {
   console.log('the archify palette block is missing')
   process.exit(1)
 }
-if (!/\[data-ds-dark-theme\]\s+\.dsh-market-next\s*\{/.test(css)) {
+/*
+ * The dark set is declared twice on purpose: once for the Host's own dark mode, and once
+ * for the header control that pins the panel dark on a light Host. Both must be there, and
+ * the Host variant must opt out when the reader pinned light instead.
+ */
+if (!/\[data-ds-dark-theme\]\s+\.dsh-market-next:not\(\[data-dshm-theme=['"]light['"]\]\)/.test(css)) {
+  console.log('the dark palette block no longer opts out of a pinned light mode')
+  process.exit(1)
+}
+if (!/\.dsh-market-next\[data-dshm-theme=['"]dark['"]\]\s*\{[^}]*--dshm-bg:/.test(css)) {
   console.log('the dark palette block is missing')
   process.exit(1)
 }
 
 const withoutPalette = css
   .replace(/\.dsh-market-next\s*\{[^}]*--dshm-bg:[^}]*\}/, '')
-  .replace(/\[data-ds-dark-theme\]\s+\.dsh-market-next\s*\{[^}]*--dshm-bg:[^}]*\}/, '')
+  .replace(/\.dsh-market-next\[data-dshm-theme=['"]dark['"]\]\s*\{[^}]*--dshm-bg:[^}]*\}/, '')
   // The detail sheet is its own surface with its own declared palette.
   .replace(/\.dsh-market-next__detail-sheet\s*\{[^}]*--ds[vh]-bg:[^}]*\}/, '')
 const strayHex = withoutPalette.match(/#[0-9a-fA-F]{3,8}\b/g)

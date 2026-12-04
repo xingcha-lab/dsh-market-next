@@ -24,10 +24,11 @@ import { columnsFor } from '../src/plugin/measured'
 import { boardsAfter, orderRankEntries } from '../src/plugin/rank-data'
 import { FEATURED_SIZE } from '../src/plugin/featured'
 import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh } from '../src/plugin/data'
-import { DEFAULT_SETTINGS } from '../src/plugin/settings'
+import { DEFAULT_SETTINGS, loadSettings } from '../src/plugin/settings'
+import { THEME_STORAGE_KEY, getThemeMode, nextThemeMode, setThemeMode, subscribeThemeMode, themeModeKey } from '../src/plugin/theme'
 import { getLang, setLang, subscribeLang } from '../src/i18n'
 import { reportInstall } from '../src/api/report'
-import { REPORT_API_PREFIX } from '../constants.js'
+import { NPMMIRROR_REGISTRY, REPORT_API_PREFIX } from '../constants.js'
 import { isOfficialBundle } from '../src/api/installation'
 import { ownerOfBundle } from '../src/plugin/installed'
 import { ownerOfRank } from '../src/plugin/rank-view'
@@ -401,6 +402,12 @@ test('change results are localized and never claim a live restart', () => {
   )
   assert.match(restart.text, /重启/)
   assert.doesNotMatch(restart.text, /已生效/)
+  const applied = describeResult(
+    { changed: true, application: 'applied', stage: 'install', target: 'x' },
+    '安装 x',
+  )
+  assert.match(applied.text, /已生效/)
+  assert.doesNotMatch(applied.text, /重启/)
   const failed = describeResult(
     { changed: false, application: 'failed', stage: 'install', target: 'x', error: { code: 'x', diagnostic: 'd' } },
     '安装 x',
@@ -2275,8 +2282,13 @@ test('an in-flight run lives outside the panel component', () => {
   assert.equal(installRunsSnapshot().length, 0)
 })
 
-test('npm is preferred by default', () => {
+test('both accelerators are on by default', () => {
+  // A reader who never opens the settings sheet still installs through the mirror and
+  // the proxied archive; only an explicit "off" saved earlier may turn either back off.
+  assert.equal(DEFAULT_SETTINGS.registry, NPMMIRROR_REGISTRY)
+  assert.equal(DEFAULT_SETTINGS.proxy, 'auto')
   assert.equal(DEFAULT_SETTINGS.preferNpm, true)
+  assert.deepEqual(loadSettings(), DEFAULT_SETTINGS, 'an empty browser gets the accelerated defaults')
 })
 
 console.log('catalogue refresh policy')
@@ -2356,6 +2368,40 @@ test('a board row uses its board rank, not the global one', () => {
   const a = { rank: 801, boardRank: 1, name: 'a' }
   const b = { rank: 800, boardRank: 2, name: 'b' }
   assert.deepEqual(orderRankEntries([b, a]).map((row) => row.name), ['a', 'b'])
+})
+
+console.log('the header theme control')
+test('one click walks the three modes and wraps around', () => {
+  assert.equal(nextThemeMode('system'), 'light')
+  assert.equal(nextThemeMode('light'), 'dark')
+  assert.equal(nextThemeMode('dark'), 'system')
+})
+
+test('every mode has a dictionary key', () => {
+  assert.deepEqual(
+    (['system', 'light', 'dark'] as const).map((mode) => themeModeKey(mode)),
+    ['themeModeSystem', 'themeModeLight', 'themeModeDark'],
+  )
+})
+
+test('the choice is stored under the plugin namespace', () => {
+  assert.equal(THEME_STORAGE_KEY, 'dsh-market-next:theme')
+})
+
+test('a chosen mode applies and system clears the pin', () => {
+  assert.equal(getThemeMode(), 'system')
+  const seen: string[] = []
+  const stop = subscribeThemeMode(() => seen.push(getThemeMode()))
+  setThemeMode('dark')
+  assert.equal(getThemeMode(), 'dark')
+  // Setting the mode that is already in effect must not repaint the panel.
+  setThemeMode('dark')
+  setThemeMode('system')
+  assert.equal(getThemeMode(), 'system')
+  stop()
+  setThemeMode('light')
+  assert.deepEqual(seen, ['dark', 'system'])
+  setThemeMode('system')
 })
 
 console.log('')

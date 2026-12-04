@@ -75,7 +75,7 @@
 - **用户价值**：把「安装成功」从一句 toast 变成可核对的状态。
 - **证据**：查 `node_modules` → manifest → bundle patch/main/bin → 对照 `listBundles()`，给四种结论：已生效 / 需重启 / 被覆盖 / 失败（`src/installation.ts:79`），绝不折叠成「完成」；失败由官方管理器回滚本次 profile 变更（`README.md:47-48`）。
 - **呈现**：四项清单逐行打勾，末行「探针 4/4 通过，bundle 已列出并启用」。
-- **不能说**：「装完立刻生效」——`restart-required` 是常见且正常的结论。
+- **不能说**：「装完一定立刻生效」——0.2.3 起带热重载的 profile 返回 `applied` 就是当场生效，但 `restart-required` 仍会发生；按返回值说实话。
 ---
 
 ## 4. 支撑亮点（v1 保留，仅补数与纠偏）

@@ -25,9 +25,12 @@ import {
   Filter,
   Heart,
   Info,
+  Languages,
   LayoutDashboard,
   LayoutGrid,
   LoaderCircle,
+  Monitor,
+  Moon,
   Package,
   PackagePlus,
   PanelLeft,
@@ -38,6 +41,7 @@ import {
   ShieldCheck,
   Star,
   Store,
+  Sun,
   TriangleAlert,
   X,
 } from 'lucide-react'
@@ -75,6 +79,31 @@ function make(Icon: LucideIcon) {
       />
     )
   }
+}
+
+/**
+ * The panel's own mark: a heavy "D" with a lighter counter, hand-drawn rather than a Lucide
+ * glyph. The rail and the About tab both render this one component, so the brand cannot drift
+ * into a shopfront icon on one surface and a letterform on the other.
+ *
+ * @param props - size and class.
+ * @returns the mark element.
+ */
+export function IconBrandMark({ size = 18, className }: { size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      className={className}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M6 4h6.5a8 8 0 0 1 0 16H6V4Z" stroke="currentColor" strokeWidth="2" />
+      <path d="M10.5 9h2a3 3 0 0 1 0 6h-2V9Z" fill="currentColor" fillOpacity=".55" />
+    </svg>
+  )
 }
 
 /** Magnifier: the search fields, both views. */
@@ -137,3 +166,7 @@ export const IconClock = make(Clock3)
 export const IconHeart = make(Heart)
 /** Package: an ecosystem entry that installs but mounts no plugin capability. */
 export const IconPackage = make(Package)
+export const IconSun = make(Sun)
+export const IconMoon = make(Moon)
+export const IconMonitor = make(Monitor)
+export const IconLanguages = make(Languages)

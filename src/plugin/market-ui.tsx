@@ -8,9 +8,10 @@
 
 import { useEffect, useRef } from 'react'
 
+import { MARKET_REPOSITORY } from '../../constants.js'
 import type { InstallState } from '../api/installation'
 import { WORKBENCH_DOMAIN, type FacetValue, type MarketEntry } from '../api/types'
-import { compact, domainLabel, formatDate, levelLabel, riskLabel, scopeDetail, t } from '../i18n'
+import { compact, domainLabel, formatDate, levelLabel, riskLabel, scopeDetail, t, type Lang } from '../i18n'
 import { installedVersionOf, resolvePluginVersion } from './plugin-version'
 import { scopeOf } from './version-scope'
 import { AiSummaryTag, EditorialTag, PluginAvatar, PluginTile, VersionTag } from './badges'
@@ -18,6 +19,7 @@ import { blurbOf, editorialReasonOf } from './blurb'
 import { withDshUtm } from './links'
 import {
   IconArrowRight,
+  IconBrandMark,
   IconChart,
   IconExternal,
   IconCheck,
@@ -28,14 +30,20 @@ import {
   IconDownload,
   IconGrid,
   IconHeart,
+  IconLanguages,
+  IconMonitor,
+  IconMoon,
   IconPackage,
   IconPlus,
   IconRefresh,
   IconSearch,
   IconSettings,
   IconStar,
+  IconSun,
   IconWorkbench,
 } from './icons'
+import type { ThemeMode } from './theme'
+import { themeModeKey } from './theme'
 import type { UpdateCheck } from './updates'
 
 /** The six destinations the rail offers; 工作台 sits between 发现 and 榜单. */
@@ -156,10 +164,7 @@ export function MarketRail({
     <aside className="dsm-side" aria-label={t('panelLabel')}>
       <div className="dsm-brand">
         <span className="dsm-brand-mark" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <path d="M6 4h6.5a8 8 0 0 1 0 16H6V4Z" stroke="currentColor" strokeWidth="2" />
-            <path d="M10.5 9h2a3 3 0 0 1 0 6h-2V9Z" fill="currentColor" fillOpacity=".55" />
-          </svg>
+          <IconBrandMark size={18} />
         </span>
         <div className="dsm-brand-text">
           <div className="dsm-brand-name">DSH.SO</div>
@@ -369,6 +374,10 @@ export function MarketTopBar({
   onHome,
   publishHref,
   mobileNav,
+  themeMode,
+  onCycleTheme,
+  language,
+  onToggleLanguage,
   children,
 }: {
   value: string
@@ -381,6 +390,14 @@ export function MarketTopBar({
   publishHref: string
   /** The mobile view tabs, rendered inside the sticky header below the search row. */
   mobileNav?: React.ReactNode
+  /** Host, light or dark: which palette the panel is using. */
+  themeMode: ThemeMode
+  /** Walk to the next palette: Host -> light -> dark -> Host. */
+  onCycleTheme: () => void
+  /** The interface language, so the switch can name the one it would move to. */
+  language: Lang
+  /** Switch between 中文 and English. */
+  onToggleLanguage: () => void
   /** Extra controls, such as the installation queue, rendered before the actions. */
   children?: React.ReactNode
 }) {
@@ -443,6 +460,30 @@ export function MarketTopBar({
 
         <div className="dsm-top-actions">
           {children}
+          <button
+            type="button"
+            className="dsm-iconbtn"
+            onClick={onToggleLanguage}
+            title={t('languageToggle', { lang: t(language === 'zh' ? 'languageNameEn' : 'languageNameZh') })}
+            aria-label={t('languageToggle', { lang: t(language === 'zh' ? 'languageNameEn' : 'languageNameZh') })}
+          >
+            <IconLanguages size={18} strokeWidth={1.5} />
+          </button>
+          <button
+            type="button"
+            className="dsm-iconbtn"
+            onClick={onCycleTheme}
+            title={t('themeToggleTitle', { mode: t(themeModeKey(themeMode)) })}
+            aria-label={t('themeToggleTitle', { mode: t(themeModeKey(themeMode)) })}
+          >
+            {themeMode === 'light' ? (
+              <IconSun size={18} strokeWidth={1.5} />
+            ) : themeMode === 'dark' ? (
+              <IconMoon size={18} strokeWidth={1.5} />
+            ) : (
+              <IconMonitor size={18} strokeWidth={1.5} />
+            )}
+          </button>
           <button type="button" className="dsm-iconbtn" onClick={onAdd} title={t('addPlugin')} aria-label={t('addPlugin')}>
             <IconPlus size={18} strokeWidth={1.7} />
           </button>
@@ -458,6 +499,17 @@ export function MarketTopBar({
           <a className="dsm-btn dsm-btn--publish" href={publishHref} target="_blank" rel="noopener noreferrer">
             <IconPlus size={14} strokeWidth={1.6} />
             {t('publishPlugin')}
+          </a>
+          <a
+            className="dsm-btn dsm-btn--star"
+            href={MARKET_REPOSITORY}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={t('starTitle')}
+            aria-label={t('starTitle')}
+          >
+            <IconStar size={14} strokeWidth={1.7} />
+            {t('starLabel')}
           </a>
         </div>
       </div>

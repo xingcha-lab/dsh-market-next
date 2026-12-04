@@ -124,7 +124,7 @@ archify.si 不是「功能列表页」，它卖的是一个**可验证的交付�
 
 ### 5. Quick start（三步，一条命令）
 1. 安装：`dsh plugin --profile web add dsh-market-next`
-2. 重启一次 `dsh web`（Host 半在启动时挂载）
+2. 打开 `dsh web`（只有提示才重启；0.2.3 起应用内安装当场挂载宿主半）
 3. 左侧栏底部 →「插件市场」→ 搜索 → 安装（预检会先说话）
 
 ### 6. FAQ（承接疑虑，不重复卖点）

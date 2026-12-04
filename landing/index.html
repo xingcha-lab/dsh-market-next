@@ -1003,7 +1003,7 @@ var QS_DATA = {
   sub:{en:'It is a plugin: no separate app, no installer wizard.', zh:'它是一个插件：没有独立应用，也没有安装向导。'},
   steps:[
     { n:'01', t:{en:'Add it to the web profile', zh:'装进 web profile'}, d:{en:'One dsh plugin add. The panel appears above Settings.', zh:'一条 dsh plugin add，面板就出现在设置上方。'}, cmd:'dsh plugin --profile web add dsh-market-next' },
-    { n:'02', t:{en:'Restart dsh web once', zh:'重启一次 dsh web'}, d:{en:'The host half mounts at startup; without it you get the panel but no data.', zh:'Host 半在启动时挂载；不重启只有面板，没有数据。'} },
+    { n:'02', t:{en:'Open dsh web — restart only if it says so', zh:'打开 dsh web（只有提示才重启）'}, d:{en:'DSH 0.2.3 applies profile changes live: installed from inside the app, the host half mounts straight away and a page refresh is enough. Installed from the CLI? Restart once so the running host reads the profile.', zh:'DSH 0.2.3 会热应用 profile 变更：在应用内装，宿主那半当场挂载，刷一次页面就够；用命令行装，重启一次让运行中的宿主读到 profile。'} },
     { n:'03', t:{en:'Sidebar, then Plugin market', zh:'侧栏底部，插件市场'}, d:{en:'Search, hit install, let the preflight talk.', zh:'搜索，点安装，让预检先说话。'} }
   ]
 };
@@ -1016,7 +1016,7 @@ var FAQ_DATA = [
   { q:{en:'Does it upload my installed list?', zh:'会不会上传我的插件列表？'},
     a:{en:'No. Favorites and install state are local. Every install attempt sends one anonymous report — a failure carries only a shortened, de-localized error and no version — with a device-level id; local-path, link: and local-tarball installs are never reported. Reports can be turned off.', zh:'不会。收藏与已安装状态都在本地；每次安装尝试（成功或失败）发一条匿名报告——失败只带截短并脱敏的错误原因，不带版本——设备级 id，可关闭；本机路径、link:、本地 tarball 这类安装根本不上报。'} },
   { q:{en:'Where does the data come from?', zh:'数据从哪来，多久更新？'},
-    a:{en:'The public dsh.so index, CC-BY-4.0. One full fetch, then daily deltas. Every figure carries an as-of date; nothing pretends to be live. An empty index usually means the host half never mounted — restart dsh web.', zh:'dsh.so 公开索引，CC-BY-4.0。首次全量，之后按每日 delta 续订；数字都带 as-of，不假装实时。索引一直空，通常是 Host 半没挂载——重启一次 dsh web。'} },
+    a:{en:'The public dsh.so index, CC-BY-4.0. One full fetch, then daily deltas. Every figure carries an as-of date; nothing pretends to be live. An empty index usually means the host half never mounted — refresh the page, and restart dsh web only if it still is empty.', zh:'dsh.so 公开索引，CC-BY-4.0。首次全量，之后按每日 delta 续订；数字都带 as-of，不假装实时。索引一直空，通常是 Host 半没挂载——先刷新页面，还是空再重启一次 dsh web。'} },
   { q:{en:'Why are some L4 or ecosystem entries blocked?', zh:'为什么有些 L4 / 生态插件不让我装？'},
     a:{en:'Packages without dsh.bundle cannot mount plugin capabilities; the official manager rejects them as not-bundle and rolls back. The market blocks the click and points you to the repo install instructions.', zh:'未声明 dsh.bundle 的包挂不上插件能力，官方管理器会以 not-bundle 拒绝并回滚。市场在点击前就拦下，并告诉你去仓库看它自己的安装方式。'} },
   { q:{en:'Who writes the Chinese summaries?', zh:'中文摘要是谁写的？'},

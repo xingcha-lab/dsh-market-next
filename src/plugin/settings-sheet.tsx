@@ -16,8 +16,8 @@ import {
   NPMMIRROR_REGISTRY,
 } from '../../constants.js'
 import { apiGet } from '../api/client'
-import { t, type Lang } from '../i18n'
-import { IconClose, IconExternal, IconRefresh, IconShield, IconStore } from './icons'
+import { t } from '../i18n'
+import { IconBrandMark, IconClose, IconExternal, IconRefresh, IconShield } from './icons'
 import { withDshUtm } from './links'
 import type { InstallSettings } from './settings'
 import { registryOption } from './settings'
@@ -29,12 +29,6 @@ export interface SettingsSheetProps {
   hostRegistry: string | null
   onSave: (settings: InstallSettings) => void
   onClose: () => void
-  /** The language currently rendered. */
-  language: Lang
-  /** Applies and persists a language choice immediately. */
-  onLanguageChange: (language: Lang) => void
-  /** Whether the Host fell back to the canonical feed for this language. */
-  summaryFallback: boolean
 }
 
 /** The npm mirrors the sheet offers. */
@@ -66,13 +60,7 @@ interface TestState {
 }
 
 /** The settings destinations. */
-type SettingsTab = 'network' | 'language' | 'about'
-
-/** The language choices, shown in their own language. */
-const LANGUAGES: Array<{ id: Lang; label: string; hintKey: string }> = [
-  { id: 'zh', label: '简体中文', hintKey: 'languageZhHint' },
-  { id: 'en', label: 'English', hintKey: 'languageEnHint' },
-]
+type SettingsTab = 'network' | 'about'
 
 /**
  * The sheet.
@@ -85,9 +73,6 @@ export function SettingsSheet({
   hostRegistry,
   onSave,
   onClose,
-  language,
-  onLanguageChange,
-  summaryFallback,
 }: SettingsSheetProps) {
   const [tab, setTab] = useState<SettingsTab>('network')
   const [draft, setDraft] = useState<InstallSettings>(settings)
@@ -178,7 +163,6 @@ export function SettingsSheet({
         <div className="dsm-set-tabs" role="tablist" aria-label={t('settingsTabs')}>
           {([
             ['network', t('settingsTabNetwork')],
-            ['language', t('settingsTabLanguage')],
             ['about', t('settingsTabAbout')],
           ] as const).map(([id, label]) => (
             <button
@@ -316,40 +300,11 @@ export function SettingsSheet({
           </section>
           )}
 
-          {tab === 'language' && (
-            <section className="dsm-set-sec">
-              <div className="dsm-set-sec-h">
-                {t('languageTitle')}
-                <span className="dsm-set-kicker">LANGUAGE</span>
-              </div>
-              <p className="dsm-set-sec-d">{t('languageDesc')}</p>
-              <div className="dsm-lang-options" role="radiogroup" aria-label={t('languageTitle')}>
-                {LANGUAGES.map((choice) => (
-                  <button
-                    key={choice.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={language === choice.id}
-                    className={`dsm-lang-option${language === choice.id ? ' is-active' : ''}`}
-                    onClick={() => onLanguageChange(choice.id)}
-                  >
-                    <span className="dsm-lang-label">{choice.label}</span>
-                    <span className="dsm-lang-hint">{t(choice.hintKey)}</span>
-                    {language === choice.id && <span className="dsm-lang-check" aria-hidden="true">✓</span>}
-                  </button>
-                ))}
-              </div>
-              <p className="dsm-set-row-d">{t('languageImmediate')}</p>
-              <p className="dsm-set-row-d">{t('languageSummaryNote')}</p>
-              {summaryFallback && <p className="dsm-set-note">{t('languageSummaryFallback')}</p>}
-            </section>
-          )}
-
           {tab === 'about' && (
             <section className="dsm-set-sec dsm-about">
               <div className="dsm-about-brand">
                 <span className="dsm-about-mark" aria-hidden="true">
-                  <IconStore size={22} strokeWidth={1.6} />
+                  <IconBrandMark size={24} />
                 </span>
                 <div>
                   <strong>DSH.SO</strong>
@@ -357,6 +312,7 @@ export function SettingsSheet({
                 </div>
               </div>
               <p className="dsm-about-desc">{t('aboutDescription')}</p>
+              <p className="dsm-about-ships">{t('aboutShipsAs')}</p>
               <dl className="dsm-about-meta">
                 <div>
                   <dt>{t('aboutVersion')}</dt>
@@ -384,7 +340,7 @@ export function SettingsSheet({
 
         <div className="dsm-set-foot">
           <span className="dsm-set-foot-hint">
-            {tab === 'network' ? t('saveHint') : tab === 'language' ? t('settingsImmediateHint') : ''}
+            {tab === 'network' ? t('saveHint') : ''}
           </span>
           <button type="button" className="dsm-set-btn" onClick={onClose}>
             {tab === 'network' ? t('cancel') : t('close')}

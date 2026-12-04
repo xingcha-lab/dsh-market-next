@@ -220,7 +220,7 @@
 | # | 中文 | English |
 | --- | --- | --- |
 | 1 | **装进 web profile**：`dsh plugin --profile web add dsh-market-next` | **Add it to the web profile**: same command |
-| 2 | **重启一次 `dsh web`**。Host 半在启动时挂载；不重启只有面板，没有数据。 | **Restart `dsh web` once.** The host half mounts at startup; without it you get the panel but no data. |
+| 2 | **打开 `dsh web`（只有提示才重启）**。0.2.3 起会热应用 profile 变更：应用内安装当场挂载宿主半，刷一次页面就够；命令行安装则重启一次让运行中的宿主读到 profile。 | **Open `dsh web` (restart only if it says so).** Since 0.2.3 profile changes apply live: installed from inside the app the host half mounts right away and a refresh is enough; installed from the CLI, restart once so the running host reads the profile. |
 | 3 | **左侧栏底部 →「插件市场」**。搜索，点安装，让预检先说话。 | **Bottom of the sidebar → Plugin market.** Search, hit install, let the preflight talk. |
 
 结尾小字：`装不上或索引一直空？看 FAQ 第 3 条。` / `Install or empty index? See FAQ 3.`
@@ -238,8 +238,8 @@
 *Does it upload my installed list?* No. Favorites and install state are local. Every install attempt sends one anonymous report — a failure carries only a shortened, de-localized error and no version — with a device-level id, and reports can be turned off; local-path, `link:` and local-tarball installs are never reported.
 
 **Q3 数据从哪来，多久更新一次？**
-dsh.so 公开索引，CC-BY-4.0。首次全量、之后按每日 delta 续订；页面上的数字都带 as-of，不假装实时。索引一直空，通常是 Host 半没挂载——重启一次 `dsh web`。
-*Where does the data come from?* The public dsh.so index, CC-BY-4.0. One full fetch, then daily deltas. Every figure carries an as-of date; nothing pretends to be live. An empty index usually means the host half never mounted — restart `dsh web`.
+dsh.so 公开索引，CC-BY-4.0。首次全量、之后按每日 delta 续订；页面上的数字都带 as-of，不假装实时。索引一直空，通常是 Host 半没挂载——先刷新页面，还是空再重启一次 `dsh web`。
+*Where does the data come from?* The public dsh.so index, CC-BY-4.0. One full fetch, then daily deltas. Every figure carries an as-of date; nothing pretends to be live. An empty index usually means the host half never mounted — refresh the page first, then restart `dsh web` if it stays empty.
 
 **Q4 为什么有些 L4 / 生态插件不让我装？**
 未声明 `dsh.bundle` 的包挂不上插件能力，官方管理器会以 `not-bundle` 拒绝并回滚。市场在点击前就拦下，并告诉你去仓库看它自己的安装方式。

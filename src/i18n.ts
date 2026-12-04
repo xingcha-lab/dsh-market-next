@@ -449,38 +449,10 @@ const DICT: Record<string, Entry> = {
   installLogDone: { zh: '已完成', en: 'Finished' },
   installSettings: { zh: '安装设置', en: 'Install settings' },
   settingsTitle: { zh: '设置', en: 'Settings' },
-  settingsSubtitle: { zh: '网络、语言与关于', en: 'Network, language & about' },
+  settingsSubtitle: { zh: '下载与关于', en: 'Downloads & about' },
   settingsTabs: { zh: '设置分类', en: 'Settings sections' },
   settingsTabNetwork: { zh: '下载与网络', en: 'Downloads & network' },
-  settingsTabLanguage: { zh: '语言', en: 'Language' },
   settingsTabAbout: { zh: '关于', en: 'About' },
-  settingsImmediateHint: { zh: '立即生效', en: 'Applies immediately' },
-  languageTitle: { zh: '界面语言', en: 'Interface language' },
-  languageDesc: {
-    zh: '选择后立即切换整个插件市场的语言，并在下次打开时保留。',
-    en: 'Switch the market language immediately; the choice is remembered next time.',
-  },
-  languageZhHint: { zh: '简体中文界面', en: 'Simplified Chinese interface' },
-  languageEnHint: { zh: 'English interface', en: 'English interface' },
-  languageImmediate: {
-    zh: '语言只影响插件市场，不改变 DSH 主界面的语言。',
-    en: 'This changes the market only, not the language of the DSH shell.',
-  },
-  /**
-   * What the language choice changes about the data, not just the chrome.
-   *
-   * dsh.so publishes one feed per language whose extra field is an AI-written summary.
-   * The registry requires those to be labelled as such, and a reader choosing a language
-   * should know the plugin copy follows it too.
-   */
-  languageSummaryNote: {
-    zh: '插件摘要由 dsh.so 用 AI 生成，标有 AI 的说明不是作者原文；没有摘要时显示作者原文。',
-    en: "Plugin summaries are written by dsh.so with AI; the lines marked AI are not the author's own words. Entries without one show the author's text.",
-  },
-  languageSummaryFallback: {
-    zh: '当前语言的 AI 摘要暂未发布，市场正在显示作者原文。',
-    en: "AI summaries in this language are not published yet, so the market shows the author's text.",
-  },
   /** The one-word marker beside a summary; the tooltip carries the explanation. */
   aiSummaryTag: { zh: 'AI', en: 'AI' },
   aiSummaryHint: {
@@ -493,6 +465,20 @@ const DICT: Record<string, Entry> = {
     zh: 'DSH.SO 插件市场：从 dsh.so 收录的三万多个插件里，只推荐实测能跑的。每个插件都标出验证等级、安全审计与风险等级，安装前会检查它和当前 DSH 是否兼容、是不是真正的插件包；装失败也不会影响 DSH 本身。索引缓存在本机，断网也能浏览和搜索。',
     en: 'The curated DSH.SO market: from 30,000+ plugins on dsh.so, only the ones tested to run get recommended. Every plugin shows its verification level, security audit and risk rating, and before install the market checks that it is a real plugin bundle compatible with your DSH; a failed install leaves DSH itself untouched. The index is cached locally, so browsing and search keep working offline.',
   },
+  /** The GitHub star ask in the top bar; short label, the title carries the reason. */
+  starLabel: { zh: '点个 Star', en: 'Star us' },
+  starTitle: {
+    zh: '在 GitHub 上给 dsh-market-next 点个 Star —— 星标越多，越多人能找到这个市场',
+    en: 'Star dsh-market-next on GitHub — more stars help more people find this market',
+  },
+  /**
+   * The brand and the installed package are two different names; this line is where the
+   * reader learns that "DSH.SO 插件市场" is the shopfront and dsh-market-next is the parcel.
+   */
+  aboutShipsAs: {
+    zh: '「DSH.SO 插件市场」是这个插件的品牌名；真正装进 DSH 的包是 dsh-market-next，源码在 GitHub 开源。',
+    en: '"DSH.SO Plugin Market" is the brand this plugin ships under; the package that actually lands in DSH is dsh-market-next, with its source open on GitHub.',
+  },
   aboutVersion: { zh: '版本', en: 'Version' },
   aboutPackage: { zh: '包名', en: 'Package' },
   aboutWebsite: { zh: 'dsh.so 官网', en: 'dsh.so website' },
@@ -502,8 +488,8 @@ const DICT: Record<string, Entry> = {
     en: 'Plugin data comes from dsh.so — DSH Plugin Registry (CC-BY-4.0); the index is cached locally and never re-served.',
   },
   settingsIntro: {
-    zh: '无法访问外网时，为 npm 与 GitHub 两种安装方式分别启用镜像与代理。插件版本与校验值保持原样，仅替换下载链路。',
-    en: 'When the network is restricted, enable a mirror for npm and a proxy for GitHub separately. Versions and checksums stay the same; only the download route changes.',
+    zh: '默认都已开启：npm 安装走镜像，GitHub 安装走加速通道。插件版本与校验值保持原样，仅替换下载链路；不需要时可在下面关闭。',
+    en: 'Both are on by default: npm installs use a mirror, GitHub installs use acceleration channels. Versions and checksums stay the same; only the download route changes. Either can be turned off below.',
   },
   settingsNote: {
     zh: 'npm 安装走镜像 tarball，GitHub 安装走代理转发；解压、构建与依赖校验仍在本机完成。',
@@ -827,6 +813,14 @@ const DICT: Record<string, Entry> = {
   indexDate: { zh: '索引日期', en: 'Index date' },
   railRegistrySub: { zh: '{n} 条 · CC-BY-4.0', en: '{n} entries · CC-BY-4.0' },
   publishPlugin: { zh: '发布插件', en: 'Publish a plugin' },
+  // the header's two view controls: the panel's own palette, and the interface language
+  themeToggleTitle: { zh: '主题：{mode}，点击切换', en: 'Theme: {mode} — click to switch' },
+  themeModeSystem: { zh: '跟随系统', en: 'follow the system' },
+  themeModeLight: { zh: '亮色', en: 'light' },
+  themeModeDark: { zh: '暗色', en: 'dark' },
+  languageToggle: { zh: '切换界面语言为 {lang}', en: 'Switch the interface language to {lang}' },
+  languageNameZh: { zh: '中文', en: '中文' },
+  languageNameEn: { zh: 'English', en: 'English' },
   featuredEyebrow: { zh: '编辑推荐 · {domain}', en: "Editor's pick · {domain}" },
   featuredPick: { zh: '编辑精选', en: "Editor's pick" },
   /** Marks copy that is dsh.so's editorial reason for a pick, not the entry's own words. */

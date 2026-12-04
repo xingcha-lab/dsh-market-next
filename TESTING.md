@@ -10,7 +10,7 @@
 在每次功能提交和发版前，证明以下四件事：
 
 1. **能安装**：数据、安装目标、预检、安装队列、官方管理器、构建脚本审批、装后探针形成闭环。
-2. **能打开**：侧栏入口、Plugins 标签、五个目的地、详情、作者页、设置四个面都能到达并回退。
+2. **能打开**：侧栏入口、Plugins 标签、五个目的地、详情、作者页、设置两个面都能到达并回退。
 3. **能看懂**：中英文文案完整，收藏、榜单、安装状态等术语一致，空状态和错误状态不误导。
 4. **不越权**：不绕过官方 installBundle，不执行远端文本，不修改别人的 hash，不伪造数据。
 
@@ -19,7 +19,7 @@
 ### 覆盖
 
 - Host：索引抓取、缓存、delta、检索、排序、榜单、精选、详情代理、依赖读取、预检、装后探针、刷新、自动检查。
-- Client：侧栏入口、主面板、搜索/筛选、卡片、精选、榜单、详情、作者页、已安装/已停用、更新、收藏、设置、语言、关于。
+- Client：侧栏入口、主面板、搜索/筛选、卡片、精选、榜单、详情、作者页、已安装/已停用、更新、收藏、设置、顶栏语言/主题、关于。
 - 安装链路：npm-first、jsDelivr 同包确认、GitHub 多通道自动加速、官方安装器、pendingBuilds 审批、失败回滚、装后探针、安装队列持久化。
 - 非功能：深色/浅色、响应式、焦点与 aria、长文本、空数据、网络失败、构建体积。
 - 合规：UTM、数据署名、CC-BY-4.0、同源刷新、不提供远端索引端点。
@@ -218,7 +218,7 @@ npm 快捷入口：
 | --- | --- | --- | --- | --- |
 | INS-01 | npm 优先 | 安装有 npm 的 GitHub spec | 走 npm，不 clone | host |
 | INS-02 | jsDelivr 同包 | 仓库 manifest/npm 元数据不一致 | 拒绝 npm，走 Git | host |
-| INS-03 | 自动加速顺序 | 启用 GitHub 加速 | ghproxy→gh-proxy→ghfast→直连 | host |
+| INS-03 | 自动加速顺序 | 默认设置（GitHub 加速已开） | ghproxy→gh-proxy→ghfast→直连 | host |
 | INS-04 | 预检兼容 | 已知 engines 不满足 | 警告但允许继续 | client/manual |
 | INS-05 | no-bundle | 生态条目 | 警告，按钮可点击，官方拒绝并回滚 | manual |
 | INS-06 | 构建脚本 | dsh-browser 等 | pendingBuilds 弹窗立即出现，批准后重试 | manual |
@@ -228,6 +228,7 @@ npm 快捷入口：
 | INS-10 | 失败回滚 | 制造 fetch 404 | 官方回滚，提示原因 | manual |
 | INS-11 | 已安装 | 已装插件 | 显示已安装，不重复安装 | manual |
 | INS-12 | 更新 | 有 registry 更新 | 显示更新，确认后替换 | manual |
+| INS-13 | 热应用 | 在 DSH 0.2.3 的 web profile 里装一个 bundle（`include:hmr` 为 active） | 结果为 `applied`，不重启即生效；新面板随 Web 图热加载，最多刷新一次页面；返回 `restart-required` 时才提示重启并给出 `restartReason` | host/manual |
 
 ### 7.7 安装队列（QUE）
 
@@ -243,9 +244,9 @@ npm 快捷入口：
 
 | ID | 场景 | 步骤 | 预期 | 自动化 |
 | --- | --- | --- | --- | --- |
-| UI-01 | 三列/四列 | 1432 宽、收起 rail | 3/4 列 | manual |
+| UI-01 | 网格列数 | 宽度足够时同时收起 DSH 侧边栏与插件 rail | 4 列；任一展开回到 3 列；1432 宽为 3 列；不出现第 5 列 | manual |
 | UI-02 | 1024/720 | 缩窄窗口 | 2/1 列，移动导航 | manual |
-| UI-03 | 深浅主题 | 切换主题 | 全部 token 切换，无低对比 | manual |
+| UI-03 | 深浅主题 | 连点顶栏主题按钮 | 跟随系统 → 亮色 → 暗色 → 跟随系统；只换面板 token、不动 DSH 外壳；刷新后保持；亮色钉在暗 Host 上仍为亮色 | manual |
 | UI-04 | LOGO | 深色 | 浅底深字；浅色深底浅字 | manual |
 | UI-05 | 收藏图标 | 侧栏 | 红色实心红心 | manual |
 | UI-06 | 插件图标 | 卡片/榜单 | 头像加载前显示首字母 | manual |
@@ -253,6 +254,8 @@ npm 快捷入口：
 | UI-08 | 侧栏入口 | 底部 | 设置/用户名上方「插件市场」 | manual |
 | UI-09 | Plugins 标签 | Plugins 页 | 显示「插件市场」 | manual |
 | UI-10 | 状态徽标 | 等级/风险/健康 | 颜色不互相覆盖 | manual |
+| UI-11 | 语言切换 | 点顶栏语言按钮 | 中文 ⇄ English 立即切换并记住；设置页不再有语言标签卡 | manual |
+| UI-12 | 点 Star 入口 | 点顶栏最右「点个 Star」 | 新窗口打开 GitHub 仓库，不弹窗；≤720px 收成 36px 星标图标 | manual |
 
 ### 7.9 已安装/已停用（INS-V）
 
@@ -265,19 +268,20 @@ npm 快捷入口：
 | IV-05 | 搜索 | 切换标签 | 搜索条件保留 | manual |
 | IV-06 | 空状态 | 无停用 | 显示对应空状态 | manual |
 
-### 7.10 设置、语言与关于（SET/LNG）
+### 7.10 设置、顶栏语言与关于（SET/LNG）
 
 | ID | 场景 | 步骤 | 预期 | 自动化 |
 | --- | --- | --- | --- | --- |
-| SET-01 | 三个标签 | 打开设置 | 网络/语言/关于 | manual |
+| SET-01 | 两个标签 | 打开设置 | 下载与网络/关于 | manual |
 | SET-02 | 网络保存 | 修改镜像并保存 | 写入浏览器设置，立即生效 | manual |
 | SET-03 | 测试连接 | 点击测试 | 镜像/通道结果正确 | manual |
-| LNG-01 | 切英文 | 语言选 English | 面板即时英文 | client/manual |
+| SET-04 | 加速默认开启 | 新浏览器（无 localStorage）打开设置 | npm 开关为开且镜像为 npmmirror、GitHub 开关为开；直接安装走加速 | manual |
+| LNG-01 | 切英文 | 点顶栏语言按钮 | 面板即时英文 | client/manual |
 | LNG-02 | 持久化 | 切语言后刷新 | 保留选择 | manual |
 | LNG-03 | 范围 | 切语言 | 只影响市场，不影响 DSH 壳 | manual |
 | LNG-04 | 缺键 | 任意页面 | 不出现裸 key | check-keys |
 | LNG-05 | Favorites | 英文收藏 | 使用 Favorites 而非 Saved | client |
-| ABT-01 | 关于 | 点关于 | 版本/包名/链接/数据来源 | manual |
+| ABT-01 | 关于 | 点关于 | 版本/包名/链接/数据来源；品牌标为与 rail 一致的 D 方块（不是店铺图标）；一行说明品牌名与包名 dsh-market-next 的关系 | manual |
 | ABT-02 | 外链 | 点官网/仓库 | 新标签打开，dsh.so 带 UTM | manual |
 
 ### 7.11 安全与合规（SEC/UTM）
@@ -296,10 +300,10 @@ npm 快捷入口：
 | ID | 场景 | 步骤 | 预期 | 自动化 |
 | --- | --- | --- | --- | --- |
 | FEED-01 | 按语言取数 | zh 面板打开目录 | 请求带 `lang=zh`，Host 读 `plugins-index.zh.json` | host |
-| FEED-02 | 切换语言 | 设置 → English | 列表/精选/详情换成英文摘要，请求带 `lang=en` | client/manual |
+| FEED-02 | 切换语言 | 顶栏语言按钮 → English | 列表/精选/详情换成英文摘要，请求带 `lang=en` | client/manual |
 | FEED-03 | 摘要优先 | 条目带 `summary` | 卡片与详情显示摘要，行首有 `AI` 标 | client/manual |
 | FEED-04 | 无摘要回退 | 条目无 `summary` | 显示作者原文，没有 `AI` 标 | client |
-| FEED-05 | 语言 feed 不可用 | CDN 404 | 回退主索引，`status.language.fallback=true`，页面不报错，设置页说明原因 | host/manual |
+| FEED-05 | 语言 feed 不可用 | CDN 404 | 回退主索引，`status.language.fallback=true`，页面不报错，显示作者原文并在下次打开时自动补刷 | host/manual |
 | FEED-06 | 自动切回 | 语言 feed 上线后再刷新 / 再打开面板 | 下一次刷新（或面板打开时的补刷）切到语言 feed，无需重启或升级 | host/manual |
 | FEED-07 | delta 隔离 | 语言 feed 已缓存 | 刷新不请求 delta | host |
 | FEED-08 | 缓存隔离 | 切语言再切回 | 第二次读本地缓存，不重复下载 | host |
@@ -340,4 +344,4 @@ npm 快捷入口：
 5. 1432/1024/720 三档检查。
 6. 安装一个 npm 包、一个 GitHub 包、一个 no-bundle 条目，确认提示与回滚。
 7. 检查 UTM 与数据署名。
-8. 重启 DSH 后确认侧栏入口、Plugins 标签、设置三标签都在。
+8. 确认侧栏入口、Plugins 标签、设置两个标签都在：装完先只刷新页面（0.2.3 的热重载会把宿主半带起来），只有返回 `restart-required` 时才重启 DSH 再确认。

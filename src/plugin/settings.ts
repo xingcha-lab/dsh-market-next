@@ -10,7 +10,13 @@
  *
  * Stored in `localStorage` rather than the Host profile: these are this browser's choices,
  * and they must survive a reload without writing to the profile the plugin manages.
+ *
+ * Both accelerators ship on: a reader who never opens this sheet still gets a mirror for
+ * npm and the proxied archive for GitHub. Both are reversible from the same sheet, and a
+ * stored choice (including "off") always wins over these defaults.
  */
+
+import { NPMMIRROR_REGISTRY } from '../../constants.js'
 
 /** Reversible choices; every field has a safe default. */
 export interface InstallSettings {
@@ -25,8 +31,18 @@ export interface InstallSettings {
 /** Storage key; versioned so a future shape can migrate instead of misreading. */
 const KEY = 'dsh-market-next:install-settings'
 
-/** The defaults: the Host's own registry, and npm preferred when it is the same package. */
-export const DEFAULT_SETTINGS: InstallSettings = { registry: '', preferNpm: true, proxy: '' }
+/**
+ * The defaults: npm through npmmirror, GitHub through the auto-probe channels, and npm
+ * preferred when the same repository publishes both routes.
+ *
+ * The mirror and the proxy only change where the bytes come from — versions, checksums,
+ * the local unpack, and the build stay exactly as they were on a direct connection.
+ */
+export const DEFAULT_SETTINGS: InstallSettings = {
+  registry: NPMMIRROR_REGISTRY,
+  preferNpm: true,
+  proxy: 'auto',
+}
 
 /**
  * Read the saved settings.

@@ -1,4 +1,7 @@
-/* Panel styling. Only theme tokens are used, so light and dark both follow the host. */
+/*
+ * Panel styling. Only theme tokens are used, so light and dark both follow the host, and a
+ * reader who pins a mode on the header control overrides that for the panel alone.
+ */
 
 /*
  * Panel palette — the tones of the prototype (index-5.html). A cool paper ground, white
@@ -7,6 +10,10 @@
  * The palette is scoped to `.dsh-market-next` with a light and a dark set. Nothing outside
  * the panel is affected; the light set is the default and `[data-ds-dark-theme]` swaps
  * every value.
+ *
+ * `data-dshm-theme` is the header's own choice: 'dark' uses the same dark set on a light
+ * host, and 'light' opts out of the host's dark set. 'system' sets no attribute at all, so
+ * the default is exactly the host's behaviour.
  */
 .dsh-market-next {
   /*
@@ -92,7 +99,8 @@
   --dshm-shadow-k: 0.06;
 }
 
-[data-ds-dark-theme] .dsh-market-next {
+[data-ds-dark-theme] .dsh-market-next:not([data-dshm-theme='light']),
+.dsh-market-next[data-dshm-theme='dark'] {
   --dshm-bg: #0b0d11;
   --dshm-surface: #12161c;
   --dshm-surface-2: #171b22;
@@ -278,7 +286,8 @@
   box-shadow: 0 1px 2px rgba(var(--dshm-shadow), calc(0.18 * var(--dshm-shadow-k)));
 }
 
-[data-ds-dark-theme] .dsh-market-next__order-item--active {
+[data-ds-dark-theme] .dsh-market-next:not([data-dshm-theme='light']) .dsh-market-next__order-item--active,
+.dsh-market-next[data-dshm-theme='dark'] .dsh-market-next__order-item--active {
   background: var(--dshm-surface-2);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 7%),
@@ -746,7 +755,8 @@
  * faint light edge instead: one hairline highlight on the top border plus a
  * deeper shadow for separation.
  */
-[data-ds-dark-theme] .dsh-market-next__card {
+[data-ds-dark-theme] .dsh-market-next:not([data-dshm-theme='light']) .dsh-market-next__card,
+.dsh-market-next[data-dshm-theme='dark'] .dsh-market-next__card {
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 6%),
     0 1px 2px rgb(0 0 0 / 32%),
@@ -759,7 +769,8 @@
   transform: translateY(-1px);
 }
 
-[data-ds-dark-theme] .dsh-market-next__card:hover {
+[data-ds-dark-theme] .dsh-market-next:not([data-dshm-theme='light']) .dsh-market-next__card:hover,
+.dsh-market-next[data-dshm-theme='dark'] .dsh-market-next__card:hover {
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 8%),
     0 2px 6px rgb(0 0 0 / 38%),
@@ -1109,7 +1120,8 @@
   padding-top: 3px;
 }
 
-[data-ds-dark-theme] .dsh-market-next__skeleton {
+[data-ds-dark-theme] .dsh-market-next:not([data-dshm-theme='light']) .dsh-market-next__skeleton,
+.dsh-market-next[data-dshm-theme='dark'] .dsh-market-next__skeleton {
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 6%),
     0 1px 2px rgb(0 0 0 / 32%),

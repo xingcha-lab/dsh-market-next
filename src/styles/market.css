@@ -569,6 +569,23 @@
   background: var(--dshm-btn-hover);
 }
 
+/* The GitHub star ask: a quiet outlined pill next to the primary publish button. */
+.dsh-market-next--app .dsm-btn--star {
+  border-color: var(--dshm-line);
+  background: var(--dshm-surface);
+  color: var(--dshm-text-2);
+}
+
+.dsh-market-next--app .dsm-btn--star svg {
+  color: var(--dshm-accent);
+}
+
+.dsh-market-next--app .dsm-btn--star:hover {
+  border-color: var(--dshm-accent);
+  background: var(--dshm-accent-soft);
+  color: var(--dshm-accent-text);
+}
+
 .dsh-market-next--app .dsm-btn--black {
   height: 32px;
   min-width: 82px;
@@ -708,7 +725,8 @@
 
 .dsh-market-next--app .dsm-content {
   width: 100%;
-  max-width: 1360px;
+  /* Wide enough for a fourth card only when both side columns are collapsed; see .dsm-grid. */
+  max-width: 1680px;
   margin: 0 auto;
   padding: 26px 32px 72px;
   display: flex;
@@ -1163,13 +1181,13 @@
 
 .dsh-market-next--app .dsm-grid {
   display: grid;
-  /* Three by default; collapsing the rail widens the content and reveals a fourth. */
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* The count follows the room the panel actually has, not the viewport: with both the host
+     sidebar and this rail collapsed the row fits a fourth card, and with either one open it
+     stays at three. auto-fill (not auto-fit) keeps a short last row at column width instead
+     of stretching two cards across the whole row. The 380px floor and the 1680px content
+     cap together hold the ceiling at four. */
+  grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
   gap: 16px;
-}
-
-.dsh-market-next--app.dsh-market-next--rail-collapsed .dsm-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .dsh-market-next--app .dsm-card {
@@ -1786,6 +1804,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* Without the rail the panel is tablet-wide: two cards still scan better than the single
+     stretched card the 380px floor would fall back to on its own. */
+  .dsh-market-next--app .dsm-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .dsh-market-next--app .dsm-side {
     display: none;
   }
@@ -1820,16 +1844,6 @@
   }
 }
 
-@media (max-width: 1239px) {
-  .dsh-market-next--app .dsm-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .dsh-market-next--app.dsh-market-next--rail-collapsed .dsm-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 900px) {
   .dsh-market-next--app .dsm-topbar-inner {
     padding: 12px 24px;
@@ -1841,6 +1855,10 @@
 }
 
 @media (max-width: 720px) {
+  .dsh-market-next--app .dsm-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .dsh-market-next--app .dsm-topbar-inner {
     flex-wrap: wrap;
     gap: 10px;
@@ -1850,6 +1868,14 @@
 
   .dsh-market-next--app .dsm-mobile-brand {
     order: 1;
+  }
+
+  /* The star ask keeps its icon and drops the word once the header wraps. */
+  .dsh-market-next--app .dsm-btn--star {
+    width: 36px;
+    padding: 0;
+    font-size: 0;
+    gap: 0;
   }
 
   .dsh-market-next--app .dsm-top-actions {
@@ -1917,11 +1943,6 @@
 
   .dsh-market-next--app .dsm-detail {
     padding: 12px 4px;
-  }
-
-  .dsh-market-next--app .dsm-grid,
-  .dsh-market-next--app.dsh-market-next--rail-collapsed .dsm-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .dsh-market-next--app .dsm-hero {
@@ -3745,55 +3766,6 @@
   border-bottom-color: var(--dshm-accent);
 }
 
-/* Language choices. */
-.dsh-market-next--app .dsm-lang-options {
-  display: grid;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.dsh-market-next--app .dsm-lang-option {
-  position: relative;
-  display: grid;
-  gap: 2px;
-  padding: 12px 36px 12px 14px;
-  border: 1px solid var(--dshm-line);
-  border-radius: var(--dshm-r-md);
-  background: var(--dshm-surface);
-  text-align: left;
-  cursor: pointer;
-}
-
-.dsh-market-next--app .dsm-lang-option:hover {
-  border-color: var(--dshm-line-hi);
-}
-
-.dsh-market-next--app .dsm-lang-option.is-active {
-  border-color: var(--dshm-accent);
-  box-shadow: inset 0 0 0 1px var(--dshm-accent);
-}
-
-.dsh-market-next--app .dsm-lang-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--dshm-text);
-}
-
-.dsh-market-next--app .dsm-lang-hint {
-  font-size: 11px;
-  color: var(--dshm-text-3);
-}
-
-.dsh-market-next--app .dsm-lang-check {
-  position: absolute;
-  top: 50%;
-  right: 14px;
-  transform: translateY(-50%);
-  color: var(--dshm-accent);
-  font-size: 14px;
-  font-weight: 700;
-}
-
 /* About. */
 .dsh-market-next--app .dsm-about-brand {
   display: flex;
@@ -3802,14 +3774,16 @@
   margin-bottom: 12px;
 }
 
+/* The About tile is the shipped icon.svg, not a badge for the sheet: same inverse tile as the
+   rail's brand mark (dark tile with a light D in light mode, and the reverse in dark). */
 .dsh-market-next--app .dsm-about-mark {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--dshm-accent);
-  color: var(--dshm-surface);
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: var(--dshm-text);
+  color: var(--dshm-bg);
 }
 
 .dsh-market-next--app .dsm-about-brand strong {
@@ -3819,7 +3793,8 @@
   letter-spacing: 0.08em;
 }
 
-.dsh-market-next--app .dsm-about-brand span {
+/* Scoped to the text column: the mark is a span too, and keeps its own tile colours. */
+.dsh-market-next--app .dsm-about-brand > div > span {
   display: block;
   margin-top: 1px;
   font-size: 11px;
@@ -3831,6 +3806,14 @@
   font-size: 12px;
   line-height: 1.7;
   color: var(--dshm-text-2);
+}
+
+/* The one line that separates the shopfront's name from the installed package name. */
+.dsh-market-next--app .dsm-about-ships {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--dshm-text-3);
 }
 
 .dsh-market-next--app .dsm-about-meta {
