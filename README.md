@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/xingcha-lab/dsh-market-next"><img alt="DSH" src="https://img.shields.io/badge/DSH-web%20UI-4d6bfe"></a>
-  <a href="package.json"><img alt="version" src="https://img.shields.io/badge/version-0.1.1-11151c"></a>
+  <a href="package.json"><img alt="version" src="https://img.shields.io/badge/version-0.2.0-11151c"></a>
   <a href="https://www.dsh.so"><img alt="catalogue" src="https://img.shields.io/badge/catalogue-37k%20plugins-0f6b4f"></a>
   <a href="https://www.dsh.so"><img alt="data licence" src="https://img.shields.io/badge/data-CC--BY--4.0-a9791a"></a>
   <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-428%20passed-2a46c4"></a>

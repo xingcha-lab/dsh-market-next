@@ -52,7 +52,7 @@ window.__ModuleLoader__.load({
     var NOT_FOUND_TTL_MS = 60 * 60 * 1e3;
     var MAX_FEED_BYTES = 96 * 1024 * 1024;
     var MAX_BODY_BYTES = 64 * 1024;
-    var MARKET_VERSION = "0.1.1";
+    var MARKET_VERSION = "0.2.0";
     var MARKET_PACKAGE = "dsh-market-next";
     var MARKET_REPOSITORY = "https://github.com/xingcha-lab/dsh-market-next";
     var MARKET_WEBSITE = "https://dsh.so";

@@ -18,7 +18,7 @@
 <meta property="og:url" id="ogUrl" content="https://www.dsh.so/market/plugin/" />
 <meta property="og:locale" id="ogLocale" content="en_US" />
 <meta name="twitter:card" content="summary" />
-<script type="application/ld+json" id="ld">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"DSH.SO Plugin Market","applicationCategory":"DeveloperApplication","operatingSystem":"DeepSeek Harness (dsh)","softwareVersion":"0.1.1","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json" id="ld">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"DSH.SO Plugin Market","applicationCategory":"DeveloperApplication","operatingSystem":"DeepSeek Harness (dsh)","softwareVersion":"0.2.0","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <style>
 :root{
   --paper:#f7f3ea; --paper-2:#fffdf8; --ink:#14161a; --ink-2:#3c3f45; --muted:#6d6b66;
@@ -443,7 +443,7 @@ html[lang="zh-CN"] .sec h2 .em{font-family:inherit;font-style:normal;font-weight
 
 <main>
   <section class="hero wrap" id="what">
-    <div class="badge"><span class="dot"></span><span data-i18n="badge">v0.1.1 · Runs alongside the official Discover</span></div>
+    <div class="badge"><span class="dot"></span><span data-i18n="badge">v0.2.0 · Runs alongside the official Discover</span></div>
     <h1>
       <span data-i18n="h1a">30,000+ plugins.</span><br />
       <span data-i18n="h1b1">Install only the ones that </span><span class="em" data-i18n="h1b2">run</span><span data-i18n="h1b3">.</span>
@@ -738,7 +738,7 @@ var I18N = {
   en: {
     nav1:'What it is', nav2:'Preflight', nav3:'Probe', nav4:'Get started', navInstall:'Install', brandTag:'Plugin market',
     cmdnote:'One command. It adds a panel above Settings — no separate app to install.',
-    badge:'v0.1.1 · Runs alongside the official Discover',
+    badge:'v0.2.0 · Runs alongside the official Discover',
     h1a:'30,000+ plugins.', h1b1:'Install only the ones that ', h1b2:'run', h1b3:'.',
     lede:'dsh.so indexes 30,000+ DSH plugins. This is a DSH plugin, not another app: it puts a market panel in your sidebar, follows dsh.so’s editor picks on the first screen, shows only L5 run-tested plugins by default, checks compatibility before install, and confirms the package actually landed.',
     copy:'Copy', copied:'Copied', seeBad:'See it stop a bad install ↓',
@@ -771,7 +771,7 @@ var I18N = {
   zh: {
     nav1:'它是什么', nav2:'装前预检', nav3:'装后探针', nav4:'快速开始', navInstall:'安装', brandTag:'插件市场',
     cmdnote:'一行命令。它只是在侧栏底部加一个入口——不是另一个应用。',
-    badge:'v0.1.1 · 与官方 Discover 并存',
+    badge:'v0.2.0 · 与官方 Discover 并存',
     h1a:'3 万多个插件。', h1b1:'只装「', h1b2:'跑得起来', h1b3:'」的那些。',
     lede:'dsh.so 收录了 3 万多个 DSH 插件。它本身也是一个 DSH 插件——在侧栏里加一个市场面板：首屏推荐跟随 dsh.so 的编辑精选，默认只给你 L5 运行实测的，装之前先验兼容性，装完再确认它真的进去了。',
     copy:'复制', copied:'已复制', seeBad:'看它怎么拦下一次坏安装 ↓',
@@ -1169,7 +1169,7 @@ function renderCTA(){
   document.getElementById('cta').innerHTML = html;
   var legal = document.getElementById('legal');
   legal.innerHTML = '<div class="legal-row"><span>' + L('Data: dsh.so — DSH Developer Hub (CC-BY-4.0) · index as of 2026-12-02','数据：dsh.so — DSH Developer Hub（CC-BY-4.0）· 索引截至 2026-12-02') + '</span>'
-    + '<a href="https://github.com/xingcha-lab/dsh-market-next" target="_blank" rel="noopener">' + L('Repository','仓库') + ' · v0.1.1</a></div>'
+    + '<a href="https://github.com/xingcha-lab/dsh-market-next" target="_blank" rel="noopener">' + L('Repository','仓库') + ' · v0.2.0</a></div>'
     + '<div class="legal-fine">' + L('Scans and dynamic audits are automated, not human-reviewed, and are not an endorsement of any plugin.','扫描与动态审计均为自动化，不是人工审计，也不构成对任何插件的背书。') + '</div>';
 }
 
@@ -1212,7 +1212,7 @@ function setSeo(){
     name: LANG === 'zh' ? 'DSH.SO 插件市场' : 'DSH.SO Plugin Market',
     applicationCategory: 'DeveloperApplication',
     operatingSystem: 'DeepSeek Harness (dsh)',
-    softwareVersion: '0.1.1',
+    softwareVersion: '0.2.0',
     description: s.desc, url: s.url,
     isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
