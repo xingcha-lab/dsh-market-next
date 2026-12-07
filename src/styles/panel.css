@@ -1398,6 +1398,19 @@
   flex: 0 0 auto;
 }
 
+/* The licence id inside the credit line: a link, but still part of the sentence. */
+.dsh-market-next__licence {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 2px;
+}
+
+.dsh-market-next__licence:hover {
+  color: var(--dshm-text-1);
+  text-decoration-style: solid;
+}
+
 /* ---------- leaderboard ---------- */
 
 /* The view owns its full height: the panel scrolls, the view must not be compressed.

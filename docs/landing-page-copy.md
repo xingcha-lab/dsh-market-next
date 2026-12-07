@@ -15,7 +15,7 @@
 2. **每个数字带口径**：是收录数、运行实测数、还是 npm 累计下载，写清楚；不把下载量说成安装量。
 3. **禁用词**：最安全、100% 安全、零风险、官方认证、永久免费、革命性。
 4. **形容词每句最多一个**，能用动词就不用形容词。
-5. **诚实三件套**必须出现：AI 摘要带标、审计是自动化非人工、数据是 CC-BY 且非背书。
+5. **诚实三件套**必须出现：AI 摘要带标、审计是自动化非人工、数据是 CC BY-NC 4.0 且非背书。
 6. 英文：短句、主动语态、句首大写、不用感叹号；数字用 `30,000+`，中文用「3 万多个」。
 
 ---
@@ -31,7 +31,7 @@
 | 导航④ | 快速开始 | Get started |
 | 导航⑤ | 常见问题 | FAQ |
 | 顶部 CTA | 安装 | Install |
-| 页脚 · 数据 | 数据：dsh.so — DSH Developer Hub（CC-BY-4.0）· 索引截至 2026-11-30 | Data: dsh.so — DSH Developer Hub (CC-BY-4.0) · index as of 2026-11-30 |
+| 页脚 · 数据 | 数据：dsh.so — DSH Plugin Registry（CC BY-NC 4.0）· 索引截至 2026-11-30 | Data: dsh.so — DSH Plugin Registry (CC BY-NC 4.0) · index as of 2026-11-30 |
 | 页脚 · 免责 | 扫描与动态审计均为自动化，不是人工审计，也不构成对任何插件的背书。 | Scans and dynamic audits are automated, not human-reviewed, and are not an endorsement of any plugin. |
 | 页脚 · 其它 | 仓库 · 版本 v0.1.0 · 安装报告可关闭 | Repository · v0.1.0 · install reports can be turned off |
 
@@ -238,8 +238,8 @@
 *Does it upload my installed list?* No. Favorites and install state are local. Every install attempt sends one anonymous report — a failure carries only a shortened, de-localized error and no version — with a device-level id, and reports can be turned off; local-path, `link:` and local-tarball installs are never reported.
 
 **Q3 数据从哪来，多久更新一次？**
-dsh.so 公开索引，CC-BY-4.0。首次全量、之后按每日 delta 续订；页面上的数字都带 as-of，不假装实时。索引一直空，通常是 Host 半没挂载——先刷新页面，还是空再重启一次 `dsh web`。
-*Where does the data come from?* The public dsh.so index, CC-BY-4.0. One full fetch, then daily deltas. Every figure carries an as-of date; nothing pretends to be live. An empty index usually means the host half never mounted — refresh the page first, then restart `dsh web` if it stays empty.
+dsh.so 公开索引，CC BY-NC 4.0（2026-12-06 起；更早发布的快照仍是 CC BY 4.0）。商业用途需事先书面许可，组织内部评估免费。首次全量、之后按每日 delta 续订；页面上的数字都带 as-of，不假装实时。索引一直空，通常是 Host 半没挂载——先刷新页面，还是空再重启一次 `dsh web`。
+*Where does the data come from?* The public dsh.so index, CC BY-NC 4.0 (since 2026-12-06; snapshots published earlier stay CC BY 4.0). Commercial use needs written permission; internal evaluation is free. One full fetch, then daily deltas. Every figure carries an as-of date; nothing pretends to be live. An empty index usually means the host half never mounted — refresh the page first, then restart `dsh web` if it stays empty.
 
 **Q4 为什么有些 L4 / 生态插件不让我装？**
 未声明 `dsh.bundle` 的包挂不上插件能力，官方管理器会以 `not-bundle` 拒绝并回滚。市场在点击前就拦下，并告诉你去仓库看它自己的安装方式。

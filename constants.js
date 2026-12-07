@@ -89,6 +89,24 @@ export const MARKET_PACKAGE = 'dsh-market-next'
 export const MARKET_REPOSITORY = 'https://github.com/xingcha-lab/dsh-market-next'
 export const MARKET_WEBSITE = 'https://dsh.so'
 
+/**
+ * The licence the dsh.so data feeds are published under.
+ *
+ * Every feed moved to CC BY-NC 4.0 on 2026-12-06: attribution required, freshness
+ * markers kept on redistribution, commercial use only by written permission, and an
+ * extra permission layered on top that leaves internal evaluation free. Both halves of
+ * this plugin quote the licence — the browser bundle in its footers and the settings
+ * sheet, the host in the identity it caches — so the strings live in one place.
+ *
+ * A feed may still report its own older `spdx`; where one does, that reported value is
+ * shown as-is and these constants are only the fallback. See host/feed.js.
+ */
+export const DATA_LICENSE_SPDX = 'CC-BY-NC-4.0'
+export const DATA_LICENSE_NAME = 'CC BY-NC 4.0'
+export const DATA_LICENSE_URL = 'https://creativecommons.org/licenses/by-nc/4.0/'
+export const DATA_LICENSE_EFFECTIVE_AT = '2026-12-06'
+export const DATA_LICENSE_ATTRIBUTION = 'dsh.so — DSH Plugin Registry (https://www.dsh.so)'
+
 /** The npm mirror offered in the settings sheet. */
 export const NPMMIRROR_REGISTRY = 'https://registry.npmmirror.com'
 
@@ -101,7 +119,7 @@ export const PUBLISH_URL = 'https://www.dsh.so/submit'
  * The strip used to sample the strongest entries of the whole catalogue, so which
  * plugins it showed was this panel's own choice. It now mirrors the list dsh.so
  * curates: "编辑精选", published as a feed built from the same hand-curated list as the
- * homepage rail (CC-BY-4.0, not a metric ranking). Every item carries its reason in
+ * homepage rail (CC BY-NC 4.0, not a metric ranking). Every item carries its reason in
  * every language, so one document serves both: `reason.zh` and `reason.en`.
  *
  * The feed is a curation, not a verification: it also lists ecosystem apps, and an item

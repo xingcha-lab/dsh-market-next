@@ -48,6 +48,7 @@ import {
 import { InstallQueue } from './install-queue'
 import { InstalledView } from './installed'
 import {
+  DataCredit,
   FeatureHero,
   FeatureSpot,
   ListHeader,
@@ -76,6 +77,7 @@ import { domainLabel, getLang, saveLang, setLang, t, type Lang } from '../i18n'
 
 /** How long a bundle list stays reusable across panel mounts. */
 const BUNDLE_CACHE_TTL_MS = 30_000
+
 /** How often the visible panel checks whether the cache has crossed its age floor. */
 const AUTO_CHECK_INTERVAL_MS = 60 * 60 * 1000
 
@@ -1387,6 +1389,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         total={status?.count ?? total}
         generatedAt={generatedAt}
         entryCount={status?.count ?? null}
+        spdx={status?.spdx ?? null}
       />
 
       <main className="dsm-main">
@@ -1863,10 +1866,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
 
             <footer className="dsh-market-next__footer">
               <span>
-                {t('dataFrom', {
-                  attribution: status?.attribution ?? t('dataAttribution'),
-                  spdx: status?.spdx ?? 'CC-BY-4.0',
-                })}
+                <DataCredit attribution={status?.attribution} spdx={status?.spdx} />
               </span>
               {status !== null && status.cached && (
                 <span className="dsh-market-next__muted">

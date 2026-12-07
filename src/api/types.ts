@@ -145,7 +145,12 @@ export interface MarketStatus {
   generatedAt: string | null
   /** The publisher's own credit line, when the feed states one. */
   attribution?: string | null
-  /** Its licence identifier, such as CC-BY-4.0. */
+  /**
+   * The licence id the feed reports for itself, such as CC-BY-NC-4.0.
+   *
+   * Shown as reported, so a snapshot published under the older licence still reads as
+   * that one; only a silent feed falls back to the licence dsh.so publishes today.
+   */
   spdx?: string | null
   savedAt: number
   stale: boolean

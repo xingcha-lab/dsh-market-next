@@ -57,7 +57,7 @@
 <text x="88" y="1808.3999999999992" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.4" font-weight="700" fill="#1b2432">时间</text>
 <text x="122.8" y="1808.3999999999992" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.1" fill="#4a5566">以 feed 的 generatedAt 与本地 savedAt 为准；超过 24 小时标「可能已过期」。</text>
 <text x="88" y="1850.5999999999992" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.4" font-weight="700" fill="#1b2432">许可</text>
-<text x="122.8" y="1850.5999999999992" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.1" fill="#4a5566">数据 CC-BY-4.0，署名 dsh.so — DSH Developer Hub；不对外提供索引端点。</text>
+<text x="122.8" y="1850.5999999999992" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.1" fill="#4a5566">数据 CC BY-NC 4.0（2026-12-06 起），署名 dsh.so — DSH Plugin Registry；不对外提供索引端点。</text>
 <text x="1060" y="1579.599999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#b45309">安装回流 · WRITE PATH</text>
 <text x="1060" y="1605.599999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="16.4" font-weight="700" fill="#0f172a">唯一把数据写回去的地方</text>
 <rect x="1060" y="1631.599999999999" width="652" height="44" rx="9" fill="#fffaf3" stroke="#f0e2cc" stroke-width="1"/>
@@ -93,7 +93,7 @@
 <rect x="77" y="229" width="26" height="3" rx="1.5" fill="#2563eb"/>
 <text x="77" y="253" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.3" fill="#2563eb">上游 01 · 目录</text>
 <text x="77" y="276" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="16.6" font-weight="700" fill="#0f172a">dsh.so 索引 CDN</text>
-<text x="77" y="296" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.2" fill="#66717f">cdn.dsh.so —— 面板里所有条目、徽标、摘要的唯一出处（数据 CC-BY-4.0）</text>
+<text x="77" y="296" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.2" fill="#66717f">cdn.dsh.so —— 面板里所有条目、徽标、摘要的唯一出处（数据 CC BY-NC 4.0）</text>
 <line x1="77" y1="322.4" x2="555" y2="322.4" stroke="#edf0f5" stroke-width="1"/>
 <rect x="77" y="324.9" width="217.1000000000001" height="21" rx="6" fill="#f2f6f9" stroke="#e5eaf1" stroke-width="1"/>
 <text x="85.5" y="339.4" font-family="'Cascadia Mono','Cascadia Code',Consolas,'SFMono-Regular',monospace" font-size="11.5" fill="#0b5f57">cdn.dsh.so/plugins-index.json</text>
@@ -306,5 +306,5 @@
 <text x="1245" y="1458.3999999999992" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.6" font-weight="700" fill="#1b2432">深链接</text>
 <text x="1293.8" y="1458.3999999999992" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">#dsh-market-next?view=…&amp;feed=rank&amp;domain=…&amp;q=…，刷新与前进后退都能</text>
 <text x="1293.8" y="1474.999999999999" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="12.3" fill="#4a5566">复现。</text>
-<text x="56" y="1943" font-family="'Segoe UI','Microsoft YaHei',sans-serif" font-size="10.4" fill="#9aa3b0">数据 CC-BY-4.0 · dsh.so — DSH Developer Hub　·　字段名、阈值与路径均取自 dsh-market-next 的 constants.js / host/ / src/</text>
+<text x="56" y="1943" font-family="'Segoe UI','Microsoft YaHei',sans-serif" font-size="10.4" fill="#9aa3b0">数据 CC BY-NC 4.0 · dsh.so — DSH Plugin Registry　·　字段名、阈值与路径均取自 dsh-market-next 的 constants.js / host/ / src/</text>
 </svg>

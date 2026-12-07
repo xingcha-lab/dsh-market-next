@@ -6,8 +6,16 @@
  * change the cache key.
  */
 
+import { DATA_LICENSE_NAME, DATA_LICENSE_SPDX, DATA_LICENSE_URL } from '../../constants.js'
+
 /** The value the registry receives as `utm_source`. */
 const UTM_SOURCE = 'xingcha-lab@dsh-market-next'
+
+/** Where a snapshot published before 2026-12-06 still points. */
+const LEGACY_BY_LICENCE_URL = 'https://creativecommons.org/licenses/by/4.0/'
+
+/** The prose of that older licence, for the footer's wording. */
+const LEGACY_BY_LICENCE_NAME = 'CC BY 4.0'
 
 /**
  * Append the registry attribution parameter to a dsh.so link.
@@ -30,4 +38,43 @@ export function withDshUtm(href: string): string {
   } catch {
     return href
   }
+}
+
+/**
+ * The licence a feed reports, reduced to the id worth showing.
+ *
+ * A feed states its own `spdx` and that value is shown as-is, so a snapshot published
+ * before the current licence still reads as the one it was published under. Only a feed
+ * that says nothing falls back to the licence dsh.so publishes today.
+ *
+ * @param reported - the feed's own id, if it gave one.
+ * @returns the SPDX id to print.
+ */
+export function licenceIdOf(reported: string | null | undefined): string {
+  const trimmed = typeof reported === 'string' ? reported.trim() : ''
+  return trimmed === '' ? DATA_LICENSE_SPDX : trimmed
+}
+
+/**
+ * The licence link: where the id printed in a footer is explained.
+ *
+ * Creative Commons keeps one page per deed, so a reported older id gets its own page
+ * rather than being pointed at the current one.
+ *
+ * @param spdx - the SPDX id shown.
+ * @returns the licence page.
+ */
+export function licenceUrlOf(spdx: string): string {
+  if (spdx === 'CC-BY-4.0') return LEGACY_BY_LICENCE_URL
+  return DATA_LICENSE_URL
+}
+
+/**
+ * The written-out licence name printed on a rail, where there is no room for a link.
+ *
+ * @param reported - the feed's own id, if it gave one.
+ * @returns the licence as prose.
+ */
+export function licenceNameOf(reported: string | null | undefined): string {
+  return licenceIdOf(reported) === 'CC-BY-4.0' ? LEGACY_BY_LICENCE_NAME : DATA_LICENSE_NAME
 }

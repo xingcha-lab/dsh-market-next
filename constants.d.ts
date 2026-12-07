@@ -42,6 +42,16 @@ export const MARKET_PACKAGE: string
 export const MARKET_REPOSITORY: string
 export const MARKET_WEBSITE: string
 
+/** The licence the dsh.so data feeds are published under, as SPDX and as prose. */
+export const DATA_LICENSE_SPDX: string
+export const DATA_LICENSE_NAME: string
+/** Where that licence is stated, for the footer link. */
+export const DATA_LICENSE_URL: string
+/** The date the current licence took effect, ISO (yyyy-mm-dd). */
+export const DATA_LICENSE_EFFECTIVE_AT: string
+/** The attribution the licence requires, in the form dsh.so publishes it. */
+export const DATA_LICENSE_ATTRIBUTION: string
+
 /** The npm mirror offered in the settings sheet. */
 export const NPMMIRROR_REGISTRY: string
 

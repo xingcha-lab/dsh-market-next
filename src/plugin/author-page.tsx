@@ -14,7 +14,7 @@ import type { InstallState } from '../api/installation'
 import { compact, t } from '../i18n'
 import { useLang } from './data'
 import { IconChevronDown } from './icons'
-import { MarketCard, SkeletonMarketCard, isEcosystem } from './market-ui'
+import { DataCredit, MarketCard, SkeletonMarketCard, isEcosystem } from './market-ui'
 
 /** How the author's entries are narrowed. */
 type AuthorFilter = 'all' | 'normal' | 'eco'
@@ -306,10 +306,7 @@ export function AuthorPage({
 
         <footer className="dsh-market-next__footer">
           <span>
-            {t('dataFrom', {
-              attribution: attribution ?? t('dataAttribution'),
-              spdx: spdx ?? 'CC-BY-4.0',
-            })}
+            <DataCredit attribution={attribution} spdx={spdx} />
           </span>
           {generatedAt !== null && (
             <span className="dsh-market-next__muted">

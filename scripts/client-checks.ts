@@ -28,7 +28,8 @@ import { DEFAULT_SETTINGS, loadSettings } from '../src/plugin/settings'
 import { THEME_STORAGE_KEY, getThemeMode, nextThemeMode, setThemeMode, subscribeThemeMode, themeModeKey } from '../src/plugin/theme'
 import { getLang, setLang, subscribeLang } from '../src/i18n'
 import { reportInstall } from '../src/api/report'
-import { NPMMIRROR_REGISTRY, REPORT_API_PREFIX } from '../constants.js'
+import { DATA_LICENSE_ATTRIBUTION, DATA_LICENSE_NAME, DATA_LICENSE_SPDX, DATA_LICENSE_URL, NPMMIRROR_REGISTRY, REPORT_API_PREFIX } from '../constants.js'
+import { licenceIdOf, licenceNameOf, licenceUrlOf } from '../src/plugin/links'
 import { isOfficialBundle } from '../src/api/installation'
 import { ownerOfBundle } from '../src/plugin/installed'
 import { ownerOfRank } from '../src/plugin/rank-view'
@@ -2402,6 +2403,48 @@ test('a chosen mode applies and system clears the pin', () => {
   setThemeMode('light')
   assert.deepEqual(seen, ['dark', 'system'])
   setThemeMode('system')
+})
+
+console.log('the data licence')
+test('the current licence is the one dsh.so publishes', () => {
+  assert.equal(DATA_LICENSE_SPDX, 'CC-BY-NC-4.0')
+  assert.equal(DATA_LICENSE_NAME, 'CC BY-NC 4.0')
+  assert.equal(DATA_LICENSE_URL, 'https://creativecommons.org/licenses/by-nc/4.0/')
+})
+
+test('a silent feed falls back to the current licence', () => {
+  // The 21 MB index is republished more slowly than the delta, and an older build of it
+  // carries no licence block at all: the footer must still say something true.
+  assert.equal(licenceIdOf(null), 'CC-BY-NC-4.0')
+  assert.equal(licenceIdOf(undefined), 'CC-BY-NC-4.0')
+  assert.equal(licenceIdOf(''), 'CC-BY-NC-4.0')
+  assert.equal(licenceIdOf('   '), 'CC-BY-NC-4.0')
+  assert.equal(licenceNameOf(null), 'CC BY-NC 4.0')
+})
+
+test('a feed that states an older licence keeps it', () => {
+  // Snapshots published before 2026-12-06 stay CC BY 4.0, so the reported id wins over
+  // the constant: claiming the newer terms for older bytes would be worse than stale.
+  assert.equal(licenceIdOf('CC-BY-4.0'), 'CC-BY-4.0')
+  assert.equal(licenceNameOf('CC-BY-4.0'), 'CC BY 4.0')
+  assert.equal(licenceUrlOf('CC-BY-4.0'), 'https://creativecommons.org/licenses/by/4.0/')
+})
+
+test('a reported id is not rewritten to the current one', () => {
+  assert.equal(licenceIdOf('CC-BY-NC-4.0'), 'CC-BY-NC-4.0')
+  assert.equal(licenceIdOf('  CC-BY-NC-4.0  '), 'CC-BY-NC-4.0')
+  assert.equal(licenceUrlOf('CC-BY-NC-4.0'), DATA_LICENSE_URL)
+})
+
+test('the fallback credit is the one the publisher asks for', () => {
+  // The licence asks for attribution, so the fallback line cannot drift from the constant
+  // the rest of the panel credits the registry with — and it is a name, not copy to translate.
+  setLang('zh')
+  assert.equal(t('dataAttribution'), DATA_LICENSE_ATTRIBUTION)
+  setLang('en')
+  assert.equal(t('dataAttribution'), DATA_LICENSE_ATTRIBUTION)
+  setLang('zh')
+  assert.equal(DATA_LICENSE_ATTRIBUTION, 'dsh.so — DSH Plugin Registry (https://www.dsh.so)')
 })
 
 console.log('')

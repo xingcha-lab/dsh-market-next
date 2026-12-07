@@ -524,7 +524,7 @@ html[lang="zh-CN"] .sec h2 .em{font-family:inherit;font-style:normal;font-weight
 
           <div class="mk-foot">
             <div class="mk-date"><span data-i18n="mkIndex">索引日期</span><span>2026-12-02</span></div>
-            <button class="mk-account"><span class="mk-acc-avatar">D</span><span><span class="mk-acc-name">dsh.so</span><span class="mk-acc-plan">3.2万条 · CC-BY-4.0</span></span></button>
+            <button class="mk-account"><span class="mk-acc-avatar">D</span><span><span class="mk-acc-name">dsh.so</span><span class="mk-acc-plan">3.2万条 · CC BY-NC 4.0</span></span></button>
           </div>
         </aside>
 
@@ -1016,7 +1016,7 @@ var FAQ_DATA = [
   { q:{en:'Does it upload my installed list?', zh:'会不会上传我的插件列表？'},
     a:{en:'No. Favorites and install state are local. Every install attempt sends one anonymous report — a failure carries only a shortened, de-localized error and no version — with a device-level id; local-path, link: and local-tarball installs are never reported. Reports can be turned off.', zh:'不会。收藏与已安装状态都在本地；每次安装尝试（成功或失败）发一条匿名报告——失败只带截短并脱敏的错误原因，不带版本——设备级 id，可关闭；本机路径、link:、本地 tarball 这类安装根本不上报。'} },
   { q:{en:'Where does the data come from?', zh:'数据从哪来，多久更新？'},
-    a:{en:'The public dsh.so index, CC-BY-4.0. One full fetch, then daily deltas. Every figure carries an as-of date; nothing pretends to be live. An empty index usually means the host half never mounted — refresh the page, and restart dsh web only if it still is empty.', zh:'dsh.so 公开索引，CC-BY-4.0。首次全量，之后按每日 delta 续订；数字都带 as-of，不假装实时。索引一直空，通常是 Host 半没挂载——先刷新页面，还是空再重启一次 dsh web。'} },
+    a:{en:'The public dsh.so index, under CC BY-NC 4.0 since 2026-12-06 (snapshots published earlier stay CC BY 4.0). Commercial use needs written permission; internal evaluation is free. One full fetch, then daily deltas. Every figure carries an as-of date; nothing pretends to be live. An empty index usually means the host half never mounted — refresh the page, and restart dsh web only if it still is empty.', zh:'dsh.so 公开索引，自 2026-12-06 起为 CC BY-NC 4.0（更早发布的快照仍是 CC BY 4.0）。商业用途需事先书面许可，组织内部评估免费。首次全量，之后按每日 delta 续订；数字都带 as-of，不假装实时。索引一直空，通常是 Host 半没挂载——先刷新页面，还是空再重启一次 dsh web。'} },
   { q:{en:'Why are some L4 or ecosystem entries blocked?', zh:'为什么有些 L4 / 生态插件不让我装？'},
     a:{en:'Packages without dsh.bundle cannot mount plugin capabilities; the official manager rejects them as not-bundle and rolls back. The market blocks the click and points you to the repo install instructions.', zh:'未声明 dsh.bundle 的包挂不上插件能力，官方管理器会以 not-bundle 拒绝并回滚。市场在点击前就拦下，并告诉你去仓库看它自己的安装方式。'} },
   { q:{en:'Who writes the Chinese summaries?', zh:'中文摘要是谁写的？'},
@@ -1168,7 +1168,7 @@ function renderCTA(){
     + '<div class="cmd"><code id="ctaCmd">' + cmd + '</code><button onclick="copyCmd(this)">' + L('Copy','复制') + '</button></div></div>';
   document.getElementById('cta').innerHTML = html;
   var legal = document.getElementById('legal');
-  legal.innerHTML = '<div class="legal-row"><span>' + L('Data: dsh.so — DSH Developer Hub (CC-BY-4.0) · index as of 2026-12-02','数据：dsh.so — DSH Developer Hub（CC-BY-4.0）· 索引截至 2026-12-02') + '</span>'
+  legal.innerHTML = '<div class="legal-row"><span>' + L('Data: dsh.so — DSH Plugin Registry (<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener license">CC BY-NC 4.0</a>) · index as of 2026-12-02','数据：dsh.so — DSH Plugin Registry（<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener license">CC BY-NC 4.0</a>）· 索引截至 2026-12-02') + '</span>'
     + '<a href="https://github.com/xingcha-lab/dsh-market-next" target="_blank" rel="noopener">' + L('Repository','仓库') + ' · v0.2.0</a></div>'
     + '<div class="legal-fine">' + L('Scans and dynamic audits are automated, not human-reviewed, and are not an endorsement of any plugin.','扫描与动态审计均为自动化，不是人工审计，也不构成对任何插件的背书。') + '</div>';
 }

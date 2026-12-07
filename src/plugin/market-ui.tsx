@@ -16,7 +16,10 @@ import { installedVersionOf, resolvePluginVersion } from './plugin-version'
 import { scopeOf } from './version-scope'
 import { AiSummaryTag, EditorialTag, PluginAvatar, PluginTile, VersionTag } from './badges'
 import { blurbOf, editorialReasonOf } from './blurb'
-import { withDshUtm } from './links'
+import { licenceIdOf, licenceNameOf, licenceUrlOf, withDshUtm } from './links'
+
+/** Placeholder the licence id is cut out of `dataFrom` with. */
+const LICENCE_MARK = '\u2063'
 import {
   IconArrowRight,
   IconBrandMark,
@@ -131,6 +134,7 @@ export function MarketRail({
   total,
   generatedAt,
   entryCount,
+  spdx,
 }: {
   active: NavKey
   onNavigate: (key: NavKey) => void
@@ -147,6 +151,8 @@ export function MarketRail({
   total: number
   generatedAt: string | null
   entryCount: number | null
+  /** The licence id the feed reported; null falls back to the current one. */
+  spdx: string | null
 }) {
   // The Workbench carries its domain count like the other counted destinations, so the
   // shortcut also answers "how many client plugins are there".
@@ -259,13 +265,59 @@ export function MarketRail({
           <span className="dsm-acc-copy">
             <span className="dsm-acc-name">dsh.so</span>
             <span className="dsm-acc-plan">
-              {t('railRegistrySub', { n: entryCount === null ? '—' : compact(entryCount) })}
+              {t('railRegistrySub', {
+                n: entryCount === null ? '—' : compact(entryCount),
+                licence: licenceNameOf(spdx),
+              })}
             </span>
           </span>
           <IconArrowRight size={12} strokeWidth={1.5} />
         </a>
       </div>
     </aside>
+  )
+}
+
+/**
+ * The licence credit both footers end with.
+ *
+ * The id comes from the feed when the feed states one, so a snapshot published under
+ * the older licence still reads as that licence; only a silent feed falls back to the
+ * one dsh.so publishes today. The id is a link because the licence is not decoration —
+ * the attribution beside it and the freshness markers above it are what the licence
+ * asks for, and the deed is where a reader can check the terms.
+ *
+ * @param props - the credit line and licence id the feed reported.
+ * @returns the footer line.
+ */
+export function DataCredit({
+  attribution,
+  spdx,
+}: {
+  attribution: string | null | undefined
+  spdx: string | null | undefined
+}) {
+  const licence = licenceIdOf(spdx)
+  // The dictionary holds one sentence around the id; splitting on a marker keeps the
+  // wording translated while letting the id itself become the link.
+  const [before, after = ''] = t('dataFrom', {
+    attribution: attribution ?? t('dataAttribution'),
+    spdx: LICENCE_MARK,
+  }).split(LICENCE_MARK)
+  return (
+    <>
+      {before}
+      <a
+        className="dsh-market-next__licence"
+        href={licenceUrlOf(licence)}
+        target="_blank"
+        rel="noopener noreferrer license"
+        title={t('dataLicenseHint', { spdx: licence })}
+      >
+        {licence}
+      </a>
+      {after}
+    </>
   )
 }
 

@@ -8,7 +8,7 @@
   <a href="https://github.com/xingcha-lab/dsh-market-next"><img alt="DSH" src="https://img.shields.io/badge/DSH-web%20UI-4d6bfe"></a>
   <a href="package.json"><img alt="version" src="https://img.shields.io/badge/version-0.2.0-11151c"></a>
   <a href="https://www.dsh.so"><img alt="catalogue" src="https://img.shields.io/badge/catalogue-37k%20plugins-0f6b4f"></a>
-  <a href="https://www.dsh.so"><img alt="data licence" src="https://img.shields.io/badge/data-CC--BY--4.0-a9791a"></a>
+  <a href="https://www.dsh.so/data/"><img alt="data licence" src="https://img.shields.io/badge/data-CC--BY--NC--4.0-a9791a"></a>
   <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-428%20passed-2a46c4"></a>
 </p>
 
@@ -182,13 +182,13 @@ dsh.so 的 L5 是按 DSH 版本一次一次测出来的，所以面板不把等�
 - **上游**：`cdn.dsh.so` 的索引、delta、榜单与单插件详情；候选包的 manifest 来自 npm registry / jsDelivr / GitHub。浏览器不直连 CDN。
 - **宿主那一半**：抓取、校验、按语言选索引、谈增量、整体替换缓存；对外提供检索、详情、预检、探针、刷新和上报的接口。
 - **本机事实**：运行中的 DSH 版本、`listBundles()`、profile 的直接依赖、安装副本的 `package.json`——这些只从本机读，不凭远端猜。
-- **编辑精选**：首屏的推荐位跟随 dsh.so 发布的 [编辑精选数据](https://cdn.dsh.so/data/editor-picks.json)（CC-BY-4.0，与 dsh.so 首页那条精选 rail 同一份人工清单，不是按指标排序；schema 见 [editor-picks.schema.json](https://cdn.dsh.so/data/editor-picks.schema.json)）。一份 JSON 同时供中英两语：每条带 `reason.zh` / `reason.en`，宿主按面板语言取那句原话。数据是**策展**不是**验证**——它同时列生态应用，也不带验证等级与风险字段，所以**可安装的插件 + L5 运行已验证 + 低风险**这三道门一律对索引核（生态应用、L3/L4 与高风险条目由索引侧剔除）；卡片上的推荐理由用编辑写的那句原话，不是 AI 摘要。「换一换」只在编辑清单内部换顺序，不会退回整个目录随机抽。过期也先给上次那份、后台再刷新；只有首次运行就抓不到时才退到内置快照，首屏不会变空。
+- **编辑精选**：首屏的推荐位跟随 dsh.so 发布的 [编辑精选数据](https://cdn.dsh.so/data/editor-picks.json)（CC BY-NC 4.0，与 dsh.so 首页那条精选 rail 同一份人工清单，不是按指标排序；schema 见 [editor-picks.schema.json](https://cdn.dsh.so/data/editor-picks.schema.json)）。一份 JSON 同时供中英两语：每条带 `reason.zh` / `reason.en`，宿主按面板语言取那句原话。数据是**策展**不是**验证**——它同时列生态应用，也不带验证等级与风险字段，所以**可安装的插件 + L5 运行已验证 + 低风险**这三道门一律对索引核（生态应用、L3/L4 与高风险条目由索引侧剔除）；卡片上的推荐理由用编辑写的那句原话，不是 AI 摘要。「换一换」只在编辑清单内部换顺序，不会退回整个目录随机抽。过期也先给上次那份、后台再刷新；只有首次运行就抓不到时才退到内置快照，首屏不会变空。
 
 ### 缓存与合规
 
 - 页脚固定署名 `dsh.so — DSH Plugin Registry` 与索引的 `generatedAt`；缓存超过 24 小时未更新会标「可能已过期」。
 - 所有指向 dsh.so 的站外链接统一追加 `utm_source=xingcha-lab@dsh-market-next`；数据端点不加，以免改变缓存键。
-- 缓存只留在本地个人 profile，**不对外提供索引端点**（CC-BY-4.0 的再分发条款）。
+- 缓存只留在本地个人 profile，**不对外提供索引端点**（CC BY-NC 4.0 的非商业再分发条款）。
 - 不预抓全部详情：只拉当前打开的那一条，24 小时 TTL，最多 500 条。
 
 ## 🗂 架构
@@ -241,7 +241,7 @@ dsh plugin --profile web add link:<本仓库的绝对路径>
 ## 📄 许可与数据
 
 - **代码**：MIT，见 [LICENSE](LICENSE)。
-- **数据**：来自 dsh.so，CC-BY-4.0，署名 `dsh.so — DSH Developer Hub (https://www.dsh.so)`，保留新鲜度标记。
+- **数据**：来自 dsh.so，自 2026-12-06 起按 **CC BY-NC 4.0** 授权，署名 `dsh.so — DSH Plugin Registry (https://www.dsh.so)`，保留新鲜度标记（generatedAt / asOf / checkedAt）。商业用途需事先书面许可（hello@dsh.so），组织内部评估免费；2026-12-06 之前发布的快照仍为 CC BY 4.0。面板显示的是 feed 自报的那个 id，所以旧快照仍显示旧许可。
 - **站点限定**：安全扫描与动态审计都是自动化的，不是人工审计；dsh.so 是独立社区注册表，与 DeepSeek AI 无关联、未获其背书。
 
 **有问题？欢迎反馈**：遇到 Bug、有想法、想提需求，请到 [GitHub Issues](https://github.com/xingcha-lab/dsh-market-next/issues) 告诉我们 🙏

@@ -9,6 +9,8 @@
 import { useState } from 'react'
 
 import {
+  DATA_LICENSE_NAME,
+  DATA_LICENSE_URL,
   MARKET_PACKAGE,
   MARKET_REPOSITORY,
   MARKET_VERSION,
@@ -333,7 +335,13 @@ export function SettingsSheet({
                   <IconExternal size={11} strokeWidth={1.7} />
                 </a>
               </div>
-              <p className="dsm-set-note">{t('aboutDataNote')}</p>
+              <p className="dsm-set-note">
+                {t('aboutDataNote')}{' '}
+                <a href={DATA_LICENSE_URL} target="_blank" rel="noopener noreferrer license">
+                  {DATA_LICENSE_NAME}
+                  <IconExternal size={10} strokeWidth={1.7} />
+                </a>
+              </p>
             </section>
           )}
         </div>

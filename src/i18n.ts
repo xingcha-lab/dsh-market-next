@@ -10,6 +10,7 @@
  * instead of throwing.
  */
 
+import { DATA_LICENSE_ATTRIBUTION } from '../constants.js'
 import type { PluginVersion } from './plugin/plugin-version'
 import { coreVersion } from './plugin/version-scope'
 import type { ScopeInfo, ScopeState } from './plugin/version-scope'
@@ -484,8 +485,8 @@ const DICT: Record<string, Entry> = {
   aboutWebsite: { zh: 'dsh.so 官网', en: 'dsh.so website' },
   aboutRepository: { zh: 'GitHub 仓库', en: 'GitHub repository' },
   aboutDataNote: {
-    zh: '插件数据来自 dsh.so — DSH Plugin Registry（CC-BY-4.0）；索引缓存在本机 profile，不对外提供索引端点。',
-    en: 'Plugin data comes from dsh.so — DSH Plugin Registry (CC-BY-4.0); the index is cached locally and never re-served.',
+    zh: '插件数据来自 dsh.so — DSH Plugin Registry，按 CC BY-NC 4.0 授权（2026-12-06 起），需署名并保留新鲜度标记；商业用途需事先书面许可，组织内部评估免费。索引缓存在本机 profile，不对外提供索引端点。',
+    en: 'Plugin data comes from dsh.so — DSH Plugin Registry under CC BY-NC 4.0 (since 2026-12-06): attribution and freshness markers required, commercial use by written permission only, internal evaluation free. The index is cached locally and never re-served.',
   },
   settingsIntro: {
     zh: '默认都已开启：npm 安装走镜像，GitHub 安装走加速通道。插件版本与校验值保持原样，仅替换下载链路；不需要时可在下面关闭。',
@@ -786,11 +787,17 @@ const DICT: Record<string, Entry> = {
   // footer
   /** The credit line comes from the feed; this only joins it to the licence. */
   dataFrom: { zh: '数据来自 {attribution}（{spdx}）', en: 'Data from {attribution} ({spdx})' },
+  /** The licence link's tooltip, since the footer shows only the SPDX id. */
+  dataLicenseHint: {
+    zh: '查看 {spdx} 许可条款',
+    en: 'Read the {spdx} licence',
+  },
   /**
    * Used until the Host reports the feed's own attribution, and if the feed ever omits it.
-   * Kept identical to the string the publisher asks to be credited with.
+   * It is the string the publisher asks to be credited with, so it is not copy to be
+   * translated or paraphrased — both languages read the one constant.
    */
-  dataAttribution: { zh: 'dsh.so — DSH Plugin Registry (https://www.dsh.so)', en: 'dsh.so — DSH Plugin Registry (https://www.dsh.so)' },
+  dataAttribution: { zh: DATA_LICENSE_ATTRIBUTION, en: DATA_LICENSE_ATTRIBUTION },
   entriesLine: { zh: '{count} 条 · 索引日期 {date}', en: '{count} entries · index of {date}' },
 
   // the market shell
@@ -811,7 +818,7 @@ const DICT: Record<string, Entry> = {
   categoryCount: { zh: '{n} 类', en: '{n} categories' },
   allPlugins: { zh: '全部插件', en: 'All plugins' },
   indexDate: { zh: '索引日期', en: 'Index date' },
-  railRegistrySub: { zh: '{n} 条 · CC-BY-4.0', en: '{n} entries · CC-BY-4.0' },
+  railRegistrySub: { zh: '{n} 条 · {licence}', en: '{n} entries · {licence}' },
   publishPlugin: { zh: '发布插件', en: 'Publish a plugin' },
   // the header's two view controls: the panel's own palette, and the interface language
   themeToggleTitle: { zh: '主题：{mode}，点击切换', en: 'Theme: {mode} — click to switch' },
