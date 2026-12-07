@@ -27,9 +27,11 @@ const checks = [
   ['a negative-spread card shadow', /-24px/],
   ['a halo focus ring', /0 0 0 3px var\(--dshm-focus\)/],
   ['the responsive rail replacement', /\.dsm-mobile-nav-item\{/],
-  // The grid widens to a fourth card only when the panel has the room; a fixed
-  // repeat(3) or a viewport breakpoint would lose that.
-  ['a grid that grows to four columns', /repeat\(auto-fill,\s*minmax\(min\(380px,\s*100%\),\s*1fr\)\)/],
+  // Three columns is the resting state; the fourth arrives from a container query on the
+  // content column, so collapsing the side columns can widen the panel without the window
+  // ever changing. A viewport breakpoint or auto-fill cannot do that.
+  ['a three-column grid', /repeat\(3,\s*minmax\(0,\s*1fr\)\)/],
+  ['a container-scoped fourth column', /@container \(min-width: 1500px\)/],
   ['a content column wide enough for four', /max-width:\s*1680px/],
 ]
 

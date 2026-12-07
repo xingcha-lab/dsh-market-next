@@ -727,6 +727,10 @@
   width: 100%;
   /* Wide enough for a fourth card only when both side columns are collapsed; see .dsm-grid. */
   max-width: 1680px;
+  /* The grid counts columns from this column's own width, not the viewport: collapsing one
+     side column widens the panel without the window ever changing, and only a container
+     query can see that. */
+  container-type: inline-size;
   margin: 0 auto;
   padding: 26px 32px 72px;
   display: flex;
@@ -1186,8 +1190,30 @@
      stays at three. auto-fill (not auto-fit) keeps a short last row at column width instead
      of stretching two cards across the whole row. The 380px floor and the 1680px content
      cap together hold the ceiling at four. */
-  grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
+}
+
+/* Three cards is the resting state; a fourth needs a panel wider than the window can give
+   while both side columns are open, which only happens once they collapse. These are
+   container queries, so the count follows the panel's real width rather than the viewport's:
+   the same window shows three cards with the rails open and four with them collapsed. */
+@container (min-width: 1500px) {
+  .dsh-market-next--app .dsm-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 899px) {
+  .dsh-market-next--app .dsm-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 619px) {
+  .dsh-market-next--app .dsm-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .dsh-market-next--app .dsm-card {
@@ -1804,12 +1830,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* Without the rail the panel is tablet-wide: two cards still scan better than the single
-     stretched card the 380px floor would fall back to on its own. */
-  .dsh-market-next--app .dsm-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .dsh-market-next--app .dsm-side {
     display: none;
   }
@@ -1855,10 +1875,6 @@
 }
 
 @media (max-width: 720px) {
-  .dsh-market-next--app .dsm-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .dsh-market-next--app .dsm-topbar-inner {
     flex-wrap: wrap;
     gap: 10px;
