@@ -5,6 +5,8 @@
  * and the cache directory cannot drift apart between the two bundles.
  */
 
+import manifest from './package.json' with { type: 'json' }
+
 /** Panel key shared by the sidebar entry and the `main` slot. */
 export const PANEL_ID = 'dsh-market-next'
 
@@ -83,8 +85,15 @@ export const GITHUB_ACCELERATORS = [
   'https://ghfast.top/',
 ]
 
-/** Market identity shown on the About tab. Keep in sync with package.json. */
-export const MARKET_VERSION = '0.2.1'
+/**
+ * Market identity shown on the About tab.
+ *
+ * Read from the package manifest rather than typed here: a release bump is one edit in
+ * package.json, and the sheet can no longer drift from the version that npm published.
+ * The Host reads the installed manifest at load; the browser bundle inlines the same
+ * value at build time (scripts/build.mjs bundles this import).
+ */
+export const MARKET_VERSION = manifest.version
 export const MARKET_PACKAGE = 'dsh-market-next'
 export const MARKET_REPOSITORY = 'https://github.com/xingcha-lab/dsh-market-next'
 export const MARKET_WEBSITE = 'https://dsh.so'

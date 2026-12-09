@@ -1414,6 +1414,13 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
           onCycleTheme={cycleTheme}
           language={language}
           onToggleLanguage={() => changeLanguage(language === 'zh' ? 'en' : 'zh')}
+          updateCount={updates.checked ? updates.items.length : null}
+          /*
+           * The reminder is a shortcut into the Updates view, not a silent update: the
+           * reader still chooses which plugin to replace. The check that produced the
+           * count runs in the background, so opening the view immediately is safe.
+           */
+          onShowUpdates={() => navigate('updates')}
           mobileNav={<MarketMobileNav active={activeNav} onNavigate={navigate} />}
         >
           <InstallQueue runs={runSummaries} onOpenRun={setOpenRun} onCancelRun={cancelRun} />

@@ -872,6 +872,21 @@ const DICT: Record<string, Entry> = {
   updatesSubtitle: { zh: '检查已安装插件的新版本', en: 'Newer versions of the installed plugins' },
   checkUpdates: { zh: '检查更新', en: 'Check for updates' },
   checkingUpdates: { zh: '检查中…', en: 'Checking…' },
+  /*
+   * The header reminder. It names the action, not the state: the count beside it says
+   * how many, and the label has to fit in a pill next to the icon controls. The hint is
+   * split for the singular because "1 plugins" is the kind of copy that makes a warning
+   * look automated.
+   */
+  updateReminderLabel: { zh: '可更新', en: 'Updates' },
+  updateReminderOne: {
+    zh: '1 个插件有新版本，点击查看',
+    en: '1 plugin has a newer version — click to review',
+  },
+  updateReminderMany: {
+    zh: '{n} 个插件有新版本，点击查看',
+    en: '{n} plugins have newer versions — click to review',
+  },
   updatesFailed: { zh: '检查更新失败：{msg}', en: 'Could not check for updates: {msg}' },
   updatesEmptyTitle: { zh: '已是最新', en: 'Everything is up to date' },
   updatesEmptyText: {

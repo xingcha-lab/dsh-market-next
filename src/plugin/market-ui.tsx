@@ -22,6 +22,7 @@ import { licenceIdOf, licenceNameOf, licenceUrlOf, withDshUtm } from './links'
 const LICENCE_MARK = '\u2063'
 import {
   IconArrowRight,
+  IconArrowUp,
   IconBrandMark,
   IconChart,
   IconExternal,
@@ -430,6 +431,8 @@ export function MarketTopBar({
   onCycleTheme,
   language,
   onToggleLanguage,
+  updateCount,
+  onShowUpdates,
   children,
 }: {
   value: string
@@ -450,6 +453,14 @@ export function MarketTopBar({
   language: Lang
   /** Switch between 中文 and English. */
   onToggleLanguage: () => void
+  /**
+   * Installed plugins with a newer published version, or null before the first check.
+   * The reminder exists only when this is a positive number: a checked-and-current
+   * panel gets no badge, and an unchecked one gets no claim.
+   */
+  updateCount: number | null
+  /** Open the Updates view, where the newer versions are listed and installed. */
+  onShowUpdates: () => void
   /** Extra controls, such as the installation queue, rendered before the actions. */
   children?: React.ReactNode
 }) {
@@ -512,6 +523,25 @@ export function MarketTopBar({
 
         <div className="dsm-top-actions">
           {children}
+          {/*
+            The only control in the header allowed to shout: a filled accent pill with a
+            pulsing ring and the count. A newer version is a decision the reader has to
+            make, not metadata to scan, and the rail's own count disappears when the rail
+            collapses — this reminder has to survive that.
+          */}
+          {updateCount !== null && updateCount > 0 && (
+            <button
+              type="button"
+              className="dsm-update-alert"
+              onClick={onShowUpdates}
+              title={updateCount === 1 ? t('updateReminderOne') : t('updateReminderMany', { n: updateCount })}
+              aria-label={updateCount === 1 ? t('updateReminderOne') : t('updateReminderMany', { n: updateCount })}
+            >
+              <IconArrowUp size={13} strokeWidth={2.4} />
+              <span className="dsm-update-alert-label">{t('updateReminderLabel')}</span>
+              <span className="dsm-update-alert-count">{updateCount}</span>
+            </button>
+          )}
           <button
             type="button"
             className="dsm-iconbtn"
