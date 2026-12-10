@@ -89,6 +89,21 @@ export function unwrap<T>(result: RemoteResult<T>): T {
 /** The package name of this plugin; it refuses to uninstall or disable itself. */
 export const SELF_NAME = 'dsh-market-next'
 
+/**
+ * Whether a bundle is this plugin.
+ *
+ * The manager usually reports the package name as published, but a Host may carry the
+ * dependency under a scope (`@author/dsh-market-next`), so only the last segment is
+ * compared: matching the whole string would silently stop recognising the market — and
+ * the header reminder would then never appear.
+ *
+ * @param name - the bundle name the Host reported.
+ * @returns whether it is this plugin.
+ */
+export function isSelfBundle(name: string): boolean {
+  return name.slice(name.lastIndexOf('/') + 1) === SELF_NAME
+}
+
 /** What the panel calls. */
 export interface MarketController {
   /** Whether the Host exposes the plugin manager at all. */

@@ -599,7 +599,7 @@
   animation: dsm-update-alert-ring 2.8s ease-out infinite;
 }
 
-.dsh-market-next--app .dsm-update-alert-count {
+.dsh-market-next--app .dsm-update-alert-version {
   display: inline-grid;
   place-items: center;
   min-width: 18px;
@@ -1909,6 +1909,60 @@
   color: var(--dshm-text-3);
 }
 
+/* The support button: the same 36px hit as its neighbours, its menu hung below. */
+.dsh-market-next--app .dsh-market-next__feedback {
+  position: relative;
+  flex: none;
+}
+
+.dsh-market-next--app .dsh-market-next__feedback-pop {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 30;
+  width: min(300px, 78vw);
+  padding: 8px;
+  border: 1px solid var(--dshm-line-hi);
+  border-radius: 12px;
+  background: var(--dshm-surface);
+  box-shadow:
+    0 2px 6px rgb(0 0 0 / 6%),
+    0 18px 40px -28px rgb(var(--dshm-shadow) / calc(0.9 * var(--dshm-shadow-k)));
+  text-align: left;
+}
+
+.dsh-market-next--app .dsh-market-next__feedback-head {
+  padding: 4px 8px 2px;
+  color: var(--dshm-text);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.dsh-market-next--app .dsh-market-next__feedback-desc {
+  margin: 0;
+  padding: 0 8px 8px;
+  color: var(--dshm-text-3);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.dsh-market-next--app .dsh-market-next__feedback-route {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  color: var(--dshm-text-2);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.dsh-market-next--app .dsh-market-next__feedback-route:hover {
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text);
+}
+
 /* ---------- responsive ---------- */
 
 @media (max-width: 1360px) {
@@ -2068,7 +2122,7 @@
 }
 
 @media (max-width: 520px) {
-  /* Below this width the header is already wrapping: the pill keeps its icon and count,
+  /* Below this width the header is already wrapping: the pill keeps its icon and version,
      and gives up the word so the publish button stays on the first row. */
   .dsh-market-next--app .dsm-update-alert {
     padding: 0 7px;
@@ -3976,6 +4030,33 @@
 
 .dsh-market-next--app .dsm-about-links a:hover {
   text-decoration: underline;
+}
+
+/* The feedback block: a quiet card, not a second primary action on the tab. */
+.dsh-market-next--app .dsm-about-feedback {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 10px;
+  background: var(--dshm-surface-2);
+}
+
+.dsh-market-next--app .dsm-about-feedback-h {
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dshm-text-3);
+}
+
+.dsh-market-next--app .dsm-about-feedback-d {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--dshm-text-2);
+}
+
+.dsh-market-next--app .dsm-about-links--feedback {
+  margin-top: 10px;
 }
 
 .dsh-market-next--app .dsm-about .dsm-set-note {

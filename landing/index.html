@@ -293,9 +293,12 @@ html[lang="zh-CN"] .sec h2 .em{font-family:inherit;font-style:normal;font-weight
 .cta-box .cmd{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.18);margin:0}
 .cta-box .cmd code{color:#fff}
 .cta-box .cmd button{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.22)}
+.cta-feedback{margin:14px 2px 0;font-size:12px;line-height:1.7;color:var(--muted)}
+.cta-feedback a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .legal{width:min(1180px,100%);margin:0 auto;padding:20px 24px 58px;font-size:11px;line-height:1.7;color:var(--muted);border-top:1px solid var(--line-soft)}
 .legal-row{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
 .legal-row a{text-decoration:underline;text-underline-offset:2px}
+.legal-links{display:flex;flex-wrap:wrap;gap:14px}
 .legal-fine{margin-top:7px;font-size:10.5px;color:#96938c;max-width:78ch}
 .legal a{text-decoration:underline;text-underline-offset:2px}
 @media(max-width:1000px){.sec-head{grid-template-columns:1fr;gap:14px}.sec-proof{grid-template-columns:1fr}.qs-grid{grid-template-columns:1fr}}
@@ -1166,10 +1169,19 @@ function renderCTA(){
     + '<h2>' + L('Stop guessing. Add a market that checks first.','别再猜了。装一个会先替你验一遍的市场。') + '</h2>'
     + '<p>' + L('One command, one sidebar entry. Nothing else on your DSH moves.','一行命令，一个侧栏入口，DSH 里的其它东西一个都不动。') + '</p></div>'
     + '<div class="cmd"><code id="ctaCmd">' + cmd + '</code><button onclick="copyCmd(this)">' + L('Copy','复制') + '</button></div></div>';
+  // 反馈渠道紧跟在安装命令下面：看完成本与安装方式的人，下一个问题往往是「出问题找谁」。
+  html += '<p class="cta-feedback">'
+    + L('Something broke, or an idea? Email <a href="mailto:hello@dsh.so">hello@dsh.so</a> or open a <a href="https://github.com/xingcha-lab/dsh-market-next/issues/new" target="_blank" rel="noopener">GitHub issue</a>.',
+        '遇到问题或有想法？发邮件到 <a href="mailto:hello@dsh.so">hello@dsh.so</a>，或在 GitHub <a href="https://github.com/xingcha-lab/dsh-market-next/issues/new" target="_blank" rel="noopener">提交 Issue</a>。')
+    + '</p>';
   document.getElementById('cta').innerHTML = html;
   var legal = document.getElementById('legal');
   legal.innerHTML = '<div class="legal-row"><span>' + L('Data: dsh.so — DSH Plugin Registry (<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener license">CC BY-NC 4.0</a>) · index as of 2026-12-02','数据：dsh.so — DSH Plugin Registry（<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener license">CC BY-NC 4.0</a>）· 索引截至 2026-12-02') + '</span>'
-    + '<a href="https://github.com/xingcha-lab/dsh-market-next" target="_blank" rel="noopener">' + L('Repository','仓库') + ' · v0.2.1</a></div>'
+    + '<span class="legal-links">'
+    + '<a href="mailto:hello@dsh.so">' + L('Feedback','反馈') + ' · hello@dsh.so</a>'
+    + '<a href="https://github.com/xingcha-lab/dsh-market-next/issues/new" target="_blank" rel="noopener">' + L('GitHub issue','GitHub Issue') + '</a>'
+    + '<a href="https://github.com/xingcha-lab/dsh-market-next" target="_blank" rel="noopener">' + L('Repository','仓库') + ' · v0.2.1</a>'
+    + '</span></div>'
     + '<div class="legal-fine">' + L('Scans and dynamic audits are automated, not human-reviewed, and are not an endorsement of any plugin.','扫描与动态审计均为自动化，不是人工审计，也不构成对任何插件的背书。') + '</div>';
 }
 

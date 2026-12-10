@@ -28,7 +28,10 @@ import {
   Languages,
   LayoutDashboard,
   LayoutGrid,
+  LifeBuoy,
   LoaderCircle,
+  Mail,
+  MessageSquarePlus,
   Monitor,
   Moon,
   Package,
@@ -164,6 +167,13 @@ export const IconArrowRight = make(ArrowRight)
 export const IconClock = make(Clock3)
 /** Heart: the card's save action. */
 export const IconHeart = make(Heart)
+/** Envelope: the email feedback route on the About tab. */
+export const IconMail = make(Mail)
+/** Speech bubble with a plus: filing a public issue. */
+export const IconIssue = make(MessageSquarePlus)
+
+/** Support: a lifebuoy reads as "we can help" without implying a chat window. */
+export const IconSupport = make(LifeBuoy)
 /** Package: an ecosystem entry that installs but mounts no plugin capability. */
 export const IconPackage = make(Package)
 export const IconSun = make(Sun)

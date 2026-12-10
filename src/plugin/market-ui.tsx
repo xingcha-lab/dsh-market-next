@@ -16,6 +16,7 @@ import { installedVersionOf, resolvePluginVersion } from './plugin-version'
 import { scopeOf } from './version-scope'
 import { AiSummaryTag, EditorialTag, PluginAvatar, PluginTile, VersionTag } from './badges'
 import { blurbOf, editorialReasonOf } from './blurb'
+import { FeedbackMenu } from './feedback-menu'
 import { licenceIdOf, licenceNameOf, licenceUrlOf, withDshUtm } from './links'
 
 /** Placeholder the licence id is cut out of `dataFrom` with. */
@@ -431,8 +432,8 @@ export function MarketTopBar({
   onCycleTheme,
   language,
   onToggleLanguage,
-  updateCount,
-  onShowUpdates,
+  selfVersion,
+  onUpdateSelf,
   children,
 }: {
   value: string
@@ -454,13 +455,14 @@ export function MarketTopBar({
   /** Switch between 中文 and English. */
   onToggleLanguage: () => void
   /**
-   * Installed plugins with a newer published version, or null before the first check.
-   * The reminder exists only when this is a positive number: a checked-and-current
-   * panel gets no badge, and an unchecked one gets no claim.
+   * The newer published version of this plugin, or null before the first check finds
+   * one. The reminder is about the market itself: a checked-and-current panel gets no
+   * badge, an unchecked one makes no claim, and other plugins' updates stay in the
+   * Updates view.
    */
-  updateCount: number | null
-  /** Open the Updates view, where the newer versions are listed and installed. */
-  onShowUpdates: () => void
+  selfVersion: string | null
+  /** Ask before replacing the market with that version. */
+  onUpdateSelf: () => void
   /** Extra controls, such as the installation queue, rendered before the actions. */
   children?: React.ReactNode
 }) {
@@ -525,21 +527,21 @@ export function MarketTopBar({
           {children}
           {/*
             The only control in the header allowed to shout: a filled accent pill with a
-            pulsing ring and the count. A newer version is a decision the reader has to
+            pulsing ring and the version. A newer market is a decision the reader has to
             make, not metadata to scan, and the rail's own count disappears when the rail
             collapses — this reminder has to survive that.
           */}
-          {updateCount !== null && updateCount > 0 && (
+          {selfVersion !== null && (
             <button
               type="button"
               className="dsm-update-alert"
-              onClick={onShowUpdates}
-              title={updateCount === 1 ? t('updateReminderOne') : t('updateReminderMany', { n: updateCount })}
-              aria-label={updateCount === 1 ? t('updateReminderOne') : t('updateReminderMany', { n: updateCount })}
+              onClick={onUpdateSelf}
+              title={t('updateReminderTitle', { version: selfVersion })}
+              aria-label={t('updateReminderTitle', { version: selfVersion })}
             >
               <IconArrowUp size={13} strokeWidth={2.4} />
               <span className="dsm-update-alert-label">{t('updateReminderLabel')}</span>
-              <span className="dsm-update-alert-count">{updateCount}</span>
+              <span className="dsm-update-alert-version">v{selfVersion}</span>
             </button>
           )}
           <button
@@ -578,6 +580,12 @@ export function MarketTopBar({
           >
             <IconSettings size={18} strokeWidth={1.5} />
           </button>
+          {/*
+            Support sits with the other panel controls, not in the footer: the footer is
+            below an endlessly growing list, so a reader who hit a bad install would have
+            to scroll past the whole catalog to find us. The menu carries both routes.
+          */}
+          <FeedbackMenu />
           <a className="dsm-btn dsm-btn--publish" href={publishHref} target="_blank" rel="noopener noreferrer">
             <IconPlus size={14} strokeWidth={1.6} />
             {t('publishPlugin')}

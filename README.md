@@ -244,4 +244,4 @@ dsh plugin --profile web add link:<本仓库的绝对路径>
 - **数据**：来自 dsh.so，自 2026-12-06 起按 **CC BY-NC 4.0** 授权，署名 `dsh.so — DSH Plugin Registry (https://www.dsh.so)`，保留新鲜度标记（generatedAt / asOf / checkedAt）。商业用途需事先书面许可（hello@dsh.so），组织内部评估免费；2026-12-06 之前发布的快照仍为 CC BY 4.0。面板显示的是 feed 自报的那个 id，所以旧快照仍显示旧许可。
 - **站点限定**：安全扫描与动态审计都是自动化的，不是人工审计；dsh.so 是独立社区注册表，与 DeepSeek AI 无关联、未获其背书。
 
-**有问题？欢迎反馈**：遇到 Bug、有想法、想提需求，请到 [GitHub Issues](https://github.com/xingcha-lab/dsh-market-next/issues) 告诉我们 🙏
+**有问题？欢迎反馈**：遇到 Bug、有想法、想提需求，可以发邮件到 [hello@dsh.so](mailto:hello@dsh.so)，或到 [GitHub Issues](https://github.com/xingcha-lab/dsh-market-next/issues) 提交 Issue 🙏

@@ -25,7 +25,7 @@ import {
 import { PANEL_ID, PUBLISH_URL } from '../../constants.js'
 import { withDshUtm } from './links'
 import { activeFilterCount, DEFAULT_KINDS, DEFAULT_LEVELS, isWorkbench, type QueryState } from '../api/query-state'
-import { SELF_NAME, type MarketController } from './controller'
+import { isSelfBundle, type MarketController } from './controller'
 import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh, useEntries, useListing, useRefresh, useStatus } from './data'
 import { useFavorites } from './favorites'
 import { bootReleaseVersion } from './runtime'
@@ -326,6 +326,14 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     bundles,
     enabled: query.view === 'updates' || allowUpdateCheck,
   })
+  /**
+   * The market's own update, if that check found one.
+   *
+   * The header reminder is about this plugin, not about every installed bundle: a newer
+   * market is the only update that changes the page the reader is on. The rest stay in
+   * the Updates view and its rail count.
+   */
+  const selfUpdate = updates.items.find((item) => isSelfBundle(item.name)) ?? null
 
   // Reaching the sentinel loads the next page, so the list grows as the reader
   // scrolls instead of needing a button.
@@ -711,7 +719,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   }, [])
 
   const askRemove = useCallback((bundle: BundleInfo) => {
-    if (bundle.name === SELF_NAME) {
+    if (isSelfBundle(bundle.name)) {
       setToast({ text: t('cannotUninstallSelf'), tone: 'warn' })
       return
     }
@@ -946,7 +954,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
 
   const runToggle = useCallback(
     async (bundle: BundleInfo, enabled: boolean) => {
-      if (bundle.name === SELF_NAME) {
+      if (isSelfBundle(bundle.name)) {
         setToast({ text: t('cannotDisableSelf'), tone: 'warn' })
         return
       }
@@ -1414,13 +1422,16 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
           onCycleTheme={cycleTheme}
           language={language}
           onToggleLanguage={() => changeLanguage(language === 'zh' ? 'en' : 'zh')}
-          updateCount={updates.checked ? updates.items.length : null}
+          selfVersion={selfUpdate?.latest ?? null}
           /*
-           * The reminder is a shortcut into the Updates view, not a silent update: the
-           * reader still chooses which plugin to replace. The check that produced the
-           * count runs in the background, so opening the view immediately is safe.
+           * The reminder asks before replacing the market, through the same confirmation
+           * the Updates view uses: an update replaces the page the reader is looking at,
+           * so it is not something to do on one click without saying so. The check that
+           * produced the version runs in the background, so the sheet is safe to open.
            */
-          onShowUpdates={() => navigate('updates')}
+          onUpdateSelf={() => {
+            if (selfUpdate !== null) askUpdate(selfUpdate.name, selfUpdate.installed, selfUpdate.latest)
+          }}
           mobileNav={<MarketMobileNav active={activeNav} onNavigate={navigate} />}
         >
           <InstallQueue runs={runSummaries} onOpenRun={setOpenRun} onCancelRun={cancelRun} />
@@ -1871,6 +1882,11 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
 
             <div className="dsm-grow" aria-hidden="true" />
 
+            {/*
+             * The footer is the provenance corner — licence and index date — and nothing
+             * else: the way to reach us is the header's support button, where a reader
+             * with a broken install is already looking.
+             */}
             <footer className="dsh-market-next__footer">
               <span>
                 <DataCredit attribution={status?.attribution} spdx={status?.spdx} />

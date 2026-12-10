@@ -99,6 +99,18 @@ export const MARKET_REPOSITORY = 'https://github.com/xingcha-lab/dsh-market-next
 export const MARKET_WEBSITE = 'https://dsh.so'
 
 /**
+ * The two feedback routes, offered together wherever a reader needs to reach a human.
+ *
+ * Email is for anything a reader would rather not post in public — a private bug report,
+ * a licensing question, a security concern. The issue tracker is for everything that
+ * benefits from being searchable and answerable in the open. Both live here so the panel
+ * and the landing page cannot drift onto different addresses.
+ */
+export const MARKET_FEEDBACK_EMAIL = 'hello@dsh.so'
+/** Opens a new issue directly, instead of the issue list a reader must filter first. */
+export const MARKET_ISSUES_URL = 'https://github.com/xingcha-lab/dsh-market-next/issues/new'
+
+/**
  * The licence the dsh.so data feeds are published under.
  *
  * Every feed moved to CC BY-NC 4.0 on 2026-12-06: attribution required, freshness

@@ -484,6 +484,20 @@ const DICT: Record<string, Entry> = {
   aboutPackage: { zh: '包名', en: 'Package' },
   aboutWebsite: { zh: 'dsh.so 官网', en: 'dsh.so website' },
   aboutRepository: { zh: 'GitHub 仓库', en: 'GitHub repository' },
+  /**
+   * The feedback block on the About tab. The two routes are deliberately framed by what
+   * each is good at rather than by channel tribalism: email for a private question, the
+   * issue tracker for anything worth answering in public.
+   */
+  aboutFeedbackTitle: { zh: '反馈与支持', en: 'Feedback & support' },
+  aboutFeedbackDesc: {
+    zh: '遇到 Bug、有想法或想提需求，都欢迎直接找我们：邮件适合私下问的问题，GitHub Issue 适合可以公开讨论的。',
+    en: 'Bugs, ideas and feature requests all reach us: email suits a private question, a GitHub issue suits anything worth discussing in public.',
+  },
+  aboutFeedbackEmail: { zh: '发邮件给 hello@dsh.so', en: 'Email hello@dsh.so' },
+  aboutFeedbackIssue: { zh: '在 GitHub 提交 Issue', en: 'Open a GitHub issue' },
+  /** Prefilled mail subject, so a reader's client opens an identifiable thread. */
+  aboutFeedbackMailSubject: { zh: 'DSH.SO 插件市场反馈', en: 'DSH.SO Plugin Market feedback' },
   aboutDataNote: {
     zh: '插件数据来自 dsh.so — DSH Plugin Registry，按 CC BY-NC 4.0 授权（2026-12-06 起），需署名并保留新鲜度标记；商业用途需事先书面许可，组织内部评估免费。索引缓存在本机 profile，不对外提供索引端点。',
     en: 'Plugin data comes from dsh.so — DSH Plugin Registry under CC BY-NC 4.0 (since 2026-12-06): attribution and freshness markers required, commercial use by written permission only, internal evaluation free. The index is cached locally and never re-served.',
@@ -873,19 +887,16 @@ const DICT: Record<string, Entry> = {
   checkUpdates: { zh: '检查更新', en: 'Check for updates' },
   checkingUpdates: { zh: '检查中…', en: 'Checking…' },
   /*
-   * The header reminder. It names the action, not the state: the count beside it says
-   * how many, and the label has to fit in a pill next to the icon controls. The hint is
-   * split for the singular because "1 plugins" is the kind of copy that makes a warning
-   * look automated.
+   * The header reminder, about this plugin's own release.
+   *
+   * A newer market is the one update that changes the page the reader is looking at;
+   * other plugins' updates stay in the Updates view. The version rides in the badge, so
+   * the label stays short enough to sit in a pill beside the icon controls.
    */
-  updateReminderLabel: { zh: '可更新', en: 'Updates' },
-  updateReminderOne: {
-    zh: '1 个插件有新版本，点击查看',
-    en: '1 plugin has a newer version — click to review',
-  },
-  updateReminderMany: {
-    zh: '{n} 个插件有新版本，点击查看',
-    en: '{n} plugins have newer versions — click to review',
+  updateReminderLabel: { zh: '有新版本', en: 'New version' },
+  updateReminderTitle: {
+    zh: '插件市场有新版本 v{version}，点击更新',
+    en: 'A newer plugin market is available: v{version} — click to update',
   },
   updatesFailed: { zh: '检查更新失败：{msg}', en: 'Could not check for updates: {msg}' },
   updatesEmptyTitle: { zh: '已是最新', en: 'Everything is up to date' },
