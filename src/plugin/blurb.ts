@@ -10,7 +10,6 @@
  */
 
 import type { MarketEntry } from '../api/types'
-import { getLang, type Lang } from '../i18n'
 
 /** The copy for one entry, and whether it is the feed's summary. */
 export interface Blurb {

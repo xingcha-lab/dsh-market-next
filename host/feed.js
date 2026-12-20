@@ -196,7 +196,9 @@ export function validateDelta(document) {
   if (document.kind !== 'plugins-index-delta') {
     throw new FeedError('invalid-delta', `unexpected delta kind: ${String(document.kind)}`)
   }
-  if (document.schemaVersion !== 1) {
+  // v2 only adds optional provenance blocks (counts, npmDownloads, docs, delta/full);
+  // the since/now/plugins/removed contract this reader relies on is unchanged.
+  if (document.schemaVersion !== 1 && document.schemaVersion !== 2) {
     throw new FeedError('invalid-delta', `unsupported delta schemaVersion: ${String(document.schemaVersion)}`)
   }
   if (!document.since || !document.now) {
