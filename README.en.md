@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/xingcha-lab/dsh-market-next"><img alt="DSH" src="https://img.shields.io/badge/DSH-web%20UI-4d6bfe"></a>
   <a href="package.json"><img alt="version" src="https://img.shields.io/badge/version-0.2.1-11151c"></a>
-  <a href="https://www.dsh.so"><img alt="catalogue" src="https://img.shields.io/badge/catalogue-38k%2B%20plugins-0f6b4f"></a>
+  <a href="https://www.dsh.so"><img alt="catalogue" src="https://img.shields.io/badge/catalogue-38k%2B%20entries-0f6b4f"></a>
   <a href="https://www.dsh.so/data/"><img alt="data licence" src="https://img.shields.io/badge/data-CC--BY--NC--4.0-a9791a"></a>
   <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-531%20passed-2a46c4"></a>
 </p>
@@ -42,7 +42,7 @@
 
 ## What is this
 
-**There are already 38,000+ DSH plugins, but whether one can actually be installed — and whether installing it will break DSH — is usually anyone's guess.**
+**There are already 38,000+ plugin entries indexed for DSH, but whether one can actually be installed — and whether installing it will break DSH — is usually anyone's guess.**
 
 - You want to add a capability to DSH, get a pile of plugins with the same name, and have no idea which one really works
 - After installing one, `dsh web` won't start, or the sidebar entry never appears, and you have to roll back `package.json` and the lockfile by hand
@@ -51,7 +51,7 @@
 - You switched computers and have to reinstall the whole setup you carefully tuned, one plugin at a time
 - You want to send your set of plugins to a colleague, and screenshots or a bare list of names easily miss versions
 
-DSH.SO Plugin Market is built to solve exactly this: **one more entry in the left sidebar turns the 38,000+ index into a list of plugins that someone has actually run through**. Every entry carries a security audit, a risk level and per-DSH-version verification records; compatibility is pre-checked before installation, and after installing the panel confirms whether it really took effect, while failures are rolled back by the official manager.
+DSH.SO Plugin Market is built to solve exactly this: **one more entry in the left sidebar turns the 38,000-entry index — 33,000 of them plugins — into a list of plugins that someone has actually run through**. Every entry carries a security audit, a risk level and per-DSH-version verification records; compatibility is pre-checked before installation, and after installing the panel confirms whether it really took effect, while failures are rolled back by the official manager.
 
 <p align="center">
   <img src="assets/panel.png" alt="Plugin market panel" width="100%">

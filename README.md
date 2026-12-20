@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/xingcha-lab/dsh-market-next"><img alt="DSH" src="https://img.shields.io/badge/DSH-web%20UI-4d6bfe"></a>
   <a href="package.json"><img alt="version" src="https://img.shields.io/badge/version-0.2.1-11151c"></a>
-  <a href="https://www.dsh.so"><img alt="catalogue" src="https://img.shields.io/badge/catalogue-38k%2B%20plugins-0f6b4f"></a>
+  <a href="https://www.dsh.so"><img alt="catalogue" src="https://img.shields.io/badge/catalogue-38k%2B%20entries-0f6b4f"></a>
   <a href="https://www.dsh.so/data/"><img alt="data licence" src="https://img.shields.io/badge/data-CC--BY--NC--4.0-a9791a"></a>
   <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-531%20passed-2a46c4"></a>
 </p>
@@ -42,7 +42,7 @@
 
 ## 这是什么
 
-**DSH 插件已有 38,000+，但到底能不能装、装完会不会让 dsh 跑不起来，多数时候没人说得清。**
+**DSH 插件索引已有 38,000+ 条，但到底能不能装、装完会不会让 dsh 跑不起来，多数时候没人说得清。**
 
 - 想给 DSH 加个能力，搜出来一堆同名插件，不知道哪个真的能跑
 - 装完 `dsh web` 起不来，或者侧栏没出现入口，只能手动回滚 `package.json` 和 lockfile
@@ -51,7 +51,7 @@
 - 换了台电脑，上次辛苦调好的插件环境要照着清单一个个重装
 - 想把自己的一套插件发给同事，截图、列名字都容易漏版本
 
-DSH.SO 插件市场就是想接着做这件事：**左侧栏多一个入口，把三万八千多条索引收成一份「真的有人跑通过才推荐」的清单**。每个条目都带安全审计、风险等级和逐 DSH 版本的验证记录；装之前做兼容性预检，装完再确认一次它到底生效没有，失败由官方管理器自动回滚。
+DSH.SO 插件市场就是想接着做这件事：**左侧栏多一个入口，把三万八千多条索引、三万三千多个插件收成一份「真的有人跑通过才推荐」的清单**。每个条目都带安全审计、风险等级和逐 DSH 版本的验证记录；装之前做兼容性预检，装完再确认一次它到底生效没有，失败由官方管理器自动回滚。
 
 <p align="center">
   <img src="assets/panel.png" alt="插件市场面板" width="100%">

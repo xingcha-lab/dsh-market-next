@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/xingcha-lab/dsh-market-next"><img alt="DSH" src="https://img.shields.io/badge/DSH-web%20UI-4d6bfe"></a>
   <a href="package.json"><img alt="version" src="https://img.shields.io/badge/version-0.2.1-11151c"></a>
-  <a href="https://www.dsh.so"><img alt="catalogue" src="https://img.shields.io/badge/catalogue-38k%2B%20plugins-0f6b4f"></a>
+  <a href="https://www.dsh.so"><img alt="catalogue" src="https://img.shields.io/badge/catalogue-38k%2B%20entries-0f6b4f"></a>
   <a href="https://www.dsh.so/data/"><img alt="data licence" src="https://img.shields.io/badge/data-CC--BY--NC--4.0-a9791a"></a>
   <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-531%20passed-2a46c4"></a>
 </p>
@@ -42,7 +42,7 @@
 
 ## これは何か
 
-**DSH のプラグインはすでに 38,000 以上ありますが、本当にインストールできるのか、インストールしたら dsh が起動しなくなるのではないか——多くの場合は誰にも確かめようがありません。**
+**DSH のプラグイン索引にはすでに 3 万 8 千件以上ありますが、本当にインストールできるのか、インストールしたら dsh が起動しなくなるのではないか——多くの場合は誰にも確かめようがありません。**
 
 - DSH に機能を追加したいと思って検索すると、同じ名前のプラグインが山ほど出てきて、どれが本当に動くのかわからない
 - インストールしたら `dsh web` が起動しなくなった、サイドバーに入口が出ない——`package.json` と lockfile を手作業でロールバックするしかない
@@ -51,7 +51,7 @@
 - パソコンを替えると、苦労して整えたプラグイン環境を一覧を見ながら 1 つずつ入れ直さなければならない
 - 自分のプラグイン一式を同僚に渡したいけれど、スクリーンショットや名前の羅列ではバージョンが抜けやすい
 
-DSH.SO プラグインマーケットはまさにこれを解決するために作られました：**サイドバーに入口を 1 つ増やし、3 万 8 千件以上のインデックスを「実際に誰かが動かして通ったものだけを勧める」リストにまとめる**。各エントリーにはセキュリティ監査、リスクレベル、DSH バージョンごとの検証記録が付いています。インストール前には互換性の事前チェックを行い、インストール後には本当に有効になったかをもう一度確認し、失敗時は公式マネージャーが自動でロールバックします。
+DSH.SO プラグインマーケットはまさにこれを解決するために作られました：**サイドバーに入口を 1 つ増やし、3 万 8 千件以上のインデックス（うち 3 万 3 千件がプラグイン）を「実際に誰かが動かして通ったものだけを勧める」リストにまとめる**。各エントリーにはセキュリティ監査、リスクレベル、DSH バージョンごとの検証記録が付いています。インストール前には互換性の事前チェックを行い、インストール後には本当に有効になったかをもう一度確認し、失敗時は公式マネージャーが自動でロールバックします。
 
 <p align="center">
   <img src="assets/panel.png" alt="プラグインマーケットのパネル" width="100%">
