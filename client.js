@@ -10563,19 +10563,6 @@ window.__ModuleLoader__.load({
       if (getLang() === "zh") return at.getFullYear() + "-" + pad(at.getMonth() + 1) + "-" + pad(at.getDate()) + " " + time;
       return at.getMonth() + 1 + "/" + at.getDate() + " " + time;
     }
-    function shareCodeFromLocation() {
-      if (typeof window === "undefined") return null;
-      const fromSearch = new URLSearchParams(window.location.search).get("share");
-      const raw = fromSearch ?? fromHashQuery(window.location.hash, "share");
-      if (raw === null) return null;
-      const code = raw.trim().toUpperCase();
-      return isShareCode(code) ? code : null;
-    }
-    function fromHashQuery(hash, key) {
-      const at = hash.indexOf("?");
-      if (at < 0) return null;
-      return new URLSearchParams(hash.slice(at + 1)).get(key);
-    }
     async function openShareCode(raw) {
       const code = raw.trim().toUpperCase();
       if (!isShareCode(code)) return;
@@ -14963,10 +14950,6 @@ window.__ModuleLoader__.load({
       const favorites = useFavorites();
       const saved = useEntries(favorites.ids);
       const account = useAccount({ controller, favorites });
-      (0, import_react29.useEffect)(() => {
-        const code = shareCodeFromLocation();
-        if (code !== null) void openShareCode(code);
-      }, []);
       const [allowUpdateCheck, setAllowUpdateCheck] = (0, import_react29.useState)(false);
       const updates = useUpdates({
         controller,

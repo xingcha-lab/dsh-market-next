@@ -56,7 +56,7 @@ import {
   unmountInstallPanel,
 } from './install-sheet'
 import { InstallQueue } from './install-queue'
-import { ShareImportSurfaces, openShareCode, openShareImport, shareCodeFromLocation } from './share-import'
+import { ShareImportSurfaces, openShareImport } from './share-import'
 import { InstalledView } from './installed'
 import {
   DataCredit,
@@ -339,11 +339,6 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   const saved = useEntries(favorites.ids)
   /** The account store, attached here so the rail can show who is signed in. */
   const account = useAccount({ controller, favorites })
-  // A link that carries a share code opens that share as soon as the panel is on screen.
-  useEffect(() => {
-    const code = shareCodeFromLocation()
-    if (code !== null) void openShareCode(code)
-  }, [])
   /**
    * Whether the panel has been idle long enough to look for updates.
    *

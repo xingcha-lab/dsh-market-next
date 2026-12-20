@@ -3,11 +3,10 @@
 /**
  * Bring somebody else's setup onto this machine.
  *
- * Three gestures mean the same thing — pasting a code or link, opening a share URL that
- * carries `?share=<code>`, or accepting the clipboard offer — so they share one path here:
- * parse, resolve, diff, install. The state lives in this module rather than in the bar,
- * because the sheet has to survive the reader navigating away from the view that opened
- * it, and because a deep link can open a sheet before any bar has been touched.
+ * Two gestures mean the same thing — pasting a code or link, or accepting the clipboard
+ * offer — so they share one path here: parse, resolve, diff, install. The state lives in
+ * this module rather than in the bar, because the sheet has to survive the reader
+ * navigating away from the view that opened it.
  *
  * The install itself is deliberately plain: one frozen version at a time through the
  * plugin manager, in snapshot order, a failure recorded per row, and the run carrying on.
@@ -246,36 +245,6 @@ function formatWhen(iso: string): string {
   const time = pad(at.getHours()) + ':' + pad(at.getMinutes())
   if (getLang() === 'zh') return at.getFullYear() + '-' + pad(at.getMonth() + 1) + '-' + pad(at.getDate()) + ' ' + time
   return at.getMonth() + 1 + '/' + at.getDate() + ' ' + time
-}
-
-/**
- * Read the code a deep link carried, if any.
- *
- * Only a well-formed code is returned: a `?share=` holding anything else must not reach
- * the network (AC-28), so the caller can open the sheet without asking whether it is real.
- *
- * @returns the upper-case code, or null.
- */
-export function shareCodeFromLocation(): string | null {
-  if (typeof window === 'undefined') return null
-  const fromSearch = new URLSearchParams(window.location.search).get('share')
-  const raw = fromSearch ?? fromHashQuery(window.location.hash, 'share')
-  if (raw === null) return null
-  const code = raw.trim().toUpperCase()
-  return isShareCode(code) ? code : null
-}
-
-/**
- * Pull one parameter out of the hash's query string, when the router keeps state there.
- *
- * @param hash - `window.location.hash`, with or without the leading `#`.
- * @param key - the parameter name.
- * @returns the value, or null.
- */
-function fromHashQuery(hash: string, key: string): string | null {
-  const at = hash.indexOf('?')
-  if (at < 0) return null
-  return new URLSearchParams(hash.slice(at + 1)).get(key)
 }
 
 /**
