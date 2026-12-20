@@ -464,18 +464,22 @@ export function DetailView({
       </header>
 
       <div className="dsh-market-next__detail-body">
-        <p className="dsh-market-next__detail-desc">
-          {blurb.ai && <AiSummaryTag />}
-          {blurb.text === '' ? t('noDescription') : blurb.text}
-        </p>
-
-        {/* A summary stood in for the other language, so the author's original stays readable. */}
-        {blurb.ai && entry.description.trim() !== '' && (
-          <p className="dsh-market-next__detail-raw">
-            <span className="dsh-market-next__detail-raw-label">{t('authorOriginal')}</span>
-            {entry.description.trim()}
+        {/* Summary and original are one statement: they share a block so the dashed rule
+            sits under the paragraph it annotates instead of a body gap away from it. */}
+        <div className="dsh-market-next__detail-lede">
+          <p className="dsh-market-next__detail-desc">
+            {blurb.ai && <AiSummaryTag />}
+            {blurb.text === '' ? t('noDescription') : blurb.text}
           </p>
-        )}
+
+          {/* A summary stood in for the other language, so the author's original stays readable. */}
+          {blurb.ai && entry.description.trim() !== '' && (
+            <p className="dsh-market-next__detail-raw">
+              <span className="dsh-market-next__detail-raw-label">{t('authorOriginal')}</span>
+              {entry.description.trim()}
+            </p>
+          )}
+        </div>
 
         {entry.healthStatus !== 'ok' && (
           <div className={`dsh-market-next__notice dsh-market-next__notice--${entry.healthStatus === 'deleted' ? 'danger' : 'warn'}`}>

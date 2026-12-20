@@ -2274,7 +2274,7 @@
   align-items: flex-start;
   gap: 14px;
   flex: none;
-  padding: 36px 40px 26px;
+  padding: 26px 40px 16px;
   background: transparent;
   border-bottom: 0;
 }
@@ -2392,11 +2392,23 @@
 }
 
 .dsh-market-next--app .dsh-market-next__detail-body {
+  /*
+   * The rhythm belongs to this sheet.
+   *
+   * The legacy sheet in panel.css puts `display: grid; gap: 28px` on this box, and this
+   * sheet — which supersedes it rule by rule — never restated either property, so every
+   * block inherited a gap wide enough to read as a missing section between paragraphs.
+   * Both are declared here now: one row gap for the whole body, so a block's distance from
+   * its neighbour is the same everywhere instead of depending on which stylesheet won.
+   */
+  display: grid;
+  gap: 14px;
+  align-content: start;
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 30px 40px 34px;
+  padding: 18px 40px 24px;
   /* The detail can be taller than the sheet: rows must overflow into the
      body's scroll rather than shrink, or a row with overflow:hidden
      (the fact strip) collapses to its borders. */
@@ -2409,9 +2421,21 @@
   max-width: none;
   margin: 0;
   font-size: 13px;
-  line-height: 1.75;
+  line-height: 1.68;
   color: var(--dshm-text-2);
   overflow-wrap: anywhere;
+}
+
+/*
+ * The summary and the author's original answer one question, so they share a block.
+ *
+ * As two rows of the body they were separated by the row gap plus the rule's own margin,
+ * which left the dashed line floating about forty pixels under the paragraph it annotates.
+ * Inside one block the distance is stated once, and stays right whatever the body gap is.
+ */
+.dsh-market-next--app .dsh-market-next__detail-lede {
+  display: grid;
+  gap: 9px;
 }
 
 /*
@@ -2422,8 +2446,8 @@
  * hiding the words it summarises would make the sheet less honest than the feed it reads.
  */
 .dsh-market-next--app .dsh-market-next__detail-raw {
-  margin: 12px 0 0;
-  padding-top: 10px;
+  margin: 0;
+  padding-top: 9px;
   border-top: 1px dashed var(--dshm-line);
   font-size: 12.5px;
   line-height: 1.7;
@@ -2442,7 +2466,8 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(158px, 1.2fr);
   gap: 0;
-  margin-top: 18px;
+  /* The body's row gap already separates blocks; a second top margin doubled it. */
+  margin-top: 0;
   border: 1px solid var(--dshm-line);
   border-radius: var(--dshm-r-md);
   overflow: hidden;
@@ -2453,7 +2478,7 @@
   align-content: start;
   gap: 4px;
   min-width: 0;
-  padding: 12px 14px 14px;
+  padding: 10px 12px 12px;
   border-right: 1px solid var(--dshm-line);
 }
 
@@ -2540,7 +2565,7 @@
 }
 
 .dsh-market-next--app .dsh-market-next__detail-label {
-  margin: 22px 0 10px;
+  margin: 4px 0 8px;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.005em;
@@ -2551,7 +2576,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
+  padding: 10px 12px;
   border: 1px solid var(--dshm-badge-ok-border);
   border-radius: var(--dshm-r-md);
   background: var(--dshm-success-soft);
@@ -2664,7 +2689,7 @@
 
 .dsh-market-next--app .dsh-market-next__detail-caps {
   display: grid;
-  gap: 9px;
+  gap: 7px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2734,7 +2759,7 @@
   justify-content: space-between;
   gap: 12px;
   flex: none;
-  padding: 22px 40px 24px;
+  padding: 16px 40px 18px;
   border-top: 1px solid var(--dshm-line);
   background: var(--dshm-surface);
 }
@@ -2939,11 +2964,11 @@
   }
 
   .dsh-market-next--app .dsh-market-next__detail-head {
-    padding: 18px 16px 0 18px;
+    padding: 16px 16px 0 18px;
   }
 
   .dsh-market-next--app .dsh-market-next__detail-body {
-    padding: 15px 18px 20px;
+    padding: 13px 18px 16px;
   }
 
   .dsh-market-next--app .dsh-market-next__detail-factrow {
@@ -2967,7 +2992,7 @@
 
   .dsh-market-next--app .dsh-market-next__detail-foot {
     flex-wrap: wrap;
-    padding: 13px 18px 15px;
+    padding: 12px 18px 13px;
   }
 }
 
