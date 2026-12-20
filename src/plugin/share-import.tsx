@@ -23,7 +23,17 @@ import { cloud, CloudError } from '../api/cloud.js'
 import type { CardViewInput } from '../shared/share-card-render'
 import { getLang, t } from '../i18n'
 import type { MarketController } from './controller'
-import { IconCheck, IconChevronLeft, IconChevronRight, IconClose, IconPackageAdd, IconSpinner, IconWarning } from './icons'
+import { startInstallBatch } from './install-batch'
+import {
+  IconCheck,
+  IconChevronLeft,
+  IconChevronRight,
+  IconClipboardPaste,
+  IconClose,
+  IconShield,
+  IconSpinner,
+  IconWarning,
+} from './icons'
 import { canSaveWithDownload, renderShareCards, saveCardBlob } from './share-card'
 import {
   diffShare,
@@ -448,41 +458,33 @@ export function closeShareSheet(): void {
 /**
  * Install what the sheet is showing.
  *
+ * The rows become one background run in the install store, not a loop inside this sheet.
+ * That is what lets the reader close the dialog: the progress sheet takes over, X parks the
+ * run in the top-right queue, and the same cancel control stops it. Reporting still lives
+ * per row — the batch counts each failure and keeps going, so "install all 12" can never
+ * claim 12 when three failed.
+ *
  * @param mode - `all` for the whole snapshot (same versions included), `missing` for the
  *   rows this machine does not have at the frozen version.
- * @returns nothing; progress and the outcome land in the store.
+ * @returns nothing; the run lives in the install store.
  */
 export async function installShared(mode: 'all' | 'missing'): Promise<void> {
   const current = state
   if (deps === null || current.diff === null || current.progress !== null) return
   const rows = shareInstallItems(current.diff, mode)
   if (rows.length === 0) return
-  const controller = deps.controller
-  const failures: Array<{ name: string; reason: string }> = []
-  let ok = 0
-  set({ outcomes: {}, result: null, progress: { index: 1, total: rows.length, current: rows[0].name } })
-  for (let index = 0; index < rows.length; index += 1) {
-    const row: ShareDiffRow = rows[index]
-    set({ progress: { index: index + 1, total: rows.length, current: row.name } })
-    let failure: string | null = null
-    try {
-      const result = await controller.install(shareInstallSpec(row))
-      const applied = result.application === 'applied' || result.application === 'restart-required' || result.application === 'overridden'
-      if (!applied) failure = result.error?.diagnostic ?? result.error?.code ?? 'the plugin manager refused the installation'
-    } catch (error) {
-      failure = describeError(error)
-    }
-    if (failure === null) ok += 1
-    else failures.push({ name: row.name, reason: failure })
-    set({ outcomes: { ...state.outcomes, [row.name]: failure === null ? 'ok' : 'failed' } })
-  }
-  const installed = await installedOf()
-  set({
-    progress: null,
-    result: { ok, failed: failures.length, failures },
-    diff: state.diff === null ? null : diffShare(state.items, installed),
+  const finish = deps
+  const items = rows.map((row) => ({ name: row.name, spec: shareInstallSpec(row) }))
+  // A stale per-row outcome from a previous attempt must not outlive this one.
+  set({ progress: null, outcomes: {}, result: null })
+  closeShareSheet()
+  await startInstallBatch(finish.controller, items, {
+    title: t('shareInstallBatchTitle', { n: items.length }),
+    onFinished: () => {
+      // The installed list changed while the reader was away from this sheet.
+      finish.onInstalled?.()
+    },
   })
-  deps.onInstalled?.()
 }
 
 /** Fingerprints of pastes already offered, so a dismissed offer never comes back. */
@@ -1050,11 +1052,16 @@ function ShareImportDialog() {
     )
   }
 
+  const lines = text.trim() === '' ? 0 : text.trim().split(/\r?\n/).length
+  const chars = text.trim().length
+
   return (
     <Sheet
       title={t('shareImportTitle')}
       lead={t('shareImportLead')}
       busy={false}
+      importDialog
+      mark={<IconClipboardPaste size={19} strokeWidth={1.6} />}
       onClose={closeShareImport}
       footer={
         <div className="dsm-sip-footer">
@@ -1085,30 +1092,79 @@ function ShareImportDialog() {
           if (submitShareInput(value)) setText('')
         }}
       >
-        <textarea
-          className="dsm-sip-textarea"
-          value={text}
-          placeholder={t('shareImportPlaceholder')}
-          aria-label={t('shareImportPlaceholder')}
-          spellCheck={false}
-          autoComplete="off"
-          autoFocus
-          onChange={(event) => {
-            setText(event.target.value)
-            setPasteError(null)
-            clearShareBarError()
-          }}
-        />
-        <div className="dsm-sip-import-tools">
-           <button type="button" className="dsm-sip-paste" onClick={paste}>
-            <IconPackageAdd size={13} strokeWidth={1.6} />
-            <span>{t('shareImportPaste')}</span>
-          </button>
-          <span className="dsm-sip-hint">{t('shareImportHint')}</span>
+        {/*
+         * The rail names the three steps the flow actually has, and marks the one on screen.
+         * It is not a progress meter for a running install: nothing installs before the
+         * reader confirms in the list, which is what the safety note below promises.
+         */}
+        <ol className="dsm-sip-steps">
+          <li className="dsm-sip-step is-current">
+            <span className="dsm-sip-step-no">1</span>
+            <span>{t('shareImportStepPaste')}</span>
+          </li>
+          <li className="dsm-sip-step">
+            <span className="dsm-sip-step-no">2</span>
+            <span>{t('shareImportStepReview')}</span>
+          </li>
+          <li className="dsm-sip-step">
+            <span className="dsm-sip-step-no">3</span>
+            <span>{t('shareImportStepInstall')}</span>
+          </li>
+        </ol>
+
+        <div className="dsm-sip-field">
+          <div className="dsm-sip-field-head">
+            <span className="dsm-sip-field-label">{t('shareImportFieldLabel')}</span>
+            {/* The size is a hint, not a limit: it tells a long block apart from a short code. */}
+            <span className="dsm-sip-field-meta">{t('shareImportFieldMeta', { lines, chars })}</span>
+          </div>
+          <div className={'dsm-sip-editor' + (error !== null ? ' is-invalid' : '')}>
+            <textarea
+              className="dsm-sip-textarea"
+              value={text}
+              placeholder={t('shareImportPlaceholder')}
+              aria-label={t('shareImportFieldLabel')}
+              aria-invalid={error !== null}
+              spellCheck={false}
+              autoComplete="off"
+              autoFocus
+              onChange={(event) => {
+                setText(event.target.value)
+                setPasteError(null)
+                clearShareBarError()
+              }}
+            />
+            {/* The paste action lives inside the frame, so the editor reads as one control. */}
+            <div className="dsm-sip-import-tools">
+              <button type="button" className="dsm-sip-paste" onClick={paste}>
+                <IconClipboardPaste size={13} strokeWidth={1.6} />
+                <span>{t('shareImportPaste')}</span>
+              </button>
+              <span className="dsm-sip-hint">{t('shareImportEditorTip')}</span>
+            </div>
+          </div>
         </div>
+
         {error !== null && (
-          <p className="dsm-sip-err" role="alert">{error}</p>
+          <p className="dsm-sip-err" role="alert">
+            <IconWarning size={13} strokeWidth={1.8} />
+            <span>{error}</span>
+          </p>
         )}
+
+        {/*
+         * The reassurance is part of the form, not a toast: it answers the question a pasted
+         * install block raises — does this start installing now? — before the reader asks it.
+         */}
+        <div className="dsm-sip-safe">
+          <span className="dsm-sip-safe-mark">
+            <IconShield size={15} strokeWidth={1.7} />
+          </span>
+          <div className="dsm-sip-safe-copy">
+            <strong>{t('shareImportSafeTitle')}</strong>
+            <p>{t('shareImportSafeBody')}</p>
+          </div>
+        </div>
       </form>
     </Sheet>
   )
@@ -1302,6 +1358,10 @@ interface SheetProps {
   wide?: boolean
   /** True for the card sheet, which is narrower than the difference sheet. */
   card?: boolean
+  /** The import dialog's own width, padding and badge. */
+  importDialog?: boolean
+  /** A leading badge for the heading; the import dialog shows the paste glyph. */
+  mark?: ReactNode
   onClose: () => void
   children: ReactNode
   footer: ReactNode
@@ -1317,7 +1377,7 @@ interface SheetProps {
  * @param props - title, lead, busy, wide, close handler, body and footer.
  * @returns the modal.
  */
-function Sheet({ title, lead, busy, wide, card, onClose, children, footer }: SheetProps) {
+function Sheet({ title, lead, busy, wide, card, importDialog, mark, onClose, children, footer }: SheetProps) {
   const heading = useId()
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -1362,13 +1422,23 @@ function Sheet({ title, lead, busy, wide, card, onClose, children, footer }: She
     >
       <div
         ref={box}
-        className={'dsm-acc-modal' + (wide === true ? ' dsm-sip-modal' : '') + (card === true ? ' dsm-sip-card-modal' : '')}
+        className={
+          'dsm-acc-modal' +
+          (wide === true ? ' dsm-sip-modal' : '') +
+          (card === true ? ' dsm-sip-card-modal' : '') +
+          (importDialog === true ? ' dsm-sip-import-modal' : '')
+        }
         role="dialog"
         aria-modal="true"
         aria-labelledby={heading}
         tabIndex={-1}
       >
         <div className="dsm-acc-modal-head">
+          {/*
+           * The badge carries the one gesture this dialog is about, so the heading does not
+           * have to say "paste" twice: the mark shows it, the title names the aim.
+           */}
+          {mark !== undefined && <span className="dsm-acc-modal-mark" aria-hidden="true">{mark}</span>}
           <div className="dsm-acc-modal-heading">
             <h3 id={heading} className="dsm-acc-modal-title">{title}</h3>
             {lead !== undefined && lead !== '' && <p className="dsm-acc-modal-lead">{lead}</p>}

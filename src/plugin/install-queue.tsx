@@ -13,6 +13,14 @@ import { useEffect, useRef, useState } from 'react'
 import { t } from '../i18n'
 import { IconDownload } from './icons'
 
+/** A batched installation's position, for the progress the queue shows. */
+export interface RunBatch {
+  index: number
+  total: number
+  /** The row being installed right now. */
+  current: string
+}
+
 /** One installation as the queue lists it. */
 export interface RunSummary {
   requestId: string
@@ -20,6 +28,8 @@ export interface RunSummary {
   title: string
   spec: string
   phase: 'running' | 'done' | 'failed' | 'cancelled'
+  /** Set when the run is a share list installed as one task. */
+  batch?: RunBatch
 }
 
 /** Props for the queue control. */
@@ -63,8 +73,10 @@ export function InstallQueue({ runs, onOpenRun, onCancelRun, showSubject = false
   const running = runs.filter((run) => run.phase === 'running').length
   const failed = runs.filter((run) => run.phase === 'failed').length
   const tone = running > 0 ? 'is-running' : failed > 0 ? 'is-failed' : 'is-idle'
+  const active = runs.find((run) => run.phase === 'running')
+  const batch = active?.batch
   const subject = showSubject
-    ? (runs.find((run) => run.phase === 'running') ?? runs[0])
+    ? (active ?? runs[0])
     : undefined
 
   return (
@@ -94,7 +106,13 @@ export function InstallQueue({ runs, onOpenRun, onCancelRun, showSubject = false
             {subject.title}
           </span>
         )}
-        <span className="dsh-market-next__queue-count">{runs.length}</span>
+        {/*
+         * A batch counts rows, a single run counts tasks. The badge follows whichever is
+         * running, so "3/12" is readable without opening the popover.
+         */}
+        <span className="dsh-market-next__queue-count">
+          {batch === undefined ? runs.length : `${batch.index}/${batch.total}`}
+        </span>
       </button>
 
       {open && (
@@ -116,7 +134,9 @@ export function InstallQueue({ runs, onOpenRun, onCancelRun, showSubject = false
                   <span className={`dsh-market-next__queue-state is-${run.phase}`}>
                     {run.phase === 'running' && <InstallIcon size={10} />}
                     {run.phase === 'running'
-                      ? t('runRunning')
+                      ? run.batch === undefined
+                        ? t('runRunning')
+                        : t('runBatchProgress', { i: run.batch.index, n: run.batch.total })
                       : run.phase === 'failed'
                         ? t('runFailed')
                         : run.phase === 'cancelled'

@@ -38,7 +38,7 @@ import { autoSyncAfterInstall, useAccount } from './account-data'
 import { DetailView, versionOf } from './detail'
 import { blurbOf } from './blurb'
 import { useFeatured } from './featured'
-import { appendChunk, InstallProgressSheet, type InstallProgress } from './install-progress'
+import { InstallProgressSheet, type InstallProgress } from './install-progress'
 import {
   forgetInstallRun,
   getInstallRun,
@@ -47,6 +47,14 @@ import {
   startInstallRun,
   subscribeInstallRuns,
 } from './install-runs'
+import {
+  hideInstallSheet,
+  installSheetSnapshot,
+  mountInstallPanel,
+  showInstallSheet,
+  subscribeInstallSheet,
+  unmountInstallPanel,
+} from './install-sheet'
 import { InstallQueue } from './install-queue'
 import { ShareImportSurfaces, openShareCode, openShareImport, shareCodeFromLocation } from './share-import'
 import { InstalledView } from './installed'
@@ -287,14 +295,20 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
    * Installations that are running or have finished unread, keyed by request id.
    *
    * The runs outlive the sheet on purpose: an install takes tens of seconds and the reader
-   * must be able to keep browsing. Closing the sheet hides it; the run carries on, and a
-   * ticker in the panel reopens it.
+   * must be able to keep browsing. Closing the sheet hides it; the run carries on and stays
+   * reachable from the queue in the top bar — and, while no panel is mounted, from the
+   * shell-level dock in the top-right corner.
    */
   // Runs live in a module store, not component state: switching panels unmounts this
   // component while the Host install keeps running.
   const runList = useSyncExternalStore(subscribeInstallRuns, installRunsSnapshot, installRunsSnapshot)
-  /** Which run the sheet is showing; null means no sheet, not no run. */
-  const [openRun, setOpenRun] = useState<string | null>(null)
+  /**
+   * Which run the sheet is showing; null means no sheet, not no run.
+   *
+   * This lives in a module store too: the top-right dock opens the same sheet from outside
+   * the panel, so the answer cannot belong to one component instance.
+   */
+  const openRun = useSyncExternalStore(subscribeInstallSheet, installSheetSnapshot, installSheetSnapshot)
   /** The latest bundle loader, so the change listener can call it without re-subscribing. */
   const loadBundlesRef = useRef<((options: { force?: boolean }) => Promise<void>) | null>(null)
   /** When the last background index check ran, so visibility changes do not stampede. */
@@ -382,32 +396,17 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   }, [searchDraft, query.q, query.view])
 
   /*
-   * Collect the installation log as the Host streams it.
-   *
-   * pnpm writes a lot, and the failure line is usually at the end, so the panel keeps the
-   * whole run rather than a tail — the reader's purpose is to hand it to a model, which
-   * needs the commands as much as the error.
+   * The shell-level dock steps aside while a panel is mounted, because this panel's top bar
+   * already carries the same queue. Leaving with a run still open also drops the sheet: the
+   * run keeps going, and the dock in the top-right corner becomes its only reachable surface.
    */
   useEffect(() => {
-    const off = controller.onInstallLog((chunk) => {
-      // The progress sheet owns the log now; this subscription only keeps it warm.
-      /*
-       * Route the chunk to its own run. The request id is what makes concurrency safe;
-       * a Host build that omits it falls back to the newest running run, which is the
-       * only one that can be producing output.
-       */
-      const current = installRunsSnapshot()
-      const target =
-        typeof chunk.requestId === 'string' && current.some((run) => run.requestId === chunk.requestId)
-          ? chunk.requestId
-          : current.find((run) => run.phase === 'running')?.requestId
-      if (target === undefined) return
-      const run = getInstallRun(target)
-      if (run === undefined) return
-      patchInstallRun(target, { log: appendChunk(run.log, chunk) })
-    })
-    return off
-  }, [controller])
+    mountInstallPanel()
+    return () => {
+      unmountInstallPanel()
+      hideInstallSheet()
+    }
+  }, [])
 
   /**
    * Read the profile's direct dependencies.
@@ -761,7 +760,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         cancelling: false,
         ecosystem: subject?.ecosystem ?? false,
       })
-      setOpenRun(requestId)
+      showInstallSheet(requestId)
       /*
        * The spec that is actually installed, kept outside the try so the failure path can
        * report the same spec the manager was handed even when it threw.
@@ -815,7 +814,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
           // The approval dialog is a sibling of the progress sheet; leaving the sheet open
           // would stack the progress overlay above it, so the user only found the prompt
           // after closing the sheet. Close it here and show the approval immediately.
-          setOpenRun(null)
+          hideInstallSheet()
           setConfirm({
             kind: 'pending-builds',
             title: spec,
@@ -1218,7 +1217,19 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   const runSummaries = [...runList]
     .filter((run) => run.phase === 'running')
     .concat(runList.filter((run) => run.phase !== 'running'))
-    .map((run) => ({ requestId: run.requestId, title: run.title, spec: run.spec, phase: run.phase }))
+    .map((run) => ({
+      requestId: run.requestId,
+      title: run.title,
+      spec: run.spec,
+      phase: run.phase,
+      batch:
+        run.batch === undefined
+          ? undefined
+          : { index: run.batch.index, total: run.batch.total, current: run.batch.current },
+    }))
+
+  /** The run the sheet shows, or undefined when nothing is open. */
+  const shownRun = openRun === null ? undefined : getInstallRun(openRun)
 
   /** Apply a language immediately and persist it for the next boot. */
   const changeLanguage = useCallback((next: Lang) => {
@@ -1467,7 +1478,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
           }}
           mobileNav={<MarketMobileNav active={activeNav} onNavigate={navigate} />}
         >
-          <InstallQueue runs={runSummaries} onOpenRun={setOpenRun} onCancelRun={cancelRun} />
+          <InstallQueue runs={runSummaries} onOpenRun={showInstallSheet} onCancelRun={cancelRun} />
           <button
             type="button"
             className="dsm-iconbtn"
@@ -2005,15 +2016,21 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         />
       )}
 
-      {openRun !== null && getInstallRun(openRun) !== undefined && (
+      {shownRun !== undefined && (
         <InstallProgressSheet
-          state={getInstallRun(openRun) as InstallProgress}
+          state={shownRun}
           onClose={() => {
-            forgetRun(openRun)
-            setOpenRun(null)
+            forgetRun(shownRun.requestId)
+            hideInstallSheet(shownRun.requestId)
           }}
-          onRetry={() => void runInstall((getInstallRun(openRun) as InstallProgress).spec)}
-          onCancel={() => cancelRun(openRun)}
+          /*
+           * A live run leaves through the background: the sheet closes, the run does not.
+           * Escape, the backdrop and X all take this path while it is running.
+           */
+          onBackground={() => hideInstallSheet(shownRun.requestId)}
+          /* A batch cannot be retried as one spec; the reader starts a new import instead. */
+          onRetry={shownRun.batch === undefined ? () => void runInstall(shownRun.spec) : undefined}
+          onCancel={() => cancelRun(shownRun.requestId)}
         />
       )}
 

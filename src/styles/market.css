@@ -5532,3 +5532,25 @@
       transition: none;
     }
 }
+
+/* ---------- background installation dock ---------- */
+
+/* The dock sits in the shell's frame-wide overlay, above every column, so a run stays
+   visible after the progress sheet closes or the market panel is left. Only the control
+   takes pointer events: the layer itself stays click-through. */
+.dsh-market-next__install-dock {
+  position: fixed;
+  top: 14px;
+  right: 16px;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+}
+
+/* The panel's own top bar already carries this control, so the dock's copy floats over
+   content and should not look like a second toolbar. */
+.dsh-market-next__install-dock .dsh-market-next__queue-pop {
+  top: calc(100% + 8px);
+}
+

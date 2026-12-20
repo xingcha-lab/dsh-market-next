@@ -2384,6 +2384,74 @@
   font-weight: 650;
 }
 
+/* ---------- install queue: subject and batch progress ---------- */
+
+/* In the detached dock the queue names what it is installing; the panel's own bar is
+   tight, so the same control drops the name there and keeps only the count. */
+.dsh-market-next__queue-subject {
+  max-width: 168px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dshm-text-2);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+/* A batch is one task over many rows, so the sheet answers "how far in" above the spec. */
+.dsh-market-next__install-progress-batch {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.dsh-market-next__install-progress-batch-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dsh-market-next__install-progress-batch-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dshm-text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dsh-market-next__install-progress-batch-count {
+  flex: 0 0 auto;
+  color: var(--dshm-text-3);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dsh-market-next__install-progress-batch-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--dshm-line);
+  overflow: hidden;
+}
+
+.dsh-market-next__install-progress-batch-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--dshm-accent);
+  transition: width 220ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsh-market-next__install-progress-batch-track > span {
+    transition: none;
+  }
+}
+
+
 .dsh-market-next__queue-button.is-running {
   border-color: var(--dshm-accent);
   color: var(--dshm-accent);
