@@ -323,26 +323,13 @@ dsh plugin --profile web add link:<このリポジトリの絶対パス>
 
 質問、要望、あるいは他の DSH プラグイン開発者と交流したい方は、以下の QR コードを読み取ってください：
 
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <img src="assets/wechat-qr.png" alt="作者の WeChat QR コード" width="260">
-      <br>
-      <strong>WeChat</strong>
-      <br>
-      読み取って作者の WeChat（須盡歡）を追加
-    </td>
-    <td align="center" width="50%">
-      <img src="assets/feishu-qr.png" alt="DSH プラグイン開発交流グループの Feishu QR コード" width="260">
-      <br>
-      <strong>Feishu グループ</strong>
-      <br>
-      DSH プラグイン開発交流グループ
-      <br>
-      読み取って参加、QR コードは長期有効
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="assets/community-qr.png" alt="DSH プラグイン開発交流グループの QR コード" width="260">
+  <br>
+  <strong>DSH プラグイン開発交流グループ</strong>
+  <br>
+  読み取って交流グループのページを開きます：Feishu グループと作者の WeChat QR コードが載っています
+</p>
 
 - **メール**：[hello@dsh.so](mailto:hello@dsh.so)
 - **GitHub Issues**：[Issue / 要望を送る](https://github.com/xingcha-lab/dsh-market-next/issues)

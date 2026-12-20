@@ -323,26 +323,13 @@ dsh plugin --profile web add link:<本仓库的绝对路径>
 
 有问题、想提需求，或者想和其他 DSH 插件开发者交流，欢迎扫码：
 
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <img src="assets/wechat-qr.png" alt="作者微信二维码" width="260">
-      <br>
-      <strong>微信</strong>
-      <br>
-      扫码添加作者微信（须盡歡）
-    </td>
-    <td align="center" width="50%">
-      <img src="assets/feishu-qr.png" alt="DSH 插件开发交流群 飞书二维码" width="260">
-      <br>
-      <strong>飞书群</strong>
-      <br>
-      DSH 插件开发交流群
-      <br>
-      扫码加入，二维码长期有效
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="assets/community-qr.png" alt="DSH 插件开发交流群二维码" width="260">
+  <br>
+  <strong>DSH 插件开发交流群</strong>
+  <br>
+  扫码打开交流群页面：飞书群与作者微信的二维码都在里面
+</p>
 
 - **邮箱**：[hello@dsh.so](mailto:hello@dsh.so)
 - **GitHub Issues**：[提交 Issue / 需求](https://github.com/xingcha-lab/dsh-market-next/issues)

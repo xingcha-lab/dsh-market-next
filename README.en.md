@@ -323,26 +323,13 @@ For detailed test plans see [TESTING.md](TESTING.md) and [TESTING-RUN.md](TESTIN
 
 Questions, feature requests, or want to talk with other DSH plugin developers? Scan either code below:
 
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <img src="assets/wechat-qr.png" alt="Author's WeChat QR code" width="260">
-      <br>
-      <strong>WeChat</strong>
-      <br>
-      Scan to add the author on WeChat (须盡歡)
-    </td>
-    <td align="center" width="50%">
-      <img src="assets/feishu-qr.png" alt="DSH Plugin Developers Feishu group QR code" width="260">
-      <br>
-      <strong>Feishu group</strong>
-      <br>
-      DSH Plugin Developers group
-      <br>
-      Scan to join — the QR code stays valid
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="assets/community-qr.png" alt="DSH Plugin Developers community QR code" width="260">
+  <br>
+  <strong>DSH Plugin Developers group</strong>
+  <br>
+  Scan to open the community page — it carries both the Feishu group and the author's WeChat code
+</p>
 
 - **Email**: [hello@dsh.so](mailto:hello@dsh.so)
 - **GitHub Issues**: [submit an issue / request](https://github.com/xingcha-lab/dsh-market-next/issues)
