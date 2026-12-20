@@ -1,0 +1,709 @@
+/*
+ * Recovered from the browser V8 code cache of the build that was loaded at 2026-12-20 17:57
+ * (Chrome Default/Code Cache/js/cb3af91f35269ede_0). Esbuild had stripped comments from CSS,
+ * so this file has no comments and keeps the authored formatting only where esbuild kept it.
+ * NOT in use: the checked-in src/styles/share-import.css stays authoritative until the newer
+ * components (the ones rendering .dsh-market-next--app) are rebuilt.
+ */
+.dsh-market-next--app .dsm-acc-modal.dsm-sip-import-modal{
+  width: min(600px, calc(100vw - 32px));
+  max-height: min(88vh, 760px);
+  border-radius: 20px;
+  background: var(--dshm-surface);
+  box-shadow: 0 24px 64px rgba(var(--dshm-shadow), 0.32);
+}
+.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-head{
+  align-items: flex-start;
+  gap: 14px;
+  padding: 22px 22px 14px;
+}
+.dsh-market-next .dsm-acc-modal-mark{
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 12px;
+  background: var(--dshm-accent-soft);
+  color: var(--dshm-accent-text);
+}
+.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-title{
+  font-size: 19px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-lead{
+  margin-top: 6px;
+  max-width: 46ch;
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-x{
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-body{
+  padding: 0 22px 16px;
+}
+.dsh-market-next .dsm-sip-import-form{
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.dsh-market-next .dsm-sip-steps{
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dsh-market-next .dsm-sip-step{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 10px;
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text-3);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.dsh-market-next .dsm-sip-step.is-current{
+  border-color: var(--dshm-accent);
+  background: var(--dshm-accent-soft);
+  color: var(--dshm-accent-text);
+}
+.dsh-market-next .dsm-sip-step-no{
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 50%;
+  background: var(--dshm-surface);
+  color: var(--dshm-text-3);
+  font-size: 11px;
+  font-weight: 600;
+}
+.dsh-market-next .dsm-sip-step.is-current .dsm-sip-step-no{
+  border-color: transparent;
+  background: var(--dshm-accent);
+  color: var(--dshm-btn-text);
+}
+.dsh-market-next .dsm-sip-field{
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dsh-market-next .dsm-sip-field-head{
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.dsh-market-next .dsm-sip-field-label{
+  color: var(--dshm-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.dsh-market-next .dsm-sip-field-meta{
+  color: var(--dshm-text-3);
+  font-size: 11px;
+}
+.dsh-market-next .dsm-sip-editor{
+  border: 1px solid var(--dshm-line-hi);
+  border-radius: 14px;
+  background: var(--dshm-surface-2);
+  overflow: hidden;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.dsh-market-next .dsm-sip-editor:focus-within{
+  border-color: var(--dshm-accent);
+  box-shadow: 0 0 0 3px var(--dshm-focus);
+}
+.dsh-market-next .dsm-sip-editor.is-invalid{
+  border-color: var(--dshm-danger);
+  box-shadow: 0 0 0 3px var(--dshm-danger-soft);
+}
+.dsh-market-next .dsm-sip-editor .dsm-sip-textarea{
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 132px;
+  margin: 0;
+  resize: none;
+  padding: 14px 14px 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--dshm-text);
+  font-family: var(--dshm-mono);
+  font-size: 12.5px;
+  line-height: 1.65;
+  outline: none;
+  box-shadow: none;
+}
+.dsh-market-next .dsm-sip-editor .dsm-sip-textarea::placeholder{
+  color: var(--dshm-text-3);
+}
+.dsh-market-next .dsm-sip-import-tools{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--dshm-line);
+  background: var(--dshm-surface);
+}
+.dsh-market-next .dsm-sip-paste{
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--dshm-line-hi);
+  border-radius: 7px;
+  background: var(--dshm-surface);
+  color: var(--dshm-text-2);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.dsh-market-next .dsm-sip-paste:hover:not(:disabled){
+  border-color: var(--dshm-accent);
+  background: var(--dshm-accent-soft);
+  color: var(--dshm-accent-text);
+}
+.dsh-market-next .dsm-sip-hint{
+  color: var(--dshm-text-3);
+  font-size: 11px;
+}
+.dsh-market-next .dsm-sip-err{
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--dshm-danger);
+  border-radius: 10px;
+  background: var(--dshm-danger-soft);
+  color: var(--dshm-danger);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.dsh-market-next .dsm-sip-err svg{
+  flex: 0 0 auto;
+}
+.dsh-market-next .dsm-sip-safe{
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 12px;
+  background: var(--dshm-surface-2);
+}
+.dsh-market-next .dsm-sip-safe-mark{
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--dshm-success-soft);
+  color: var(--dshm-success);
+}
+.dsh-market-next .dsm-sip-safe-copy{
+  min-width: 0;
+}
+.dsh-market-next .dsm-sip-safe-copy strong{
+  display: block;
+  color: var(--dshm-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.dsh-market-next .dsm-sip-safe-copy p{
+  margin: 3px 0 0;
+  color: var(--dshm-text-2);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+.dsh-market-next .dsm-sip-offer{
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dsh-market-next .dsm-sip-offer-label{
+  color: var(--dshm-text-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.dsh-market-next .dsm-sip-offer-code{
+  display: block;
+  max-height: 180px;
+  overflow: auto;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 12px;
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text);
+  font-family: var(--dshm-mono);
+  font-size: 12px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-foot{
+  gap: 12px;
+  padding: 12px 22px;
+  background: var(--dshm-surface-2);
+}
+.dsh-market-next--app .dsm-sip-import-modal .dsm-sip-footer{
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dsh-market-next .dsm-sip-foot-hint{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dshm-text-3);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.dsh-market-next .dsm-sip-foot-hint kbd{
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--dshm-line-hi);
+  border-radius: 5px;
+  background: var(--dshm-surface);
+  color: var(--dshm-text-2);
+  font-family: var(--dshm-mono);
+  font-size: 10px;
+}
+.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-btn{
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 12.5px;
+}
+.dsh-market-next--app .dsm-sip-import-modal .dsm-sip-submit{
+  justify-content: center;
+  gap: 6px;
+  min-width: 110px;
+}
+@media (max-width: 560px){.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-head{
+    padding: 18px 16px 12px;
+  }
+.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-body{
+    padding: 0 16px 14px;
+  }
+.dsh-market-next .dsm-sip-steps{
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+.dsh-market-next .dsm-sip-step{
+    padding: 6px 10px;
+  }
+.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-foot{
+    padding: 12px 16px;
+  }
+.dsh-market-next .dsm-sip-foot-hint{
+    display: none;
+  }
+.dsh-market-next--app .dsm-sip-import-modal .dsm-sip-footer{
+    justify-content: flex-end;
+  }}
+.dsh-market-next .dsm-acc-modal.dsm-sip-modal{
+  width: min(720px, calc(100vw - 32px));
+  max-height: min(86vh, 780px);
+}
+.dsh-market-next .dsm-sip-lead-row{
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dsh-market-next .dsm-sip-warn{
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: var(--dshm-r-sm);
+  background: var(--dshm-warn-soft);
+  color: var(--dshm-warn);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+.dsh-market-next .dsm-sip-warn > svg{
+  flex: none;
+  margin-top: 1px;
+}
+.dsh-market-next .dsm-sip-stats{
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.dsh-market-next .dsm-sip-stat{
+  padding: 9px 11px;
+  border: 1px solid var(--dshm-line);
+  border-radius: var(--dshm-r-md);
+  background: var(--dshm-surface-2);
+}
+.dsh-market-next .dsm-sip-stat--same{
+  border-color: var(--dshm-success-soft);
+  background: var(--dshm-success-soft);
+}
+.dsh-market-next .dsm-sip-stat-value{
+  display: block;
+  font-family: var(--dshm-font-display);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--dshm-text);
+}
+.dsh-market-next .dsm-sip-stat--missing .dsm-sip-stat-value{
+  color: var(--dshm-accent-text);
+}
+.dsh-market-next .dsm-sip-stat--different .dsm-sip-stat-value{
+  color: var(--dshm-warn);
+}
+.dsh-market-next .dsm-sip-stat-label{
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--dshm-text-3);
+}
+.dsh-market-next .dsm-sip-groups{
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.dsh-market-next .dsm-sip-group-head{
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--dshm-text-2);
+}
+.dsh-market-next .dsm-sip-group-count{
+  color: var(--dshm-text-3);
+  font-weight: 400;
+}
+.dsh-market-next .dsm-sip-list{
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--dshm-line);
+  border-radius: var(--dshm-r-md);
+  overflow: hidden;
+}
+.dsh-market-next .dsm-sip-row{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-top: 1px solid var(--dshm-line);
+  background: var(--dshm-surface);
+  font-size: 12px;
+}
+.dsh-market-next .dsm-sip-row:first-child{
+  border-top: 0;
+}
+.dsh-market-next .dsm-sip-row-name{
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dshm-text);
+  font-family: var(--dshm-mono);
+  font-size: 11.5px;
+}
+.dsh-market-next .dsm-sip-row-ver{
+  flex: none;
+  color: var(--dshm-text-3);
+  font-family: var(--dshm-mono);
+  font-size: 11px;
+}
+.dsh-market-next .dsm-sip-row-arrow{
+  flex: none;
+  color: var(--dshm-text-3);
+}
+.dsh-market-next .dsm-sip-row-ver--frozen{
+  color: var(--dshm-text);
+  font-weight: 600;
+}
+.dsh-market-next .dsm-sip-row-state{
+  flex: none;
+  font-size: 11px;
+  color: var(--dshm-text-3);
+}
+.dsh-market-next .dsm-sip-row--working{
+  background: var(--dshm-accent-soft);
+}
+.dsh-market-next .dsm-sip-row--failed .dsm-sip-row-state{
+  color: var(--dshm-danger);
+}
+.dsh-market-next .dsm-sip-row--done .dsm-sip-row-state{
+  color: var(--dshm-success);
+}
+.dsh-market-next .dsm-sip-spin{
+  flex: none;
+  color: var(--dshm-accent);
+  animation: dsm-sip-spin 900ms linear infinite;
+}
+@keyframes dsm-sip-spin{
+  to {
+    transform: rotate(360deg);
+  }
+}
+.dsh-market-next .dsm-sip-extra{
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--dshm-text-3);
+}
+.dsh-market-next .dsm-sip-empty,.dsh-market-next .dsm-sip-message{
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--dshm-line);
+  border-radius: var(--dshm-r-md);
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text-2);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.dsh-market-next .dsm-sip-message--danger{
+  border-color: var(--dshm-danger-soft);
+  background: var(--dshm-danger-soft);
+  color: var(--dshm-danger);
+}
+.dsh-market-next .dsm-sip-progress{
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0 0 2px;
+  font-size: 11.5px;
+  color: var(--dshm-text-2);
+}
+.dsh-market-next .dsm-sip-progress-line{
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.dsh-market-next .dsm-sip-progress-name{
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dshm-text-3);
+  font-family: var(--dshm-mono);
+  font-size: 11px;
+}
+.dsh-market-next .dsm-sip-progress-track{
+  height: 3px;
+  border-radius: 2px;
+  background: var(--dshm-skel);
+  overflow: hidden;
+}
+.dsh-market-next .dsm-sip-progress-fill{
+  height: 100%;
+  background: var(--dshm-accent);
+  transition: width 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.dsh-market-next .dsm-sip-result{
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--dshm-success);
+}
+.dsh-market-next .dsm-sip-result--warn{
+  color: var(--dshm-warn);
+}
+.dsh-market-next .dsm-sip-result-detail{
+  color: var(--dshm-text-3);
+}
+.dsh-market-next--app .dsm-acc-modal.dsm-sip-card-modal{
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(92vh, 900px);
+}
+.dsh-market-next .dsm-sip-card-stage{
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  border-radius: var(--dshm-r-md);
+  background: var(--dshm-surface-2);
+  overflow: hidden;
+}
+.dsh-market-next .dsm-sip-card-stage::before{
+  content: '';
+  display: block;
+  padding-top: 133.333%;
+}
+.dsh-market-next .dsm-sip-card-img{
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 1;
+  transition: opacity 160ms ease;
+}
+.dsh-market-next .dsm-sip-card-busy{
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--dshm-scrim);
+  color: var(--dshm-hero-text);
+  font-size: 12px;
+}
+.dsh-market-next .dsm-sip-card-fail{
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  text-align: center;
+  color: var(--dshm-danger);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.dsh-market-next .dsm-sip-card-foot{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+.dsh-market-next .dsm-sip-card-variant{
+  margin-top: 12px;
+}
+.dsh-market-next .dsm-sip-card-variant .dsm-acc-seg{
+  width: 100%;
+}
+.dsh-market-next .dsm-sip-card-pager{
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 12px;
+}
+.dsh-market-next .dsm-sip-card-arrow{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--dshm-line);
+  border-radius: 999px;
+  background: var(--dshm-surface);
+  color: var(--dshm-text-2);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease;
+}
+.dsh-market-next .dsm-sip-card-arrow:hover:not(:disabled){
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text);
+}
+.dsh-market-next .dsm-sip-card-arrow:disabled{
+  opacity: 0.38;
+  cursor: default;
+}
+.dsh-market-next .dsm-sip-card-count{
+  min-width: 68px;
+  text-align: center;
+  font-family: var(--dshm-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--dshm-text-2);
+}
+.dsh-market-next .dsm-sip-note{
+  margin: 0;
+  font-size: 11px;
+  color: var(--dshm-text-3);
+}
+.dsh-market-next--app .dsm-acc-modal.dsm-sip-modal{
+  width: min(720px, calc(100vw - 32px));
+  max-height: min(88vh, 760px);
+}
+.dsh-market-next .dsm-sip-footer{
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.dsh-market-next .dsm-sip-footer-actions{
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+.dsh-market-next .dsm-sip-extra-label{
+  color: var(--dshm-text-3);
+}
+.dsh-market-next .dsm-sip-extra-names{
+  margin-left: 6px;
+  overflow: hidden;
+  color: var(--dshm-text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dsh-market-next .dsm-sip-extra{
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+.dsh-market-next .dsm-sip-progress-count{
+  flex: none;
+  color: var(--dshm-text-3);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 720px){.dsh-market-next .dsm-sip-stats{
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+.dsh-market-next .dsm-sip-stat{
+    padding: 7px 8px;
+  }
+.dsh-market-next .dsm-sip-stat-value{
+    font-size: 15px;
+  }
+.dsh-market-next .dsm-sip-stat-label{
+    font-size: 10px;
+  }}
