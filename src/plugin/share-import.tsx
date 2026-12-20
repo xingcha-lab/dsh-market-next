@@ -654,24 +654,192 @@ export async function openShareCard(code: string): Promise<void> {
           domain: item.domain ?? '',
           enabled: item.enabled,
    
-        {diff !== null && missingCount > 0 && (
+        })),
+      }
+    } catch (error) {
+      set({ barError: describeError(error) })
+      return
+    }
+  }
+  if (view === null) return
+  const withQr = false
+  set({ card: { code: key, withQr, total: 0, page: 0, busy: true, failed: false, view } })
+  await drawCard(view, withQr)
+}
+
+/**
+ * Close the card sheet.
+ *
+ * A draw still in flight is invalidated rather than awaited: the token bump makes its
+ * result land nowhere, and the next open starts from a clean slate.
+ *
+ * @returns nothing.
+ */
+export function closeShareCard(): void {
+  if (state.card === null) return
+  cardToken += 1
+  cardBlobs = []
+  set({ card: null })
+}
+
+/**
+ * Draw the card again after a failed render.
+ *
+ * @returns nothing.
+ */
+function retryShareCard(): void {
+  const card = state.card
+  if (card === null || card.busy) return
+  set({ card: { ...card, busy: true, failed: false } })
+  void drawCard(card.view, card.withQr)
+}
+
+/**
+ * Turn the install page's QR on or off; both variants are drawn, not layered.
+ *
+ * @param withQr - true to print the QR code.
+ * @returns nothing.
+ */
+function setCardQr(withQr: boolean): void {
+  const card = state.card
+  if (card === null || card.busy || card.withQr === withQr) return
+  set({ card: { ...card, withQr, busy: true, failed: false, page: 0 } })
+  void drawCard(card.view, withQr)
+}
+
+/**
+ * Page the carousel; the pages were drawn together, so this is pure state.
+ *
+ * @param page - the requested index.
+ * @returns nothing.
+ */
+function setCardPage(page: number): void {
+  const card = state.card
+  if (card === null) return
+  const next = Math.max(0, Math.min(page, Math.max(0, card.total - 1)))
+  if (next !== card.page) set({ card: { ...card, page: next } })
+}
+
+/**
+ * The difference sheet: what the snapshot holds, what this machine makes of it, and the
+ * two buttons that close the gap.
+ *
+ * The reader sees the same three groups the diff produces — different, missing, same —
+ * because a snapshot read in install order is not the order anyone scans it in. Rows
+ * carry their own outcome, so a batch that half-succeeds says which half.
+ *
+ * @returns the sheet, or null when it is closed.
+ */
+function ShareDiffSheet() {
+  useStyleOnce()
+  const current = useShareImport()
+  if (current.sheet === 'closed') return null
+  const diff = current.diff
+  const busy = current.progress !== null
+  const runningName = current.progress === null ? null : current.progress.current
+  const counts = diff === null ? { same: 0, missing: 0, different: 0, total: 0 } : diff.counts
+  const gap = counts.missing + counts.different
+  const title = current.label === null
+    ? t('shareDiffTitlePlain', { n: counts.total })
+    : t('shareDiffTitle', { label: current.label })
+  const lead = current.frozenAt === ''
+    ? t('shareDiffLeadBlock')
+    : t('shareDiffLead', { when: formatWhen(current.frozenAt) })
+
+  const footer = (
+    <div className="dsm-sip-footer">
+      <span className="dsm-sip-foot-hint"><kbd>Esc</kbd><span>{t('dismiss')}</span></span>
+      <div className="dsm-sip-footer-actions">
+        {diff !== null && gap > 0 && (
           <button type="button" className="dsm-acc-btn" onClick={() => void installShared('missing')} disabled={busy}>
-            {t('shareInstallMissing', { n: missingCount })}
+            {t('shareInstallMissing', { n: gap })}
           </button>
         )}
-        {diff !== null && total > 0 && (
+        {diff !== null && counts.total > 0 && (
           <button
             type="button"
             className="dsm-acc-btn dsm-acc-btn--primary"
             onClick={() => void installShared('all')}
             disabled={busy}
           >
-            {t('shareInstallAll', { n: total })}
+            {t('shareInstallAll', { n: counts.total })}
           </button>
         )}
       </div>
     </div>
   )
+
+  let body: ReactNode
+  if (current.sheet === 'loading') {
+    body = (
+      <div className="dsm-sip-progress">
+        <span className="dsm-sip-spin"><IconSpinner size={16} strokeWidth={1.8} /></span>
+        <span className="dsm-sip-progress-name">{t('shareDiffLoading')}</span>
+      </div>
+    )
+  } else if (current.sheet === 'invalid' || current.sheet === 'error') {
+    body = <p className="dsm-sip-message dsm-sip-message--danger">{current.message ?? t('shareDiffFailed')}</p>
+  } else if (diff === null) {
+    body = <p className="dsm-sip-empty">{t('shareDiffEmpty')}</p>
+  } else {
+    body = (
+      <>
+        <div className="dsm-sip-stats">
+          <div className="dsm-sip-stat dsm-sip-stat--different">
+            <span className="dsm-sip-stat-value">{counts.different}</span>
+            <span className="dsm-sip-stat-label">{t('shareDiffDifferent')}</span>
+          </div>
+          <div className="dsm-sip-stat dsm-sip-stat--missing">
+            <span className="dsm-sip-stat-value">{counts.missing}</span>
+            <span className="dsm-sip-stat-label">{t('shareDiffMissing')}</span>
+          </div>
+          <div className="dsm-sip-stat dsm-sip-stat--same">
+            <span className="dsm-sip-stat-value">{counts.same}</span>
+            <span className="dsm-sip-stat-label">{t('shareDiffSame')}</span>
+          </div>
+        </div>
+        {current.progress !== null && (
+          <div className="dsm-sip-progress">
+            <div className="dsm-sip-progress-line">
+              <span className="dsm-sip-progress-name">{current.progress.current}</span>
+              <span className="dsm-sip-progress-count">{current.progress.index} / {current.progress.total}</span>
+            </div>
+            <div className="dsm-sip-progress-track">
+              <span
+                className="dsm-sip-progress-fill"
+                style={{ width: Math.round((current.progress.index / Math.max(1, current.progress.total)) * 100) + '%' }}
+              />
+            </div>
+          </div>
+        )}
+        {current.message !== null && (<p className="dsm-sip-message">{current.message}</p>)}
+        <div className="dsm-sip-groups">
+          <DiffGroup label={t('shareDiffDifferent')} rows={diff.different} versioned outcomes={current.outcomes} current={runningName} />
+          <DiffGroup label={t('shareDiffMissing')} rows={diff.missing} versioned={false} outcomes={current.outcomes} current={runningName} />
+          <DiffGroup label={t('shareDiffSame')} rows={diff.same} versioned={false} outcomes={current.outcomes} current={runningName} />
+        </div>
+        {diff.extra.length > 0 && (
+          <div className="dsm-sip-extra">
+            <span className="dsm-sip-extra-label">{t('shareDiffExtra')}</span>
+            <span className="dsm-sip-extra-names">{diff.extra.map((entry) => entry.name).join(' · ')}</span>
+          </div>
+        )}
+        {current.result !== null && (
+          <div className={'dsm-sip-result' + (current.result.failed > 0 ? ' dsm-sip-result--warn' : '')}>
+            <strong>{t('shareDiffResult', { ok: current.result.ok, failed: current.result.failed })}</strong>
+            {current.result.failures.length > 0 && (
+              <p className="dsm-sip-result-detail">
+                {t('shareDiffFailures', {
+                  names: current.result.failures.slice(0, FAILURE_NAMES).map((row) => row.name).join(' · '),
+                  rest: Math.max(0, current.result.failures.length - FAILURE_NAMES),
+                })}
+              </p>
+            )}
+          </div>
+        )}
+      </>
+    )
+  }
 
   return (
     <Sheet title={title} lead={lead} busy={busy} wide onClose={closeShareSheet} footer={footer}>
