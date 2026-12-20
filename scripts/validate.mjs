@@ -156,11 +156,15 @@ async function liveProbes() {
     const featured = await get('/dsh-market-next/api/featured?seed=7&limit=3')
     if (!Array.isArray(featured)) throw new Error('featured: not an array')
 
-    const rank = await get('/dsh-market-next/api/rank?board=all&limit=1')
+    const rank = await get('/dsh-market-next/api/rank?board=all&limit=5')
     const boardIds = Array.isArray(rank.boards) ? rank.boards.map((board) => board.id) : []
     const requiredBoards = ['stars', 'star-gain', 'npm-total', 'npm-week', 'new-arrivals', 'active']
     if (requiredBoards.some((id) => !boardIds.includes(id))) {
       throw new Error('rank: missing board(s): ' + requiredBoards.filter((id) => !boardIds.includes(id)).join(','))
+    }
+    // A board only carries what the catalogue verified: L5 run check passed at low risk.
+    if (!Array.isArray(rank.entries) || rank.entries.some((entry) => entry.level !== 5 || entry.riskLevel !== 'low')) {
+      throw new Error('rank: a row is not L5 low risk')
     }
 
     const dependencies = await get('/dsh-market-next/api/dependencies')
