@@ -13,7 +13,7 @@
   <a href="package.json"><img alt="version" src="https://img.shields.io/badge/version-0.2.1-11151c"></a>
   <a href="https://www.dsh.so"><img alt="catalogue" src="https://img.shields.io/badge/catalogue-38k%2B%20plugins-0f6b4f"></a>
   <a href="https://www.dsh.so/data/"><img alt="data licence" src="https://img.shields.io/badge/data-CC--BY--NC--4.0-a9791a"></a>
-  <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-546%20passed-2a46c4"></a>
+  <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-531%20passed-2a46c4"></a>
 </p>
 
 > **DSH Plugin Market**: the dsh.so trusted layer installs, runs and audits every plugin before it is listed, and shows you what everyone is actually using through GitHub / npm rankings — not a list that lets anything in, but a curated market you feel confident installing from. It now also supports **account-synced plugin lists** and **sharing an entire setup with one link**.
@@ -293,7 +293,7 @@ Every number, badge and sentence in the panel traces upstream along this chain: 
 npm install            # build-time dependencies only (esbuild / typescript / react types)
 npm run build          # generate client.js
 npm run check          # build check only
-npm test               # 306 client + 240 host = 546 tests
+npm test               # 299 client + 232 host = 531 tests
 npm run validate       # static contract validation (--live hits real endpoints)
 npx tsc --noEmit       # type check
 ```
