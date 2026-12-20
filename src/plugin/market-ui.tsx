@@ -16,6 +16,7 @@ import { installedVersionOf, resolvePluginVersion } from './plugin-version'
 import { scopeOf } from './version-scope'
 import { AiSummaryTag, EditorialTag, PluginAvatar, PluginTile, VersionTag } from './badges'
 import { blurbOf, editorialReasonOf } from './blurb'
+import { FeedbackMenu } from './feedback-menu'
 import { licenceIdOf, licenceNameOf, licenceUrlOf } from './links'
 
 /** Placeholder the licence id is cut out of `dataFrom` with. */
@@ -563,6 +564,13 @@ export function MarketTopBar({
               <span className="dsm-update-alert-version">v{selfVersion}</span>
             </button>
           )}
+          {/*
+            Help has to be reachable from wherever the reader is stuck: the header is the one
+            row that survives rail collapse, narrow widths and an infinitely growing list.
+            Two routes behind one button, because a private report and a public issue are
+            the same question asked at different volumes.
+          */}
+          <FeedbackMenu />
           <button
             type="button"
             className="dsm-iconbtn"

@@ -1249,7 +1249,7 @@ window.__ModuleLoader__.load({
       inject: () => inject
     });
     module.exports = __toCommonJS(bundle_exports);
-    var import_react28 = require("react");
+    var import_react29 = require("react");
 
     // src/styles/market.css
     var market_default = ".dsh-market-next--app,.dsh-market-next--app *,.dsh-market-next--app *::before,.dsh-market-next--app *::after{\r\n  box-sizing: border-box;\r\n}\n.dsh-market-next--app{\r\n  display: grid;\r\n  grid-template-columns: 252px minmax(0, 1fr);\r\n  align-items: stretch;\r\n  height: 100%;\r\n  min-height: 0;\r\n  padding: 0;\r\n  gap: 0;\r\n  overflow: hidden;\r\n  background: var(--dshm-bg);\r\n  color: var(--dshm-text);\r\n  font-size: 14px;\r\n  line-height: 1.55;\r\n}\n.dsh-market-next--app.dsh-market-next--rail-collapsed{\r\n  grid-template-columns: 68px minmax(0, 1fr);\r\n}\n.dsh-market-next--app .dsm-side{\r\n  position: relative;\r\n  height: 100%;\r\n  min-height: 0;\r\n  display: flex;\r\n  flex-direction: column;\r\n  padding: 20px 14px 14px;\r\n  background: var(--dshm-surface);\r\n  border-right: 1px solid var(--dshm-line);\r\n  overflow: hidden;\r\n}\n.dsh-market-next--app .dsm-brand{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 10px;\r\n  padding: 2px 8px 20px;\r\n}\n.dsh-market-next--app .dsm-brand-mark{\r\n  display: grid;\r\n  place-items: center;\r\n  flex: none;\r\n  width: 30px;\r\n  height: 30px;\r\n  border-radius: 8px;\r\n  \r\n  background: var(--dshm-text);\r\n  color: var(--dshm-bg);\r\n}\n.dsh-market-next--app .dsm-brand-text{\r\n  flex: 1 1 0;\r\n  min-width: 0;\r\n}\n.dsh-market-next--app .dsm-brand-name{\r\n  display: block;\r\n  font-family: var(--dshm-font-display);\r\n  font-size: 15px;\r\n  font-weight: 600;\r\n  letter-spacing: 0.1em;\r\n  line-height: 1.2;\r\n}\n.dsh-market-next--app .dsm-brand-sub{\r\n  display: block;\r\n  margin-top: 1px;\r\n  font-size: 11px;\r\n  letter-spacing: 0.04em;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-rail-toggle{\r\n  display: grid;\r\n  place-items: center;\r\n  flex: none;\r\n  width: 28px;\r\n  height: 28px;\r\n  margin-left: auto;\r\n  padding: 0;\r\n  border: 0;\r\n  border-radius: 7px;\r\n  background: transparent;\r\n  color: var(--dshm-text-3);\r\n  cursor: pointer;\r\n  transition: background 0.16s ease, color 0.16s ease;\r\n}\n.dsh-market-next--app .dsm-rail-toggle:hover{\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-nav{\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 2px;\r\n  padding-bottom: 14px;\r\n  border-bottom: 1px solid var(--dshm-line);\r\n}\n.dsh-market-next--app .dsm-nav-item{\r\n  appearance: none;\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 10px;\r\n  width: 100%;\r\n  height: 36px;\r\n  padding: 0 9px;\r\n  border: 0;\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  font: inherit;\r\n  font-size: 13px;\r\n  color: var(--dshm-text-2);\r\n  text-align: left;\r\n  cursor: pointer;\r\n  transition: background 0.16s ease, color 0.16s ease;\r\n}\n.dsh-market-next--app .dsm-nav-item svg{\r\n  flex: none;\r\n  color: var(--dshm-text-3);\r\n  transition: color 0.16s ease;\r\n}\n.dsh-market-next--app .dsm-nav-item:hover{\r\n  background: var(--dshm-bg);\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-nav-item:hover svg{\r\n  color: var(--dshm-text-2);\r\n}\n.dsh-market-next--app .dsm-nav-item.is-active{\r\n  background: var(--dshm-accent-soft);\r\n  color: var(--dshm-accent-text);\r\n  font-weight: 600;\r\n}\n.dsh-market-next--app .dsm-nav-item.is-active svg{\r\n  color: var(--dshm-accent);\r\n}\n.dsh-market-next--app .dsm-nav-item .dsm-nav-heart,.dsh-market-next--app .dsm-nav-item:hover .dsm-nav-heart,.dsh-market-next--app .dsm-nav-item.is-active .dsm-nav-heart{\r\n  color: var(--dshm-heart);\r\n  fill: none;\r\n}\n.dsh-market-next--app .dsm-nav-label{\r\n  white-space: nowrap;\r\n  overflow: hidden;\r\n  text-overflow: ellipsis;\r\n}\n.dsh-market-next--app .dsm-count{\r\n  margin-left: auto;\r\n  min-width: 16px;\r\n  text-align: right;\r\n  font-family: var(--dshm-mono);\r\n  font-size: 11px;\r\n  line-height: 1.5;\r\n  font-weight: 400;\r\n  color: var(--dshm-text-3);\r\n  font-variant-numeric: tabular-nums;\r\n}\n.dsh-market-next--app .dsm-nav-item.is-active .dsm-count{\r\n  color: var(--dshm-accent);\r\n}\n.dsh-market-next--app .dsm-side-scroll{\r\n  flex: 1 1 auto;\r\n  min-height: 0;\r\n  overflow-y: auto;\r\n  padding: 14px 0 8px;\r\n  margin: 0 -4px;\r\n  scrollbar-width: thin;\r\n}\n.dsh-market-next--app .dsm-cat-head{\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  padding: 0 12px 6px;\r\n  font-size: 10px;\r\n  letter-spacing: 0.14em;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-cats{\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 1px;\r\n}\n.dsh-market-next--app .dsm-cat{\r\n  appearance: none;\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 8px;\r\n  width: 100%;\r\n  padding: 6px 10px;\r\n  border: 0;\r\n  border-radius: 6px;\r\n  background: transparent;\r\n  font: inherit;\r\n  font-size: 12.5px;\r\n  color: var(--dshm-text-2);\r\n  text-align: left;\r\n  cursor: pointer;\r\n  transition: background 0.14s ease, color 0.14s ease;\r\n}\n.dsh-market-next--app .dsm-cat:hover{\r\n  background: var(--dshm-bg);\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-cat.is-active{\r\n  background: var(--dshm-accent-soft);\r\n  color: var(--dshm-accent-text);\r\n  font-weight: 600;\r\n}\n.dsh-market-next--app .dsm-cat .dsm-count{\r\n  font-size: 10.5px;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-cat.is-active .dsm-count{\r\n  color: var(--dshm-accent);\r\n}\n.dsh-market-next--app .dsm-side-foot{\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 6px;\r\n  padding: 12px 4px 0;\r\n  border-top: 1px solid var(--dshm-line);\r\n}\n.dsh-market-next--app .dsm-index-line{\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 8px;\r\n  padding: 0 8px;\r\n  font-size: 10.5px;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-mono{\r\n  font-family: var(--dshm-mono);\r\n  font-variant-numeric: tabular-nums;\r\n  letter-spacing: -0.01em;\r\n}\n.dsh-market-next--app .dsm-account{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 9px;\r\n  width: 100%;\r\n  padding: 7px 8px;\r\n  border-radius: 8px;\r\n  color: inherit;\r\n  text-decoration: none;\r\n  text-align: left;\r\n}\n.dsh-market-next--app .dsm-account:hover{\r\n  background: var(--dshm-bg);\r\n}\n.dsh-market-next--app .dsm-avatar{\r\n  display: grid;\r\n  place-items: center;\r\n  flex: none;\r\n  width: 26px;\r\n  height: 26px;\r\n  border-radius: 50%;\r\n  background: var(--dshm-avatar-bg);\r\n  border: 1px solid var(--dshm-avatar-border);\r\n  color: var(--dshm-text-2);\r\n  font-size: 11px;\r\n  font-weight: 600;\r\n}\n.dsh-market-next--app .dsm-acc-copy{\r\n  flex: 1 1 0;\r\n  min-width: 0;\r\n}\n.dsh-market-next--app .dsm-acc-name{\r\n  display: block;\r\n  font-size: 12px;\r\n  font-weight: 500;\r\n  line-height: 1.3;\r\n}\n.dsh-market-next--app .dsm-acc-plan{\r\n  display: block;\r\n  font-size: 10.5px;\r\n  color: var(--dshm-text-3);\r\n  white-space: nowrap;\r\n  overflow: hidden;\r\n  text-overflow: ellipsis;\r\n}\n.dsh-market-next--app .dsm-account > svg{\r\n  flex: none;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app.dsh-market-next--rail-collapsed .dsm-side{\r\n  padding: 20px 10px 14px;\r\n}\n.dsh-market-next--app.dsh-market-next--rail-collapsed .dsm-brand{\r\n  flex-direction: column;\r\n  justify-content: center;\r\n  gap: 8px;\r\n  padding: 2px 0 10px;\r\n}\n.dsh-market-next--app.dsh-market-next--rail-collapsed .dsm-rail-toggle{\r\n  margin: 0 auto;\r\n}\n.dsh-market-next--app.dsh-market-next--rail-collapsed .dsm-brand-text,.dsh-market-next--app.dsh-market-next--rail-collapsed .dsm-nav-label,.dsh-market-next--app.dsh-market-next--rail-collapsed .dsm-count,.dsh-market-next--app.dsh-market-next--rail-collapsed .dsm-side-scroll,.dsh-market-next--app.dsh-market-next--rail-collapsed .dsm-index-line,.dsh-market-next--app.dsh-market-next--rail-collapsed .dsm-acc-copy,.dsh-market-next--app.dsh-market-next--rail-collapsed .dsm-account > svg{\r\n  display: none;\r\n}\n.dsh-market-next--app.dsh-market-next--rail-collapsed .dsm-nav{\r\n  border-bottom: 0;\r\n  padding-bottom: 6px;\r\n}\n.dsh-market-next--app.dsh-market-next--rail-collapsed .dsm-nav-item{\r\n  justify-content: center;\r\n  gap: 0;\r\n  width: 38px;\r\n  height: 38px;\r\n  margin: 0 auto;\r\n  padding: 0;\r\n}\n.dsh-market-next--app.dsh-market-next--rail-collapsed .dsm-side-foot{\r\n  margin-top: auto;\r\n  padding-top: 12px;\r\n}\n.dsh-market-next--app.dsh-market-next--rail-collapsed .dsm-account{\r\n  justify-content: center;\r\n  padding: 6px 0;\r\n}\n.dsh-market-next--app .dsm-main{\r\n  min-width: 0;\r\n  min-height: 0;\r\n  height: 100%;\r\n  display: flex;\r\n  flex-direction: column;\r\n}\n.dsh-market-next--app .dsm-topbar{\r\n  flex: none;\r\n  position: relative;\r\n  z-index: 20;\r\n  background: var(--dshm-bg);\r\n  border-bottom: 1px solid var(--dshm-line);\r\n}\n.dsh-market-next--app .dsm-topbar-inner{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 16px;\r\n  min-height: 68px;\r\n  padding: 14px 32px;\r\n}\n.dsh-market-next--app .dsm-mobile-brand{\r\n  display: none;\r\n  align-items: center;\r\n  gap: 8px;\r\n  font-family: var(--dshm-font-display);\r\n  font-size: 13px;\r\n  font-weight: 600;\r\n  letter-spacing: 0.1em;\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-mobile-brand .dsm-brand-mark{\r\n  width: 26px;\r\n  height: 26px;\r\n  border-radius: 7px;\r\n}\n.dsh-market-next--app .dsm-search{\r\n  position: relative;\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  flex: 1 1 auto;\r\n  max-width: 440px;\r\n  height: 40px;\r\n  padding: 0 10px;\r\n  background: var(--dshm-surface);\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: var(--dshm-r-md);\r\n  transition: border-color 0.16s ease, box-shadow 0.16s ease;\r\n}\n.dsh-market-next--app .dsm-search:focus-within{\r\n  border-color: var(--dshm-accent);\r\n  box-shadow: 0 0 0 3px var(--dshm-focus);\r\n}\n.dsh-market-next--app .dsm-search > svg{\r\n  flex: none;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-search input{\r\n  flex: 1 1 0;\r\n  min-width: 0;\r\n  height: 100%;\r\n  border: 0;\r\n  outline: 0;\r\n  background: transparent;\r\n  font: inherit;\r\n  font-size: 13px;\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-search input::placeholder{\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-search input::-webkit-search-cancel-button{\r\n  display: none;\r\n}\n.dsh-market-next--app .dsm-kbd{\r\n  flex: none;\r\n  padding: 2px 5px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-bottom-color: var(--dshm-line-hi);\r\n  border-radius: 4px;\r\n  background: var(--dshm-surface-2);\r\n  font-family: var(--dshm-mono);\r\n  font-size: 10px;\r\n  line-height: 1.4;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-search.has-value .dsm-kbd{\r\n  display: none;\r\n}\n.dsh-market-next--app .dsm-search-clear{\r\n  display: grid;\r\n  place-items: center;\r\n  flex: none;\r\n  width: 22px;\r\n  height: 22px;\r\n  padding: 0;\r\n  border: 0;\r\n  border-radius: 4px;\r\n  background: transparent;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-search-clear:hover{\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-top-actions{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  margin-left: auto;\r\n}\n.dsh-market-next--app .dsm-iconbtn{\r\n  display: grid;\r\n  place-items: center;\r\n  flex: none;\r\n  width: 36px;\r\n  height: 36px;\r\n  border: 0;\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: var(--dshm-text-2);\r\n  cursor: pointer;\r\n  transition: background 0.16s ease, color 0.16s ease;\r\n}\n.dsh-market-next--app .dsm-iconbtn:hover{\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-iconbtn.is-active{\r\n  background: var(--dshm-accent-soft);\r\n  color: var(--dshm-accent-text);\r\n}\n.dsh-market-next--app .dsm-update-alert{\r\n  position: relative;\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 6px;\r\n  flex: none;\r\n  height: 32px;\r\n  padding: 0 8px 0 10px;\r\n  border: 0;\r\n  border-radius: 999px;\r\n  background: var(--dshm-accent);\r\n  color: var(--dshm-bg);\r\n  font: inherit;\r\n  font-size: 12px;\r\n  font-weight: 600;\r\n  line-height: 1;\r\n  white-space: nowrap;\r\n  cursor: pointer;\r\n  box-shadow: 0 2px 10px color-mix(in srgb, var(--dshm-accent), transparent 68%);\r\n  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;\r\n}\n.dsh-market-next--app .dsm-update-alert:hover{\r\n  transform: translateY(-1px);\r\n  filter: brightness(1.06);\r\n  box-shadow: 0 4px 14px color-mix(in srgb, var(--dshm-accent), transparent 58%);\r\n}\n.dsh-market-next--app .dsm-update-alert:active{\r\n  transform: translateY(0);\r\n}\n.dsh-market-next--app .dsm-update-alert:focus-visible{\r\n  outline: 2px solid var(--dshm-accent);\r\n  outline-offset: 2px;\r\n}\n.dsh-market-next--app .dsm-update-alert::before{\r\n  content: '';\r\n  position: absolute;\r\n  inset: -3px;\r\n  border: 1.5px solid var(--dshm-accent);\r\n  border-radius: inherit;\r\n  opacity: 0;\r\n  pointer-events: none;\r\n  animation: dsm-update-alert-ring 2.8s ease-out infinite;\r\n}\n.dsh-market-next--app .dsm-update-alert-version{\r\n  display: inline-grid;\r\n  place-items: center;\r\n  min-width: 18px;\r\n  height: 18px;\r\n  padding: 0 5px;\r\n  border-radius: 999px;\r\n  background: var(--dshm-bg);\r\n  color: var(--dshm-accent);\r\n  font-family: var(--dshm-mono);\r\n  font-size: 11px;\r\n  font-weight: 700;\r\n  font-variant-numeric: tabular-nums;\r\n}\n@keyframes dsm-update-alert-ring{\r\n  0% {\r\n    opacity: 0.55;\r\n    transform: scale(1);\r\n  }\r\n  70%,\r\n  100% {\r\n    opacity: 0;\r\n    transform: scale(1.16);\r\n  }\r\n}\n@media (prefers-reduced-motion: reduce){.dsh-market-next--app .dsm-update-alert,.dsh-market-next--app .dsm-update-alert::before{\r\n    animation: none;\r\n    transition: none;\r\n  }}\n.dsh-market-next--app .dsm-btn{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  gap: 7px;\r\n  height: 36px;\r\n  padding: 0 14px;\r\n  border: 1px solid transparent;\r\n  border-radius: 8px;\r\n  font: inherit;\r\n  font-size: 13px;\r\n  font-weight: 500;\r\n  line-height: 1;\r\n  white-space: nowrap;\r\n  text-decoration: none;\r\n  cursor: pointer;\r\n  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;\r\n}\n.dsh-market-next--app .dsm-btn--publish{\r\n  background: var(--dshm-text);\r\n  color: var(--dshm-surface);\r\n}\n.dsh-market-next--app .dsm-btn--publish:hover{\r\n  background: var(--dshm-btn-hover);\r\n}\n.dsh-market-next--app .dsm-btn--star{\r\n  border-color: var(--dshm-line);\r\n  background: var(--dshm-surface);\r\n  color: var(--dshm-text-2);\r\n}\n.dsh-market-next--app .dsm-btn--star svg{\r\n  color: var(--dshm-accent);\r\n}\n.dsh-market-next--app .dsm-btn--star:hover{\r\n  border-color: var(--dshm-accent);\r\n  background: var(--dshm-accent-soft);\r\n  color: var(--dshm-accent-text);\r\n}\n.dsh-market-next--app .dsm-btn--black{\r\n  height: 32px;\r\n  min-width: 82px;\r\n  padding: 0 12px;\r\n  border-radius: 7px;\r\n  background: var(--dshm-text);\r\n  color: var(--dshm-surface);\r\n  font-size: 12px;\r\n}\n.dsh-market-next--app .dsm-btn--black:hover{\r\n  background: var(--dshm-btn-hover);\r\n}\n.dsh-market-next--app .dsm-btn--update{\r\n  height: 32px;\r\n  min-width: 82px;\r\n  padding: 0 12px;\r\n  border-radius: 7px;\r\n  background: var(--dshm-accent);\r\n  color: var(--dshm-surface);\r\n  font-size: 12px;\r\n}\n.dsh-market-next--app .dsm-btn--update:hover{\r\n  background: var(--dshm-accent-text);\r\n}\n.dsh-market-next--app .dsm-btn--installed{\r\n  height: 32px;\r\n  min-width: 82px;\r\n  padding: 0 12px;\r\n  border-color: var(--dshm-installed-border);\r\n  border-radius: 7px;\r\n  background: var(--dshm-success-soft);\r\n  color: var(--dshm-success);\r\n  font-size: 12px;\r\n  cursor: default;\r\n}\n.dsh-market-next--app .dsm-btn--light{\r\n  height: 38px;\r\n  min-width: 96px;\r\n  padding: 0 16px;\r\n  border-radius: 8px;\r\n  background: var(--dshm-hero-btn-bg);\r\n  color: var(--dshm-hero-btn-fg);\r\n  font-size: 13px;\r\n}\n.dsh-market-next--app .dsm-btn--light:hover{\r\n  background: var(--dshm-surface);\r\n}\n.dsh-market-next--app .dsm-btn--outline{\r\n  height: 38px;\r\n  padding: 0 14px;\r\n  border-color: var(--dshm-hero-border);\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: var(--dshm-hero-text);\r\n  font-size: 13px;\r\n  font-weight: 500;\r\n}\n.dsh-market-next--app .dsm-btn--outline:hover{\r\n  background: var(--dshm-hero-outline-hover);\r\n  border-color: var(--dshm-hero-muted);\r\n}\n.dsh-market-next--app .dsm-btn--ghost{\r\n  height: 30px;\r\n  padding: 0 8px;\r\n  background: transparent;\r\n  color: var(--dshm-text-3);\r\n  font-weight: 400;\r\n}\n.dsh-market-next--app .dsm-btn--ghost:hover{\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-btn:disabled{\r\n  pointer-events: none;\r\n  opacity: 1;\r\n}\n.dsh-market-next--app .dsm-btn--installing{\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-mobile-nav{\r\n  display: none;\r\n  gap: 18px;\r\n  padding: 0 16px 10px;\r\n  overflow-x: auto;\r\n  scrollbar-width: none;\r\n}\n.dsh-market-next--app .dsm-mobile-nav::-webkit-scrollbar{\r\n  display: none;\r\n}\n.dsh-market-next--app .dsm-mobile-nav-item{\r\n  flex: none;\r\n  padding: 10px 0;\r\n  border: 0;\r\n  background: transparent;\r\n  box-shadow: inset 0 -2px 0 transparent;\r\n  font: inherit;\r\n  font-size: 12.5px;\r\n  color: var(--dshm-text-3);\r\n  white-space: nowrap;\r\n  cursor: pointer;\r\n  transition: color 0.16s ease, box-shadow 0.16s ease;\r\n}\n.dsh-market-next--app .dsm-mobile-nav-item:hover{\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-mobile-nav-item.is-active{\r\n  color: var(--dshm-text);\r\n  font-weight: 600;\r\n  box-shadow: inset 0 -2px 0 var(--dshm-accent);\r\n}\n.dsh-market-next--app .dsm-scroll{\r\n  flex: 1 1 auto;\r\n  min-height: 0;\r\n  overflow-y: auto;\r\n  overflow-x: hidden;\r\n  scrollbar-width: thin;\r\n}\n.dsh-market-next--app .dsm-content{\r\n  width: 100%;\r\n  \r\n  max-width: 1680px;\r\n  \r\n  container-type: inline-size;\r\n  margin: 0 auto;\r\n  padding: 26px 32px 72px;\r\n  display: flex;\r\n  flex-direction: column;\r\n  min-height: 100%;\r\n}\n.dsh-market-next--app .dsm-content > :not(.dsm-grow){\r\n  flex: 0 0 auto;\r\n}\n.dsh-market-next--app .dsm-grow{\r\n  flex: 1 1 auto;\r\n  min-height: 0;\r\n}\n.dsh-market-next--app .dsm-featured-head{\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 12px;\r\n  margin-bottom: 12px;\r\n}\n.dsh-market-next--app .dsm-eyebrow{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  font-size: 10.5px;\r\n  font-weight: 600;\r\n  letter-spacing: 0.16em;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-eyebrow::before{\r\n  content: '';\r\n  display: inline-block;\r\n  width: 14px;\r\n  height: 1px;\r\n  background: var(--dshm-line-hi);\r\n}\n.dsh-market-next--app .dsm-link{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 4px;\r\n  padding: 6px 2px;\r\n  border: 0;\r\n  border-radius: 4px;\r\n  background: transparent;\r\n  font: inherit;\r\n  font-size: 12px;\r\n  color: var(--dshm-text-3);\r\n  text-decoration: none;\r\n  cursor: pointer;\r\n  transition: color 0.16s ease;\r\n}\n.dsh-market-next--app .dsm-link:hover{\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-hero-grid{\r\n  display: grid;\r\n  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);\r\n  gap: 16px;\r\n}\n.dsh-market-next--app .dsm-hero{\r\n  position: relative;\r\n  isolation: isolate;\r\n  display: flex;\r\n  flex-direction: column;\r\n  min-height: 344px;\r\n  padding: 26px 28px;\r\n  border-radius: var(--dshm-r-lg);\r\n  background: var(--dshm-hero-bg);\r\n  color: var(--dshm-hero-text);\r\n  overflow: hidden;\r\n}\n.dsh-market-next--app .dsm-hero-graphic{\r\n  position: absolute;\r\n  right: -26px;\r\n  bottom: -26px;\r\n  z-index: -1;\r\n  width: 310px;\r\n  height: auto;\r\n  color: var(--dshm-hero-art);\r\n  opacity: 1;\r\n  pointer-events: none;\r\n}\n.dsh-market-next--app .dsm-hero-body{\r\n  position: relative;\r\n  z-index: 1;\r\n  display: flex;\r\n  flex: 1 1 auto;\r\n  flex-direction: column;\r\n  min-width: 0;\r\n}\n.dsh-market-next--app .dsm-hero-eyebrow{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  font-size: 10px;\r\n  font-weight: 600;\r\n  letter-spacing: 0.16em;\r\n  color: var(--dshm-hero-muted);\r\n  text-transform: uppercase;\r\n}\n.dsh-market-next--app .dsm-hero-ver{\r\n  flex: none;\r\n  margin-left: auto;\r\n  color: var(--dshm-hero-ok);\r\n  font-family: ui-monospace, Menlo, Consolas, monospace;\r\n  font-size: 10.5px;\r\n  font-variant-numeric: tabular-nums;\r\n  letter-spacing: 0;\r\n  text-transform: none;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsm-hero-eyebrow .dsm-dot{\r\n  width: 3px;\r\n  height: 3px;\r\n  background: var(--dshm-hero-dot);\r\n}\n.dsh-market-next--app .dsm-hero-title{\r\n  margin: 16px 0 10px;\r\n  max-width: none;\r\n  font-size: clamp(23px, 2.1vw, 29px);\r\n  font-weight: 600;\r\n  line-height: 1.4;\r\n  letter-spacing: -0.015em;\r\n  color: var(--dshm-hero-text);\r\n  text-wrap: balance;\r\n}\n.dsh-market-next--app .dsm-hero-plugin{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  margin: 0 0 11px;\r\n}\n.dsh-market-next--app .dsm-hero-plugin-name{\r\n  font-family: var(--dshm-font-display);\r\n  font-size: 13px;\r\n  font-weight: 600;\r\n  letter-spacing: 0.03em;\r\n  line-height: 1.3;\r\n  color: var(--dshm-hero-text);\r\n}\n.dsh-market-next--app .dsm-hero-plugin-by{\r\n  margin-top: 0;\r\n  font-size: 11px;\r\n  color: var(--dshm-hero-muted);\r\n}\n.dsh-market-next--app .dsm-hero-desc{\r\n  max-width: 30em;\r\n  margin: 0 0 16px;\r\n  font-size: 12.5px;\r\n  line-height: 1.7;\r\n  color: var(--dshm-hero-muted);\r\n  display: -webkit-box;\r\n  -webkit-line-clamp: 2;\r\n  -webkit-box-orient: vertical;\r\n  overflow: hidden;\r\n}\n.dsh-market-next--app .dsm-hero-stats{\r\n  display: flex;\r\n  flex-wrap: wrap;\r\n  align-items: center;\r\n  gap: 6px 14px;\r\n  margin: 0 0 18px;\r\n  font-size: 11.5px;\r\n  color: var(--dshm-hero-meta);\r\n  font-variant-numeric: tabular-nums;\r\n}\n.dsh-market-next--app .dsm-hero-stats .dsm-stat svg{\r\n  color: var(--dshm-hero-dim);\r\n}\n.dsh-market-next--app .dsm-hero-stats .dsm-stat--ok{\r\n  color: var(--dshm-hero-ok);\r\n}\n.dsh-market-next--app .dsm-hero-stats .dsm-stat--eco{\r\n  color: var(--dshm-hero-eco);\r\n}\n.dsh-market-next--app .dsm-hero-stats .dsm-stat--eco svg{\r\n  color: currentColor;\r\n}\n.dsh-market-next--app .dsm-hero-risk{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 5px;\r\n  font-size: 11.5px;\r\n  color: var(--dshm-hero-muted);\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsm-hero-risk .dsm-dot{\r\n  width: 5px;\r\n  height: 5px;\r\n  background: currentColor;\r\n}\n.dsh-market-next--app .dsm-hero-risk.is-warn{\r\n  color: var(--dshm-hero-warn);\r\n}\n.dsh-market-next--app .dsm-hero-risk.is-bad{\r\n  color: var(--dshm-hero-bad);\r\n}\n.dsh-market-next--app .dsm-hero-risk.is-pending{\r\n  color: var(--dshm-hero-dim);\r\n}\n.dsh-market-next--app .dsm-hero-stats .dsm-stat--ok svg{\r\n  color: currentColor;\r\n}\n.dsh-market-next--app .dsm-hero-actions{\r\n  display: flex;\r\n  flex-wrap: wrap;\r\n  gap: 8px;\r\n  margin-top: auto;\r\n  padding-top: 0;\r\n}\n.dsh-market-next--app .dsm-spots{\r\n  display: grid;\r\n  grid-template-rows: 1fr 1fr;\r\n  gap: 16px;\r\n  min-width: 0;\r\n}\n.dsh-market-next--app .dsm-spot{\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 8px;\r\n  min-width: 0;\r\n  padding: 16px 16px 14px;\r\n  background: var(--dshm-surface);\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: var(--dshm-r-lg);\r\n  cursor: pointer;\r\n  transition: border-color 0.18s ease, box-shadow 0.18s ease;\r\n}\n.dsh-market-next--app .dsm-spot:hover{\r\n  border-color: var(--dshm-line-hi);\r\n  box-shadow: 0 1px 2px rgba(var(--dshm-shadow), 0.04);\r\n}\n.dsh-market-next--app .dsm-spot-top{\r\n  display: flex;\r\n  align-items: flex-start;\r\n  gap: 10px;\r\n}\n.dsh-market-next--app .dsm-spot-id{\r\n  flex: 1 1 0;\r\n  min-width: 0;\r\n}\n.dsh-market-next--app .dsm-spot-name{\r\n  margin: 0;\r\n  font-size: 13.5px;\r\n  font-weight: 600;\r\n  line-height: 1.4;\r\n  letter-spacing: -0.005em;\r\n  overflow-wrap: anywhere;\r\n}\n.dsh-market-next--app .dsm-spot-sub{\r\n  display: flex;\r\n  align-items: baseline;\r\n  gap: 8px;\r\n  margin-top: 2px;\r\n  font-size: 11px;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-spot-sub-text{\r\n  min-width: 0;\r\n  overflow: hidden;\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsm-spot-ver{\r\n  flex: none;\r\n  margin-left: auto;\r\n  color: var(--dshm-text-2);\r\n  font-family: ui-monospace, Menlo, Consolas, monospace;\r\n  font-size: 10.5px;\r\n  font-variant-numeric: tabular-nums;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsm-spot-desc{\r\n  margin: 0;\r\n  font-size: 12px;\r\n  line-height: 1.6;\r\n  color: var(--dshm-text-2);\r\n  display: -webkit-box;\r\n  -webkit-line-clamp: 2;\r\n  -webkit-box-orient: vertical;\r\n  overflow: hidden;\r\n  min-height: calc(2 * 1.6em);\r\n}\n.dsh-market-next--app .dsm-spot-foot{\r\n  display: flex;\r\n  align-items: center;\r\n  flex-wrap: wrap;\r\n  gap: 8px;\r\n  margin-top: auto;\r\n  padding-top: 4px;\r\n}\n.dsh-market-next--app .dsm-spot-count{\r\n  margin-left: 0;\r\n  font-size: 11px;\r\n  color: var(--dshm-text-3);\r\n  font-variant-numeric: tabular-nums;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsm-spot-foot .dsm-btn{\r\n  margin-left: auto;\r\n}\n.dsh-market-next--app .dsm-list-head{\r\n  display: flex;\r\n  align-items: flex-end;\r\n  justify-content: space-between;\r\n  gap: 16px;\r\n  flex-wrap: wrap;\r\n  margin: 38px 0 16px;\r\n}\n.dsh-market-next--app .dsm-list-head.is-flush{\r\n  margin-top: 0;\r\n}\n.dsh-market-next--app .dsm-list-title{\r\n  margin: 0;\r\n  font-size: 19px;\r\n  font-weight: 600;\r\n  line-height: 1.3;\r\n  letter-spacing: -0.01em;\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-list-meta{\r\n  margin: 3px 0 0;\r\n  font-size: 11.5px;\r\n  line-height: 1.5;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-list-tools{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 14px;\r\n  flex-wrap: wrap;\r\n}\n.dsh-market-next--app .dsm-cat-tool{\r\n  display: none;\r\n  align-items: center;\r\n  gap: 6px;\r\n}\n.dsh-market-next--app .dsm-tool-label{\r\n  font-size: 11.5px;\r\n  color: var(--dshm-text-3);\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsm-sort{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 6px;\r\n}\n.dsh-market-next--app .dsm-sort > span:first-child{\r\n  font-size: 11.5px;\r\n  color: var(--dshm-text-3);\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsm-select{\r\n  position: relative;\r\n  display: inline-flex;\r\n  align-items: center;\r\n}\n.dsh-market-next--app .dsm-select select{\r\n  appearance: none;\r\n  -webkit-appearance: none;\r\n  height: 34px;\r\n  padding: 0 30px 0 11px;\r\n  background: var(--dshm-surface);\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 8px;\r\n  font: inherit;\r\n  font-size: 12.5px;\r\n  color: var(--dshm-text-2);\r\n  cursor: pointer;\r\n  transition: border-color 0.16s ease;\r\n}\n.dsh-market-next--app .dsm-select select:hover{\r\n  border-color: var(--dshm-line-hi);\r\n}\n.dsh-market-next--app .dsm-select select:focus-visible{\r\n  outline: 2px solid var(--dshm-accent);\r\n  outline-offset: 2px;\r\n}\n.dsh-market-next--app .dsm-select > svg{\r\n  position: absolute;\r\n  right: 9px;\r\n  color: var(--dshm-text-3);\r\n  pointer-events: none;\r\n}\n.dsh-market-next--app .dsm-grid{\r\n  display: grid;\r\n  \r\n  grid-template-columns: repeat(3, minmax(0, 1fr));\r\n  gap: 16px;\r\n}\n@container (min-width: 1500px){\r\n  .dsh-market-next--app .dsm-grid {\r\n    grid-template-columns: repeat(4, minmax(0, 1fr));\r\n  }\r\n}\n@container (max-width: 899px){\r\n  .dsh-market-next--app .dsm-grid {\r\n    grid-template-columns: repeat(2, minmax(0, 1fr));\r\n  }\r\n}\n@container (max-width: 619px){\r\n  .dsh-market-next--app .dsm-grid {\r\n    grid-template-columns: minmax(0, 1fr);\r\n  }\r\n}\n.dsh-market-next--app .dsm-card{\r\n  display: flex;\r\n  flex-direction: column;\r\n  min-width: 0;\r\n  min-height: 214px;\r\n  padding: 17px 17px 14px;\r\n  background: var(--dshm-surface);\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 12px;\r\n  cursor: pointer;\r\n  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;\r\n}\n.dsh-market-next--app .dsm-card:hover .dsm-card-name{\r\n  color: var(--dshm-accent-text);\r\n}\n.dsh-market-next--app .dsm-card:hover{\r\n  border-color: var(--dshm-card-hover);\r\n  box-shadow: 0 6px 18px rgba(var(--dshm-shadow), 0.06), 0 18px 40px -24px rgba(var(--dshm-shadow), 0.18);\r\n  transform: translateY(-1px);\r\n}\n.dsh-market-next--app .dsm-card:focus-visible{\r\n  outline: 2px solid var(--dshm-accent);\r\n  outline-offset: 2px;\r\n}\n.dsh-market-next--app .dsm-card-head{\r\n  display: flex;\r\n  align-items: flex-start;\r\n  gap: 11px;\r\n}\n.dsh-market-next--app .dsm-card-id{\r\n  flex: 1 1 0;\r\n  min-width: 0;\r\n}\n.dsh-market-next--app .dsm-card-title-row{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 6px;\r\n  min-width: 0;\r\n}\n.dsh-market-next--app .dsm-card-title-row .dsm-card-name{\r\n  min-width: 0;\r\n  overflow: hidden;\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsm-card-name{\r\n  margin: 0;\r\n  font-size: 14.5px;\r\n  font-weight: 600;\r\n  line-height: 1.35;\r\n  letter-spacing: -0.005em;\r\n  overflow: hidden;\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsm-eco-tag{\r\n  flex: none;\r\n  padding: 1px 5px;\r\n  border: 1px solid var(--dshm-eco-border);\r\n  border-radius: 4px;\r\n  background: var(--dshm-eco-bg);\r\n  color: var(--dshm-eco-text);\r\n  font-size: 9.5px;\r\n  line-height: 1.5;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsm-card-sub{\r\n  display: flex;\r\n  align-items: baseline;\r\n  gap: 8px;\r\n  margin-top: 2px;\r\n  font-size: 11px;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-card-sub-text{\r\n  min-width: 0;\r\n  overflow: hidden;\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsm-card-ver{\r\n  flex: none;\r\n  margin-left: auto;\r\n  color: var(--dshm-text-2);\r\n  font-family: ui-monospace, Menlo, Consolas, monospace;\r\n  font-size: 10.5px;\r\n  font-variant-numeric: tabular-nums;\r\n  letter-spacing: 0;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsm-ai-tag{\r\n  display: inline-block;\r\n  margin-right: 5px;\r\n  padding: 0 4px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 3px;\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text-3);\r\n  font-size: 9px;\r\n  line-height: 1.6;\r\n  vertical-align: 1px;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsm-ai-tag--pick{\r\n  border-color: color-mix(in srgb, var(--dshm-accent) 32%, transparent);\r\n  background: color-mix(in srgb, var(--dshm-accent) 10%, transparent);\r\n  color: var(--dshm-accent);\r\n}\n.dsh-market-next--app .dsm-fav{\r\n  display: grid;\r\n  place-items: center;\r\n  flex: none;\r\n  width: 32px;\r\n  height: 32px;\r\n  margin: -5px -5px 0 0;\r\n  border: 0;\r\n  border-radius: 7px;\r\n  background: transparent;\r\n  color: var(--dshm-text-3);\r\n  cursor: pointer;\r\n  transition: background 0.16s ease, color 0.16s ease;\r\n}\n.dsh-market-next--app .dsm-fav:hover{\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-heart);\r\n}\n.dsh-market-next--app .dsm-fav.is-on{\r\n  color: var(--dshm-heart);\r\n}\n.dsh-market-next--app .dsm-fav.is-on svg{\r\n  fill: currentColor;\r\n}\n.dsh-market-next--app .dsm-card-desc{\r\n  margin: 10px 0 0;\r\n  min-height: calc(2 * 1.6em);\r\n  font-size: 12.5px;\r\n  line-height: 1.6;\r\n  color: var(--dshm-text-2);\r\n  display: -webkit-box;\r\n  -webkit-line-clamp: 2;\r\n  -webkit-box-orient: vertical;\r\n  overflow: hidden;\r\n}\n.dsh-market-next--app .dsm-card-stats{\r\n  display: flex;\r\n  flex-wrap: wrap;\r\n  align-items: center;\r\n  gap: 4px 12px;\r\n  margin-top: 10px;\r\n  font-size: 11.5px;\r\n  color: var(--dshm-text-3);\r\n  font-variant-numeric: tabular-nums;\r\n}\n.dsh-market-next--app .dsm-stat{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 4px;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsm-stat svg{\r\n  flex: none;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-stat--rating{\r\n  color: var(--dshm-text-2);\r\n}\n.dsh-market-next--app .dsm-stat--rating svg{\r\n  color: var(--dshm-star);\r\n  fill: var(--dshm-star);\r\n}\n.dsh-market-next--app .dsm-card-badges{\r\n  display: flex;\r\n  flex-wrap: wrap;\r\n  align-items: center;\r\n  gap: 5px;\r\n  margin: 9px 0 12px;\r\n  min-height: 0;\r\n}\n.dsh-market-next--app .dsm-card-foot{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  margin-top: auto;\r\n  padding-top: 12px;\r\n  border-top: 1px solid var(--dshm-line);\r\n}\n.dsh-market-next--app .dsm-card-badges + .dsm-card-foot{\r\n  margin-top: auto;\r\n}\n.dsh-market-next--app .dsm-detail{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 3px;\r\n  margin-left: auto;\r\n  padding: 6px 2px;\r\n  border-radius: 4px;\r\n  font-size: 11.5px;\r\n  color: var(--dshm-text-3);\r\n  white-space: nowrap;\r\n  transition: color 0.16s ease;\r\n}\n.dsh-market-next--app .dsm-card:hover .dsm-detail{\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-badge{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 4px;\r\n  max-width: 100%;\r\n  padding: 3px 6px;\r\n  border: 1px solid transparent;\r\n  border-radius: 5px;\r\n  background: var(--dshm-badge-bg);\r\n  color: var(--dshm-badge-text);\r\n  font-size: 10px;\r\n  font-weight: 500;\r\n  line-height: 1.5;\r\n  white-space: nowrap;\r\n  overflow: hidden;\r\n  text-overflow: ellipsis;\r\n}\n.dsh-market-next--app .dsm-badge--ok{\r\n  background: var(--dshm-success-soft);\r\n  border-color: var(--dshm-badge-ok-border);\r\n  color: var(--dshm-success);\r\n}\n.dsh-market-next--app .dsm-badge--warn{\r\n  background: var(--dshm-warn-soft);\r\n  border-color: var(--dshm-badge-warn-border);\r\n  color: var(--dshm-warn);\r\n}\n.dsh-market-next--app .dsm-badge--danger{\r\n  background: var(--dshm-danger-soft);\r\n  border-color: var(--dshm-badge-danger-border);\r\n  color: var(--dshm-danger);\r\n}\n.dsh-market-next--app .dsm-badge--info{\r\n  background: var(--dshm-accent-soft);\r\n  border-color: var(--dshm-badge-neutral-border);\r\n  color: var(--dshm-accent-text);\r\n}\n.dsh-market-next--app .dsm-badge--update{\r\n  background: var(--dshm-warn-soft);\r\n  border-color: var(--dshm-badge-warn-border);\r\n  color: var(--dshm-warn);\r\n}\n.dsh-market-next--app .dsm-badge--installed{\r\n  background: var(--dshm-success-soft);\r\n  border-color: var(--dshm-badge-ok-border);\r\n  color: var(--dshm-success);\r\n}\n.dsh-market-next--app .dsm-badge--eco{\r\n  background: var(--dshm-eco-bg);\r\n  border-color: var(--dshm-eco-border);\r\n  color: var(--dshm-eco-text);\r\n}\n.dsh-market-next--app .dsm-badge:not([class*='--']){\r\n  border-color: var(--dshm-badge-neutral-border);\r\n}\n.dsh-market-next--app .dsm-dot{\r\n  flex: none;\r\n  width: 5px;\r\n  height: 5px;\r\n  border-radius: 50%;\r\n  background: currentColor;\r\n}\n.dsh-market-next--app .dsm-hero .dsm-badge--ok{\r\n  background: var(--dshm-hero-chip);\r\n  border-color: transparent;\r\n  color: var(--dshm-hero-ok);\r\n}\n.dsh-market-next--app .dsm-hero .dsm-btn--installed{\r\n  background: var(--dshm-hero-chip);\r\n  border-color: transparent;\r\n  color: var(--dshm-hero-ok);\r\n}\n.dsh-market-next--app .dsm-tile{\r\n  flex: none;\r\n  display: grid;\r\n  place-items: center;\r\n  overflow: hidden;\r\n}\n.dsh-market-next--app .dsm-skel{\r\n  border-radius: 6px;\r\n  background: linear-gradient(90deg, var(--dshm-skel) 25%, var(--dshm-skel-hi) 37%, var(--dshm-skel) 63%);\r\n  background-size: 400% 100%;\r\n  animation: dsm-shimmer 1.4s ease infinite;\r\n}\n@keyframes dsm-shimmer{\r\n  0% {\r\n    background-position: 100% 50%;\r\n  }\r\n  100% {\r\n    background-position: 0 50%;\r\n  }\r\n}\n.dsh-market-next--app .dsm-hero--skeleton{\r\n  justify-content: flex-start;\r\n}\n.dsh-market-next--app .dsm-skel-dark{\r\n  display: block;\r\n  background: var(--dshm-hero-chip);\r\n  border-radius: 6px;\r\n}\n.dsh-market-next--app .dsm-skel-tile{\r\n  width: 40px;\r\n  height: 40px;\r\n  border-radius: 10px;\r\n}\n.dsh-market-next--app .dsm-skel-line{\r\n  height: 10px;\r\n}\n.dsh-market-next--app .dsm-empty{\r\n  grid-column: 1 / -1;\r\n  display: flex;\r\n  flex-direction: column;\r\n  align-items: center;\r\n  gap: 9px;\r\n  padding: 56px 24px;\r\n  background: var(--dshm-surface-2);\r\n  border: 1px dashed var(--dshm-line-hi);\r\n  border-radius: var(--dshm-r-lg);\r\n  text-align: center;\r\n}\n.dsh-market-next--app .dsm-empty-title{\r\n  margin: 0;\r\n  font-size: 15px;\r\n  font-weight: 600;\r\n}\n.dsh-market-next--app .dsm-empty-text{\r\n  max-width: 34em;\r\n  margin: 0;\r\n  font-size: 12.5px;\r\n  line-height: 1.7;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-muted{\r\n  font-size: 12.5px;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-updates{\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 10px;\r\n  max-width: 880px;\r\n  margin-top: 0;\r\n}\n.dsh-market-next--app .dsm-update-row{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 13px;\r\n  padding: 14px 16px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 12px;\r\n  background: var(--dshm-surface);\r\n}\n.dsh-market-next--app .dsm-update-body{\r\n  min-width: 0;\r\n  flex: 1 1 auto;\r\n}\n.dsh-market-next--app .dsm-update-name{\r\n  font-size: 14px;\r\n  font-weight: 600;\r\n  color: var(--dshm-text);\r\n  overflow: hidden;\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsm-update-versions{\r\n  margin-top: 3px;\r\n  font-family: var(--dshm-mono);\r\n  font-size: 11.5px;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-update-versions b{\r\n  font-weight: 600;\r\n  color: var(--dshm-success);\r\n}\n.dsh-market-next--app .dsm-update-actions{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  flex: none;\r\n}\n.dsh-market-next--app .dsm-view-head{\r\n  display: flex;\r\n  align-items: flex-end;\r\n  justify-content: space-between;\r\n  gap: 16px;\r\n  flex-wrap: wrap;\r\n  margin: 0 0 16px;\r\n}\n.dsh-market-next--app .dsm-view-head-actions{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n}\n.dsh-market-next--app .dsh-market-next__filters{\r\n  margin: 0 0 18px;\r\n  padding: 14px 16px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: var(--dshm-r-md);\r\n  background: var(--dshm-surface);\r\n}\n.dsh-market-next--app .dsh-market-next__pills{\r\n  display: flex;\r\n  flex-wrap: wrap;\r\n  gap: 2px;\r\n  flex: 0 0 auto;\r\n  margin: 0 0 16px;\r\n  padding: 3px;\r\n  width: fit-content;\r\n  max-width: 100%;\r\n  background: var(--dshm-surface-2);\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 9px;\r\n}\n.dsh-market-next--app .dsh-market-next__pill{\r\n  height: 30px;\r\n  padding: 0 12px;\r\n  border: 0;\r\n  border-radius: 6px;\r\n  background: transparent;\r\n  color: var(--dshm-text-2);\r\n  font-size: 12.5px;\r\n}\n.dsh-market-next--app .dsh-market-next__pill:hover{\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsh-market-next__pill--active{\r\n  background: var(--dshm-surface);\r\n  color: var(--dshm-text);\r\n  font-weight: 600;\r\n  box-shadow: 0 1px 2px rgba(var(--dshm-shadow), 0.08);\r\n}\n.dsh-market-next--app .dsh-market-next__rank{\r\n  flex: 0 0 auto;\r\n  margin-top: 0;\r\n}\n.dsh-market-next--app .dsh-market-next__rank-list{\r\n  display: flex;\r\n  flex: 0 0 auto;\r\n  flex-direction: column;\r\n  gap: 0;\r\n  margin: 0;\r\n  padding: 0;\r\n  list-style: none;\r\n  border-top: 1px solid var(--dshm-line);\r\n}\n.dsh-market-next--app .dsh-market-next__rank-row{\r\n  border: 0;\r\n  border-bottom: 1px solid var(--dshm-line);\r\n  border-radius: 0;\r\n  background: transparent;\r\n}\n.dsh-market-next--app .dsh-market-next__rank-main{\r\n  gap: 14px;\r\n}\n.dsh-market-next--app .dsh-market-next__rank-install{\r\n  flex: 0 0 auto;\r\n  height: 32px;\r\n  min-width: 82px;\r\n  padding: 0 12px;\r\n  border: 0;\r\n  border-radius: 7px;\r\n  background: var(--dshm-text);\r\n  color: var(--dshm-surface);\r\n  font: inherit;\r\n  font-size: 12px;\r\n  font-weight: 500;\r\n  opacity: 1;\r\n  cursor: pointer;\r\n}\n.dsh-market-next--app .dsh-market-next__rank-install:hover{\r\n  background: var(--dshm-btn-hover);\r\n  color: var(--dshm-surface);\r\n}\n.dsh-market-next--app .dsh-market-next__installed > .dsh-market-next__toolbar-meta{\r\n  display: none;\r\n}\n.dsh-market-next--app .dsh-market-next__settings{\r\n  padding: 24px 24px 20px;\r\n  overflow-y: auto;\r\n}\n.dsh-market-next--app .dsh-market-next__footer{\r\n  margin-top: 32px;\r\n  padding-top: 14px;\r\n  border-top: 1px solid var(--dshm-line);\r\n  display: flex;\r\n  flex-wrap: wrap;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 8px;\r\n  font-size: 11px;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsh-market-next__feedback{\r\n  position: relative;\r\n  flex: none;\r\n}\n.dsh-market-next--app .dsh-market-next__feedback-pop{\r\n  position: absolute;\r\n  top: calc(100% + 7px);\r\n  right: 0;\r\n  z-index: 30;\r\n  width: min(300px, 78vw);\r\n  padding: 8px;\r\n  border: 1px solid var(--dshm-line-hi);\r\n  border-radius: 12px;\r\n  background: var(--dshm-surface);\r\n  box-shadow:\r\n    0 2px 6px rgb(0 0 0 / 6%),\r\n    0 18px 40px -28px rgb(var(--dshm-shadow) / calc(0.9 * var(--dshm-shadow-k)));\r\n  text-align: left;\r\n}\n.dsh-market-next--app .dsh-market-next__feedback-head{\r\n  padding: 4px 8px 2px;\r\n  color: var(--dshm-text);\r\n  font-size: 11px;\r\n  font-weight: 650;\r\n  letter-spacing: 0.02em;\r\n}\n.dsh-market-next--app .dsh-market-next__feedback-desc{\r\n  margin: 0;\r\n  padding: 0 8px 8px;\r\n  color: var(--dshm-text-3);\r\n  font-size: 11px;\r\n  line-height: 1.6;\r\n}\n.dsh-market-next--app .dsh-market-next__feedback-route{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  padding: 8px;\r\n  border-radius: 8px;\r\n  color: var(--dshm-text-2);\r\n  font-size: 12px;\r\n  text-decoration: none;\r\n}\n.dsh-market-next--app .dsh-market-next__feedback-route:hover{\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text);\r\n}\n@media (max-width: 1360px){.dsh-market-next--app .dsm-hero-graphic{\r\n    display: none;\r\n  }}\n@media (max-width: 1080px){.dsh-market-next--app,.dsh-market-next--app.dsh-market-next--rail-collapsed{\r\n    grid-template-columns: minmax(0, 1fr);\r\n  }\n.dsh-market-next--app .dsm-side{\r\n    display: none;\r\n  }\n.dsh-market-next--app .dsm-mobile-brand{\r\n    display: inline-flex;\r\n  }\n.dsh-market-next--app .dsm-mobile-nav{\r\n    display: flex;\r\n  }\n.dsh-market-next--app .dsm-cat-tool{\r\n    display: flex;\r\n  }\n.dsh-market-next--app .dsm-hero-grid{\r\n    grid-template-columns: minmax(0, 1fr);\r\n  }\n.dsh-market-next--app .dsm-spots{\r\n    grid-template-columns: repeat(2, minmax(0, 1fr));\r\n    grid-template-rows: none;\r\n  }\n.dsh-market-next--app .dsm-hero{\r\n    min-height: 0;\r\n  }\n.dsh-market-next--app .dsm-content{\r\n    padding: 22px 28px 64px;\r\n  }}\n@media (max-width: 900px){.dsh-market-next--app .dsm-topbar-inner{\r\n    padding: 12px 24px;\r\n  }\n.dsh-market-next--app .dsm-content{\r\n    padding: 20px 24px 56px;\r\n  }}\n@media (max-width: 720px){.dsh-market-next--app .dsm-topbar-inner{\r\n    flex-wrap: wrap;\r\n    gap: 10px;\r\n    padding: 12px 16px;\r\n    min-height: 0;\r\n  }\n.dsh-market-next--app .dsm-mobile-brand{\r\n    order: 1;\r\n  }\n.dsh-market-next--app .dsm-btn--star{\r\n    width: 36px;\r\n    padding: 0;\r\n    font-size: 0;\r\n    gap: 0;\r\n  }\n.dsh-market-next--app .dsm-top-actions{\r\n    order: 2;\r\n  }\n.dsh-market-next--app .dsm-search{\r\n    order: 3;\r\n    flex-basis: 100%;\r\n    max-width: none;\r\n  }\n.dsh-market-next--app .dsm-mobile-nav{\r\n    padding: 0 16px 10px;\r\n  }\n.dsh-market-next--app .dsm-content{\r\n    padding: 18px 16px 48px;\r\n  }\n.dsh-market-next--app .dsm-list-head{\r\n    margin: 28px 0 14px;\r\n  }\n.dsh-market-next--app .dsm-list-tools{\r\n    width: 100%;\r\n  }\n.dsh-market-next--app .dsm-list-tools > .dsm-cat-tool,.dsh-market-next--app .dsm-list-tools > .dsm-sort{\r\n    flex: 1 1 0;\r\n    min-width: 0;\r\n  }\n.dsh-market-next--app .dsm-select{\r\n    flex: 1 1 auto;\r\n    min-width: 0;\r\n  }\n.dsh-market-next--app .dsm-select select{\r\n    width: 100%;\r\n  }\n.dsh-market-next--app .dsm-search input{\r\n    font-size: 16px;\r\n  }\n.dsh-market-next--app .dsm-fav{\r\n    width: 40px;\r\n    height: 40px;\r\n    margin: -6px -6px 0 0;\r\n  }\n.dsh-market-next--app .dsm-btn--black,.dsh-market-next--app .dsm-btn--update,.dsh-market-next--app .dsm-btn--installed{\r\n    height: 38px;\r\n    min-width: 88px;\r\n  }\n.dsh-market-next--app .dsm-search-clear{\r\n    width: 32px;\r\n    height: 32px;\r\n  }\n.dsh-market-next--app .dsm-detail{\r\n    padding: 12px 4px;\r\n  }\n.dsh-market-next--app .dsm-hero{\r\n    padding: 22px;\r\n  }\n.dsh-market-next--app .dsm-spots{\r\n    grid-template-columns: minmax(0, 1fr);\r\n  }\n.dsh-market-next--app .dsh-market-next__footer{\r\n    margin-top: 26px;\r\n  }}\n@media (max-width: 520px){.dsh-market-next--app .dsm-update-alert{\r\n    padding: 0 7px;\r\n    gap: 5px;\r\n  }\n.dsh-market-next--app .dsm-update-alert-label{\r\n    display: none;\r\n  }\n.dsh-market-next--app .dsm-btn--publish{\r\n    width: 40px;\r\n    height: 40px;\r\n    padding: 0;\r\n    font-size: 0;\r\n    gap: 0;\r\n  }\n.dsh-market-next--app .dsm-hero-title{\r\n    font-size: 22px;\r\n  }\n.dsh-market-next--app .dsm-card{\r\n    padding: 15px 15px 13px;\r\n  }\n.dsh-market-next--app .dsm-btn--publish svg{\r\n    width: 16px;\r\n    height: 16px;\r\n  }}\n.dsh-market-next--app.dsh-market-next--embedded{\r\n  display: block;\r\n  height: auto;\r\n  min-height: 0;\r\n  overflow: visible;\r\n  background: transparent;\r\n}\n.dsh-market-next--embedded .dsm-side{\r\n  display: none;\r\n}\n.dsh-market-next--embedded .dsm-main{\r\n  height: auto;\r\n}\n.dsh-market-next--embedded .dsm-topbar{\r\n  border-bottom: 0;\r\n  background: transparent;\r\n}\n.dsh-market-next--embedded .dsm-topbar-inner{\r\n  padding: 0 0 12px;\r\n  min-height: 0;\r\n}\n.dsh-market-next--embedded .dsm-mobile-nav{\r\n  display: flex;\r\n  padding: 0 0 8px;\r\n}\n.dsh-market-next--embedded .dsm-scroll{\r\n  overflow: visible;\r\n}\n.dsh-market-next--embedded .dsm-content{\r\n  min-height: 0;\r\n  padding: 0 0 24px;\r\n}\n.dsh-market-next--embedded .dsm-cat-tool{\r\n  display: flex;\r\n}\n.dsh-market-next--app .dsh-market-next__overlay{\r\n  z-index: 56;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-overlay{\r\n  position: fixed;\r\n  inset: 0;\r\n  z-index: 55;\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  padding: 24px;\r\n  background: var(--dshm-scrim);\r\n  -webkit-backdrop-filter: blur(2px);\r\n  backdrop-filter: blur(2px);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-sheet{\r\n  width: min(760px, calc(100vw - 48px));\r\n  max-height: min(calc(100vh - 48px), 880px);\r\n  padding: 0;\r\n  overflow: hidden;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: var(--dshm-r-lg);\r\n  background: var(--dshm-surface);\r\n  color: var(--dshm-text);\r\n  box-shadow: 0 28px 80px rgba(var(--dshm-shadow), 0.26);\r\n}\n.dsh-market-next--app .dsh-market-next__detail{\r\n  display: flex;\r\n  flex-direction: column;\r\n  height: auto;\r\n  max-height: min(calc(100vh - 48px), 880px);\r\n  position: relative;\r\n  background: var(--dshm-surface);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-head{\r\n  display: flex;\r\n  align-items: flex-start;\r\n  gap: 14px;\r\n  flex: none;\r\n  padding: 36px 40px 26px;\r\n  background: transparent;\r\n  border-bottom: 0;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-icon{\r\n  flex: none;\r\n  width: 48px;\r\n  height: 48px;\r\n  display: grid;\r\n  place-items: center;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 13px;\r\n  background: var(--dshm-surface-2);\r\n  overflow: hidden;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-head-main{\r\n  flex: 1 1 0;\r\n  min-width: 0;\r\n  padding-top: 1px;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-title-row{\r\n  display: flex;\r\n  align-items: center;\r\n  flex-wrap: wrap;\r\n  gap: 7px;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-title{\r\n  margin: 0;\r\n  font-size: 19px;\r\n  font-weight: 600;\r\n  line-height: 1.3;\r\n  letter-spacing: -0.015em;\r\n  overflow-wrap: anywhere;\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-ver{\r\n  padding: 1px 6px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 5px;\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text-2);\r\n  font-family: var(--dshm-mono);\r\n  font-size: 10.5px;\r\n  line-height: 1.55;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-gh{\r\n  display: inline-grid;\r\n  place-items: center;\r\n  flex: none;\r\n  width: 22px;\r\n  height: 22px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 50%;\r\n  color: var(--dshm-text-2);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-gh:hover{\r\n  color: var(--dshm-text);\r\n  border-color: var(--dshm-line-hi);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-gh svg{\r\n  width: 12px;\r\n  height: 12px;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-byline{\r\n  margin-top: 4px;\r\n  font-size: 12px;\r\n  color: var(--dshm-text-3);\r\n  font-variant-numeric: tabular-nums;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-author{\r\n  padding: 0;\r\n  border: 0;\r\n  background: transparent;\r\n  color: var(--dshm-text-2);\r\n  font: inherit;\r\n  font-size: 12px;\r\n  cursor: pointer;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-author:hover{\r\n  color: var(--dshm-accent-text);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-close{\r\n  display: grid;\r\n  place-items: center;\r\n  flex: none;\r\n  width: 36px;\r\n  height: 36px;\r\n  margin: 6px 4px 0 0;\r\n  border: 0;\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: var(--dshm-text-2);\r\n  cursor: pointer;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-close:hover{\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-close svg{\r\n  width: 16px;\r\n  height: 16px;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-body{\r\n  flex: 1 1 auto;\r\n  min-height: 0;\r\n  overflow-y: auto;\r\n  overscroll-behavior: contain;\r\n  padding: 30px 40px 34px;\r\n  \r\n  grid-auto-rows: max-content;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-desc{\r\n  \r\n  max-width: none;\r\n  margin: 0;\r\n  font-size: 13px;\r\n  line-height: 1.75;\r\n  color: var(--dshm-text-2);\r\n  overflow-wrap: anywhere;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-raw{\r\n  margin: 12px 0 0;\r\n  padding-top: 10px;\r\n  border-top: 1px dashed var(--dshm-line);\r\n  font-size: 12.5px;\r\n  line-height: 1.7;\r\n  color: var(--dshm-text-3);\r\n  overflow-wrap: anywhere;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-raw-label{\r\n  margin-right: 6px;\r\n  font-size: 10.5px;\r\n  letter-spacing: 0.02em;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-factrow{\r\n  display: grid;\r\n  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(158px, 1.2fr);\r\n  gap: 0;\r\n  margin-top: 18px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: var(--dshm-r-md);\r\n  overflow: hidden;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-fact{\r\n  display: grid;\r\n  align-content: start;\r\n  gap: 4px;\r\n  min-width: 0;\r\n  padding: 12px 14px 14px;\r\n  border-right: 1px solid var(--dshm-line);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-fact-k{\r\n  font-size: 10.5px;\r\n  line-height: 1.5;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-fact-v{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 5px;\r\n  min-width: 0;\r\n  font-family: var(--dshm-font-display);\r\n  font-size: 17px;\r\n  font-weight: 600;\r\n  line-height: 1.3;\r\n  letter-spacing: -0.01em;\r\n  color: var(--dshm-text);\r\n  font-variant-numeric: tabular-nums;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-fact-v small{\r\n  font-family: var(--dshm-sans, inherit);\r\n  font-size: 10.5px;\r\n  font-weight: 400;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-fact-v .is-good{\r\n  color: var(--dshm-success);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-fact-author{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 10px;\r\n  min-width: 0;\r\n  padding: 11px 14px;\r\n  border: 0;\r\n  background: var(--dshm-surface-2);\r\n  color: inherit;\r\n  text-align: left;\r\n  cursor: pointer;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-fact-author:hover{\r\n  background: var(--dshm-accent-soft);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-avatar{\r\n  display: grid;\r\n  place-items: center;\r\n  flex: none;\r\n  width: 30px;\r\n  height: 30px;\r\n  border-radius: 50%;\r\n  background: var(--dshm-avatar-bg);\r\n  border: 1px solid var(--dshm-avatar-border);\r\n  color: var(--dshm-text-2);\r\n  font-size: 11px;\r\n  font-weight: 600;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-author-main{\r\n  display: grid;\r\n  gap: 1px;\r\n  min-width: 0;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-author-name{\r\n  font-size: 12px;\r\n  font-weight: 600;\r\n  overflow: hidden;\r\n  white-space: nowrap;\r\n  text-overflow: ellipsis;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-author-k{\r\n  font-size: 10.5px;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-label{\r\n  margin: 22px 0 10px;\r\n  font-size: 13px;\r\n  font-weight: 600;\r\n  letter-spacing: -0.005em;\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-audit{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 12px;\r\n  padding: 12px 14px;\r\n  border: 1px solid var(--dshm-badge-ok-border);\r\n  border-radius: var(--dshm-r-md);\r\n  background: var(--dshm-success-soft);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-audit-grade{\r\n  display: grid;\r\n  place-items: center;\r\n  flex: none;\r\n  width: 30px;\r\n  height: 30px;\r\n  border-radius: 8px;\r\n  background: var(--dshm-success-soft);\r\n  color: var(--dshm-success);\r\n  font-family: var(--dshm-font-display);\r\n  font-size: 15px;\r\n  font-weight: 600;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-audit-grade svg{\r\n  display: block;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-audit-dash{\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-audit.is-pending{\r\n  background: var(--dshm-surface-2);\r\n  border-color: var(--dshm-line);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-audit.is-pending .dsh-market-next__detail-audit-grade{\r\n  background: var(--dshm-surface);\r\n  border: 1px solid var(--dshm-line);\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-audit.is-pending .dsh-market-next__detail-audit-title{\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-audit.is-pending .dsh-market-next__detail-audit-sub{\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-audit.is-pending .dsh-market-next__detail-audit-when{\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-audit.is-warn{\r\n  background: var(--dshm-warn-soft);\r\n  border-color: var(--dshm-badge-warn-border);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-audit.is-warn .dsh-market-next__detail-audit-grade{\r\n  background: var(--dshm-warn-soft);\r\n  color: var(--dshm-warn);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-audit.is-warn .dsh-market-next__detail-audit-title,.dsh-market-next--app .dsh-market-next__detail-audit.is-warn .dsh-market-next__detail-audit-when{\r\n  color: var(--dshm-warn);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-audit.is-danger{\r\n  background: var(--dshm-danger-soft);\r\n  border-color: var(--dshm-badge-danger-border);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-audit.is-danger .dsh-market-next__detail-audit-grade{\r\n  background: var(--dshm-danger-soft);\r\n  color: var(--dshm-danger);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-audit.is-danger .dsh-market-next__detail-audit-title,.dsh-market-next--app .dsh-market-next__detail-audit.is-danger .dsh-market-next__detail-audit-when{\r\n  color: var(--dshm-danger);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-audit-title{\r\n  margin: 0;\r\n  font-size: 12.5px;\r\n  font-weight: 600;\r\n  color: var(--dshm-success);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-audit-sub{\r\n  margin: 1px 0 0;\r\n  font-size: 11px;\r\n  line-height: 1.5;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-audit-when{\r\n  display: grid;\r\n  justify-items: end;\r\n  gap: 1px;\r\n  margin-left: auto;\r\n  font-size: 11px;\r\n  color: var(--dshm-success);\r\n  text-align: right;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-audit-link{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 3px;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-caps{\r\n  display: grid;\r\n  gap: 9px;\r\n  margin: 0;\r\n  padding: 0;\r\n  list-style: none;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-caps li{\r\n  display: flex;\r\n  align-items: flex-start;\r\n  gap: 9px;\r\n  font-size: 12.5px;\r\n  line-height: 1.65;\r\n  color: var(--dshm-text-2);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-caps svg{\r\n  flex: none;\r\n  margin-top: 4px;\r\n  color: var(--dshm-success);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-meta{\r\n  display: flex;\r\n  align-items: center;\r\n  flex-wrap: wrap;\r\n  gap: 10px;\r\n  margin: 22px 0 0;\r\n  font-size: 11px;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-src{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 3px;\r\n  color: var(--dshm-text-2);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-src{\r\n  display: flex;\r\n  align-items: center;\r\n  flex-wrap: wrap;\r\n  gap: 10px;\r\n  font-size: 11px;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-src-sep{\r\n  width: 1px;\r\n  height: 10px;\r\n  background: var(--dshm-line-hi);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-src a{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 3px;\r\n  color: var(--dshm-text-2);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-src a:hover{\r\n  color: var(--dshm-accent-text);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-foot{\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 12px;\r\n  flex: none;\r\n  padding: 22px 40px 24px;\r\n  border-top: 1px solid var(--dshm-line);\r\n  background: var(--dshm-surface);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-foot-left{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 12px;\r\n  min-width: 0;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-vempty{\r\n  align-self: center;\r\n  font-size: 11px;\r\n  color: var(--dshm-text-3);\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-vmenu{\r\n  left: auto;\r\n  right: 0;\r\n  width: min(560px, calc(100vw - 40px));\r\n  padding: 8px;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-vhead,.dsh-market-next--app .dsh-market-next__detail-vlist .dsh-market-next__detail-vrow{\r\n  display: grid;\r\n  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.75fr) minmax(0, 0.9fr);\r\n  gap: 10px;\r\n  align-items: center;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-vhead{\r\n  padding: 5px 10px 8px;\r\n  border-bottom: 1px solid var(--dshm-line);\r\n  font-size: 10.5px;\r\n  color: var(--dshm-text-3);\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-vlist .dsh-market-next__detail-vrow{\r\n  min-height: 40px;\r\n  padding: 8px 10px;\r\n  border-radius: 7px;\r\n  cursor: pointer;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-vrow.is-current,.dsh-market-next--app .dsh-market-next__detail-vrow[aria-selected='true']{\r\n  background: var(--dshm-accent-soft);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-vrow-dsh{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 6px;\r\n  min-width: 0;\r\n  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;\r\n  font-size: 11px;\r\n  color: var(--dshm-text);\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-vcurrent{\r\n  padding: 1px 5px;\r\n  border: 1px solid var(--dshm-accent-soft);\r\n  border-radius: 4px;\r\n  background: var(--dshm-surface);\r\n  color: var(--dshm-accent);\r\n  font-family: var(--dshm-font-display);\r\n  font-size: 9px;\r\n  line-height: 1.5;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-vrow-result{\r\n  font-size: 11px;\r\n  font-weight: 600;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-vrow-result.is-passed{\r\n  color: var(--dshm-success);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-vrow-result.is-passed.is-install{\r\n  color: var(--dshm-accent);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-vrow-result.is-failed{\r\n  color: var(--dshm-danger);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-vrow-plugin,.dsh-market-next--app .dsh-market-next__detail-vrow-date{\r\n  font-size: 10.5px;\r\n  color: var(--dshm-text-3);\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-vbtn{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 6px;\r\n  height: 38px;\r\n  padding: 0 12px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: var(--dshm-r-md);\r\n  background: var(--dshm-surface);\r\n  color: var(--dshm-text-2);\r\n  font: inherit;\r\n  font-size: 12px;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-vbtn:hover{\r\n  border-color: var(--dshm-line-hi);\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-vlabel{\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-vmono{\r\n  font-family: var(--dshm-mono);\r\n  font-size: 10.5px;\r\n  color: var(--dshm-text-2);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-actions{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  margin-left: auto;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-author{\r\n  font-weight: 600;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-btn{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  height: 38px;\r\n  min-width: 96px;\r\n  padding: 0 16px;\r\n  border: 1px solid transparent;\r\n  border-radius: var(--dshm-r-md);\r\n  font: inherit;\r\n  font-size: 13px;\r\n  font-weight: 500;\r\n  cursor: pointer;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-btn--primary{\r\n  background: var(--dshm-accent);\r\n  color: var(--dshm-surface);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-btn--primary:hover{\r\n  background: var(--dshm-accent-text);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-btn--danger{\r\n  background: var(--dshm-danger);\r\n  color: var(--dshm-surface);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-btn-ghost{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  height: 38px;\r\n  padding: 0 10px;\r\n  border: 0;\r\n  border-radius: var(--dshm-r-md);\r\n  background: transparent;\r\n  color: var(--dshm-text-3);\r\n  font: inherit;\r\n  font-size: 12px;\r\n  cursor: pointer;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-btn-ghost:hover{\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text);\r\n}\n@media (max-width: 720px){.dsh-market-next--app .dsh-market-next__detail-overlay{\r\n    padding: 12px;\r\n  }\n.dsh-market-next--app .dsh-market-next__detail-sheet{\r\n    width: calc(100vw - 24px);\r\n    max-height: calc(100dvh - 24px);\r\n  }\n.dsh-market-next--app .dsh-market-next__detail-head{\r\n    padding: 18px 16px 0 18px;\r\n  }\n.dsh-market-next--app .dsh-market-next__detail-body{\r\n    padding: 15px 18px 20px;\r\n  }\n.dsh-market-next--app .dsh-market-next__detail-factrow{\r\n    grid-template-columns: repeat(2, minmax(0, 1fr));\r\n  }\n.dsh-market-next--app .dsh-market-next__detail-fact:nth-child(2),.dsh-market-next--app .dsh-market-next__detail-fact:nth-child(4){\r\n    border-right: 0;\r\n  }\n.dsh-market-next--app .dsh-market-next__detail-fact:nth-child(1),.dsh-market-next--app .dsh-market-next__detail-fact:nth-child(2){\r\n    border-bottom: 1px solid var(--dshm-line);\r\n  }\n.dsh-market-next--app .dsh-market-next__detail-fact-author{\r\n    grid-column: 1 / -1;\r\n    border-top: 1px solid var(--dshm-line);\r\n  }\n.dsh-market-next--app .dsh-market-next__detail-foot{\r\n    flex-wrap: wrap;\r\n    padding: 13px 18px 15px;\r\n  }}\n.dsh-market-next--app .dsm-settings{\r\n  position: relative;\r\n  display: flex;\r\n  flex-direction: column;\r\n  width: min(620px, calc(100vw - 40px));\r\n  max-height: min(88vh, 840px);\r\n  overflow: hidden;\r\n  background: var(--dshm-surface);\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: var(--dshm-r-lg);\r\n  box-shadow: 0 28px 80px rgba(var(--dshm-shadow), 0.26);\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-set-head{\r\n  display: flex;\r\n  align-items: flex-start;\r\n  gap: 12px;\r\n  flex: none;\r\n  padding: 22px 20px 16px 24px;\r\n  border-bottom: 1px solid var(--dshm-line);\r\n}\n.dsh-market-next--app .dsm-set-head h2{\r\n  margin: 0;\r\n  font-size: 17px;\r\n  font-weight: 600;\r\n  letter-spacing: -0.01em;\r\n}\n.dsh-market-next--app .dsm-set-sub{\r\n  margin: 3px 0 0;\r\n  font-size: 11.5px;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-set-close{\r\n  display: grid;\r\n  place-items: center;\r\n  flex: none;\r\n  width: 36px;\r\n  height: 36px;\r\n  margin: -3px -4px 0 auto;\r\n  border: 0;\r\n  border-radius: 8px;\r\n  background: transparent;\r\n  color: var(--dshm-text-2);\r\n  cursor: pointer;\r\n}\n.dsh-market-next--app .dsm-set-close:hover{\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-set-body{\r\n  flex: 1 1 auto;\r\n  min-height: 0;\r\n  overflow-y: auto;\r\n  overscroll-behavior: contain;\r\n  padding: 4px 24px 6px;\r\n}\n.dsh-market-next--app .dsm-set-sec{\r\n  padding: 18px 0 20px;\r\n}\n.dsh-market-next--app .dsm-set-sec-h{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  font-size: 12.5px;\r\n  font-weight: 600;\r\n}\n.dsh-market-next--app .dsm-set-kicker{\r\n  font-family: var(--dshm-mono);\r\n  font-size: 9.5px;\r\n  font-weight: 400;\r\n  letter-spacing: 0.12em;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-set-sec-d{\r\n  margin: 5px 0 0;\r\n  max-width: 58ch;\r\n  font-size: 11.5px;\r\n  line-height: 1.7;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-set-note{\r\n  display: flex;\r\n  align-items: flex-start;\r\n  gap: 8px;\r\n  margin-top: 12px;\r\n  padding: 10px 12px;\r\n  border: 1px solid var(--dshm-note-border);\r\n  border-radius: 8px;\r\n  background: var(--dshm-note-bg);\r\n  font-size: 11px;\r\n  line-height: 1.65;\r\n  color: var(--dshm-text-2);\r\n}\n.dsh-market-next--app .dsm-set-note svg{\r\n  flex: none;\r\n  margin-top: 2px;\r\n  color: var(--dshm-accent);\r\n}\n.dsh-market-next--app .dsm-set-group{\r\n  margin-top: 10px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: var(--dshm-r-md);\r\n  overflow: hidden;\r\n  background: var(--dshm-surface);\r\n}\n.dsh-market-next--app .dsm-set-row{\r\n  display: flex;\r\n  align-items: flex-start;\r\n  gap: 12px;\r\n  padding: 13px 14px;\r\n}\n.dsh-market-next--app .dsm-set-row-main{\r\n  flex: 1 1 auto;\r\n  min-width: 0;\r\n}\n.dsh-market-next--app .dsm-set-row-h{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 7px;\r\n  font-size: 12.5px;\r\n  font-weight: 600;\r\n}\n.dsh-market-next--app .dsm-set-tag{\r\n  padding: 1px 5px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 4px;\r\n  background: var(--dshm-surface-2);\r\n  font-family: var(--dshm-mono);\r\n  font-size: 9px;\r\n  font-weight: 400;\r\n  letter-spacing: 0.04em;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-set-row-d{\r\n  margin: 3px 0 0;\r\n  font-size: 11px;\r\n  line-height: 1.6;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-switch{\r\n  position: relative;\r\n  flex: none;\r\n  width: 36px;\r\n  height: 20px;\r\n  margin-top: 2px;\r\n  padding: 0;\r\n  border: 0;\r\n  border-radius: 999px;\r\n  background: var(--dshm-switch-off);\r\n  cursor: pointer;\r\n  transition: background 0.18s ease;\r\n}\n.dsh-market-next--app .dsm-switch span{\r\n  position: absolute;\r\n  top: 2px;\r\n  left: 2px;\r\n  width: 16px;\r\n  height: 16px;\r\n  border-radius: 50%;\r\n  background: var(--dshm-surface);\r\n  box-shadow: 0 1px 2px rgba(var(--dshm-shadow), 0.2);\r\n  transition: transform 0.18s ease;\r\n}\n.dsh-market-next--app .dsm-switch.is-on{\r\n  background: var(--dshm-accent);\r\n}\n.dsh-market-next--app .dsm-switch.is-on span{\r\n  transform: translateX(16px);\r\n}\n.dsh-market-next--app .dsm-set-config{\r\n  display: grid;\r\n  gap: 10px;\r\n  padding: 12px 14px 14px;\r\n  border-top: 1px solid var(--dshm-line);\r\n  background: var(--dshm-surface-2);\r\n}\n.dsh-market-next--app .dsm-set-field-k{\r\n  margin-bottom: 6px;\r\n  font-size: 10px;\r\n  letter-spacing: 0.04em;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-set-input{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  height: 34px;\r\n  padding: 0 10px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 8px;\r\n  background: var(--dshm-surface);\r\n  transition: border-color 0.16s ease, box-shadow 0.16s ease;\r\n}\n.dsh-market-next--app .dsm-set-input:focus-within{\r\n  border-color: var(--dshm-accent);\r\n  box-shadow: 0 0 0 3px var(--dshm-focus);\r\n}\n.dsh-market-next--app .dsm-set-input input{\r\n  flex: 1 1 auto;\r\n  min-width: 0;\r\n  height: 100%;\r\n  border: 0;\r\n  outline: 0;\r\n  background: transparent;\r\n  font-family: var(--dshm-mono);\r\n  font-size: 11.5px;\r\n  color: var(--dshm-text-2);\r\n}\n.dsh-market-next--app .dsm-set-input-suffix{\r\n  font-family: var(--dshm-mono);\r\n  font-size: 9.5px;\r\n  letter-spacing: 0.03em;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-set-presets{\r\n  display: flex;\r\n  flex-wrap: wrap;\r\n  gap: 6px;\r\n}\n.dsh-market-next--app .dsm-set-preset{\r\n  height: 24px;\r\n  padding: 0 9px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 5px;\r\n  background: var(--dshm-surface);\r\n  color: var(--dshm-text-2);\r\n  font: inherit;\r\n  font-size: 10.5px;\r\n  cursor: pointer;\r\n  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;\r\n}\n.dsh-market-next--app .dsm-set-preset:hover{\r\n  border-color: var(--dshm-line-hi);\r\n}\n.dsh-market-next--app .dsm-set-preset.is-active{\r\n  border-color: var(--dshm-accent);\r\n  background: var(--dshm-accent-soft);\r\n  color: var(--dshm-accent-text);\r\n}\n.dsh-market-next--app .dsm-set-strategy{\r\n  display: flex;\r\n  align-items: flex-start;\r\n  gap: 8px;\r\n  padding: 10px 14px 12px;\r\n  border-top: 1px solid var(--dshm-line);\r\n  background: var(--dshm-surface);\r\n  font-size: 11.5px;\r\n  color: var(--dshm-text-2);\r\n  cursor: pointer;\r\n}\n.dsh-market-next--app .dsm-set-strategy input{\r\n  margin: 2px 0 0;\r\n  accent-color: var(--dshm-accent);\r\n}\n.dsh-market-next--app .dsm-set-strategy small{\r\n  display: block;\r\n  margin-top: 2px;\r\n  font-size: 10.5px;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-set-test{\r\n  display: flex;\r\n  align-items: center;\r\n  flex-wrap: wrap;\r\n  gap: 10px;\r\n  margin-top: 14px;\r\n}\n.dsh-market-next--app .dsm-set-test-btn{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 6px;\r\n  height: 30px;\r\n  padding: 0 11px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 7px;\r\n  background: var(--dshm-surface);\r\n  color: var(--dshm-text-2);\r\n  font: inherit;\r\n  font-size: 11.5px;\r\n  cursor: pointer;\r\n}\n.dsh-market-next--app .dsm-set-test-btn:hover{\r\n  border-color: var(--dshm-line-hi);\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-set-test-btn:disabled{\r\n  color: var(--dshm-text-3);\r\n  cursor: default;\r\n}\n.dsh-market-next--app .dsm-set-test-result{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 6px;\r\n  font-size: 10.5px;\r\n  color: var(--dshm-text-3);\r\n  font-variant-numeric: tabular-nums;\r\n}\n.dsh-market-next--app .dsm-set-dot{\r\n  flex: none;\r\n  width: 5px;\r\n  height: 5px;\r\n  border-radius: 50%;\r\n  background: var(--dshm-switch-off);\r\n}\n.dsh-market-next--app .dsm-set-test-result.is-ok .dsm-set-dot{\r\n  background: var(--dshm-success);\r\n}\n.dsh-market-next--app .dsm-set-test-result.is-bad .dsm-set-dot{\r\n  background: var(--dshm-danger);\r\n}\n.dsh-market-next--app .dsm-set-host{\r\n  font-size: 10.5px;\r\n  color: var(--dshm-text-3);\r\n  overflow-wrap: anywhere;\r\n}\n.dsh-market-next--app .dsm-set-foot{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 10px;\r\n  flex: none;\r\n  padding: 14px 24px 16px;\r\n  border-top: 1px solid var(--dshm-line);\r\n}\n.dsh-market-next--app .dsm-set-foot-hint{\r\n  font-size: 10.5px;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-set-btn{\r\n  height: 34px;\r\n  padding: 0 14px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 8px;\r\n  background: var(--dshm-surface);\r\n  color: var(--dshm-text-2);\r\n  font: inherit;\r\n  font-size: 12.5px;\r\n  cursor: pointer;\r\n}\n.dsh-market-next--app .dsm-set-btn:hover{\r\n  border-color: var(--dshm-line-hi);\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-set-btn:first-of-type{\r\n  margin-left: auto;\r\n}\n.dsh-market-next--app .dsm-set-btn--primary{\r\n  border-color: transparent;\r\n  background: var(--dshm-text);\r\n  color: var(--dshm-surface);\r\n}\n.dsh-market-next--app .dsm-set-btn--primary:hover{\r\n  background: var(--dshm-btn-hover);\r\n  color: var(--dshm-surface);\r\n}\n@keyframes dsm-spin{\r\n  to {\r\n    transform: rotate(360deg);\r\n  }\r\n}\n.dsh-market-next--app .dsm-spin{\r\n  animation: dsm-spin 0.8s linear infinite;\r\n}\n@media (max-width: 720px){.dsh-market-next--app .dsm-settings{\r\n    width: calc(100vw - 24px);\r\n    max-height: calc(100dvh - 24px);\r\n  }\n.dsh-market-next--app .dsm-set-head{\r\n    padding: 18px 14px 14px 18px;\r\n  }\n.dsh-market-next--app .dsm-set-body{\r\n    padding: 2px 18px 4px;\r\n  }\n.dsh-market-next--app .dsm-set-foot{\r\n    padding: 12px 18px 14px;\r\n  }\n.dsh-market-next--app .dsm-set-foot-hint{\r\n    display: none;\r\n  }\n.dsh-market-next--app .dsm-set-input input{\r\n    font-size: 12.5px;\r\n  }\n.dsh-market-next--app .dsm-set-preset{\r\n    height: 28px;\r\n  }}\n.dsh-market-next--app .dsh-market-next__install-accel{\r\n  display: grid;\r\n  gap: 6px;\r\n  margin-top: 2px;\r\n  padding: 10px 12px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: var(--dshm-r-md);\r\n  background: var(--dshm-surface-2);\r\n}\n.dsh-market-next--app .dsh-market-next__install-accel-label{\r\n  font-size: 11.5px;\r\n  font-weight: 600;\r\n  color: var(--dshm-text-2);\r\n}\n.dsh-market-next--app .dsh-market-next__install-accel-select{\r\n  width: 100%;\r\n  height: 34px;\r\n  padding: 0 10px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 8px;\r\n  background: var(--dshm-surface);\r\n  font: inherit;\r\n  font-size: 12.5px;\r\n  color: var(--dshm-text);\r\n  cursor: pointer;\r\n}\n.dsh-market-next--app .dsh-market-next__install-accel-select:focus-visible{\r\n  outline: 2px solid var(--dshm-accent);\r\n  outline-offset: 2px;\r\n}\n.dsh-market-next--app .dsh-market-next__install-accel-hint{\r\n  margin: 0;\r\n  font-size: 10.5px;\r\n  line-height: 1.5;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-author-page{\r\n  gap: 22px;\r\n}\n.dsh-market-next--app .dsm-author-crumbs{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  font-size: 11.5px;\r\n  color: var(--dshm-text-3);\r\n  min-height: 20px;\r\n}\n.dsh-market-next--app .dsm-author-crumb{\r\n  padding: 0;\r\n  border: 0;\r\n  background: transparent;\r\n  font: inherit;\r\n  font-size: 11.5px;\r\n  color: var(--dshm-text-3);\r\n  cursor: pointer;\r\n}\n.dsh-market-next--app .dsm-author-crumb:hover{\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-author-crumb-sep{\r\n  color: var(--dshm-text-3);\r\n  opacity: 0.65;\r\n}\n.dsh-market-next--app .dsm-author-crumb-current{\r\n  color: var(--dshm-text-2);\r\n}\n.dsh-market-next--app .dsm-author-hero{\r\n  overflow: hidden;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: var(--dshm-r-lg);\r\n  background: var(--dshm-surface);\r\n}\n.dsh-market-next--app .dsm-author-hero-top{\r\n  display: flex;\r\n  align-items: flex-start;\r\n  gap: 18px;\r\n  padding: 24px 26px 22px;\r\n}\n.dsh-market-next--app .dsm-author-avatar{\r\n  display: grid;\r\n  place-items: center;\r\n  flex: none;\r\n  width: 64px;\r\n  height: 64px;\r\n  border-radius: 15px;\r\n  background: var(--dshm-text);\r\n  color: var(--dshm-surface);\r\n  font-family: var(--dshm-font-display);\r\n  font-size: 28px;\r\n  font-weight: 600;\r\n  line-height: 1;\r\n}\n.dsh-market-next--app .dsm-author-identity{\r\n  min-width: 0;\r\n  flex: 1 1 0;\r\n}\n.dsh-market-next--app .dsm-author-name{\r\n  margin: 0;\r\n  font-family: var(--dshm-font-display);\r\n  font-size: 30px;\r\n  font-weight: 600;\r\n  letter-spacing: -0.02em;\r\n  line-height: 1.15;\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-author-handle{\r\n  margin: 2px 0 0;\r\n  font-size: 12.5px;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-author-summary{\r\n  margin: 8px 0 0;\r\n  font-size: 12.5px;\r\n  line-height: 1.55;\r\n  color: var(--dshm-text-2);\r\n}\n.dsh-market-next--app .dsm-author-actions{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  flex: none;\r\n}\n.dsh-market-next--app .dsm-author-action{\r\n  height: 32px;\r\n  padding: 0 12px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: var(--dshm-r-sm);\r\n  background: var(--dshm-surface);\r\n  color: var(--dshm-text-2);\r\n  font: inherit;\r\n  font-size: 11.5px;\r\n  cursor: pointer;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsm-author-action:hover{\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-author-metrics{\r\n  display: grid;\r\n  grid-template-columns: repeat(4, minmax(0, 1fr));\r\n  border-top: 1px solid var(--dshm-line);\r\n}\n.dsh-market-next--app .dsm-author-metric{\r\n  min-width: 0;\r\n  padding: 15px 26px 17px;\r\n}\n.dsh-market-next--app .dsm-author-metric + .dsm-author-metric{\r\n  border-left: 1px solid var(--dshm-line);\r\n}\n.dsh-market-next--app .dsm-author-metric-label{\r\n  display: block;\r\n  font-size: 10.5px;\r\n  line-height: 1.4;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-author-metric-value{\r\n  display: block;\r\n  margin-top: 3px;\r\n  font-family: var(--dshm-font-display);\r\n  font-size: 21px;\r\n  font-weight: 600;\r\n  line-height: 1.25;\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-author-metric-sub{\r\n  display: block;\r\n  margin-top: 2px;\r\n  font-size: 10px;\r\n  line-height: 1.5;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-author-section{\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 14px;\r\n}\n.dsh-market-next--app .dsm-author-section-head{\r\n  display: flex;\r\n  align-items: flex-end;\r\n  justify-content: space-between;\r\n  gap: 18px;\r\n  flex-wrap: wrap;\r\n}\n.dsh-market-next--app .dsm-author-section-title{\r\n  display: flex;\r\n  align-items: baseline;\r\n  gap: 8px;\r\n  margin: 0;\r\n  font-size: 18px;\r\n  font-weight: 600;\r\n  line-height: 1.3;\r\n  letter-spacing: -0.01em;\r\n}\n.dsh-market-next--app .dsm-author-count{\r\n  display: inline-grid;\r\n  place-items: center;\r\n  min-width: 20px;\r\n  height: 18px;\r\n  padding: 0 6px;\r\n  border-radius: 4px;\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text-3);\r\n  font-family: var(--dshm-mono);\r\n  font-size: 10px;\r\n  font-weight: 500;\r\n}\n.dsh-market-next--app .dsm-author-section-meta{\r\n  margin: 3px 0 0;\r\n  font-size: 11px;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-author-tools{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 12px;\r\n  flex-wrap: wrap;\r\n}\n.dsh-market-next--app .dsm-author-chips{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 6px;\r\n}\n.dsh-market-next--app .dsm-author-chip{\r\n  height: 30px;\r\n  padding: 0 11px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 999px;\r\n  background: var(--dshm-surface);\r\n  color: var(--dshm-text-2);\r\n  font: inherit;\r\n  font-size: 11.5px;\r\n  cursor: pointer;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsm-author-chip:hover{\r\n  border-color: var(--dshm-badge-neutral-border);\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-author-chip.is-on{\r\n  border-color: var(--dshm-accent);\r\n  background: var(--dshm-accent-soft);\r\n  color: var(--dshm-accent-text);\r\n  font-weight: 600;\r\n}\n.dsh-market-next--app .dsm-author-chip-count{\r\n  margin-left: 2px;\r\n  color: var(--dshm-text-3);\r\n  font-family: var(--dshm-mono);\r\n  font-size: 10px;\r\n}\n.dsh-market-next--app .dsm-author-chip.is-on .dsm-author-chip-count{\r\n  color: var(--dshm-accent);\r\n}\n.dsh-market-next--app .dsm-author-sort{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 6px;\r\n  font-size: 11px;\r\n  color: var(--dshm-text-3);\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsm-author-sort .dsm-select{\r\n  height: 30px;\r\n}\n.dsh-market-next--app .dsm-author-sort .dsm-select select{\r\n  height: 30px;\r\n  font-size: 11.5px;\r\n}\n@media (max-width: 1024px){.dsh-market-next--app .dsm-author-metrics{\r\n    grid-template-columns: repeat(2, minmax(0, 1fr));\r\n  }\n.dsh-market-next--app .dsm-author-metric:nth-child(3){\r\n    border-left: 0;\r\n    border-top: 1px solid var(--dshm-line);\r\n  }\n.dsh-market-next--app .dsm-author-metric:nth-child(4){\r\n    border-top: 1px solid var(--dshm-line);\r\n  }}\n@media (max-width: 720px){.dsh-market-next--app .dsm-author-hero-top{\r\n    flex-wrap: wrap;\r\n    padding: 18px 18px 16px;\r\n    gap: 13px;\r\n  }\n.dsh-market-next--app .dsm-author-actions{\r\n    width: 100%;\r\n    justify-content: flex-end;\r\n  }\n.dsh-market-next--app .dsm-author-avatar{\r\n    width: 52px;\r\n    height: 52px;\r\n    border-radius: 12px;\r\n    font-size: 23px;\r\n  }\n.dsh-market-next--app .dsm-author-name{\r\n    font-size: 24px;\r\n  }\n.dsh-market-next--app .dsm-author-metric{\r\n    padding: 12px 18px 14px;\r\n  }\n.dsh-market-next--app .dsm-author-section-head{\r\n    align-items: flex-start;\r\n  }\n.dsh-market-next--app .dsm-author-tools{\r\n    width: 100%;\r\n    justify-content: space-between;\r\n  }\n.dsh-market-next--app .dsm-author-chips{\r\n    flex-wrap: wrap;\r\n  }}\n.dsh-market-next--app .dsh-market-next__preflight{\r\n  display: grid;\r\n  gap: 5px;\r\n  margin-top: 2px;\r\n  padding: 10px 12px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: var(--dshm-r-md);\r\n  background: var(--dshm-surface-2);\r\n}\n.dsh-market-next--app .dsh-market-next__preflight.is-warn{\r\n  border-color: var(--dshm-badge-warn-border);\r\n  background: var(--dshm-warn-soft);\r\n}\n.dsh-market-next--app .dsh-market-next__preflight.is-danger{\r\n  border-color: var(--dshm-badge-danger-border);\r\n  background: var(--dshm-danger-soft);\r\n}\n.dsh-market-next--app .dsh-market-next__preflight-head{\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 10px;\r\n  font-size: 11.5px;\r\n  font-weight: 600;\r\n  color: var(--dshm-text-2);\r\n}\n.dsh-market-next--app .dsh-market-next__preflight-state{\r\n  font-family: var(--dshm-mono);\r\n  font-size: 9.5px;\r\n  font-weight: 500;\r\n  letter-spacing: 0.03em;\r\n  padding: 1px 6px;\r\n  border-radius: 999px;\r\n  background: var(--dshm-surface);\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsh-market-next__preflight-state.is-ok{\r\n  color: var(--dshm-success);\r\n}\n.dsh-market-next--app .dsh-market-next__preflight-state.is-warn{\r\n  color: var(--dshm-warn);\r\n}\n.dsh-market-next--app .dsh-market-next__preflight-state.is-danger{\r\n  color: var(--dshm-danger);\r\n}\n.dsh-market-next--app .dsh-market-next__preflight-line{\r\n  margin: 0;\r\n  font-size: 11px;\r\n  line-height: 1.55;\r\n  color: var(--dshm-text-3);\r\n  overflow-wrap: anywhere;\r\n}\n.dsh-market-next--app .dsh-market-next__preflight-line code{\r\n  font-family: var(--dshm-mono);\r\n  font-size: 10.5px;\r\n  color: var(--dshm-text-2);\r\n}\n.dsh-market-next--app .dsh-market-next__installed-tabs{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 6px;\r\n  margin: 12px 0 6px;\r\n  border-bottom: 1px solid var(--dshm-line);\r\n}\n.dsh-market-next--app .dsh-market-next__installed-tab{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 6px;\r\n  padding: 8px 6px;\r\n  border: 0;\r\n  border-bottom: 2px solid transparent;\r\n  background: none;\r\n  color: var(--dshm-text-3);\r\n  font: inherit;\r\n  font-size: 12px;\r\n  font-weight: 500;\r\n  cursor: pointer;\r\n}\n.dsh-market-next--app .dsh-market-next__installed-tab:hover{\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsh-market-next__installed-tab.is-active{\r\n  color: var(--dshm-ink);\r\n  border-bottom-color: var(--dshm-accent);\r\n}\n.dsh-market-next--app .dsh-market-next__installed-tab-count{\r\n  min-width: 18px;\r\n  padding: 0 5px;\r\n  border-radius: 999px;\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text-3);\r\n  font-family: var(--dshm-mono);\r\n  font-size: 9.5px;\r\n  line-height: 16px;\r\n  text-align: center;\r\n}\n.dsh-market-next--app .dsh-market-next__installed-tab.is-active .dsh-market-next__installed-tab-count{\r\n  background: var(--dshm-accent-soft);\r\n  color: var(--dshm-accent);\r\n}\n.dsh-market-next--app .dsh-market-next__bundle-tile--avatar{\r\n  position: relative;\r\n  overflow: hidden;\r\n}\n.dsh-market-next--app .dsh-market-next__bundle-avatar{\r\n  position: absolute;\r\n  inset: 0;\r\n  width: 100%;\r\n  height: 100%;\r\n  object-fit: cover;\r\n  opacity: 0;\r\n  transition: opacity 160ms ease;\r\n}\n.dsh-market-next--app .dsh-market-next__bundle-avatar.is-loaded{\r\n  opacity: 1;\r\n}\n.dsh-market-next--app .dsm-set-tabs{\r\n  display: flex;\r\n  flex: none;\r\n  gap: 2px;\r\n  padding: 0 20px;\r\n  border-bottom: 1px solid var(--dshm-line);\r\n}\n.dsh-market-next--app .dsm-set-tab{\r\n  padding: 10px 12px 9px;\r\n  border: 0;\r\n  border-bottom: 2px solid transparent;\r\n  background: none;\r\n  color: var(--dshm-text-3);\r\n  font: inherit;\r\n  font-size: 12px;\r\n  font-weight: 500;\r\n  cursor: pointer;\r\n}\n.dsh-market-next--app .dsm-set-tab:hover{\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsm-set-tab.is-active{\r\n  color: var(--dshm-ink);\r\n  border-bottom-color: var(--dshm-accent);\r\n}\n.dsh-market-next--app .dsm-about-brand{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 12px;\r\n  margin-bottom: 12px;\r\n}\n.dsh-market-next--app .dsm-about-mark{\r\n  display: grid;\r\n  place-items: center;\r\n  width: 46px;\r\n  height: 46px;\r\n  border-radius: 13px;\r\n  background: var(--dshm-text);\r\n  color: var(--dshm-bg);\r\n}\n.dsh-market-next--app .dsm-about-brand strong{\r\n  display: block;\r\n  font-family: var(--dshm-font-display);\r\n  font-size: 16px;\r\n  letter-spacing: 0.08em;\r\n}\n.dsh-market-next--app .dsm-about-brand > div > span{\r\n  display: block;\r\n  margin-top: 1px;\r\n  font-size: 11px;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-about-desc{\r\n  margin: 0;\r\n  font-size: 12px;\r\n  line-height: 1.7;\r\n  color: var(--dshm-text-2);\r\n}\n.dsh-market-next--app .dsm-about-ships{\r\n  margin: 8px 0 0;\r\n  font-size: 11.5px;\r\n  line-height: 1.6;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-about-meta{\r\n  display: grid;\r\n  grid-template-columns: 1fr 1fr;\r\n  gap: 12px;\r\n  margin: 14px 0 0;\r\n}\n.dsh-market-next--app .dsm-about-meta dt{\r\n  font-size: 9.5px;\r\n  letter-spacing: 0.08em;\r\n  text-transform: uppercase;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-about-meta dd{\r\n  margin: 3px 0 0;\r\n  font-family: var(--dshm-mono);\r\n  font-size: 11px;\r\n  color: var(--dshm-text-2);\r\n  overflow-wrap: anywhere;\r\n}\n.dsh-market-next--app .dsm-about-links{\r\n  display: flex;\r\n  flex-wrap: wrap;\r\n  gap: 14px;\r\n  margin-top: 16px;\r\n}\n.dsh-market-next--app .dsm-about-links a{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 5px;\r\n  font-size: 11.5px;\r\n  color: var(--dshm-accent);\r\n  text-decoration: none;\r\n}\n.dsh-market-next--app .dsm-about-links a:hover{\r\n  text-decoration: underline;\r\n}\n.dsh-market-next--app .dsm-about-feedback{\r\n  margin-top: 16px;\r\n  padding: 12px 14px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 10px;\r\n  background: var(--dshm-surface-2);\r\n}\n.dsh-market-next--app .dsm-about-feedback-h{\r\n  font-size: 9.5px;\r\n  letter-spacing: 0.08em;\r\n  text-transform: uppercase;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-about-feedback-d{\r\n  margin: 6px 0 0;\r\n  font-size: 11.5px;\r\n  line-height: 1.6;\r\n  color: var(--dshm-text-2);\r\n}\n.dsh-market-next--app .dsm-about-links--feedback{\r\n  margin-top: 10px;\r\n}\n.dsh-market-next--app .dsm-about .dsm-set-note{\r\n  margin-top: 16px;\r\n}\n@media (max-width: 720px){.dsh-market-next--app .dsm-about-meta{\r\n    grid-template-columns: 1fr;\r\n  }}\n.dsh-market-next--app .dsh-market-next__detail-cmd{\r\n  display: grid;\r\n  grid-template-columns: auto minmax(0, 1fr);\r\n  align-items: center;\r\n  gap: 4px 12px;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-cmd-label{\r\n  margin: 0;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-cmd-row{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 4px;\r\n  min-width: 0;\r\n  padding: 3px 4px 3px 10px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: var(--dshm-r-md);\r\n  background: var(--dshm-surface-2);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-cmd-code{\r\n  flex: 1 1 auto;\r\n  min-width: 0;\r\n  overflow-x: auto;\r\n  overflow-y: hidden;\r\n  white-space: pre;\r\n  padding: 3px 0;\r\n  scrollbar-width: none;\r\n  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;\r\n  font-size: 11.5px;\r\n  line-height: 1.6;\r\n  color: var(--dshm-text);\r\n  user-select: text;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-cmd-code::-webkit-scrollbar{\r\n  height: 0;\r\n  width: 0;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-cmd-copy{\r\n  flex: none;\r\n  display: inline-flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  width: 24px;\r\n  height: 24px;\r\n  padding: 0;\r\n  border: 1px solid transparent;\r\n  border-radius: 5px;\r\n  background: transparent;\r\n  color: var(--dshm-text-3);\r\n  font: inherit;\r\n  cursor: pointer;\r\n}\n.dsh-market-next--app .dsh-market-next__detail-cmd-copy:hover{\r\n  border-color: var(--dshm-line);\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-cmd-copy.is-done{\r\n  border-color: var(--dshm-success);\r\n  color: var(--dshm-success);\r\n}\n.dsh-market-next--app .dsh-market-next__detail-cmd-none{\r\n  grid-column: 2;\r\n  margin: 0;\r\n  font-size: 11.5px;\r\n  line-height: 1.6;\r\n  color: var(--dshm-text-3);\r\n}";
@@ -4266,7 +4266,7 @@ window.__ModuleLoader__.load({
     }
 
     // src/plugin/panel.tsx
-    var import_react27 = require("react");
+    var import_react28 = require("react");
 
     // src/plugin/theme.ts
     var THEME_STORAGE_KEY = "dsh-market-next:theme";
@@ -5197,10 +5197,10 @@ window.__ModuleLoader__.load({
     }
 
     // src/plugin/author-page.tsx
-    var import_react11 = require("react");
+    var import_react12 = require("react");
 
     // src/plugin/market-ui.tsx
-    var import_react10 = require("react");
+    var import_react11 = require("react");
 
     // src/plugin/plugin-version.ts
     var SEMVER = /v?(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)/;
@@ -5254,13 +5254,42 @@ window.__ModuleLoader__.load({
     // src/plugin/blurb.ts
     var HAN_SOURCE = "[\\u3400-\\u4dbf\\u4e00-\\u9fff\\uf900-\\ufaff]";
     var HAN_RE = new RegExp(HAN_SOURCE, "g");
-    function blurbOf(entry) {
+    var LATIN_RE = /[A-Za-z]/g;
+    var EN_STOPWORD_RE = /\b(?:a|an|and|are|as|at|be|by|can|for|from|has|have|in|into|is|it|its|of|on|or|that|the|their|this|to|with|you|your)\b/gi;
+    var URL_RE = /(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:\/\S*)?/gi;
+    var SEGMENT_SPLIT_RE = /[|｜\n]+|[。！？!?]+/u;
+    function countMatches(text, pattern) {
+      return (text.match(pattern) ?? []).length;
+    }
+    function descriptionLanguages(description) {
+      if (typeof description !== "string") return { zh: false, en: false };
+      const text = description.replace(URL_RE, " ");
+      const han = countMatches(text, HAN_RE);
+      const latin = countMatches(text, LATIN_RE);
+      if (han === 0 && latin === 0) return { zh: false, en: false };
+      const hanRatio = han / (han + latin);
+      const latinRatio = latin / (han + latin);
+      const zh = han >= 6 && hanRatio >= 0.08 || han >= 2 && hanRatio >= 0.2;
+      if (!zh) return { zh: false, en: latin >= 2 };
+      if (latin < 2) return { zh, en: false };
+      const pureEnglish = text.split(SEGMENT_SPLIT_RE).some((segment) => {
+        const segmentHan = countMatches(segment, HAN_RE);
+        const segmentLatin = countMatches(segment, LATIN_RE);
+        const words = segment.match(/[A-Za-z][A-Za-z'-]*/g) ?? [];
+        return segmentHan === 0 && segmentLatin >= 20 && words.length >= 3;
+      });
+      const stopwords = countMatches(text, EN_STOPWORD_RE);
+      return { zh, en: pureEnglish || latinRatio >= 0.5 && stopwords >= 2 };
+    }
+    function blurbOf(entry, lang = getLang()) {
+      const description = typeof entry.description === "string" ? entry.description.trim() : "";
       const summary = entry.summary;
-      if (summary !== null && summary !== void 0 && typeof summary.text === "string") {
-        const text = summary.text.trim();
-        if (text !== "") return { text, ai: true };
+      const summaryText = summary !== null && summary !== void 0 && typeof summary.text === "string" ? summary.text.trim() : "";
+      if (description !== "" && descriptionLanguages(description)[lang]) {
+        return { text: description, ai: false };
       }
-      return { text: typeof entry.description === "string" ? entry.description : "", ai: false };
+      if (summaryText !== "") return { text: summaryText, ai: true };
+      return { text: description, ai: false };
     }
     function editorialReasonOf(entry) {
       const reason = entry.editorial?.reason;
@@ -5380,8 +5409,79 @@ window.__ModuleLoader__.load({
       );
     }
 
-    // src/plugin/market-ui.tsx
+    // src/plugin/feedback-menu.tsx
+    var import_react10 = require("react");
     var import_jsx_runtime7 = require("react/jsx-runtime");
+    function FeedbackMenu() {
+      const [open, setOpen] = (0, import_react10.useState)(false);
+      const wrap = (0, import_react10.useRef)(null);
+      (0, import_react10.useEffect)(() => {
+        if (!open) return void 0;
+        const onPointerDown = (event) => {
+          if (wrap.current !== null && !wrap.current.contains(event.target)) setOpen(false);
+        };
+        const onKeyDown = (event) => {
+          if (event.key === "Escape") setOpen(false);
+        };
+        document.addEventListener("mousedown", onPointerDown);
+        document.addEventListener("keydown", onKeyDown);
+        return () => {
+          document.removeEventListener("mousedown", onPointerDown);
+          document.removeEventListener("keydown", onKeyDown);
+        };
+      }, [open]);
+      const mailto = `mailto:${MARKET_FEEDBACK_EMAIL}?subject=${encodeURIComponent(t("aboutFeedbackMailSubject"))}`;
+      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsh-market-next__feedback", ref: wrap, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+          "button",
+          {
+            type: "button",
+            className: "dsm-iconbtn",
+            onClick: () => setOpen((value) => !value),
+            "aria-expanded": open,
+            "aria-haspopup": "menu",
+            title: t("aboutFeedbackTitle"),
+            "aria-label": t("aboutFeedbackTitle"),
+            children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconSupport, { size: 18, strokeWidth: 1.5 })
+          }
+        ),
+        open && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsh-market-next__feedback-pop", role: "menu", "aria-label": t("aboutFeedbackTitle"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsh-market-next__feedback-head", children: t("aboutFeedbackTitle") }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "dsh-market-next__feedback-desc", children: t("aboutFeedbackDesc") }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+            "a",
+            {
+              className: "dsh-market-next__feedback-route",
+              role: "menuitem",
+              href: mailto,
+              onClick: () => setOpen(false),
+              children: [
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconMail, { size: 14, strokeWidth: 1.6 }),
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: t("aboutFeedbackEmail") })
+              ]
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+            "a",
+            {
+              className: "dsh-market-next__feedback-route",
+              role: "menuitem",
+              href: MARKET_ISSUES_URL,
+              target: "_blank",
+              rel: "noopener noreferrer",
+              onClick: () => setOpen(false),
+              children: [
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconIssue, { size: 14, strokeWidth: 1.6 }),
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: t("aboutFeedbackIssue") })
+              ]
+            }
+          )
+        ] })
+      ] });
+    }
+
+    // src/plugin/market-ui.tsx
+    var import_jsx_runtime8 = require("react/jsx-runtime");
     var LICENCE_MARK = "⁣";
     var SORT_CHOICES = [
       { id: "quality", key: "recommended" },
@@ -5424,22 +5524,22 @@ window.__ModuleLoader__.load({
     }) {
       const workbenchCount = domains.find((domain) => String(domain.id) === WORKBENCH_DOMAIN)?.count ?? null;
       const destinations = [
-        { key: "discover", label: t("navDiscover"), icon: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconCompass, { size: 18, strokeWidth: 1.5 }) },
-        { key: "workbench", label: t("navWorkbench"), icon: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconWorkbench, { size: 18, strokeWidth: 1.5 }), count: workbenchCount },
-        { key: "rank", label: t("navRank"), icon: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconChart, { size: 18, strokeWidth: 1.5 }) },
-        { key: "installed", label: t("navInstalled"), icon: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconGrid, { size: 18, strokeWidth: 1.5 }), count: installedCount },
-        { key: "updates", label: t("navUpdates"), icon: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconRefresh, { size: 18, strokeWidth: 1.5 }), count: updateCount },
-        { key: "favorites", label: t("navFavorites"), icon: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconHeart, { className: "dsm-nav-heart", size: 18, strokeWidth: 1.5 }), count: favoriteCount },
-        { key: "account", label: t("navAccount"), icon: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconUser, { size: 18, strokeWidth: 1.5 }) }
+        { key: "discover", label: t("navDiscover"), icon: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconCompass, { size: 18, strokeWidth: 1.5 }) },
+        { key: "workbench", label: t("navWorkbench"), icon: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconWorkbench, { size: 18, strokeWidth: 1.5 }), count: workbenchCount },
+        { key: "rank", label: t("navRank"), icon: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconChart, { size: 18, strokeWidth: 1.5 }) },
+        { key: "installed", label: t("navInstalled"), icon: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconGrid, { size: 18, strokeWidth: 1.5 }), count: installedCount },
+        { key: "updates", label: t("navUpdates"), icon: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconRefresh, { size: 18, strokeWidth: 1.5 }), count: updateCount },
+        { key: "favorites", label: t("navFavorites"), icon: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconHeart, { className: "dsm-nav-heart", size: 18, strokeWidth: 1.5 }), count: favoriteCount },
+        { key: "account", label: t("navAccount"), icon: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconUser, { size: 18, strokeWidth: 1.5 }) }
       ];
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("aside", { className: "dsm-side", "aria-label": t("panelLabel"), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-brand", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-brand-mark", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconBrandMark, { size: 18 }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-brand-text", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-brand-name", children: "DSH.SO" }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-brand-sub", children: t("brandSub") })
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("aside", { className: "dsm-side", "aria-label": t("panelLabel"), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-brand", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-brand-mark", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconBrandMark, { size: 18 }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-brand-text", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-brand-name", children: "DSH.SO" }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-brand-sub", children: t("brandSub") })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
             "button",
             {
               type: "button",
@@ -5448,7 +5548,7 @@ window.__ModuleLoader__.load({
               "aria-expanded": !collapsed,
               title: collapsed ? t("railExpand") : t("railCollapse"),
               "aria-label": collapsed ? t("railExpand") : t("railCollapse"),
-              children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+              children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
                 "svg",
                 {
                   width: "16",
@@ -5461,16 +5561,16 @@ window.__ModuleLoader__.load({
                   strokeLinejoin: "round",
                   "aria-hidden": "true",
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("rect", { x: "3.2", y: "4.2", width: "13.6", height: "11.6", rx: "2.4" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M7.7 4.4v11.2" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("rect", { x: "4.6", y: "5.7", width: "1.9", height: "8.6", rx: ".95", fill: "currentColor", fillOpacity: ".22", stroke: "none" })
+                    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("rect", { x: "3.2", y: "4.2", width: "13.6", height: "11.6", rx: "2.4" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M7.7 4.4v11.2" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("rect", { x: "4.6", y: "5.7", width: "1.9", height: "8.6", rx: ".95", fill: "currentColor", fillOpacity: ".22", stroke: "none" })
                   ]
                 }
               )
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("nav", { className: "dsm-nav", "aria-label": t("tabsLabel"), children: destinations.map((item) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("nav", { className: "dsm-nav", "aria-label": t("tabsLabel"), children: destinations.map((item) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
           "button",
           {
             type: "button",
@@ -5479,19 +5579,19 @@ window.__ModuleLoader__.load({
             onClick: () => onNavigate(item.key),
             children: [
               item.icon,
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-nav-label", children: item.label }),
-              typeof item.count === "number" && item.count > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-count", children: compact(item.count) })
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-nav-label", children: item.label }),
+              typeof item.count === "number" && item.count > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-count", children: compact(item.count) })
             ]
           },
           item.key
         )) }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-side-scroll", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-cat-head", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: t("capabilityCategories") }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: t("categoryCount", { n: domains.length }) })
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-side-scroll", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-cat-head", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: t("capabilityCategories") }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: t("categoryCount", { n: domains.length }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-cats", role: "group", "aria-label": t("domain"), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-cats", role: "group", "aria-label": t("domain"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
               "button",
               {
                 type: "button",
@@ -5499,15 +5599,15 @@ window.__ModuleLoader__.load({
                 "aria-pressed": activeDomain === null,
                 onClick: () => onDomain(null),
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-nav-label", children: t("allPlugins") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-count", children: compact(total) })
+                  /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-nav-label", children: t("allPlugins") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-count", children: compact(total) })
                 ]
               }
             ),
             domains.map((domain) => {
               const id = String(domain.id);
               const current3 = activeDomain === id;
-              return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+              return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -5516,8 +5616,8 @@ window.__ModuleLoader__.load({
                   title: t("pluginCount", { n: domain.count.toLocaleString() }),
                   onClick: () => onDomain(current3 ? null : id),
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-nav-label", children: id === "" ? t("uncategorized") : domainLabel(id) }),
-                    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-count", children: compact(domain.count) })
+                    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-nav-label", children: id === "" ? t("uncategorized") : domainLabel(id) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-count", children: compact(domain.count) })
                   ]
                 },
                 id
@@ -5525,16 +5625,16 @@ window.__ModuleLoader__.load({
             })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-side-foot", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-index-line", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: t("indexDate") }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-mono", children: generatedAt === null ? "—" : formatDate(generatedAt) })
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-side-foot", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-index-line", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: t("indexDate") }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-mono", children: generatedAt === null ? "—" : formatDate(generatedAt) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-index-line dsm-index-line--credit", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: t("railRegistrySub", {
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-index-line dsm-index-line--credit", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: t("railRegistrySub", {
             n: entryCount === null ? "—" : compact(entryCount),
             licence: licenceNameOf(spdx)
           }) }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
             "button",
             {
               type: "button",
@@ -5543,12 +5643,12 @@ window.__ModuleLoader__.load({
               "aria-current": active === "account" ? "page" : void 0,
               title: t("navAccountHint"),
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-avatar", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconUser, { size: 14, strokeWidth: 1.6 }) }),
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "dsm-acc-copy", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-acc-name", children: accountName }),
-                  /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-acc-plan", children: accountSub })
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-avatar", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconUser, { size: 14, strokeWidth: 1.6 }) }),
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "dsm-acc-copy", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-acc-name", children: accountName }),
+                  /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-acc-plan", children: accountSub })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconArrowRight, { size: 12, strokeWidth: 1.5 })
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconArrowRight, { size: 12, strokeWidth: 1.5 })
               ]
             }
           )
@@ -5564,9 +5664,9 @@ window.__ModuleLoader__.load({
         attribution: attribution ?? t("dataAttribution"),
         spdx: LICENCE_MARK
       }).split(LICENCE_MARK);
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
         before,
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
           "a",
           {
             className: "dsh-market-next__licence",
@@ -5593,7 +5693,7 @@ window.__ModuleLoader__.load({
         { key: "favorites", label: t("navFavorites") },
         { key: "account", label: t("navAccount") }
       ];
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("nav", { className: "dsm-mobile-nav", "aria-label": t("tabsLabel"), children: items.map((item) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("nav", { className: "dsm-mobile-nav", "aria-label": t("tabsLabel"), children: items.map((item) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
         "button",
         {
           type: "button",
@@ -5622,8 +5722,8 @@ window.__ModuleLoader__.load({
       onUpdateSelf,
       children
     }) {
-      const input = (0, import_react10.useRef)(null);
-      (0, import_react10.useEffect)(() => {
+      const input = (0, import_react11.useRef)(null);
+      (0, import_react11.useEffect)(() => {
         const onKey = (event) => {
           if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
           const node = input.current;
@@ -5635,18 +5735,18 @@ window.__ModuleLoader__.load({
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
       }, []);
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("header", { className: "dsm-topbar", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-topbar-inner", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("button", { type: "button", className: "dsm-mobile-brand", onClick: onHome, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-brand-mark", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("svg", { width: "15", height: "15", viewBox: "0 0 24 24", fill: "none", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M6 4h6.5a8 8 0 0 1 0 16H6V4Z", stroke: "currentColor", strokeWidth: "2" }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M10.5 9h2a3 3 0 0 1 0 6h-2V9Z", fill: "currentColor", fillOpacity: ".55" })
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("header", { className: "dsm-topbar", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-topbar-inner", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("button", { type: "button", className: "dsm-mobile-brand", onClick: onHome, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-brand-mark", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("svg", { width: "15", height: "15", viewBox: "0 0 24 24", fill: "none", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M6 4h6.5a8 8 0 0 1 0 16H6V4Z", stroke: "currentColor", strokeWidth: "2" }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M10.5 9h2a3 3 0 0 1 0 6h-2V9Z", fill: "currentColor", fillOpacity: ".55" })
             ] }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: "DSH.SO" })
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: "DSH.SO" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-search" + (value !== "" ? " has-value" : ""), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconSearch, { size: 16, strokeWidth: 1.7 }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-search" + (value !== "" ? " has-value" : ""), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconSearch, { size: 16, strokeWidth: 1.7 }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
               "input",
               {
                 ref: input,
@@ -5657,7 +5757,7 @@ window.__ModuleLoader__.load({
                 onChange: (event) => onChange(event.target.value)
               }
             ),
-            value !== "" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+            value !== "" ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
               "button",
               {
                 type: "button",
@@ -5668,13 +5768,13 @@ window.__ModuleLoader__.load({
                 },
                 title: t("clearSearch"),
                 "aria-label": t("clearSearch"),
-                children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconClose, { size: 12, strokeWidth: 1.6 })
+                children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconClose, { size: 12, strokeWidth: 1.6 })
               }
-            ) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("kbd", { className: "dsm-kbd", children: "Ctrl K" })
+            ) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("kbd", { className: "dsm-kbd", children: "Ctrl K" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-top-actions", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-top-actions", children: [
             children,
-            selfVersion !== null && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+            selfVersion !== null && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
               "button",
               {
                 type: "button",
@@ -5683,16 +5783,17 @@ window.__ModuleLoader__.load({
                 title: t("updateReminderTitle", { version: selfVersion }),
                 "aria-label": t("updateReminderTitle", { version: selfVersion }),
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconArrowUp, { size: 13, strokeWidth: 2.4 }),
-                  /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-update-alert-label", children: t("updateReminderLabel") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "dsm-update-alert-version", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconArrowUp, { size: 13, strokeWidth: 2.4 }),
+                  /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-update-alert-label", children: t("updateReminderLabel") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "dsm-update-alert-version", children: [
                     "v",
                     selfVersion
                   ] })
                 ]
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(FeedbackMenu, {}),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
               "button",
               {
                 type: "button",
@@ -5700,10 +5801,10 @@ window.__ModuleLoader__.load({
                 onClick: onToggleLanguage,
                 title: t("languageToggle", { lang: t(language === "zh" ? "languageNameEn" : "languageNameZh") }),
                 "aria-label": t("languageToggle", { lang: t(language === "zh" ? "languageNameEn" : "languageNameZh") }),
-                children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconLanguages, { size: 18, strokeWidth: 1.5 })
+                children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconLanguages, { size: 18, strokeWidth: 1.5 })
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
               "button",
               {
                 type: "button",
@@ -5711,11 +5812,11 @@ window.__ModuleLoader__.load({
                 onClick: onCycleTheme,
                 title: t("themeToggleTitle", { mode: t(themeModeKey(themeMode)) }),
                 "aria-label": t("themeToggleTitle", { mode: t(themeModeKey(themeMode)) }),
-                children: themeMode === "light" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconSun, { size: 18, strokeWidth: 1.5 }) : themeMode === "dark" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconMoon, { size: 18, strokeWidth: 1.5 }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconMonitor, { size: 18, strokeWidth: 1.5 })
+                children: themeMode === "light" ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconSun, { size: 18, strokeWidth: 1.5 }) : themeMode === "dark" ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconMoon, { size: 18, strokeWidth: 1.5 }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconMonitor, { size: 18, strokeWidth: 1.5 })
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "dsm-iconbtn", onClick: onAdd, title: t("addPlugin"), "aria-label": t("addPlugin"), children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconPlus, { size: 18, strokeWidth: 1.7 }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "dsm-iconbtn", onClick: onAdd, title: t("addPlugin"), "aria-label": t("addPlugin"), children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconPlus, { size: 18, strokeWidth: 1.7 }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
               "button",
               {
                 type: "button",
@@ -5723,14 +5824,14 @@ window.__ModuleLoader__.load({
                 onClick: onSettings,
                 title: t("installSettings"),
                 "aria-label": t("installSettings"),
-                children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconSettings, { size: 18, strokeWidth: 1.5 })
+                children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconSettings, { size: 18, strokeWidth: 1.5 })
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("a", { className: "dsm-btn dsm-btn--publish", href: publishHref, target: "_blank", rel: "noopener noreferrer", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconPlus, { size: 14, strokeWidth: 1.6 }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("a", { className: "dsm-btn dsm-btn--publish", href: publishHref, target: "_blank", rel: "noopener noreferrer", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconPlus, { size: 14, strokeWidth: 1.6 }),
               t("publishPlugin")
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
               "a",
               {
                 className: "dsm-btn dsm-btn--star",
@@ -5740,7 +5841,7 @@ window.__ModuleLoader__.load({
                 title: t("starTitle"),
                 "aria-label": t("starTitle"),
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconStar, { size: 14, strokeWidth: 1.7 }),
+                  /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconStar, { size: 14, strokeWidth: 1.7 }),
                   t("starLabel")
                 ]
               }
@@ -5756,71 +5857,71 @@ window.__ModuleLoader__.load({
       flush = false,
       children
     }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-list-head" + (flush ? " is-flush" : ""), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h2", { className: "dsm-list-title", children: title }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "dsm-list-meta", children: meta })
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-list-head" + (flush ? " is-flush" : ""), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h2", { className: "dsm-list-title", children: title }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "dsm-list-meta", children: meta })
         ] }),
-        children !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-list-tools", children })
+        children !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-list-tools", children })
       ] });
     }
     function SortSelect({ value, onChange }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "dsm-sort", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: t("sortLabel") }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "dsm-select", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("select", { value, onChange: (event) => onChange(event.target.value), "aria-label": t("sortBy"), children: SORT_CHOICES.map((choice) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: choice.id, children: t(choice.key) }, choice.id)) }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconChevronDown, { size: 13, strokeWidth: 1.8 })
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "dsm-sort", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: t("sortLabel") }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "dsm-select", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("select", { value, onChange: (event) => onChange(event.target.value), "aria-label": t("sortBy"), children: SORT_CHOICES.map((choice) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: choice.id, children: t(choice.key) }, choice.id)) }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconChevronDown, { size: 13, strokeWidth: 1.8 })
         ] })
       ] });
     }
     function VerifiedBadge({ entry, runtimeVersion }) {
       if (entry.level < 1) {
-        return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-badge", children: t("levelUnrated") });
+        return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-badge", children: t("levelUnrated") });
       }
       const text = levelLabel(entry.level, entry.levelLabel);
       if (isEcosystem(entry)) {
-        return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "dsm-badge dsm-badge--eco", title: ecosystemHint(entry), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconPackage, { size: 10, strokeWidth: 1.8 }),
+        return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "dsm-badge dsm-badge--eco", title: ecosystemHint(entry), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconPackage, { size: 10, strokeWidth: 1.8 }),
           `L${entry.level} · ${text}`
         ] });
       }
       const scope = scopeOf(entry.dshRecords, runtimeVersion);
       const caveat = scope.state === "historical" ? { tone: "", text: t("scopeUntested") } : scope.state === "current-failed" ? { tone: "dsm-badge--danger", text: t("scopeCurrentFailed") } : scope.state === "never" ? { tone: "dsm-badge--danger", text: t("scopeNever") } : null;
       const title = `${t("verification")}：${entry.levelLabel} · ${scopeDetail(scope, runtimeVersion)}`;
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: `dsm-badge${entry.level >= 4 ? " dsm-badge--ok" : ""}`, title, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconCheck, { size: 10, strokeWidth: 2.4 }),
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: `dsm-badge${entry.level >= 4 ? " dsm-badge--ok" : ""}`, title, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconCheck, { size: 10, strokeWidth: 2.4 }),
           `L${entry.level} ${text}`
         ] }),
-        caveat !== null && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: `dsm-badge${caveat.tone === "" ? "" : ` ${caveat.tone}`}`, title, children: caveat.text })
+        caveat !== null && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: `dsm-badge${caveat.tone === "" ? "" : ` ${caveat.tone}`}`, title, children: caveat.text })
       ] });
     }
     function RiskBadgeV2({ risk, status }) {
       if (risk === "unknown" || risk === "" || status === "pending") {
-        return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-badge", title: t("riskPendingHint"), children: t("riskPending") });
+        return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-badge", title: t("riskPendingHint"), children: t("riskPending") });
       }
       const tone = risk === "critical" || risk === "high" ? "dsm-badge--danger" : risk === "medium" ? "dsm-badge--warn" : "";
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: `dsm-badge ${tone}`.trim(), title: t("risk") + "：" + riskLabel(risk), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-dot" }),
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: `dsm-badge ${tone}`.trim(), title: t("risk") + "：" + riskLabel(risk), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-dot" }),
         riskLabel(risk)
       ] });
     }
     function HeroRisk({ risk, status }) {
       if (risk === "unknown" || risk === "" || status === "pending") {
-        return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "dsm-hero-risk is-pending", title: t("riskPendingHint"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-dot" }),
+        return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "dsm-hero-risk is-pending", title: t("riskPendingHint"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-dot" }),
           t("riskPending")
         ] });
       }
       const tone = risk === "critical" || risk === "high" ? "is-bad" : risk === "medium" ? "is-warn" : "is-low";
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: `dsm-hero-risk ${tone}`, title: t("risk") + "：" + riskLabel(risk), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-dot" }),
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: `dsm-hero-risk ${tone}`, title: t("risk") + "：" + riskLabel(risk), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-dot" }),
         riskLabel(risk)
       ] });
     }
     function UpdateBadge({ version }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "dsm-badge dsm-badge--update", title: t("updateAvailableHint", { version }), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconClock, { size: 10, strokeWidth: 2 }),
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "dsm-badge dsm-badge--update", title: t("updateAvailableHint", { version }), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconClock, { size: 10, strokeWidth: 2 }),
         t("updateAvailable", { version })
       ] });
     }
@@ -5829,31 +5930,31 @@ window.__ModuleLoader__.load({
       downloads,
       hero = false
     }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "dsm-stat", title: t("starsLabel", { n: entry.stars }), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconStar, { size: hero ? 12 : 12, strokeWidth: 1.3 }),
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "dsm-stat", title: t("starsLabel", { n: entry.stars }), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconStar, { size: hero ? 12 : 12, strokeWidth: 1.3 }),
           compact(entry.stars)
         ] }),
-        downloads !== null && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "dsm-stat", title: t("totalDownloadsLabel", { n: downloads }), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconDownload, { size: 12, strokeWidth: 1.5 }),
+        downloads !== null && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "dsm-stat", title: t("totalDownloadsLabel", { n: downloads }), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconDownload, { size: 12, strokeWidth: 1.5 }),
           compact(downloads),
           hero ? ` ${t("downloadsShort")}` : ""
         ] })
       ] });
     }
     function HeroGraphic() {
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("svg", { className: "dsm-hero-graphic", viewBox: "0 0 340 230", fill: "none", "aria-hidden": "true", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M6 168c34-6 52-26 76-52 20-22 40-30 72-14 38 19 52 4 78-22 20-20 44-28 70-22", stroke: "currentColor", strokeWidth: "1.2" }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M96 214c10-30 34-44 62-50 34-8 50-24 56-52 5-24 18-38 40-44", stroke: "currentColor", strokeWidth: "1.2" }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M206 150v34", stroke: "currentColor", strokeWidth: "1.2", strokeDasharray: "3 4" }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("rect", { x: "58", y: "128", width: "54", height: "52", rx: "10", stroke: "currentColor", strokeWidth: "1.2" }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("rect", { x: "170", y: "92", width: "58", height: "56", rx: "10", stroke: "currentColor", strokeWidth: "1.2" }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("rect", { x: "206", y: "182", width: "48", height: "42", rx: "9", stroke: "currentColor", strokeWidth: "1.2" }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("rect", { x: "282", y: "118", width: "46", height: "40", rx: "9", stroke: "currentColor", strokeWidth: "1.2" }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("circle", { cx: "82", cy: "152", r: "3", fill: "currentColor", opacity: "0.85" }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("circle", { cx: "198", cy: "118", r: "3", fill: "currentColor", opacity: "0.85" }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("circle", { cx: "256", cy: "204", r: "3", fill: "currentColor", opacity: "0.85" }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("circle", { cx: "305", cy: "138", r: "3", fill: "currentColor", opacity: "0.85" })
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("svg", { className: "dsm-hero-graphic", viewBox: "0 0 340 230", fill: "none", "aria-hidden": "true", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M6 168c34-6 52-26 76-52 20-22 40-30 72-14 38 19 52 4 78-22 20-20 44-28 70-22", stroke: "currentColor", strokeWidth: "1.2" }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M96 214c10-30 34-44 62-50 34-8 50-24 56-52 5-24 18-38 40-44", stroke: "currentColor", strokeWidth: "1.2" }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M206 150v34", stroke: "currentColor", strokeWidth: "1.2", strokeDasharray: "3 4" }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("rect", { x: "58", y: "128", width: "54", height: "52", rx: "10", stroke: "currentColor", strokeWidth: "1.2" }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("rect", { x: "170", y: "92", width: "58", height: "56", rx: "10", stroke: "currentColor", strokeWidth: "1.2" }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("rect", { x: "206", y: "182", width: "48", height: "42", rx: "9", stroke: "currentColor", strokeWidth: "1.2" }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("rect", { x: "282", y: "118", width: "46", height: "40", rx: "9", stroke: "currentColor", strokeWidth: "1.2" }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("circle", { cx: "82", cy: "152", r: "3", fill: "currentColor", opacity: "0.85" }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("circle", { cx: "198", cy: "118", r: "3", fill: "currentColor", opacity: "0.85" }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("circle", { cx: "256", cy: "204", r: "3", fill: "currentColor", opacity: "0.85" }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("circle", { cx: "305", cy: "138", r: "3", fill: "currentColor", opacity: "0.85" })
       ] });
     }
     function FeatureHero({
@@ -5877,46 +5978,46 @@ window.__ModuleLoader__.load({
       const blurb = blurbOf(entry);
       const editorial = editorialReasonOf(entry);
       const copy = editorial === "" ? blurb.text : editorial;
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("section", { className: "dsm-hero", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(HeroGraphic, {}),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-hero-body", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-hero-eyebrow", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-dot" }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: t("featuredEyebrow", { domain: entry.domain === null ? t("allPlugins") : domainLabel(entry.domain) }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(VersionTag, { version: pluginVersion, className: "dsm-hero-ver" })
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { className: "dsm-hero", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(HeroGraphic, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-hero-body", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-hero-eyebrow", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-dot" }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: t("featuredEyebrow", { domain: entry.domain === null ? t("allPlugins") : domainLabel(entry.domain) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(VersionTag, { version: pluginVersion, className: "dsm-hero-ver" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h1", { className: "dsm-hero-title", children: t("heroHeadline") }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-hero-plugin", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(PluginAvatar, { id: entry.id, name: entry.name, alias: entry.alias, owner: entry.avatarOwner, size: 34 }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-hero-plugin-name", children: name }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-hero-plugin-by", children: t("byAuthor", { name: author === "" ? "dsh.so" : author }) })
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h1", { className: "dsm-hero-title", children: t("heroHeadline") }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-hero-plugin", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(PluginAvatar, { id: entry.id, name: entry.name, alias: entry.alias, owner: entry.avatarOwner, size: 34 }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-hero-plugin-name", children: name }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-hero-plugin-by", children: t("byAuthor", { name: author === "" ? "dsh.so" : author }) })
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("p", { className: "dsm-hero-desc", children: [
-            editorial === "" ? blurb.ai && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(AiSummaryTag, {}) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(EditorialTag, {}),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("p", { className: "dsm-hero-desc", children: [
+            editorial === "" ? blurb.ai && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(AiSummaryTag, {}) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(EditorialTag, {}),
             copy === "" ? t("noDescription") : copy
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-hero-stats", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Stats, { entry, downloads: entry.downloadsTotal, hero: true }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(HeroRisk, { risk: entry.riskLevel, status: entry.securityStatus }),
-            entry.level >= 1 && (isEcosystem(entry) ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "dsm-stat dsm-stat--eco", title: ecosystemHint(entry), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconPackage, { size: 12, strokeWidth: 1.8 }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-hero-stats", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Stats, { entry, downloads: entry.downloadsTotal, hero: true }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(HeroRisk, { risk: entry.riskLevel, status: entry.securityStatus }),
+            entry.level >= 1 && (isEcosystem(entry) ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "dsm-stat dsm-stat--eco", title: ecosystemHint(entry), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconPackage, { size: 12, strokeWidth: 1.8 }),
               `L${entry.level} · ${levelLabel(entry.level, entry.levelLabel)}`
-            ] }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "dsm-stat dsm-stat--ok", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconCheck, { size: 13, strokeWidth: 2.4 }),
+            ] }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "dsm-stat dsm-stat--ok", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconCheck, { size: 13, strokeWidth: 2.4 }),
               `L${entry.level} ${levelLabel(entry.level, entry.levelLabel)}`
             ] }))
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-hero-actions", children: [
-            update !== null ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "dsm-btn dsm-btn--light", onClick: onUpdate, children: t("update") }) : installed ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "dsm-btn dsm-btn--installed", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconCheck, { size: 13, strokeWidth: 2.2 }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-hero-actions", children: [
+            update !== null ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "dsm-btn dsm-btn--light", onClick: onUpdate, children: t("update") }) : installed ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "dsm-btn dsm-btn--installed", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconCheck, { size: 13, strokeWidth: 2.2 }),
               t("installedBadge")
-            ] }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("button", { type: "button", className: "dsm-btn dsm-btn--light", onClick: onInstall, disabled: entry.installSpec === null, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconPlus, { size: 14, strokeWidth: 2.2 }),
+            ] }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("button", { type: "button", className: "dsm-btn dsm-btn--light", onClick: onInstall, disabled: entry.installSpec === null, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconPlus, { size: 14, strokeWidth: 2.2 }),
               t("install")
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "dsm-btn dsm-btn--outline", onClick: onOpen, children: t("viewDetails") })
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "dsm-btn dsm-btn--outline", onClick: onOpen, children: t("viewDetails") })
           ] })
         ] })
       ] });
@@ -5942,7 +6043,7 @@ window.__ModuleLoader__.load({
       const blurb = blurbOf(entry);
       const editorial = editorialReasonOf(entry);
       const copy = editorial === "" ? blurb.text : editorial;
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
         "article",
         {
           className: "dsm-spot",
@@ -5955,25 +6056,25 @@ window.__ModuleLoader__.load({
             onOpen();
           },
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-spot-top", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(PluginAvatar, { id: entry.id, name: entry.name, alias: entry.alias, owner: entry.avatarOwner, size: 34 }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-spot-id", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h3", { className: "dsm-spot-name", children: name }),
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-spot-sub", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-spot-sub-text", title: subtitleOf(entry), children: subtitleOf(entry) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(VersionTag, { version: pluginVersion, className: "dsm-spot-ver" })
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-spot-top", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(PluginAvatar, { id: entry.id, name: entry.name, alias: entry.alias, owner: entry.avatarOwner, size: 34 }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-spot-id", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h3", { className: "dsm-spot-name", children: name }),
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-spot-sub", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-spot-sub-text", title: subtitleOf(entry), children: subtitleOf(entry) }),
+                  /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(VersionTag, { version: pluginVersion, className: "dsm-spot-ver" })
                 ] })
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("p", { className: "dsm-spot-desc", children: [
-              editorial === "" ? blurb.ai && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(AiSummaryTag, {}) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(EditorialTag, {}),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("p", { className: "dsm-spot-desc", children: [
+              editorial === "" ? blurb.ai && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(AiSummaryTag, {}) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(EditorialTag, {}),
               copy === "" ? t("noDescription") : copy
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-spot-foot", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(VerifiedBadge, { entry, runtimeVersion }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(RiskBadgeV2, { risk: entry.riskLevel, status: entry.securityStatus }),
-              entry.downloadsTotal !== null && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-spot-count", title: t("totalDownloadsLabel", { n: entry.downloadsTotal }), children: t("downloadsCount", { n: compact(entry.downloadsTotal) }) }),
-              update !== null ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-spot-foot", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(VerifiedBadge, { entry, runtimeVersion }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(RiskBadgeV2, { risk: entry.riskLevel, status: entry.securityStatus }),
+              entry.downloadsTotal !== null && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-spot-count", title: t("totalDownloadsLabel", { n: entry.downloadsTotal }), children: t("downloadsCount", { n: compact(entry.downloadsTotal) }) }),
+              update !== null ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
                 "button",
                 {
                   type: "button",
@@ -5984,10 +6085,10 @@ window.__ModuleLoader__.load({
                   },
                   children: t("update")
                 }
-              ) : installed ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "dsm-btn dsm-btn--installed", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconCheck, { size: 12, strokeWidth: 2.2 }),
+              ) : installed ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "dsm-btn dsm-btn--installed", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconCheck, { size: 12, strokeWidth: 2.2 }),
                 t("installedBadge")
-              ] }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+              ] }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -5999,7 +6100,7 @@ window.__ModuleLoader__.load({
                   disabled: entry.installSpec === null,
                   title: entry.installSpec === null ? t("notInstallable") : t("installAction", { name }),
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconPlus, { size: 13, strokeWidth: 2.2 }),
+                    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconPlus, { size: 13, strokeWidth: 2.2 }),
                     t("install")
                   ]
                 }
@@ -6031,7 +6132,7 @@ window.__ModuleLoader__.load({
       const update = installed && latest !== null && latest !== version ? latest : null;
       const installable = entry.installSpec !== null;
       const blurb = blurbOf(entry);
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
         "article",
         {
           className: "dsm-card",
@@ -6044,19 +6145,19 @@ window.__ModuleLoader__.load({
             onOpen();
           },
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-card-head", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(PluginAvatar, { id: entry.id, name: entry.name, alias: entry.alias, owner: entry.avatarOwner, size: 42 }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-card-id", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-card-title-row", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h3", { className: "dsm-card-name", title: name, children: name }),
-                  isEcosystem(entry) && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-eco-tag", title: ecosystemHint(entry), children: t("ecosystemTag") })
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-card-head", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(PluginAvatar, { id: entry.id, name: entry.name, alias: entry.alias, owner: entry.avatarOwner, size: 42 }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-card-id", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-card-title-row", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h3", { className: "dsm-card-name", title: name, children: name }),
+                  isEcosystem(entry) && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-eco-tag", title: ecosystemHint(entry), children: t("ecosystemTag") })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-card-sub", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-card-sub-text", title: subtitleOf(entry), children: subtitleOf(entry) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(VersionTag, { version: pluginVersion, className: "dsm-card-ver" })
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-card-sub", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-card-sub-text", title: subtitleOf(entry), children: subtitleOf(entry) }),
+                  /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(VersionTag, { version: pluginVersion, className: "dsm-card-ver" })
                 ] })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
                 "button",
                 {
                   type: "button",
@@ -6068,23 +6169,23 @@ window.__ModuleLoader__.load({
                     event.stopPropagation();
                     onToggleFavorite();
                   },
-                  children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconHeart, { size: 16, strokeWidth: 1.6 })
+                  children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconHeart, { size: 16, strokeWidth: 1.6 })
                 }
               )
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("p", { className: "dsm-card-desc", children: [
-              blurb.ai && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(AiSummaryTag, {}),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("p", { className: "dsm-card-desc", children: [
+              blurb.ai && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(AiSummaryTag, {}),
               blurb.text === "" ? t("noDescription") : blurb.text
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-card-stats", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Stats, { entry, downloads: entry.downloadsTotal }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-card-badges", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(VerifiedBadge, { entry, runtimeVersion }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(RiskBadgeV2, { risk: entry.riskLevel, status: entry.securityStatus }),
-              update !== null && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(UpdateBadge, { version: update }),
-              entry.healthStatus === "deleted" && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-badge dsm-badge--danger", children: t("healthDeleted") })
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-card-stats", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Stats, { entry, downloads: entry.downloadsTotal }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-card-badges", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(VerifiedBadge, { entry, runtimeVersion }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(RiskBadgeV2, { risk: entry.riskLevel, status: entry.securityStatus }),
+              update !== null && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(UpdateBadge, { version: update }),
+              entry.healthStatus === "deleted" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-badge dsm-badge--danger", children: t("healthDeleted") })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-card-foot", children: [
-              update !== null ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-card-foot", children: [
+              update !== null ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -6094,11 +6195,11 @@ window.__ModuleLoader__.load({
                     onUpdate();
                   },
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconRefresh, { size: 12, strokeWidth: 2.2 }),
+                    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconRefresh, { size: 12, strokeWidth: 2.2 }),
                     t("update")
                   ]
                 }
-              ) : !installed && installable ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+              ) : !installed && installable ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -6109,17 +6210,17 @@ window.__ModuleLoader__.load({
                     onInstall();
                   },
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconPlus, { size: 13, strokeWidth: 2.2 }),
+                    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconPlus, { size: 13, strokeWidth: 2.2 }),
                     t("install")
                   ]
                 }
-              ) : installed ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "dsm-btn dsm-btn--installed", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconCheck, { size: 12, strokeWidth: 2.2 }),
+              ) : installed ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "dsm-btn dsm-btn--installed", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconCheck, { size: 12, strokeWidth: 2.2 }),
                 t("installedBadge")
-              ] }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-muted", children: t("notInstallable") }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "dsm-detail", children: [
+              ] }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-muted", children: t("notInstallable") }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "dsm-detail", children: [
                 t("details"),
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconExternal, { size: 11, strokeWidth: 1.6 })
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconExternal, { size: 11, strokeWidth: 1.6 })
               ] })
             ] })
           ]
@@ -6127,26 +6228,26 @@ window.__ModuleLoader__.load({
       );
     }
     function SkeletonMarketCard() {
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("article", { className: "dsm-card", "aria-hidden": "true", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-card-head", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-skel dsm-skel-tile" }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-card-id", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-skel dsm-skel-line", style: { width: "52%" } }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-skel dsm-skel-line", style: { width: "34%", marginTop: 8, height: 8 } })
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("article", { className: "dsm-card", "aria-hidden": "true", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-card-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-skel dsm-skel-tile" }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-card-id", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-skel dsm-skel-line", style: { width: "52%" } }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-skel dsm-skel-line", style: { width: "34%", marginTop: 8, height: 8 } })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: { marginTop: 16 }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-skel dsm-skel-line", style: { width: "100%" } }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-skel dsm-skel-line", style: { width: "72%", marginTop: 8 } })
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { marginTop: 16 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-skel dsm-skel-line", style: { width: "100%" } }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-skel dsm-skel-line", style: { width: "72%", marginTop: 8 } })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { style: { marginTop: 16 }, children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-skel dsm-skel-line", style: { width: "46%", height: 9 } }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: { marginTop: 14, display: "flex", gap: 6 }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-skel", style: { width: 74, height: 24 } }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-skel", style: { width: 58, height: 24 } })
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { style: { marginTop: 16 }, children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-skel dsm-skel-line", style: { width: "46%", height: 9 } }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { marginTop: 14, display: "flex", gap: 6 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-skel", style: { width: 74, height: 24 } }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-skel", style: { width: 58, height: 24 } })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-card-foot", style: { marginTop: "auto" }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-skel", style: { width: 74, height: 32 } }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-skel", style: { width: 52, height: 12 } })
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-card-foot", style: { marginTop: "auto" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-skel", style: { width: 74, height: 32 } }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-skel", style: { width: 52, height: 12 } })
         ] })
       ] });
     }
@@ -6159,46 +6260,46 @@ window.__ModuleLoader__.load({
       onUpdate,
       working
     }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-view-head", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h2", { className: "dsm-list-title", children: t("updatesTitle") }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "dsm-list-meta", children: t("updatesSubtitle") })
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-view-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h2", { className: "dsm-list-title", children: t("updatesTitle") }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "dsm-list-meta", children: t("updatesSubtitle") })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-view-head-actions", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("button", { type: "button", className: "dsm-btn dsm-btn--black", onClick: onCheck, disabled: checking, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconRefresh, { size: 13, strokeWidth: 1.8 }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-view-head-actions", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("button", { type: "button", className: "dsm-btn dsm-btn--black", onClick: onCheck, disabled: checking, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconRefresh, { size: 13, strokeWidth: 1.8 }),
             checking ? t("checkingUpdates") : t("checkUpdates")
           ] }) })
         ] }),
-        error !== null && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "dsm-muted", children: t("updatesFailed", { msg: error }) }),
-        checking && items.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-updates", children: Array.from({ length: 3 }, (_, index) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-update-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "dsm-skel", style: { width: 36, height: 36, borderRadius: 9 } }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-update-body", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-skel dsm-skel-line", style: { width: "38%" } }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-skel dsm-skel-line", style: { width: "24%", marginTop: 8, height: 8 } })
+        error !== null && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "dsm-muted", children: t("updatesFailed", { msg: error }) }),
+        checking && items.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-updates", children: Array.from({ length: 3 }, (_, index) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-update-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-skel", style: { width: 36, height: 36, borderRadius: 9 } }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-update-body", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-skel dsm-skel-line", style: { width: "38%" } }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-skel dsm-skel-line", style: { width: "24%", marginTop: 8, height: 8 } })
           ] })
         ] }, index)) }),
-        !checking && items.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-empty", style: { marginTop: 18 }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "dsm-empty-title", children: checked ? t("updatesEmptyTitle") : t("updatesUncheckedTitle") }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "dsm-empty-text", children: checked ? t("updatesEmptyText") : t("updatesUncheckedText") })
+        !checking && items.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-empty", style: { marginTop: 18 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "dsm-empty-title", children: checked ? t("updatesEmptyTitle") : t("updatesUncheckedTitle") }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "dsm-empty-text", children: checked ? t("updatesEmptyText") : t("updatesUncheckedText") })
         ] }),
-        items.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-updates", children: items.map((item) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-update-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(PluginTile, { id: item.name, name: item.name, alias: item.name, size: 36 }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-update-body", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-update-name", title: item.name, children: item.name }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsm-update-versions", children: [
+        items.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-updates", children: items.map((item) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-update-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(PluginTile, { id: item.name, name: item.name, alias: item.name, size: 36 }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-update-body", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-update-name", title: item.name, children: item.name }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-update-versions", children: [
               "v",
               item.installed,
               " ",
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { "aria-hidden": "true", children: "→" }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { "aria-hidden": "true", children: "→" }),
               " ",
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("b", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("b", { children: [
                 "v",
                 item.latest
               ] })
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsm-update-actions", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-update-actions", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
             "button",
             {
               type: "button",
@@ -6206,7 +6307,7 @@ window.__ModuleLoader__.load({
               disabled: working !== null,
               onClick: () => onUpdate(item),
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconRefresh, { size: 12, strokeWidth: 2.2 }),
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconRefresh, { size: 12, strokeWidth: 2.2 }),
                 working === item.name ? t("working") : t("update")
               ]
             }
@@ -6216,7 +6317,7 @@ window.__ModuleLoader__.load({
     }
 
     // src/plugin/author-page.tsx
-    var import_jsx_runtime8 = require("react/jsx-runtime");
+    var import_jsx_runtime9 = require("react/jsx-runtime");
     function AuthorPage({
       author,
       stateFor,
@@ -6231,19 +6332,19 @@ window.__ModuleLoader__.load({
       attribution,
       spdx
     }) {
-      const [entries, setEntries] = (0, import_react11.useState)([]);
-      const [loading, setLoading] = (0, import_react11.useState)(true);
-      const [error, setError] = (0, import_react11.useState)(null);
-      const [nonce, setNonce] = (0, import_react11.useState)(0);
-      const [filter, setFilter] = (0, import_react11.useState)("all");
-      const [sort, setSort] = (0, import_react11.useState)("quality");
-      const [copied, setCopied] = (0, import_react11.useState)(false);
+      const [entries, setEntries] = (0, import_react12.useState)([]);
+      const [loading, setLoading] = (0, import_react12.useState)(true);
+      const [error, setError] = (0, import_react12.useState)(null);
+      const [nonce, setNonce] = (0, import_react12.useState)(0);
+      const [filter, setFilter] = (0, import_react12.useState)("all");
+      const [sort, setSort] = (0, import_react12.useState)("quality");
+      const [copied, setCopied] = (0, import_react12.useState)(false);
       const lang = useLang();
-      (0, import_react11.useEffect)(() => {
+      (0, import_react12.useEffect)(() => {
         setFilter("all");
         setSort("quality");
       }, [author]);
-      (0, import_react11.useEffect)(() => {
+      (0, import_react12.useEffect)(() => {
         let cancelled = false;
         const controller = new AbortController();
         setLoading(true);
@@ -6267,16 +6368,16 @@ window.__ModuleLoader__.load({
           controller.abort();
         };
       }, [author, nonce, lang]);
-      const order = (0, import_react11.useMemo)(() => {
+      const order = (0, import_react12.useMemo)(() => {
         const map = /* @__PURE__ */ new Map();
         entries.forEach((entry, index) => map.set(entry.id, index));
         return map;
       }, [entries]);
-      const counts = (0, import_react11.useMemo)(() => {
+      const counts = (0, import_react12.useMemo)(() => {
         const eco = entries.filter((entry) => isEcosystem(entry)).length;
         return { eco, normal: entries.length - eco, all: entries.length };
       }, [entries]);
-      const stats = (0, import_react11.useMemo)(() => {
+      const stats = (0, import_react12.useMemo)(() => {
         let stars = 0;
         let downloads = 0;
         let l4 = 0;
@@ -6289,7 +6390,7 @@ window.__ModuleLoader__.load({
         }
         return { stars, downloads, l4, domains: domains.size };
       }, [entries]);
-      const visible = (0, import_react11.useMemo)(() => {
+      const visible = (0, import_react12.useMemo)(() => {
         const list = entries.filter((entry) => {
           if (filter === "all") return true;
           return filter === "eco" ? isEcosystem(entry) : !isEcosystem(entry);
@@ -6320,70 +6421,70 @@ window.__ModuleLoader__.load({
         domains: stats.domains
       });
       const meta = `${counts.eco} ${t("authorEcoCount")} · ${counts.normal} ${t("authorNormalCount")}` + (generatedAt === null ? "" : ` · ${t("indexOf", { date: generatedAt.slice(0, 10) })}`);
-      return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-scroll dsm-author-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-content dsm-author-page", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("nav", { className: "dsm-author-crumbs", "aria-label": t("authorPageBreadcrumb"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "dsm-author-crumb", onClick: onBack, children: t("navDiscover") }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-author-crumb-sep", "aria-hidden": "true", children: "/" }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: t("authorPageAuthor") }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-author-crumb-sep", "aria-hidden": "true", children: "/" }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-author-crumb-current", children: author })
+      return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "dsm-scroll dsm-author-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "dsm-content dsm-author-page", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("nav", { className: "dsm-author-crumbs", "aria-label": t("authorPageBreadcrumb"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "dsm-author-crumb", onClick: onBack, children: t("navDiscover") }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dsm-author-crumb-sep", "aria-hidden": "true", children: "/" }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: t("authorPageAuthor") }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dsm-author-crumb-sep", "aria-hidden": "true", children: "/" }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dsm-author-crumb-current", children: author })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("header", { className: "dsm-author-hero", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-author-hero-top", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-author-avatar", "aria-hidden": "true", children: cover }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-author-identity", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h1", { className: "dsm-author-name", children: author }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "dsm-author-handle", children: handle }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "dsm-author-summary", children: summary })
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("header", { className: "dsm-author-hero", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "dsm-author-hero-top", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dsm-author-avatar", "aria-hidden": "true", children: cover }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "dsm-author-identity", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h1", { className: "dsm-author-name", children: author }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "dsm-author-handle", children: handle }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "dsm-author-summary", children: summary })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-author-actions", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "dsm-author-action", onClick: copyLink, children: copied ? t("copied") : t("copyLink") }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("button", { type: "button", className: "dsm-author-action", onClick: onBack, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "dsm-author-actions", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "dsm-author-action", onClick: copyLink, children: copied ? t("copied") : t("copyLink") }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("button", { type: "button", className: "dsm-author-action", onClick: onBack, children: [
                 t("backToMarket"),
                 " ",
-                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { "aria-hidden": "true", children: "→" })
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { "aria-hidden": "true", children: "→" })
               ] })
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-author-metrics", "aria-label": t("authorPageMetrics"), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-author-metric", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-author-metric-label", children: t("authorPlugins") }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("strong", { className: "dsm-author-metric-value", children: loading ? "—" : entries.length }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-author-metric-sub", children: loading ? "—" : `${counts.eco} ${t("ecosystemShort")} · ${counts.normal} ${t("normalShort")}` })
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "dsm-author-metrics", "aria-label": t("authorPageMetrics"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "dsm-author-metric", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dsm-author-metric-label", children: t("authorPlugins") }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("strong", { className: "dsm-author-metric-value", children: loading ? "—" : entries.length }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dsm-author-metric-sub", children: loading ? "—" : `${counts.eco} ${t("ecosystemShort")} · ${counts.normal} ${t("normalShort")}` })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-author-metric", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-author-metric-label", children: t("authorStars") }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("strong", { className: "dsm-author-metric-value", children: loading ? "—" : compact(stats.stars) }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-author-metric-sub", children: t("authorStarsSub") })
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "dsm-author-metric", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dsm-author-metric-label", children: t("authorStars") }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("strong", { className: "dsm-author-metric-value", children: loading ? "—" : compact(stats.stars) }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dsm-author-metric-sub", children: t("authorStarsSub") })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-author-metric", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-author-metric-label", children: t("authorDownloads") }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("strong", { className: "dsm-author-metric-value", children: loading ? "—" : compact(stats.downloads) }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-author-metric-sub", children: t("authorDownloadsSub") })
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "dsm-author-metric", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dsm-author-metric-label", children: t("authorDownloads") }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("strong", { className: "dsm-author-metric-value", children: loading ? "—" : compact(stats.downloads) }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dsm-author-metric-sub", children: t("authorDownloadsSub") })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-author-metric", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-author-metric-label", children: t("authorL4") }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("strong", { className: "dsm-author-metric-value", children: loading ? "—" : stats.l4 }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-author-metric-sub", children: t("authorL4Sub") })
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "dsm-author-metric", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dsm-author-metric-label", children: t("authorL4") }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("strong", { className: "dsm-author-metric-value", children: loading ? "—" : stats.l4 }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dsm-author-metric-sub", children: t("authorL4Sub") })
             ] })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { className: "dsm-author-section", "aria-labelledby": "author-plugins-title", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-author-section-head", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("h2", { className: "dsm-author-section-title", id: "author-plugins-title", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("section", { className: "dsm-author-section", "aria-labelledby": "author-plugins-title", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "dsm-author-section-head", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("h2", { className: "dsm-author-section-title", id: "author-plugins-title", children: [
                 t("authorPlugins"),
                 " ",
-                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-author-count", children: loading ? "—" : entries.length })
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dsm-author-count", children: loading ? "—" : entries.length })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "dsm-author-section-meta", children: meta })
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "dsm-author-section-meta", children: meta })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-author-tools", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-author-chips", role: "group", "aria-label": t("authorFilterLabel"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "dsm-author-tools", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "dsm-author-chips", role: "group", "aria-label": t("authorFilterLabel"), children: [
                 ["all", t("authorFilterAll"), counts.all],
                 ["normal", t("authorFilterNormal"), counts.normal],
                 ["eco", t("authorFilterEco"), counts.eco]
-              ].map(([id, label, count]) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
+              ].map(([id, label, count]) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -6393,33 +6494,33 @@ window.__ModuleLoader__.load({
                   children: [
                     label,
                     " ",
-                    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dsm-author-chip-count", children: count })
+                    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dsm-author-chip-count", children: count })
                   ]
                 },
                 id
               )) }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "dsm-author-sort", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: t("sortLabel") }),
-                /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "dsm-select", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("select", { value: sort, onChange: (event) => setSort(event.target.value), "aria-label": t("sortBy"), children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "quality", children: t("recommended") }),
-                    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "stars", children: t("mostStars") }),
-                    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "name", children: t("az") })
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("label", { className: "dsm-author-sort", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: t("sortLabel") }),
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { className: "dsm-select", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("select", { value: sort, onChange: (event) => setSort(event.target.value), "aria-label": t("sortBy"), children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: "quality", children: t("recommended") }),
+                    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: "stars", children: t("mostStars") }),
+                    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: "name", children: t("az") })
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconChevronDown, { size: 13, strokeWidth: 1.8 })
+                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(IconChevronDown, { size: 13, strokeWidth: 1.8 })
                 ] })
               ] })
             ] })
           ] }),
-          error !== null && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dshso-market__notice dshso-market__notice--danger", role: "alert", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: t("indexReadFailed", { msg: error }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "dshso-market__button", onClick: () => setNonce((value) => value + 1), children: t("retry") })
+          error !== null && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "dshso-market__notice dshso-market__notice--danger", role: "alert", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: t("indexReadFailed", { msg: error }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "dshso-market__button", onClick: () => setNonce((value) => value + 1), children: t("retry") })
           ] }),
-          error !== null ? null : loading && entries.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-grid", "aria-busy": "true", children: Array.from({ length: 6 }, (_, index) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(SkeletonMarketCard, {}, index)) }) : visible.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "dsm-empty", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "dsm-empty-title", children: t("authorEmptyTitle") }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "dsm-empty-text", children: t("authorEmptyText") }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "dsm-btn dsm-btn--black", onClick: () => setFilter("all"), children: t("clearFilters") })
-          ] }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "dsm-grid", children: visible.map((entry) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+          error !== null ? null : loading && entries.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "dsm-grid", "aria-busy": "true", children: Array.from({ length: 6 }, (_, index) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(SkeletonMarketCard, {}, index)) }) : visible.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "dsm-empty", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "dsm-empty-title", children: t("authorEmptyTitle") }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "dsm-empty-text", children: t("authorEmptyText") }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "dsm-btn dsm-btn--black", onClick: () => setFilter("all"), children: t("clearFilters") })
+          ] }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "dsm-grid", children: visible.map((entry) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
             MarketCard,
             {
               entry,
@@ -6434,15 +6535,15 @@ window.__ModuleLoader__.load({
             entry.id
           )) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("footer", { className: "dshso-market__footer", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(DataCredit, { attribution, spdx }) }),
-          generatedAt !== null && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "dshso-market__muted", children: t("entriesLine", { count: entries.length.toLocaleString(), date: generatedAt.slice(0, 10) }) })
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("footer", { className: "dshso-market__footer", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(DataCredit, { attribution, spdx }) }),
+          generatedAt !== null && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dshso-market__muted", children: t("entriesLine", { count: entries.length.toLocaleString(), date: generatedAt.slice(0, 10) }) })
         ] })
       ] }) });
     }
 
     // src/plugin/account-page.tsx
-    var import_react16 = require("react");
+    var import_react17 = require("react");
 
     // src/api/cloud-base.ts
     var DEFAULT_CLOUD_BASE_URL = "https://www.dsh.so/api/v1";
@@ -6784,7 +6885,7 @@ window.__ModuleLoader__.load({
     };
 
     // src/plugin/account-data.ts
-    var import_react12 = require("react");
+    var import_react13 = require("react");
 
     // src/api/cloud-types.ts
     var MAX_SHARE_LINKS = 10;
@@ -8586,15 +8687,15 @@ window.__ModuleLoader__.load({
     function useAccount(next) {
       const controller = next?.controller;
       const favorites = next?.favorites;
-      (0, import_react12.useEffect)(() => {
+      (0, import_react13.useEffect)(() => {
         if (next !== void 0) attachAccountDeps(next);
       }, [controller, favorites, next]);
-      return (0, import_react12.useSyncExternalStore)(subscribe, snapshot, snapshot);
+      return (0, import_react13.useSyncExternalStore)(subscribe, snapshot, snapshot);
     }
 
     // src/plugin/account-dialogs.tsx
-    var import_react13 = require("react");
-    var import_jsx_runtime9 = require("react/jsx-runtime");
+    var import_react14 = require("react");
+    var import_jsx_runtime10 = require("react/jsx-runtime");
     function AccountModal({
       title,
       lead,
@@ -8603,9 +8704,9 @@ window.__ModuleLoader__.load({
       onClose,
       busy = false
     }) {
-      const heading = (0, import_react13.useId)();
-      const box = (0, import_react13.useRef)(null);
-      (0, import_react13.useEffect)(() => {
+      const heading = (0, import_react14.useId)();
+      const box = (0, import_react14.useRef)(null);
+      (0, import_react14.useEffect)(() => {
         const node = box.current;
         if (node === null) return;
         const focusable = node.querySelectorAll("button, [href], input, select, textarea");
@@ -8633,9 +8734,9 @@ window.__ModuleLoader__.load({
           node.removeEventListener("keydown", onKey);
         };
       }, [busy, onClose]);
-      return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "dsm-acc-modal-backdrop", role: "presentation", onMouseDown: (event) => {
+      return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "dsm-acc-modal-backdrop", role: "presentation", onMouseDown: (event) => {
         if (event.target === event.currentTarget && !busy) onClose();
-      }, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+      }, children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
         "div",
         {
           ref: box,
@@ -8644,12 +8745,12 @@ window.__ModuleLoader__.load({
           "aria-modal": "true",
           "aria-labelledby": heading,
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "dsm-acc-modal-head", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "dsm-acc-modal-heading", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h3", { id: heading, className: "dsm-acc-modal-title", children: title }),
-                lead !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "dsm-acc-modal-lead", children: lead })
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-acc-modal-head", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-acc-modal-heading", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h3", { id: heading, className: "dsm-acc-modal-title", children: title }),
+                lead !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "dsm-acc-modal-lead", children: lead })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
                 "button",
                 {
                   type: "button",
@@ -8657,12 +8758,12 @@ window.__ModuleLoader__.load({
                   onClick: onClose,
                   disabled: busy,
                   "aria-label": t(ACC.closeDialog),
-                  children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(IconClose, { size: 15, strokeWidth: 1.6 })
+                  children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(IconClose, { size: 15, strokeWidth: 1.6 })
                 }
               )
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "dsm-acc-modal-body", children }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "dsm-acc-modal-foot", children: footer })
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "dsm-acc-modal-body", children }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "dsm-acc-modal-foot", children: footer })
           ]
         }
       ) });
@@ -8672,19 +8773,19 @@ window.__ModuleLoader__.load({
       onClose,
       busy
     }) {
-      const [typed, setTyped] = (0, import_react13.useState)("");
+      const [typed, setTyped] = (0, import_react14.useState)("");
       const word = t(ACC.deleteConfirmWord);
       const ready = typed.trim().toUpperCase() === word.toUpperCase();
-      return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
         AccountModal,
         {
           title: t(ACC.deleteTitle),
           lead: t(ACC.deleteLead),
           onClose,
           busy,
-          footer: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: onClose, disabled: busy, children: t(ACC.deleteCancel) }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+          footer: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: onClose, disabled: busy, children: t(ACC.deleteCancel) }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
               "button",
               {
                 type: "button",
@@ -8696,9 +8797,9 @@ window.__ModuleLoader__.load({
               }
             )
           ] }),
-          children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("label", { className: "dsm-acc-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dsm-acc-field-label", children: t(ACC.deleteConfirmLabel, { word }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+          children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("label", { className: "dsm-acc-field", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-acc-field-label", children: t(ACC.deleteConfirmLabel, { word }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
               "input",
               {
                 className: "dsm-acc-input",
@@ -8719,16 +8820,16 @@ window.__ModuleLoader__.load({
       onClose,
       busy
     }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
         AccountModal,
         {
           title: t(ACC.removeDeviceTitle),
           lead: t(ACC.removeDeviceLead, { name: device.name }),
           onClose,
           busy,
-          footer: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: onClose, disabled: busy, children: t(ACC.dialogCancel) }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--danger", onClick: onConfirm, disabled: busy, children: busy ? t(ACC.deviceRemoveBusy) : t(ACC.removeDeviceConfirm) })
+          footer: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: onClose, disabled: busy, children: t(ACC.dialogCancel) }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--danger", onClick: onConfirm, disabled: busy, children: busy ? t(ACC.deviceRemoveBusy) : t(ACC.removeDeviceConfirm) })
           ] })
         }
       );
@@ -8738,16 +8839,16 @@ window.__ModuleLoader__.load({
       onCopy,
       onClose
     }) {
-      const [copied, setCopied] = (0, import_react13.useState)(false);
-      return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+      const [copied, setCopied] = (0, import_react14.useState)(false);
+      return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
         AccountModal,
         {
           title: t(ACC.shareCreatedTitle),
           lead: t(ACC.shareCreatedLead),
           onClose,
-          footer: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: onClose, children: t(ACC.closeDialog) }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+          footer: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: onClose, children: t(ACC.closeDialog) }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
               "button",
               {
                 type: "button",
@@ -8757,16 +8858,16 @@ window.__ModuleLoader__.load({
                   setCopied(true);
                 },
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(IconCopy, { size: 14, strokeWidth: 1.6 }),
+                  /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(IconCopy, { size: 14, strokeWidth: 1.6 }),
                   copied ? t(ACC.shareCopied) : t(ACC.shareCopy)
                 ]
               }
             )
           ] }),
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "dsm-acc-url", "aria-live": "polite", children: url }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("p", { className: "dsm-acc-note dsm-acc-note--warn", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(IconWarning, { size: 14, strokeWidth: 1.6 }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "dsm-acc-url", "aria-live": "polite", children: url }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("p", { className: "dsm-acc-note dsm-acc-note--warn", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(IconWarning, { size: 14, strokeWidth: 1.6 }),
               t(ACC.shareWarning)
             ] })
           ]
@@ -8774,15 +8875,15 @@ window.__ModuleLoader__.load({
       );
     }
     function DeviceLimitDialog({ onClose, onManage }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
         AccountModal,
         {
           title: t(ACC.deviceLimitTitle),
           lead: t(ACC.deviceLimitLead),
           onClose,
-          footer: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: onClose, children: t(ACC.dialogCancel) }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--primary", onClick: onManage, children: t(ACC.deviceLimitManage) })
+          footer: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: onClose, children: t(ACC.dialogCancel) }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--primary", onClick: onManage, children: t(ACC.deviceLimitManage) })
           ] })
         }
       );
@@ -8793,7 +8894,7 @@ window.__ModuleLoader__.load({
       onClose
     }) {
       const rows = diff.rows.filter((row) => row.conflict);
-      const [picks, setPicks] = (0, import_react13.useState)({});
+      const [picks, setPicks] = (0, import_react14.useState)({});
       const complete = rows.every((row) => picks[row.id] !== void 0);
       const sideOf = (row, side) => {
         const entry = side === "local" ? row.local : row.remote;
@@ -8801,15 +8902,15 @@ window.__ModuleLoader__.load({
         const version = entry.version === "" ? "" : " · " + entry.version;
         return (entry.enabled ? t(ACC.kindEnable) : t(ACC.kindDisable)) + version;
       };
-      return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
         AccountModal,
         {
           title: t(ACC.syncConflictTitle),
           lead: t(ACC.syncConflictLead),
           onClose,
-          footer: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: onClose, children: t(ACC.dialogCancel) }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+          footer: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: onClose, children: t(ACC.dialogCancel) }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
               "button",
               {
                 type: "button",
@@ -8822,13 +8923,13 @@ window.__ModuleLoader__.load({
               }
             )
           ] }),
-          children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("ul", { className: "dsm-acc-conflict-list", children: rows.map((row) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("li", { className: "dsm-acc-conflict-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "dsm-acc-conflict-name", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dsm-acc-row-name", children: row.name }),
-              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dsm-acc-tag", children: t(ACC.conflictTag) })
+          children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("ul", { className: "dsm-acc-conflict-list", children: rows.map((row) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("li", { className: "dsm-acc-conflict-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-acc-conflict-name", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-acc-row-name", children: row.name }),
+              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-acc-tag", children: t(ACC.conflictTag) })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "dsm-acc-choice", role: "radiogroup", "aria-label": row.name, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-acc-choice", role: "radiogroup", "aria-label": row.name, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -8837,12 +8938,12 @@ window.__ModuleLoader__.load({
                   className: "dsm-acc-choice-btn" + (picks[row.id] === "local" ? " is-on" : ""),
                   onClick: () => setPicks((current3) => ({ ...current3, [row.id]: "local" })),
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dsm-acc-choice-label", children: t(ACC.sideLocal) }),
-                    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dsm-acc-choice-value", children: sideOf(row, "local") })
+                    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-acc-choice-label", children: t(ACC.sideLocal) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-acc-choice-value", children: sideOf(row, "local") })
                   ]
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+              /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -8851,8 +8952,8 @@ window.__ModuleLoader__.load({
                   className: "dsm-acc-choice-btn" + (picks[row.id] === "remote" ? " is-on" : ""),
                   onClick: () => setPicks((current3) => ({ ...current3, [row.id]: "remote" })),
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dsm-acc-choice-label", children: t(ACC.sideCloud) }),
-                    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "dsm-acc-choice-value", children: sideOf(row, "remote") })
+                    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-acc-choice-label", children: t(ACC.sideCloud) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-acc-choice-value", children: sideOf(row, "remote") })
                   ]
                 }
               )
@@ -8863,10 +8964,10 @@ window.__ModuleLoader__.load({
     }
 
     // src/plugin/share-list.tsx
-    var import_react15 = require("react");
+    var import_react16 = require("react");
 
     // src/plugin/share-import.tsx
-    var import_react14 = require("react");
+    var import_react15 = require("react");
 
     // src/plugin/share-card.ts
     async function renderShareCards(view, withQr = false) {
@@ -9049,7 +9150,7 @@ window.__ModuleLoader__.load({
     var share_import_default = ".dsh-market-next--app .dsm-acc-modal.dsm-sip-import-modal{\n  width: min(600px, calc(100vw - 32px));\n  max-height: min(88vh, 760px);\n  border-radius: 20px;\n  background: var(--dshm-surface);\n  box-shadow: 0 24px 64px rgba(var(--dshm-shadow), 0.32);\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-head{\n  align-items: flex-start;\n  gap: 14px;\n  padding: 22px 22px 14px;\n}\n.dsh-market-next .dsm-acc-modal-mark{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: center;\n  width: 40px;\n  height: 40px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 12px;\n  background: var(--dshm-accent-soft);\n  color: var(--dshm-accent-text);\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-title{\n  font-size: 19px;\n  line-height: 1.3;\n  letter-spacing: -0.01em;\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-lead{\n  margin-top: 6px;\n  max-width: 46ch;\n  font-size: 12.5px;\n  line-height: 1.65;\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-x{\n  width: 30px;\n  height: 30px;\n  border-radius: 8px;\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-body{\n  padding: 0 22px 16px;\n}\n.dsh-market-next .dsm-sip-import-form{\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n}\n.dsh-market-next .dsm-sip-steps{\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 8px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n.dsh-market-next .dsm-sip-step{\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  padding: 8px 10px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 10px;\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text-3);\n  font-size: 11.5px;\n  font-weight: 500;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-sip-step.is-current{\n  border-color: var(--dshm-accent);\n  background: var(--dshm-accent-soft);\n  color: var(--dshm-accent-text);\n}\n.dsh-market-next .dsm-sip-step-no{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: center;\n  width: 20px;\n  height: 20px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 50%;\n  background: var(--dshm-surface);\n  color: var(--dshm-text-3);\n  font-size: 11px;\n  font-weight: 600;\n}\n.dsh-market-next .dsm-sip-step.is-current .dsm-sip-step-no{\n  border-color: transparent;\n  background: var(--dshm-accent);\n  color: var(--dshm-btn-text);\n}\n.dsh-market-next .dsm-sip-field{\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.dsh-market-next .dsm-sip-field-head{\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n}\n.dsh-market-next .dsm-sip-field-label{\n  color: var(--dshm-text);\n  font-size: 12px;\n  font-weight: 600;\n}\n.dsh-market-next .dsm-sip-field-meta{\n  color: var(--dshm-text-3);\n  font-size: 11px;\n}\n.dsh-market-next .dsm-sip-editor{\n  border: 1px solid var(--dshm-line-hi);\n  border-radius: 14px;\n  background: var(--dshm-surface-2);\n  overflow: hidden;\n  transition: border-color 140ms ease, box-shadow 140ms ease;\n}\n.dsh-market-next .dsm-sip-editor:focus-within{\n  border-color: var(--dshm-accent);\n  box-shadow: 0 0 0 3px var(--dshm-focus);\n}\n.dsh-market-next .dsm-sip-editor.is-invalid{\n  border-color: var(--dshm-danger);\n  box-shadow: 0 0 0 3px var(--dshm-danger-soft);\n}\n.dsh-market-next .dsm-sip-editor .dsm-sip-textarea{\n  box-sizing: border-box;\n  display: block;\n  width: 100%;\n  min-height: 132px;\n  margin: 0;\n  resize: none;\n  padding: 14px 14px 10px;\n  border: 0;\n  border-radius: 0;\n  background: transparent;\n  color: var(--dshm-text);\n  font-family: var(--dshm-mono);\n  font-size: 12.5px;\n  line-height: 1.65;\n  outline: none;\n  box-shadow: none;\n}\n.dsh-market-next .dsm-sip-editor .dsm-sip-textarea::placeholder{\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-sip-import-tools{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 8px 10px;\n  border-top: 1px solid var(--dshm-line);\n  background: var(--dshm-surface);\n}\n.dsh-market-next .dsm-sip-paste{\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  height: 28px;\n  padding: 0 10px;\n  border: 1px solid var(--dshm-line-hi);\n  border-radius: 7px;\n  background: var(--dshm-surface);\n  color: var(--dshm-text-2);\n  font: inherit;\n  font-size: 11.5px;\n  font-weight: 500;\n  cursor: pointer;\n  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;\n}\n.dsh-market-next .dsm-sip-paste:hover:not(:disabled){\n  border-color: var(--dshm-accent);\n  background: var(--dshm-accent-soft);\n  color: var(--dshm-accent-text);\n}\n.dsh-market-next .dsm-sip-hint{\n  color: var(--dshm-text-3);\n  font-size: 11px;\n}\n.dsh-market-next .dsm-sip-err{\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin: 0;\n  padding: 8px 10px;\n  border: 1px solid var(--dshm-danger);\n  border-radius: 10px;\n  background: var(--dshm-danger-soft);\n  color: var(--dshm-danger);\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n.dsh-market-next .dsm-sip-err svg{\n  flex: 0 0 auto;\n}\n.dsh-market-next .dsm-sip-safe{\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  padding: 12px 14px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 12px;\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-sip-safe-mark{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  border-radius: 8px;\n  background: var(--dshm-success-soft);\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-sip-safe-copy{\n  min-width: 0;\n}\n.dsh-market-next .dsm-sip-safe-copy strong{\n  display: block;\n  color: var(--dshm-text);\n  font-size: 12px;\n  font-weight: 600;\n}\n.dsh-market-next .dsm-sip-safe-copy p{\n  margin: 3px 0 0;\n  color: var(--dshm-text-2);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n.dsh-market-next .dsm-sip-offer{\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.dsh-market-next .dsm-sip-offer-label{\n  color: var(--dshm-text-3);\n  font-size: 11px;\n  font-weight: 600;\n  letter-spacing: 0.04em;\n}\n.dsh-market-next .dsm-sip-offer-code{\n  display: block;\n  max-height: 180px;\n  overflow: auto;\n  margin: 0;\n  padding: 12px 14px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 12px;\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text);\n  font-family: var(--dshm-mono);\n  font-size: 12px;\n  line-height: 1.65;\n  white-space: pre-wrap;\n  word-break: break-word;\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-foot{\n  gap: 12px;\n  padding: 12px 22px;\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-sip-footer{\n  flex-direction: row;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n}\n.dsh-market-next .dsm-sip-foot-hint{\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  color: var(--dshm-text-3);\n  font-size: 11px;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-sip-foot-hint kbd{\n  display: inline-flex;\n  align-items: center;\n  height: 20px;\n  padding: 0 6px;\n  border: 1px solid var(--dshm-line-hi);\n  border-radius: 5px;\n  background: var(--dshm-surface);\n  color: var(--dshm-text-2);\n  font-family: var(--dshm-mono);\n  font-size: 10px;\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-btn{\n  height: 34px;\n  padding: 0 14px;\n  border-radius: 9px;\n  font-size: 12.5px;\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-sip-submit{\n  justify-content: center;\n  gap: 6px;\n  min-width: 110px;\n}\n@media (max-width: 560px){.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-head{\n    padding: 18px 16px 12px;\n  }\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-body{\n    padding: 0 16px 14px;\n  }\n.dsh-market-next .dsm-sip-steps{\n    grid-template-columns: 1fr;\n    gap: 6px;\n  }\n.dsh-market-next .dsm-sip-step{\n    padding: 6px 10px;\n  }\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-foot{\n    padding: 12px 16px;\n  }\n.dsh-market-next .dsm-sip-foot-hint{\n    display: none;\n  }\n.dsh-market-next--app .dsm-sip-import-modal .dsm-sip-footer{\n    justify-content: flex-end;\n  }}\n.dsh-market-next .dsm-acc-modal.dsm-sip-modal{\n  width: min(720px, calc(100vw - 32px));\n  max-height: min(86vh, 780px);\n}\n.dsh-market-next .dsm-sip-lead-row{\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 12px;\n}\n.dsh-market-next .dsm-sip-warn{\n  display: flex;\n  gap: 8px;\n  margin: 0 0 12px;\n  padding: 8px 10px;\n  border-radius: var(--dshm-r-sm);\n  background: var(--dshm-warn-soft);\n  color: var(--dshm-warn);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n.dsh-market-next .dsm-sip-warn > svg{\n  flex: none;\n  margin-top: 1px;\n}\n.dsh-market-next .dsm-sip-stats{\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 8px;\n  margin: 0 0 14px;\n}\n.dsh-market-next .dsm-sip-stat{\n  padding: 9px 11px;\n  border: 1px solid var(--dshm-line);\n  border-radius: var(--dshm-r-md);\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-sip-stat--same{\n  border-color: var(--dshm-success-soft);\n  background: var(--dshm-success-soft);\n}\n.dsh-market-next .dsm-sip-stat-value{\n  display: block;\n  font-family: var(--dshm-font-display);\n  font-size: 18px;\n  font-weight: 600;\n  line-height: 1.1;\n  color: var(--dshm-text);\n}\n.dsh-market-next .dsm-sip-stat--missing .dsm-sip-stat-value{\n  color: var(--dshm-accent-text);\n}\n.dsh-market-next .dsm-sip-stat--different .dsm-sip-stat-value{\n  color: var(--dshm-warn);\n}\n.dsh-market-next .dsm-sip-stat-label{\n  display: block;\n  margin-top: 3px;\n  font-size: 11px;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-sip-groups{\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n}\n.dsh-market-next .dsm-sip-group-head{\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  margin: 0 0 6px;\n  font-size: 11px;\n  font-weight: 600;\n  letter-spacing: 0.02em;\n  color: var(--dshm-text-2);\n}\n.dsh-market-next .dsm-sip-group-count{\n  color: var(--dshm-text-3);\n  font-weight: 400;\n}\n.dsh-market-next .dsm-sip-list{\n  display: flex;\n  flex-direction: column;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n  border: 1px solid var(--dshm-line);\n  border-radius: var(--dshm-r-md);\n  overflow: hidden;\n}\n.dsh-market-next .dsm-sip-row{\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  min-height: 30px;\n  padding: 4px 10px;\n  border-top: 1px solid var(--dshm-line);\n  background: var(--dshm-surface);\n  font-size: 12px;\n}\n.dsh-market-next .dsm-sip-row:first-child{\n  border-top: 0;\n}\n.dsh-market-next .dsm-sip-row-name{\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--dshm-text);\n  font-family: var(--dshm-mono);\n  font-size: 11.5px;\n}\n.dsh-market-next .dsm-sip-row-ver{\n  flex: none;\n  color: var(--dshm-text-3);\n  font-family: var(--dshm-mono);\n  font-size: 11px;\n}\n.dsh-market-next .dsm-sip-row-arrow{\n  flex: none;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-sip-row-ver--frozen{\n  color: var(--dshm-text);\n  font-weight: 600;\n}\n.dsh-market-next .dsm-sip-row-state{\n  flex: none;\n  font-size: 11px;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-sip-row--working{\n  background: var(--dshm-accent-soft);\n}\n.dsh-market-next .dsm-sip-row--failed .dsm-sip-row-state{\n  color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-sip-row--done .dsm-sip-row-state{\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-sip-spin{\n  flex: none;\n  color: var(--dshm-accent);\n  animation: dsm-sip-spin 900ms linear infinite;\n}\n@keyframes dsm-sip-spin{\n  to {\n    transform: rotate(360deg);\n  }\n}\n.dsh-market-next .dsm-sip-extra{\n  margin: 0;\n  font-size: 11px;\n  line-height: 1.6;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-sip-empty,.dsh-market-next .dsm-sip-message{\n  margin: 0;\n  padding: 10px 12px;\n  border: 1px solid var(--dshm-line);\n  border-radius: var(--dshm-r-md);\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text-2);\n  font-size: 12px;\n  line-height: 1.6;\n}\n.dsh-market-next .dsm-sip-message--danger{\n  border-color: var(--dshm-danger-soft);\n  background: var(--dshm-danger-soft);\n  color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-sip-progress{\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  margin: 0 0 2px;\n  font-size: 11.5px;\n  color: var(--dshm-text-2);\n}\n.dsh-market-next .dsm-sip-progress-line{\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n}\n.dsh-market-next .dsm-sip-progress-name{\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--dshm-text-3);\n  font-family: var(--dshm-mono);\n  font-size: 11px;\n}\n.dsh-market-next .dsm-sip-progress-track{\n  height: 3px;\n  border-radius: 2px;\n  background: var(--dshm-skel);\n  overflow: hidden;\n}\n.dsh-market-next .dsm-sip-progress-fill{\n  height: 100%;\n  background: var(--dshm-accent);\n  transition: width 180ms cubic-bezier(0.2, 0.8, 0.2, 1);\n}\n.dsh-market-next .dsm-sip-result{\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 11.5px;\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-sip-result--warn{\n  color: var(--dshm-warn);\n}\n.dsh-market-next .dsm-sip-result-detail{\n  color: var(--dshm-text-3);\n}\n.dsh-market-next--app .dsm-acc-modal.dsm-sip-card-modal{\n  width: min(560px, calc(100vw - 32px));\n  max-height: min(92vh, 900px);\n}\n.dsh-market-next .dsm-sip-card-stage{\n  position: relative;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  margin: 0 auto;\n  border-radius: var(--dshm-r-md);\n  background: var(--dshm-surface-2);\n  overflow: hidden;\n}\n.dsh-market-next .dsm-sip-card-stage::before{\n  content: '';\n  display: block;\n  padding-top: 133.333%;\n}\n.dsh-market-next .dsm-sip-card-img{\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  object-fit: contain;\n  opacity: 1;\n  transition: opacity 160ms ease;\n}\n.dsh-market-next .dsm-sip-card-busy{\n  position: absolute;\n  inset: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  background: var(--dshm-scrim);\n  color: var(--dshm-hero-text);\n  font-size: 12px;\n}\n.dsh-market-next .dsm-sip-card-fail{\n  position: absolute;\n  inset: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 0 18px;\n  text-align: center;\n  color: var(--dshm-danger);\n  font-size: 12px;\n  line-height: 1.6;\n}\n.dsh-market-next .dsm-sip-card-foot{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  width: 100%;\n}\n.dsh-market-next .dsm-sip-card-variant{\n  margin-top: 12px;\n}\n.dsh-market-next .dsm-sip-card-variant .dsm-acc-seg{\n  width: 100%;\n}\n.dsh-market-next .dsm-sip-card-pager{\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 14px;\n  margin-top: 12px;\n}\n.dsh-market-next .dsm-sip-card-arrow{\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 30px;\n  height: 30px;\n  padding: 0;\n  border: 1px solid var(--dshm-line);\n  border-radius: 999px;\n  background: var(--dshm-surface);\n  color: var(--dshm-text-2);\n  cursor: pointer;\n  transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease;\n}\n.dsh-market-next .dsm-sip-card-arrow:hover:not(:disabled){\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text);\n}\n.dsh-market-next .dsm-sip-card-arrow:disabled{\n  opacity: 0.38;\n  cursor: default;\n}\n.dsh-market-next .dsm-sip-card-count{\n  min-width: 68px;\n  text-align: center;\n  font-family: var(--dshm-mono);\n  font-size: 12px;\n  letter-spacing: 0.04em;\n  font-variant-numeric: tabular-nums;\n  color: var(--dshm-text-2);\n}\n.dsh-market-next .dsm-sip-note{\n  margin: 0;\n  font-size: 11px;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next--app .dsm-acc-modal.dsm-sip-modal{\n  width: min(720px, calc(100vw - 32px));\n  max-height: min(88vh, 760px);\n}\n.dsh-market-next .dsm-sip-footer{\n  display: flex;\n  flex: 1 1 auto;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n.dsh-market-next .dsm-sip-footer-actions{\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 8px;\n  margin-left: auto;\n}\n.dsh-market-next .dsm-sip-extra-label{\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-sip-extra-names{\n  margin-left: 6px;\n  overflow: hidden;\n  color: var(--dshm-text-2);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-sip-extra{\n  display: flex;\n  align-items: baseline;\n  min-width: 0;\n}\n.dsh-market-next .dsm-sip-progress-count{\n  flex: none;\n  color: var(--dshm-text-3);\n  font-variant-numeric: tabular-nums;\n}\n@media (max-width: 720px){.dsh-market-next .dsm-sip-stats{\n    grid-template-columns: repeat(3, minmax(0, 1fr));\n    gap: 6px;\n  }\n.dsh-market-next .dsm-sip-stat{\n    padding: 7px 8px;\n  }\n.dsh-market-next .dsm-sip-stat-value{\n    font-size: 15px;\n  }\n.dsh-market-next .dsm-sip-stat-label{\n    font-size: 10px;\n  }}";
 
     // src/plugin/share-import.tsx
-    var import_jsx_runtime10 = require("react/jsx-runtime");
+    var import_jsx_runtime11 = require("react/jsx-runtime");
     var FAILURE_NAMES = 3;
     var INITIAL2 = {
       importOpen: false,
@@ -9088,7 +9189,7 @@ window.__ModuleLoader__.load({
       return state2;
     }
     function useShareImport() {
-      return (0, import_react14.useSyncExternalStore)(subscribe2, snapshotOf, snapshotOf);
+      return (0, import_react15.useSyncExternalStore)(subscribe2, snapshotOf, snapshotOf);
     }
     var deps2 = null;
     function attachShareImportDeps(next) {
@@ -9421,14 +9522,14 @@ window.__ModuleLoader__.load({
       const gap = counts.missing + counts.different;
       const title = current3.label === null ? t("shareDiffTitlePlain", { n: counts.total }) : t("shareDiffTitle", { label: current3.label });
       const lead = current3.frozenAt === "" ? t("shareDiffLeadBlock") : t("shareDiffLead", { when: formatWhen(current3.frozenAt) });
-      const footer = /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-sip-footer", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { className: "dsm-sip-foot-hint", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("kbd", { children: "Esc" }),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t("dismiss") })
+      const footer = /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-sip-footer", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "dsm-sip-foot-hint", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("kbd", { children: "Esc" }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: t("dismiss") })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-sip-footer-actions", children: [
-          diff !== null && gap > 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: () => void installShared("missing"), disabled: busy, children: t("shareInstallMissing", { n: gap }) }),
-          diff !== null && counts.total > 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-sip-footer-actions", children: [
+          diff !== null && gap > 0 && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: () => void installShared("missing"), disabled: busy, children: t("shareInstallMissing", { n: gap }) }),
+          diff !== null && counts.total > 0 && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
             "button",
             {
               type: "button",
@@ -9442,40 +9543,40 @@ window.__ModuleLoader__.load({
       ] });
       let body;
       if (current3.sheet === "loading") {
-        body = /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-sip-progress", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-spin", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(IconSpinner, { size: 16, strokeWidth: 1.8 }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-progress-name", children: t("shareDiffLoading") })
+        body = /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-sip-progress", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-spin", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconSpinner, { size: 16, strokeWidth: 1.8 }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-progress-name", children: t("shareDiffLoading") })
         ] });
       } else if (current3.sheet === "invalid" || current3.sheet === "error") {
-        body = /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "dsm-sip-message dsm-sip-message--danger", children: current3.message ?? t("shareDiffFailed") });
+        body = /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "dsm-sip-message dsm-sip-message--danger", children: current3.message ?? t("shareDiffFailed") });
       } else if (diff === null) {
-        body = /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "dsm-sip-empty", children: t("shareDiffEmpty") });
+        body = /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "dsm-sip-empty", children: t("shareDiffEmpty") });
       } else {
-        body = /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-sip-stats", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-sip-stat dsm-sip-stat--different", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-stat-value", children: counts.different }),
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-stat-label", children: t("shareDiffDifferent") })
+        body = /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-sip-stats", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-sip-stat dsm-sip-stat--different", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-stat-value", children: counts.different }),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-stat-label", children: t("shareDiffDifferent") })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-sip-stat dsm-sip-stat--missing", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-stat-value", children: counts.missing }),
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-stat-label", children: t("shareDiffMissing") })
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-sip-stat dsm-sip-stat--missing", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-stat-value", children: counts.missing }),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-stat-label", children: t("shareDiffMissing") })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-sip-stat dsm-sip-stat--same", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-stat-value", children: counts.same }),
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-stat-label", children: t("shareDiffSame") })
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-sip-stat dsm-sip-stat--same", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-stat-value", children: counts.same }),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-stat-label", children: t("shareDiffSame") })
             ] })
           ] }),
-          current3.progress !== null && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-sip-progress", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-sip-progress-line", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-progress-name", children: current3.progress.current }),
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { className: "dsm-sip-progress-count", children: [
+          current3.progress !== null && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-sip-progress", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-sip-progress-line", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-progress-name", children: current3.progress.current }),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "dsm-sip-progress-count", children: [
                 current3.progress.index,
                 " / ",
                 current3.progress.total
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "dsm-sip-progress-track", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "dsm-sip-progress-track", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
               "span",
               {
                 className: "dsm-sip-progress-fill",
@@ -9483,39 +9584,39 @@ window.__ModuleLoader__.load({
               }
             ) })
           ] }),
-          current3.message !== null && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "dsm-sip-message", children: current3.message }),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-sip-groups", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(DiffGroup, { label: t("shareDiffDifferent"), rows: diff.different, versioned: true, outcomes: current3.outcomes, current: runningName }),
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(DiffGroup, { label: t("shareDiffMissing"), rows: diff.missing, versioned: false, outcomes: current3.outcomes, current: runningName }),
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(DiffGroup, { label: t("shareDiffSame"), rows: diff.same, versioned: false, outcomes: current3.outcomes, current: runningName })
+          current3.message !== null && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "dsm-sip-message", children: current3.message }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-sip-groups", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(DiffGroup, { label: t("shareDiffDifferent"), rows: diff.different, versioned: true, outcomes: current3.outcomes, current: runningName }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(DiffGroup, { label: t("shareDiffMissing"), rows: diff.missing, versioned: false, outcomes: current3.outcomes, current: runningName }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(DiffGroup, { label: t("shareDiffSame"), rows: diff.same, versioned: false, outcomes: current3.outcomes, current: runningName })
           ] }),
-          diff.extra.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-sip-extra", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-extra-label", children: t("shareDiffExtra") }),
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-extra-names", children: diff.extra.map((entry) => entry.name).join(" · ") })
+          diff.extra.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-sip-extra", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-extra-label", children: t("shareDiffExtra") }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-extra-names", children: diff.extra.map((entry) => entry.name).join(" · ") })
           ] }),
-          current3.result !== null && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-sip-result" + (current3.result.failed > 0 ? " dsm-sip-result--warn" : ""), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("strong", { children: t("shareDiffResult", { ok: current3.result.ok, failed: current3.result.failed }) }),
-            current3.result.failures.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "dsm-sip-result-detail", children: t("shareDiffFailures", {
+          current3.result !== null && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-sip-result" + (current3.result.failed > 0 ? " dsm-sip-result--warn" : ""), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("strong", { children: t("shareDiffResult", { ok: current3.result.ok, failed: current3.result.failed }) }),
+            current3.result.failures.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "dsm-sip-result-detail", children: t("shareDiffFailures", {
               names: current3.result.failures.slice(0, FAILURE_NAMES).map((row) => row.name).join(" · "),
               rest: Math.max(0, current3.result.failures.length - FAILURE_NAMES)
             }) })
           ] })
         ] });
       }
-      return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Sheet, { title, lead, busy, wide: true, onClose: closeShareSheet, footer, children: body });
+      return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Sheet, { title, lead, busy, wide: true, onClose: closeShareSheet, footer, children: body });
     }
     function ShareCardSheet() {
       useStyleOnce();
       const current3 = useShareImport();
-      const [downloadable] = (0, import_react14.useState)(() => canSaveWithDownload());
+      const [downloadable] = (0, import_react15.useState)(() => canSaveWithDownload());
       const card = current3.card;
-      const canvasRef = (0, import_react14.useRef)(null);
+      const canvasRef = (0, import_react15.useRef)(null);
       const cardTotal = card === null ? 0 : card.total;
       const cardPage = card === null ? 0 : card.page;
       const cardView = card === null ? null : card.view;
       const cardWithQr = card === null ? false : card.withQr;
       const ready = card !== null && card.total > 0 && !card.failed;
-      (0, import_react14.useEffect)(() => {
+      (0, import_react15.useEffect)(() => {
         const canvas = canvasRef.current;
         if (canvas === null || !ready || cardView === null) return;
         let cancelled = false;
@@ -9541,9 +9642,9 @@ window.__ModuleLoader__.load({
       }, [ready, cardTotal, cardPage, cardView, cardWithQr]);
       if (card === null) return null;
       const count = pad22(card.page + 1) + " / " + pad22(card.total);
-      const body = /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-sip-card-stage", children: [
-          ready && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+      const body = /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-sip-card-stage", children: [
+          ready && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
             "canvas",
             {
               ref: canvasRef,
@@ -9552,18 +9653,18 @@ window.__ModuleLoader__.load({
               "aria-label": t("shareCardTitle")
             }
           ),
-          !ready && card.busy && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-sip-card-busy", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-spin", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(IconSpinner, { size: 18, strokeWidth: 1.7 }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t("shareCardBusy") })
+          !ready && card.busy && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-sip-card-busy", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-spin", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconSpinner, { size: 18, strokeWidth: 1.7 }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: t("shareCardBusy") })
           ] }),
-          card.failed && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-sip-card-fail", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(IconWarning, { size: 16, strokeWidth: 1.9 }),
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t("shareCardFailed") }),
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: () => void retryShareCard(), children: t("refreshList") })
+          card.failed && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-sip-card-fail", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconWarning, { size: 16, strokeWidth: 1.9 }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: t("shareCardFailed") }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: () => void retryShareCard(), children: t("refreshList") })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "dsm-sip-card-variant", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-acc-seg", role: "tablist", "aria-label": t("shareCardQrLabel"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "dsm-sip-card-variant", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-acc-seg", role: "tablist", "aria-label": t("shareCardQrLabel"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
             "button",
             {
               type: "button",
@@ -9575,7 +9676,7 @@ window.__ModuleLoader__.load({
               children: t("shareCardQrNone")
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
             "button",
             {
               type: "button",
@@ -9588,8 +9689,8 @@ window.__ModuleLoader__.load({
             }
           )
         ] }) }),
-        ready && card.total > 1 && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-sip-card-pager", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+        ready && card.total > 1 && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-sip-card-pager", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
             "button",
             {
               type: "button",
@@ -9597,11 +9698,11 @@ window.__ModuleLoader__.load({
               "aria-label": t("shareCardPrev"),
               disabled: card.page <= 0,
               onClick: () => setCardPage(card.page - 1),
-              children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(IconChevronLeft, { size: 16, strokeWidth: 1.9 })
+              children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconChevronLeft, { size: 16, strokeWidth: 1.9 })
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-card-count", "aria-live": "polite", children: count }),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-card-count", "aria-live": "polite", children: count }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
             "button",
             {
               type: "button",
@@ -9609,32 +9710,32 @@ window.__ModuleLoader__.load({
               "aria-label": t("shareCardNext"),
               disabled: card.page >= card.total - 1,
               onClick: () => setCardPage(card.page + 1),
-              children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(IconChevronRight, { size: 16, strokeWidth: 1.9 })
+              children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconChevronRight, { size: 16, strokeWidth: 1.9 })
             }
           )
         ] })
       ] });
-      const footer = /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "dsm-sip-footer", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "dsm-sip-card-foot", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-sip-footer-actions", children: [
-        downloadable && ready ? card.total > 1 ? /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: () => {
+      const footer = /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "dsm-sip-footer", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "dsm-sip-card-foot", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-sip-footer-actions", children: [
+        downloadable && ready ? card.total > 1 ? /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: () => {
             saveShareCard();
           }, children: t("shareCardDownload") }),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--primary", onClick: () => {
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--primary", onClick: () => {
             saveAllShareCards();
           }, children: t("shareCardDownloadAll") })
-        ] }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--primary", onClick: () => {
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--primary", onClick: () => {
           saveShareCard();
-        }, children: t("shareCardDownload") }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-note", children: t("shareCardLongPress") }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: closeShareCard, children: t("dismiss") })
+        }, children: t("shareCardDownload") }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-note", children: t("shareCardLongPress") }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: closeShareCard, children: t("dismiss") })
       ] }) }) });
-      return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Sheet, { title: t("shareCardTitle"), busy: false, card: true, onClose: closeShareCard, footer, children: body });
+      return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Sheet, { title: t("shareCardTitle"), busy: false, card: true, onClose: closeShareCard, footer, children: body });
     }
     function ShareImportDialog() {
       useStyleOnce();
       const current3 = useShareImport();
-      const formId = (0, import_react14.useId)();
-      const [text, setText] = (0, import_react14.useState)("");
-      const [pasteError, setPasteError] = (0, import_react14.useState)(null);
+      const formId = (0, import_react15.useId)();
+      const [text, setText] = (0, import_react15.useState)("");
+      const [pasteError, setPasteError] = (0, import_react15.useState)(null);
       const error = pasteError ?? current3.barError;
       const paste = () => {
         if (typeof navigator === "undefined" || navigator.clipboard === void 0) {
@@ -9652,21 +9753,21 @@ window.__ModuleLoader__.load({
           }
         );
       };
-      return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
         Sheet,
         {
           title: t("shareImportTitle"),
           lead: t("shareImportLead"),
           busy: false,
           onClose: closeShareImport,
-          footer: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-sip-footer", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { className: "dsm-sip-foot-hint", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("kbd", { children: "Esc" }),
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t("dismiss") })
+          footer: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-sip-footer", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "dsm-sip-foot-hint", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("kbd", { children: "Esc" }),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: t("dismiss") })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-sip-footer-actions", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: closeShareImport, children: t("dismiss") }),
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-sip-footer-actions", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: closeShareImport, children: t("dismiss") }),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
                 "button",
                 {
                   type: "submit",
@@ -9678,7 +9779,7 @@ window.__ModuleLoader__.load({
               )
             ] })
           ] }),
-          children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
+          children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
             "form",
             {
               id: formId,
@@ -9690,7 +9791,7 @@ window.__ModuleLoader__.load({
                 if (submitShareInput(value)) setText("");
               },
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
                   "textarea",
                   {
                     className: "dsm-sip-textarea",
@@ -9707,14 +9808,14 @@ window.__ModuleLoader__.load({
                     }
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-sip-import-tools", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("button", { type: "button", className: "dsm-sip-paste", onClick: paste, children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(IconPackageAdd, { size: 13, strokeWidth: 1.6 }),
-                    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t("shareImportPaste") })
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-sip-import-tools", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("button", { type: "button", className: "dsm-sip-paste", onClick: paste, children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconPackageAdd, { size: 13, strokeWidth: 1.6 }),
+                    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: t("shareImportPaste") })
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-hint", children: t("shareImportHint") })
+                  /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-hint", children: t("shareImportHint") })
                 ] }),
-                error !== null && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "dsm-sip-err", role: "alert", children: error })
+                error !== null && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "dsm-sip-err", role: "alert", children: error })
               ]
             }
           )
@@ -9737,27 +9838,27 @@ window.__ModuleLoader__.load({
       const current3 = useShareImport();
       const offer = current3.clipboard;
       if (offer === null) return null;
-      return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
         Sheet,
         {
           title: t("shareClipboardTitle"),
           lead: t("shareClipboardLead"),
           busy: false,
           onClose: dismissClipboard,
-          footer: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "dsm-sip-footer", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-sip-footer-actions", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: dismissClipboard, children: t("dismiss") }),
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--primary", onClick: acceptClipboard, children: offer.input.kind === "token-link" ? t("shareOpenLink") : t("shareClipboardConfirm") })
+          footer: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "dsm-sip-footer", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-sip-footer-actions", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: dismissClipboard, children: t("dismiss") }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--primary", onClick: acceptClipboard, children: offer.input.kind === "token-link" ? t("shareOpenLink") : t("shareClipboardConfirm") })
           ] }) }),
-          children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "dsm-sip-offer-code", children: offerLabel(offer.input) })
+          children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "dsm-sip-offer-code", children: offerLabel(offer.input) })
         }
       );
     }
     function ShareImportSurfaces({ controller, dshVersion, onInstalled }) {
       useStyleOnce();
       const current3 = useShareImport();
-      const installed = (0, import_react14.useRef)(onInstalled);
+      const installed = (0, import_react15.useRef)(onInstalled);
       installed.current = onInstalled;
-      (0, import_react14.useEffect)(() => {
+      (0, import_react15.useEffect)(() => {
         attachShareImportDeps({
           controller,
           dshVersion,
@@ -9769,7 +9870,7 @@ window.__ModuleLoader__.load({
           attachShareImportDeps(null);
         };
       }, [controller, dshVersion]);
-      (0, import_react14.useEffect)(() => {
+      (0, import_react15.useEffect)(() => {
         offerClipboard();
         const onFocus = () => {
           offerClipboard();
@@ -9784,11 +9885,11 @@ window.__ModuleLoader__.load({
           document.removeEventListener("visibilitychange", onVisibility);
         };
       }, []);
-      return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
-        current3.importOpen && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ShareImportDialog, {}),
-        current3.clipboard !== null && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ShareClipboardDialog, {}),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ShareDiffSheet, {}),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ShareCardSheet, {})
+      return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
+        current3.importOpen && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(ShareImportDialog, {}),
+        current3.clipboard !== null && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(ShareClipboardDialog, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(ShareDiffSheet, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(ShareCardSheet, {})
       ] });
     }
     function saveShareCard(page) {
@@ -9813,7 +9914,7 @@ window.__ModuleLoader__.load({
       return String(value).padStart(2, "0");
     }
     function useStyleOnce() {
-      (0, import_react14.useEffect)(() => {
+      (0, import_react15.useEffect)(() => {
         if (document.querySelector("style[data-dsh-market-share-import]") !== null) return;
         const node = document.createElement("style");
         node.setAttribute("data-dsh-market-share-import", "");
@@ -9822,9 +9923,9 @@ window.__ModuleLoader__.load({
       }, []);
     }
     function Sheet({ title, lead, busy, wide, card, onClose, children, footer }) {
-      const heading = (0, import_react14.useId)();
-      const box = (0, import_react14.useRef)(null);
-      (0, import_react14.useEffect)(() => {
+      const heading = (0, import_react15.useId)();
+      const box = (0, import_react15.useRef)(null);
+      (0, import_react15.useEffect)(() => {
         const node = box.current;
         if (node === null) return;
         node.focus();
@@ -9855,7 +9956,7 @@ window.__ModuleLoader__.load({
           node.removeEventListener("keydown", onKey);
         };
       }, [busy, onClose]);
-      return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
         "div",
         {
           className: "dsm-acc-modal-backdrop",
@@ -9863,7 +9964,7 @@ window.__ModuleLoader__.load({
           onMouseDown: (event) => {
             if (event.target === event.currentTarget && !busy) onClose();
           },
-          children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
+          children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
             "div",
             {
               ref: box,
@@ -9873,12 +9974,12 @@ window.__ModuleLoader__.load({
               "aria-labelledby": heading,
               tabIndex: -1,
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-acc-modal-head", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsm-acc-modal-heading", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h3", { id: heading, className: "dsm-acc-modal-title", children: title }),
-                    lead !== void 0 && lead !== "" && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "dsm-acc-modal-lead", children: lead })
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-acc-modal-head", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-acc-modal-heading", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h3", { id: heading, className: "dsm-acc-modal-title", children: title }),
+                    lead !== void 0 && lead !== "" && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "dsm-acc-modal-lead", children: lead })
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
                     "button",
                     {
                       type: "button",
@@ -9886,12 +9987,12 @@ window.__ModuleLoader__.load({
                       onClick: onClose,
                       disabled: busy,
                       "aria-label": t("dismiss"),
-                      children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(IconClose, { size: 15, strokeWidth: 1.6 })
+                      children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconClose, { size: 15, strokeWidth: 1.6 })
                     }
                   )
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "dsm-acc-modal-body", children }),
-                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "dsm-acc-modal-foot", children: footer })
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "dsm-acc-modal-body", children }),
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "dsm-acc-modal-foot", children: footer })
               ]
             }
           )
@@ -9900,31 +10001,31 @@ window.__ModuleLoader__.load({
     }
     function DiffRowState({ outcome, running }) {
       if (running) {
-        return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-spin", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(IconSpinner, { size: 12, strokeWidth: 1.8 }) });
+        return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-spin", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconSpinner, { size: 12, strokeWidth: 1.8 }) });
       }
-      if (outcome === "ok") return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(IconCheck, { size: 12, strokeWidth: 2.4 });
-      if (outcome === "failed") return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(IconWarning, { size: 12, strokeWidth: 1.9 });
+      if (outcome === "ok") return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconCheck, { size: 12, strokeWidth: 2.4 });
+      if (outcome === "failed") return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconWarning, { size: 12, strokeWidth: 1.9 });
       return null;
     }
     function DiffGroup({ label, rows, versioned, outcomes, current: current3 }) {
       if (rows.length === 0) return null;
-      return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("section", { className: "dsm-sip-group", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("h4", { className: "dsm-sip-group-head", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: label }),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-group-count", children: rows.length })
+      return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("section", { className: "dsm-sip-group", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("h4", { className: "dsm-sip-group-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: label }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-group-count", children: rows.length })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("ul", { className: "dsm-sip-list", children: rows.map((row) => {
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("ul", { className: "dsm-sip-list", children: rows.map((row) => {
           const outcome = outcomes[row.name];
           const running = current3 === row.name;
           const modifier = running ? " dsm-sip-row--working" : outcome === "ok" ? " dsm-sip-row--done" : outcome === "failed" ? " dsm-sip-row--failed" : "";
-          return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("li", { className: "dsm-sip-row" + modifier, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-row-name", children: row.name }),
-            versioned ? /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { className: "dsm-sip-row-ver", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: row.local }),
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-row-arrow", "aria-hidden": "true", children: "→" }),
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-row-ver--frozen", children: row.frozen })
-            ] }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-row-ver", children: row.frozen }),
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsm-sip-row-state", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(DiffRowState, { outcome, running }) })
+          return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("li", { className: "dsm-sip-row" + modifier, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-row-name", children: row.name }),
+            versioned ? /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "dsm-sip-row-ver", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: row.local }),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-row-arrow", "aria-hidden": "true", children: "→" }),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-row-ver--frozen", children: row.frozen })
+            ] }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-row-ver", children: row.frozen }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-sip-row-state", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(DiffRowState, { outcome, running }) })
           ] }, row.name);
         }) })
       ] });
@@ -9934,7 +10035,7 @@ window.__ModuleLoader__.load({
     var share_default = '.dsh-market-next .dsm-share{\n  display: flex;\n  flex-direction: column;\n  max-width: 880px;\n  border: 1px solid var(--dshm-line);\n  border-radius: var(--dshm-r-lg);\n  background: var(--dshm-surface);\n}\n.dsh-market-next .dsm-share-head{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  padding: 13px 16px;\n  \n  border-radius: calc(var(--dshm-r-lg) - 1px) calc(var(--dshm-r-lg) - 1px) 0 0;\n  background: var(--dshm-hero-bg);\n  box-shadow: inset 0 2px 0 0 var(--dshm-hero-art);\n}\n.dsh-market-next .dsm-share-heading{\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n}\n.dsh-market-next .dsm-share-title{\n  margin: 0;\n  font-family: var(--dshm-font-display);\n  font-size: 14.5px;\n  font-weight: 600;\n  letter-spacing: -0.01em;\n  color: var(--dshm-hero-text);\n}\n.dsh-market-next .dsm-share-lead{\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.55;\n  color: var(--dshm-hero-muted);\n}\n.dsh-market-next .dsm-share-cta{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 6px;\n  height: 32px;\n  padding: 0 13px;\n  border: 0;\n  border-radius: var(--dshm-r-md);\n  background: var(--dshm-hero-btn-bg);\n  color: var(--dshm-hero-btn-fg);\n  font: inherit;\n  font-size: 12px;\n  font-weight: 600;\n  line-height: 1;\n  white-space: nowrap;\n  cursor: pointer;\n  transition: background-color 140ms ease, opacity 140ms ease;\n}\n.dsh-market-next .dsm-share-cta:hover:not(:disabled){\n  background: #ffffff;\n}\n.dsh-market-next .dsm-share-cta:disabled{\n  opacity: 0.55;\n  cursor: not-allowed;\n}\n.dsh-market-next .dsm-share-cta:focus-visible{\n  outline: 2px solid var(--dshm-hero-art);\n  outline-offset: 2px;\n}\n.dsh-market-next .dsm-share-body{\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 12px 14px 14px;\n}\n.dsh-market-next .dsm-share-limit{\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.55;\n  color: var(--dshm-warn);\n}\n.dsh-market-next .dsm-share-error{\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 12px;\n  margin: 0;\n  padding: 8px 10px;\n  border-radius: 8px;\n  background: var(--dshm-danger-soft);\n  color: var(--dshm-danger);\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n.dsh-market-next .dsm-share-retry{\n  flex: 0 0 auto;\n  border: 0;\n  padding: 0;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  text-decoration: underline;\n  cursor: pointer;\n}\n.dsh-market-next .dsm-share-skeleton{\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.dsh-market-next .dsm-share-skeleton span{\n  display: block;\n  height: 92px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 10px;\n  background: linear-gradient(90deg, var(--dshm-surface) 0%, var(--dshm-surface-2) 50%, var(--dshm-surface) 100%);\n  background-size: 200% 100%;\n  animation: dsm-share-sweep 1.4s ease-in-out infinite;\n}\n@keyframes dsm-share-sweep{\n  0% { background-position: 200% 0; }\n  100% { background-position: -100% 0; }\n}\n.dsh-market-next .dsm-share-empty{\n  margin: 0;\n  padding: 18px;\n  border: 1px dashed var(--dshm-line);\n  border-radius: 10px;\n  color: var(--dshm-text-3);\n  font-size: 11.5px;\n  line-height: 1.6;\n  text-align: center;\n}\n.dsh-market-next .dsm-share-list{\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n.dsh-market-next .dsm-share-row{\n  position: relative;\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) auto;\n  grid-template-areas:\n    "head actions"\n    "detail detail";\n  align-items: start;\n  column-gap: 16px;\n  padding: 10px 12px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 10px;\n  background: var(--dshm-surface-2);\n  transition: border-color 140ms ease, background-color 140ms ease;\n}\n.dsh-market-next .dsm-share-row:hover{\n  border-color: var(--dshm-card-hover);\n}\n.dsh-market-next .dsm-share-row.is-closed{\n  background: var(--dshm-surface);\n}\n.dsh-market-next .dsm-share-row-head{\n  grid-area: head;\n  min-width: 0;\n}\n.dsh-market-next .dsm-share-row-titleline{\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 30px;\n  min-width: 0;\n}\n.dsh-market-next .dsm-share-row-title{\n  flex: 1 1 auto;\n  min-width: 0;\n  margin: 0;\n  overflow: hidden;\n  font-size: 13.5px;\n  font-weight: 600;\n  line-height: 1.35;\n  color: var(--dshm-text);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-row.is-closed .dsm-share-row-title{\n  opacity: 0.6;\n}\n.dsh-market-next .dsm-share-pill{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 5px;\n  height: 20px;\n  padding: 0 8px;\n  border-radius: 999px;\n  font-size: 11px;\n  font-weight: 500;\n  line-height: 20px;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-dot{\n  width: 5px;\n  height: 5px;\n  border-radius: 50%;\n  background: currentColor;\n}\n.dsh-market-next .dsm-share-pill.is-open{\n  background: var(--dshm-success-soft);\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-share-pill.is-closed{\n  background: var(--dshm-surface-2);\n  color: var(--dshm-idle);\n}\n.dsh-market-next .dsm-share-pill.is-closed .dsm-share-dot{\n  border: 1px solid currentColor;\n  background: transparent;\n}\n.dsh-market-next .dsm-share-more{\n  flex: 0 0 auto;\n  width: 24px;\n  height: 24px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dshm-text-3);\n  font-size: 15px;\n  line-height: 20px;\n  text-align: center;\n  cursor: pointer;\n  transition: background-color 120ms ease, color 120ms ease;\n}\n.dsh-market-next .dsm-share-more:hover{\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text);\n}\n.dsh-market-next .dsm-share-more:active{\n  transform: translateY(0.5px);\n}\n.dsh-market-next .dsm-share-row-meta,.dsh-market-next .dsm-share-row-stats{\n  display: flex;\n  flex-wrap: wrap;\n  align-items: baseline;\n  gap: 6px;\n  margin: 4px 0 0;\n  font-size: 11.5px;\n  line-height: 1.4;\n  color: var(--dshm-text-3);\n  font-variant-numeric: tabular-nums;\n}\n.dsh-market-next .dsm-share-row-stats{\n  margin-top: 2px;\n}\n.dsh-market-next .dsm-share-row-hint{\n  margin-left: 4px;\n  color: var(--dshm-warn);\n}\n.dsh-market-next .dsm-share-row-actions{\n  grid-area: actions;\n  display: flex;\n  align-items: center;\n  gap: 4px;\n}\n.dsh-market-next .dsm-share-iconbtn{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: center;\n  width: 30px;\n  height: 30px;\n  padding: 0;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dshm-text-3);\n  cursor: pointer;\n  transition: color 120ms ease, background-color 120ms ease;\n}\n.dsh-market-next .dsm-share-iconbtn:hover:not(:disabled){\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text);\n}\n.dsh-market-next .dsm-share-iconbtn:disabled{\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n.dsh-market-next .dsm-share-expand{\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 30px;\n  padding: 0 6px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dshm-text-3);\n  font: inherit;\n  font-size: 11.5px;\n  white-space: nowrap;\n  cursor: pointer;\n  transition: color 120ms ease, background-color 120ms ease;\n}\n.dsh-market-next .dsm-share-expand:hover{\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text);\n}\n.dsh-market-next .dsm-share-caret{\n  width: 5px;\n  height: 5px;\n  border-right: 1.4px solid currentColor;\n  border-bottom: 1.4px solid currentColor;\n  transform: rotate(45deg) translateY(-1px);\n  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);\n}\n.dsh-market-next .dsm-share-caret.is-open{\n  transform: rotate(225deg) translateY(-1px);\n}\n.dsh-market-next .dsm-share-detail{\n  grid-area: detail;\n  margin-top: 8px;\n  padding-top: 8px;\n  border-top: 1px solid var(--dshm-line);\n}\n.dsh-market-next .dsm-share-urlrow{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n}\n.dsh-market-next .dsm-share-url{\n  min-width: 0;\n  overflow: hidden;\n  font-family: var(--dshm-mono);\n  font-size: 11.5px;\n  color: var(--dshm-text-2);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  cursor: text;\n}\n.dsh-market-next .dsm-share-url.is-closed{\n  color: var(--dshm-idle);\n}\n.dsh-market-next .dsm-share-link{\n  flex: 0 0 auto;\n  border: 0;\n  padding: 0;\n  background: transparent;\n  color: var(--dshm-accent);\n  font: inherit;\n  font-size: 11.5px;\n  cursor: pointer;\n}\n.dsh-market-next .dsm-share-link:hover{\n  text-decoration: underline;\n}\n.dsh-market-next .dsm-share-link:disabled{\n  color: var(--dshm-idle);\n  cursor: default;\n  text-decoration: none;\n}\n.dsh-market-next .dsm-share-cmd{\n  margin-top: 8px;\n  padding: 8px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 8px;\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-share-cmd-head{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  margin-bottom: 5px;\n}\n.dsh-market-next .dsm-share-cmd-label{\n  font-size: 11.5px;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-share-cmd-pre{\n  margin: 0;\n  max-height: 96px;\n  overflow: auto;\n  font-family: var(--dshm-mono);\n  font-size: 11.5px;\n  line-height: 1.55;\n  color: var(--dshm-text-2);\n  white-space: pre-wrap;\n  word-break: break-all;\n}\n.dsh-market-next .dsm-share-items{\n  margin: 8px 0 0;\n  padding: 0;\n  max-height: 240px;\n  overflow: auto;\n  list-style: none;\n}\n.dsh-market-next .dsm-share-item{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  height: 26px;\n  padding: 0 4px;\n  border-radius: 6px;\n}\n.dsh-market-next .dsm-share-item:hover{\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-share-item-name{\n  min-width: 0;\n  overflow: hidden;\n  font-family: var(--dshm-mono);\n  font-size: 11.5px;\n  color: var(--dshm-text-2);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-chip{\n  flex: 0 0 auto;\n  min-width: 64px;\n  height: 20px;\n  padding: 0 6px;\n  border-radius: 6px;\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text-3);\n  font-family: var(--dshm-mono);\n  font-size: 11px;\n  line-height: 20px;\n  text-align: center;\n}\n.dsh-market-next .dsm-share-chip--off{\n  min-width: 0;\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-share-note{\n  margin: 8px 0 0;\n  font-size: 11.5px;\n  line-height: 1.55;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-share-note.is-error{\n  color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-share-menu{\n  position: absolute;\n  top: 34px;\n  right: 10px;\n  z-index: 30;\n  width: 200px;\n  padding: 4px;\n  border: 1px solid var(--dshm-line-hi);\n  border-radius: 10px;\n  background: var(--dshm-surface);\n  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);\n}\n.dsh-market-next .dsm-share-menu-item{\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  width: 100%;\n  height: 30px;\n  padding: 0 8px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dshm-text);\n  font: inherit;\n  font-size: 12px;\n  text-align: left;\n  cursor: pointer;\n}\n.dsh-market-next .dsm-share-menu-item:hover{\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-share-menu-item:disabled{\n  color: var(--dshm-idle);\n  background: transparent;\n  cursor: default;\n}\n.dsh-market-next .dsm-share-menu-item.is-danger{\n  color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-share-menu-item.is-danger:hover{\n  background: var(--dshm-danger-soft);\n}\n.dsh-market-next .dsm-share-menu-sep{\n  height: 1px;\n  margin: 4px 6px;\n  background: var(--dshm-line);\n}\n.dsh-market-next .dsm-share-rename{\n  display: flex;\n  flex: 1 1 auto;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n.dsh-market-next .dsm-share-rename-input{\n  flex: 1 1 auto;\n  min-width: 0;\n  height: 24px;\n  padding: 0 6px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 6px;\n  background: var(--dshm-bg);\n  color: var(--dshm-text);\n  font: inherit;\n  font-size: 13.5px;\n  font-weight: 600;\n  outline: none;\n}\n.dsh-market-next .dsm-share-rename-input:focus{\n  border-color: var(--dshm-accent);\n}\n.dsh-market-next .dsm-share-rename-input.is-invalid{\n  border-color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-share-rename-count{\n  flex: 0 0 auto;\n  font-family: var(--dshm-mono);\n  font-size: 10.5px;\n  color: var(--dshm-text-3);\n  font-variant-numeric: tabular-nums;\n}\n.dsh-market-next .dsm-share-rename-count.is-invalid{\n  color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-share-warn{\n  margin: 0 0 12px;\n  padding: 8px 10px;\n  border-radius: 8px;\n  background: var(--dshm-warn-soft);\n  color: var(--dshm-warn);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n.dsh-market-next .dsm-share-field{\n  display: block;\n  margin-bottom: 12px;\n}\n.dsh-market-next .dsm-share-field-label{\n  display: block;\n  margin-bottom: 6px;\n  font-size: 11.5px;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-share-inputrow{\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\n.dsh-market-next .dsm-share-input{\n  flex: 1 1 auto;\n  min-width: 0;\n  height: 32px;\n  padding: 0 10px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 8px;\n  background: var(--dshm-bg);\n  color: var(--dshm-text);\n  font: inherit;\n  font-size: 13px;\n  outline: none;\n  transition: border-color 120ms ease;\n}\n.dsh-market-next .dsm-share-input::placeholder{\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-share-input:focus{\n  border-color: var(--dshm-accent);\n}\n.dsh-market-next .dsm-share-input.is-invalid{\n  border-color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-share-picker{\n  margin-top: 4px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 10px;\n  overflow: hidden;\n}\n.dsh-market-next .dsm-share-picker-head{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 8px 10px;\n  border-bottom: 1px solid var(--dshm-line);\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-share-check{\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  font-size: 11.5px;\n  color: var(--dshm-text-2);\n  cursor: pointer;\n}\n.dsh-market-next .dsm-share-picker-list{\n  margin: 0;\n  padding: 4px;\n  max-height: 320px;\n  overflow: auto;\n  list-style: none;\n}\n.dsh-market-next .dsm-share-pickrow{\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  height: 40px;\n  padding: 0 8px;\n  border-radius: 8px;\n  cursor: pointer;\n  transition: background-color 120ms ease;\n}\n.dsh-market-next .dsm-share-pickrow:hover{\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-share-pickname{\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  font-size: 12.5px;\n  color: var(--dshm-text);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-check input,.dsh-market-next .dsm-share-pickrow input{\n  flex: 0 0 auto;\n  width: 16px;\n  height: 16px;\n  margin: 0;\n  border: 1px solid var(--dshm-line-hi);\n  border-radius: 4px;\n  background: var(--dshm-surface);\n  appearance: none;\n  cursor: pointer;\n  transition: background-color 120ms ease, border-color 120ms ease;\n}\n.dsh-market-next .dsm-share-check input:checked,.dsh-market-next .dsm-share-pickrow input:checked,.dsh-market-next .dsm-share-check input:indeterminate{\n  border-color: var(--dshm-accent);\n  background: var(--dshm-accent);\n}\n.dsh-market-next .dsm-share-check input:checked::after,.dsh-market-next .dsm-share-pickrow input:checked::after{\n  content: "";\n  display: block;\n  width: 3px;\n  height: 7px;\n  margin: 2px auto 0;\n  border-right: 1.6px solid var(--dshm-accent-text);\n  border-bottom: 1.6px solid var(--dshm-accent-text);\n  transform: rotate(45deg);\n}\n.dsh-market-next .dsm-share-check input:indeterminate::after{\n  content: "";\n  display: block;\n  width: 8px;\n  height: 1.6px;\n  margin: 6px auto 0;\n  background: var(--dshm-accent-text);\n}\n.dsh-market-next .dsm-share-check input:focus-visible,.dsh-market-next .dsm-share-pickrow input:focus-visible,.dsh-market-next .dsm-share-more:focus-visible,.dsh-market-next .dsm-share-expand:focus-visible,.dsh-market-next .dsm-share-menu-item:focus-visible,.dsh-market-next .dsm-share-link:focus-visible,.dsh-market-next .dsm-share-iconbtn:focus-visible{\n  outline: 2px solid var(--dshm-focus);\n  outline-offset: 1px;\n}\n.dsh-market-next .dsm-share-gap{\n  display: block;\n  height: 0;\n}\n@media (max-width: 720px){.dsh-market-next .dsm-share-head{\n    flex-wrap: wrap;\n    align-items: flex-start;\n    gap: 10px 12px;\n    padding: 11px 13px;\n  }\n.dsh-market-next .dsm-share-cta{\n    height: 30px;\n    padding: 0 11px;\n    font-size: 11.5px;\n  }\n.dsh-market-next .dsm-share-body{\n    padding: 10px 11px 12px;\n  }}\n@media (prefers-reduced-motion: reduce){.dsh-market-next .dsm-share-row,.dsh-market-next .dsm-share-more,.dsh-market-next .dsm-share-expand,.dsh-market-next .dsm-share-caret,.dsh-market-next .dsm-share-pickrow,.dsh-market-next .dsm-share-skeleton span,.dsh-market-next .dsm-share-cta,.dsh-market-next .dsm-share-iconbtn{\n    transition: none;\n    animation: none;\n  }}';
 
     // src/plugin/share-list.tsx
-    var import_jsx_runtime11 = require("react/jsx-runtime");
+    var import_jsx_runtime12 = require("react/jsx-runtime");
     var COPY_FLASH_MS = 1600;
     function stampOf(iso) {
       const at = new Date(iso);
@@ -9970,14 +10071,14 @@ window.__ModuleLoader__.load({
     }
     function ShareList({ className, commandOf }) {
       const account = useAccount();
-      const [openCode, setOpenCode] = (0, import_react15.useState)(null);
-      const [menuId, setMenuId] = (0, import_react15.useState)(null);
-      const [renamingId, setRenamingId] = (0, import_react15.useState)(null);
-      const [copied, setCopied] = (0, import_react15.useState)(null);
-      const [created, setCreated] = (0, import_react15.useState)(null);
-      const flash = (0, import_react15.useRef)(null);
+      const [openCode, setOpenCode] = (0, import_react16.useState)(null);
+      const [menuId, setMenuId] = (0, import_react16.useState)(null);
+      const [renamingId, setRenamingId] = (0, import_react16.useState)(null);
+      const [copied, setCopied] = (0, import_react16.useState)(null);
+      const [created, setCreated] = (0, import_react16.useState)(null);
+      const flash = (0, import_react16.useRef)(null);
       const limitReached = shareLimitReached();
-      (0, import_react15.useEffect)(() => {
+      (0, import_react16.useEffect)(() => {
         if (typeof document === "undefined") return;
         if (document.querySelector("style[data-dsh-market-share]") !== null) return;
         const node = document.createElement("style");
@@ -9985,12 +10086,12 @@ window.__ModuleLoader__.load({
         node.textContent = share_default;
         document.head.appendChild(node);
       }, []);
-      (0, import_react15.useEffect)(() => {
+      (0, import_react16.useEffect)(() => {
         return () => {
           if (flash.current !== null) clearTimeout(flash.current);
         };
       }, []);
-      (0, import_react15.useEffect)(() => {
+      (0, import_react16.useEffect)(() => {
         if (menuId === null) return;
         const close = () => {
           setMenuId(null);
@@ -10013,13 +10114,13 @@ window.__ModuleLoader__.load({
       };
       const failure = account.sharesError;
       const firstLoad = !account.sharesLoaded && account.shares.length === 0;
-      return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("section", { className: className === void 0 ? "dsm-share" : "dsm-share " + className, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-share-head", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-share-heading", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h3", { className: "dsm-share-title", children: t(ACC.listTitle) }),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "dsm-share-lead", children: t(ACC.listLead) })
+      return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("section", { className: className === void 0 ? "dsm-share" : "dsm-share " + className, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-share-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-share-heading", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h3", { className: "dsm-share-title", children: t(ACC.listTitle) }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-share-lead", children: t(ACC.listLead) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
             "button",
             {
               type: "button",
@@ -10029,17 +10130,17 @@ window.__ModuleLoader__.load({
                 openShareDialog({ kind: "create" });
               },
               children: [
-                account.sharesBusy ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconSpinner, { size: 14 }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconPlus, { size: 14, strokeWidth: 1.8 }),
+                account.sharesBusy ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconSpinner, { size: 14 }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconPlus, { size: 14, strokeWidth: 1.8 }),
                 t(ACC.newLink)
               ]
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-share-body", children: [
-          limitReached && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "dsm-share-limit", role: "status", children: t(ACC.limit) }),
-          failure !== null && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("p", { className: "dsm-share-error", role: "alert", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: t(failure.key, failure.vars) }),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-share-body", children: [
+          limitReached && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-share-limit", role: "status", children: t(ACC.limit) }),
+          failure !== null && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("p", { className: "dsm-share-error", role: "alert", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: t(failure.key, failure.vars) }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
               "button",
               {
                 type: "button",
@@ -10051,10 +10152,10 @@ window.__ModuleLoader__.load({
               }
             )
           ] }),
-          firstLoad ? /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-share-skeleton", "aria-hidden": "true", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", {}),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", {})
-          ] }) : account.shares.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "dsm-share-empty", children: t(ACC.listEmpty) }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("ul", { className: "dsm-share-list", children: account.shares.map((row) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+          firstLoad ? /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-share-skeleton", "aria-hidden": "true", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", {}),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", {})
+          ] }) : account.shares.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-share-empty", children: t(ACC.listEmpty) }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("ul", { className: "dsm-share-list", children: account.shares.map((row) => /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
             ShareRowCard,
             {
               row,
@@ -10090,7 +10191,7 @@ window.__ModuleLoader__.load({
             row.id
           )) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
           ShareDialogs,
           {
             onCreated: (row) => {
@@ -10098,7 +10199,7 @@ window.__ModuleLoader__.load({
             }
           }
         ),
-        created !== null && created.url !== null && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+        created !== null && created.url !== null && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
           ShareCreatedDialog,
           {
             url: created.url,
@@ -10129,21 +10230,21 @@ window.__ModuleLoader__.load({
       onRenameDone,
       onCopy
     }) {
-      const headingId = (0, import_react15.useId)();
+      const headingId = (0, import_react16.useId)();
       const command = commandOf(items ?? []);
       const linkCopied = copied === row.id + ":link";
       const commandCopied = copied === row.id + ":command";
       const views = row.views === 0 ? t(ACC.noViews) : t(ACC.browse, { n: String(row.views) });
       const installs = t(ACC.installCount, { n: String(row.installs) });
-      return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("li", { className: "dsm-share-row" + (row.enabled ? "" : " is-closed") + (busy ? " is-busy" : ""), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-share-row-head", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-share-row-titleline", children: [
-            renaming ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(RenameField, { row, onDone: onRenameDone }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h4", { id: headingId, className: "dsm-share-row-title", title: titleOf(row), children: titleOf(row) }),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "dsm-share-pill" + (row.enabled ? " is-open" : " is-closed"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-share-dot", "aria-hidden": "true" }),
+      return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("li", { className: "dsm-share-row" + (row.enabled ? "" : " is-closed") + (busy ? " is-busy" : ""), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-share-row-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-share-row-titleline", children: [
+            renaming ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(RenameField, { row, onDone: onRenameDone }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h4", { id: headingId, className: "dsm-share-row-title", title: titleOf(row), children: titleOf(row) }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "dsm-share-pill" + (row.enabled ? " is-open" : " is-closed"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-share-dot", "aria-hidden": "true" }),
               row.enabled ? t(ACC.stateOpen) : t(ACC.stateClosed)
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
               "button",
               {
                 type: "button",
@@ -10160,23 +10261,23 @@ window.__ModuleLoader__.load({
               }
             )
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("p", { className: "dsm-share-row-meta", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: t(ACC.rowCount, { n: String(row.itemCount) }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { "aria-hidden": "true", children: "·" }),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: t(ACC.revision, { n: String(row.revision) }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { "aria-hidden": "true", children: "·" }),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: t(ACC.frozenAt, { time: stampOf(row.frozenAt) }) })
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("p", { className: "dsm-share-row-meta", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: t(ACC.rowCount, { n: String(row.itemCount) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { "aria-hidden": "true", children: "·" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: t(ACC.revision, { n: String(row.revision) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { "aria-hidden": "true", children: "·" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: t(ACC.frozenAt, { time: stampOf(row.frozenAt) }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("p", { className: "dsm-share-row-stats", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: views }),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { "aria-hidden": "true", children: "·" }),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: installs }),
-            !row.enabled && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-share-row-hint", children: t(ACC.reopenHint) })
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("p", { className: "dsm-share-row-stats", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: views }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { "aria-hidden": "true", children: "·" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: installs }),
+            !row.enabled && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-share-row-hint", children: t(ACC.reopenHint) })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-share-row-actions", children: [
-          row.enabled ? /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-share-row-actions", children: [
+          row.enabled ? /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
               "button",
               {
                 type: "button",
@@ -10187,10 +10288,10 @@ window.__ModuleLoader__.load({
                 onClick: () => {
                   void onCopy(row.id + ":link", row.url ?? "");
                 },
-                children: linkCopied ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconCheck, { size: 14, strokeWidth: 1.8 }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconCopy, { size: 14, strokeWidth: 1.6 })
+                children: linkCopied ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconCheck, { size: 14, strokeWidth: 1.8 }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconCopy, { size: 14, strokeWidth: 1.6 })
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
               "button",
               {
                 type: "button",
@@ -10201,10 +10302,10 @@ window.__ModuleLoader__.load({
                 onClick: () => {
                   window.open(row.url ?? "", "_blank", "noopener,noreferrer");
                 },
-                children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconExternalLink, { size: 14, strokeWidth: 1.6 })
+                children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconExternalLink, { size: 14, strokeWidth: 1.6 })
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
               "button",
               {
                 type: "button",
@@ -10215,10 +10316,10 @@ window.__ModuleLoader__.load({
                 onClick: () => {
                   openShareDialog({ kind: "update", id: row.id });
                 },
-                children: busy ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconSpinner, { size: 13 }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconRefreshCw, { size: 14, strokeWidth: 1.6 })
+                children: busy ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconSpinner, { size: 13 }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconRefreshCw, { size: 14, strokeWidth: 1.6 })
               }
             )
-          ] }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+          ] }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
             "button",
             {
               type: "button",
@@ -10228,12 +10329,12 @@ window.__ModuleLoader__.load({
                 openShareDialog({ kind: "close", id: row.id });
               },
               children: [
-                busy && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconSpinner, { size: 13 }),
+                busy && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconSpinner, { size: 13 }),
                 t(ACC.reopen)
               ]
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
             "button",
             {
               type: "button",
@@ -10242,15 +10343,15 @@ window.__ModuleLoader__.load({
               onClick: onExpand,
               children: [
                 expanded ? t(ACC.collapse) : t(ACC.expand, { n: String(row.itemCount) }),
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-share-caret" + (expanded ? " is-open" : ""), "aria-hidden": "true" })
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-share-caret" + (expanded ? " is-open" : ""), "aria-hidden": "true" })
               ]
             }
           )
         ] }),
-        expanded && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-share-detail", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-share-urlrow", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("code", { className: "dsm-share-url" + (row.enabled ? "" : " is-closed"), children: row.url ?? "—" }),
-            row.enabled && row.url !== null && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+        expanded && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-share-detail", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-share-urlrow", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("code", { className: "dsm-share-url" + (row.enabled ? "" : " is-closed"), children: row.url ?? "—" }),
+            row.enabled && row.url !== null && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
               "button",
               {
                 type: "button",
@@ -10262,11 +10363,11 @@ window.__ModuleLoader__.load({
               }
             )
           ] }),
-          items !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-share-cmd", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-share-cmd-head", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-share-cmd-label", children: t(ACC.copyCommand) }),
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+          items !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-share-cmd", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-share-cmd-head", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-share-cmd-label", children: t(ACC.copyCommand) }),
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
                   "button",
                   {
                     type: "button",
@@ -10278,22 +10379,22 @@ window.__ModuleLoader__.load({
                   }
                 )
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("pre", { className: "dsm-share-cmd-pre", children: command })
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("pre", { className: "dsm-share-cmd-pre", children: command })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("ul", { className: "dsm-share-items", children: items.map((item) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("li", { className: "dsm-share-item", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-share-item-name", children: item.name }),
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("ul", { className: "dsm-share-items", children: items.map((item) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("li", { className: "dsm-share-item", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-share-item-name", children: item.name }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
                 "span",
                 {
                   className: "dsm-share-state " + (item.enabled ? "dsm-share-state--on" : "dsm-share-state--off"),
                   children: t(item.enabled ? "enabled" : "disabled")
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-share-chip", children: item.version })
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-share-chip", children: item.version })
             ] }, item.name)) })
-          ] }) : itemsBusy ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "dsm-share-note", children: t(ACC.loadingList) }) : itemsError !== null ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "dsm-share-note is-error", role: "alert", children: t(itemsError.key, itemsError.vars) }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "dsm-share-note", children: t(ACC.itemsGone) })
+          ] }) : itemsBusy ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-share-note", children: t(ACC.loadingList) }) : itemsError !== null ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-share-note is-error", role: "alert", children: t(itemsError.key, itemsError.vars) }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-share-note", children: t(ACC.itemsGone) })
         ] }),
-        menuOpen && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+        menuOpen && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
           "div",
           {
             className: "dsm-share-menu",
@@ -10303,7 +10404,7 @@ window.__ModuleLoader__.load({
               event.stopPropagation();
             },
             children: [
-              row.url !== null && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+              row.url !== null && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -10314,12 +10415,12 @@ window.__ModuleLoader__.load({
                     onMenu();
                   },
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconExternalLink, { size: 14, strokeWidth: 1.6 }),
+                    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconExternalLink, { size: 14, strokeWidth: 1.6 }),
                     t(ACC.shareOpen)
                   ]
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -10332,12 +10433,12 @@ window.__ModuleLoader__.load({
                     onMenu();
                   },
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconCopy, { size: 14, strokeWidth: 1.6 }),
+                    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconCopy, { size: 14, strokeWidth: 1.6 }),
                     t(ACC.copyCommand)
                   ]
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
                 "button",
                 {
                   type: "button",
@@ -10352,7 +10453,7 @@ window.__ModuleLoader__.load({
                   children: t("shareCardOpen")
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
                 "button",
                 {
                   type: "button",
@@ -10362,7 +10463,7 @@ window.__ModuleLoader__.load({
                   children: t(ACC.rename)
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
                 "button",
                 {
                   type: "button",
@@ -10375,8 +10476,8 @@ window.__ModuleLoader__.load({
                   children: t(ACC.saveAs)
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "dsm-share-menu-sep", role: "separator" }),
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "dsm-share-menu-sep", role: "separator" }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
                 "button",
                 {
                   type: "button",
@@ -10389,7 +10490,7 @@ window.__ModuleLoader__.load({
                   children: row.enabled ? t(ACC.closeAction) : t(ACC.reopen)
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
                 "button",
                 {
                   type: "button",
@@ -10408,9 +10509,9 @@ window.__ModuleLoader__.load({
       ] });
     }
     function RenameField({ row, onDone }) {
-      const [draft, setDraft] = (0, import_react15.useState)(row.label ?? "");
-      const done = (0, import_react15.useRef)(false);
-      const abandoned = (0, import_react15.useRef)(false);
+      const [draft, setDraft] = (0, import_react16.useState)(row.label ?? "");
+      const done = (0, import_react16.useRef)(false);
+      const abandoned = (0, import_react16.useRef)(false);
       const length = labelLength(draft);
       const tooLong = length > MAX_SHARE_LABEL;
       const finish = () => {
@@ -10428,8 +10529,8 @@ window.__ModuleLoader__.load({
         if (next === (row.label ?? "")) return;
         void renameShare(row.id, next === "" ? null : next);
       };
-      return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "dsm-share-rename", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "dsm-share-rename", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
           "input",
           {
             className: "dsm-share-rename-input" + (tooLong ? " is-invalid" : ""),
@@ -10455,7 +10556,7 @@ window.__ModuleLoader__.load({
             onBlur: commit
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "dsm-share-rename-count" + (tooLong ? " is-invalid" : ""), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "dsm-share-rename-count" + (tooLong ? " is-invalid" : ""), children: [
           length,
           "/",
           MAX_SHARE_LABEL
@@ -10469,14 +10570,14 @@ window.__ModuleLoader__.load({
       const row = dialog.id === void 0 ? null : account.shares.find((candidate) => candidate.id === dialog.id) ?? null;
       const busy = row !== null && account.shareBusyId === row.id;
       if (dialog.kind === "create") {
-        return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(ShareSelectDialog, { mode: "create", row, onCreated });
+        return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(ShareSelectDialog, { mode: "create", row, onCreated });
       }
       if (row === null) return null;
       if (dialog.kind === "update") {
-        return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(ShareSelectDialog, { mode: "update", row, onCreated });
+        return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(ShareSelectDialog, { mode: "update", row, onCreated });
       }
       if (dialog.kind === "delete") {
-        return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+        return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
           ConfirmDialog2,
           {
             title: t(ACC.removeTitle),
@@ -10496,7 +10597,7 @@ window.__ModuleLoader__.load({
       }
       if (dialog.kind === "close") {
         const opening = !row.enabled;
-        return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+        return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
           ConfirmDialog2,
           {
             title: opening ? t(ACC.reopen) : t(ACC.closeTitle),
@@ -10516,16 +10617,16 @@ window.__ModuleLoader__.load({
       return null;
     }
     function ConfirmDialog2({ title, body, primary, danger = false, busy, onCancel, onConfirm }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
         AccountModal,
         {
           title,
           lead: body,
           busy,
           onClose: onCancel,
-          footer: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: onCancel, disabled: busy, children: t(ACC.closeDialog) }),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+          footer: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: onCancel, disabled: busy, children: t(ACC.closeDialog) }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
               "button",
               {
                 type: "button",
@@ -10533,26 +10634,26 @@ window.__ModuleLoader__.load({
                 onClick: onConfirm,
                 disabled: busy,
                 children: [
-                  busy && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconSpinner, { size: 13 }),
+                  busy && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconSpinner, { size: 13 }),
                   primary
                 ]
               }
             )
           ] }),
-          children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-share-gap" })
+          children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-share-gap" })
         }
       );
     }
     function ShareSelectDialog({ mode, row, onCreated }) {
       const manifest = shareableItems();
       const snapshot3 = row === null ? void 0 : frozenItemsOf(row.code);
-      const [picked, setPicked] = (0, import_react15.useState)(null);
-      const [label, setLabel] = (0, import_react15.useState)(row === null ? "" : row.label ?? "");
-      const [manifesto, setManifesto] = (0, import_react15.useState)(row === null ? "" : row.manifesto ?? "");
-      const [busy, setBusy] = (0, import_react15.useState)(false);
-      const allBox = (0, import_react15.useRef)(null);
+      const [picked, setPicked] = (0, import_react16.useState)(null);
+      const [label, setLabel] = (0, import_react16.useState)(row === null ? "" : row.label ?? "");
+      const [manifesto, setManifesto] = (0, import_react16.useState)(row === null ? "" : row.manifesto ?? "");
+      const [busy, setBusy] = (0, import_react16.useState)(false);
+      const allBox = (0, import_react16.useRef)(null);
       const code = row === null ? null : row.code;
-      (0, import_react15.useEffect)(() => {
+      (0, import_react16.useEffect)(() => {
         void (async () => {
           await ensureShareManifest();
           if (mode === "update" && code !== null) await loadShareItems(code);
@@ -10577,7 +10678,7 @@ window.__ModuleLoader__.load({
       const tooLong = length > MAX_SHARE_LABEL;
       const manifestoLength = shareManifestoLength(manifesto);
       const manifestoTooLong = manifestoLength > MAX_SHARE_MANIFESTO;
-      (0, import_react15.useEffect)(() => {
+      (0, import_react16.useEffect)(() => {
         const node = allBox.current;
         if (node === null) return;
         const pickedEnabled = enabledNames.filter((name) => chosen.has(name)).length;
@@ -10616,15 +10717,15 @@ window.__ModuleLoader__.load({
         closeShareDialog();
         onCreated(created);
       };
-      return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+      return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
         AccountModal,
         {
           title: mode === "update" ? t(ACC.updateTitle) : t(ACC.selectTitle),
           busy,
           onClose: closeShareDialog,
-          footer: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: closeShareDialog, disabled: busy, children: t(ACC.closeDialog) }),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+          footer: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: closeShareDialog, disabled: busy, children: t(ACC.closeDialog) }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
               "button",
               {
                 type: "button",
@@ -10634,22 +10735,22 @@ window.__ModuleLoader__.load({
                   void submit();
                 },
                 children: [
-                  busy && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconSpinner, { size: 13 }),
+                  busy && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconSpinner, { size: 13 }),
                   mode === "update" ? t(ACC.update) : t(ACC.newLink)
                 ]
               }
             )
           ] }),
           children: [
-            mode === "update" && row !== null && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "dsm-share-warn", children: t(ACC.updateBody, {
+            mode === "update" && row !== null && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-share-warn", children: t(ACC.updateBody, {
               n: String(initial.length),
               from: String(row.revision),
               to: String(row.revision + 1)
             }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("label", { className: "dsm-share-field", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-share-field-label", children: t(ACC.selectName) }),
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "dsm-share-inputrow", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("label", { className: "dsm-share-field", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-share-field-label", children: t(ACC.selectName) }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "dsm-share-inputrow", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
                   "input",
                   {
                     className: "dsm-share-input" + (tooLong ? " is-invalid" : ""),
@@ -10662,18 +10763,18 @@ window.__ModuleLoader__.load({
                     }
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "dsm-share-rename-count" + (tooLong ? " is-invalid" : ""), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "dsm-share-rename-count" + (tooLong ? " is-invalid" : ""), children: [
                   length,
                   "/",
                   MAX_SHARE_LABEL
                 ] })
               ] })
             ] }),
-            tooLong && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "dsm-share-note is-error", role: "alert", children: t(ACC.nameTooLong) }),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("label", { className: "dsm-share-field", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-share-field-label", children: t(ACC.selectManifesto) }),
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "dsm-share-inputrow dsm-share-inputrow--multi", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+            tooLong && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-share-note is-error", role: "alert", children: t(ACC.nameTooLong) }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("label", { className: "dsm-share-field", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-share-field-label", children: t(ACC.selectManifesto) }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "dsm-share-inputrow dsm-share-inputrow--multi", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
                   "textarea",
                   {
                     className: "dsm-share-input dsm-share-manifesto" + (manifestoTooLong ? " is-invalid" : ""),
@@ -10687,18 +10788,18 @@ window.__ModuleLoader__.load({
                     }
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "dsm-share-rename-count" + (manifestoTooLong ? " is-invalid" : ""), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "dsm-share-rename-count" + (manifestoTooLong ? " is-invalid" : ""), children: [
                   manifestoLength,
                   "/",
                   MAX_SHARE_MANIFESTO
                 ] })
               ] })
             ] }),
-            manifestoTooLong && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "dsm-share-note is-error", role: "alert", children: t(ACC.manifestoTooLong) }),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-share-picker", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-share-picker-head", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("label", { className: "dsm-share-check", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+            manifestoTooLong && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-share-note is-error", role: "alert", children: t(ACC.manifestoTooLong) }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-share-picker", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-share-picker-head", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("label", { className: "dsm-share-check", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
                     "input",
                     {
                       ref: allBox,
@@ -10708,9 +10809,9 @@ window.__ModuleLoader__.load({
                       onChange: toggleAll
                     }
                   ),
-                  /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: t(ACC.selectedCount, { n: String(initial.length) }) })
+                  /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: t(ACC.selectedCount, { n: String(initial.length) }) })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
                   "button",
                   {
                     type: "button",
@@ -10721,8 +10822,8 @@ window.__ModuleLoader__.load({
                   }
                 )
               ] }),
-              catalogue.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "dsm-share-empty", children: t(ACC.selectEmpty) }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("ul", { className: "dsm-share-picker-list", children: catalogue.map((entry) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("label", { className: "dsm-share-pickrow", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+              catalogue.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-share-empty", children: t(ACC.selectEmpty) }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("ul", { className: "dsm-share-picker-list", children: catalogue.map((entry) => /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("label", { className: "dsm-share-pickrow", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
                   "input",
                   {
                     type: "checkbox",
@@ -10733,18 +10834,18 @@ window.__ModuleLoader__.load({
                     }
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-share-pickname", title: entry.name, children: entry.name }),
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-share-pickname", title: entry.name, children: entry.name }),
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
                   "span",
                   {
                     className: "dsm-share-state " + (entry.enabled ? "dsm-share-state--on" : "dsm-share-state--off"),
                     children: t(entry.enabled ? "enabled" : "disabled")
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-share-chip", children: entry.version })
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-share-chip", children: entry.version })
               ] }) }, entry.name)) })
             ] }),
-            initial.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "dsm-share-note is-error", children: t(ACC.selectMin) })
+            initial.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-share-note is-error", children: t(ACC.selectMin) })
           ]
         }
       );
@@ -10763,7 +10864,7 @@ window.__ModuleLoader__.load({
     }
 
     // src/plugin/account-page.tsx
-    var import_jsx_runtime12 = require("react/jsx-runtime");
+    var import_jsx_runtime13 = require("react/jsx-runtime");
     var KIND_LABEL = {
       add: ACC.kindAdd,
       remove: ACC.kindRemove,
@@ -10797,7 +10898,7 @@ window.__ModuleLoader__.load({
       disabled = false,
       onChange
     }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
         "button",
         {
           type: "button",
@@ -10807,14 +10908,14 @@ window.__ModuleLoader__.load({
           disabled,
           className: "dsm-acc-switch" + (on ? " is-on" : ""),
           onClick: () => onChange(!on),
-          children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-switch-dot", "aria-hidden": "true" })
+          children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-switch-dot", "aria-hidden": "true" })
         }
       );
     }
     function DiffLine({ row, onToggle }) {
       const label = t(KIND_LABEL[row.kind]);
-      return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("li", { className: "dsm-acc-row" + (row.actionable ? "" : " is-static") + (row.conflict ? " is-conflict" : ""), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", { className: "dsm-acc-row-check", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("li", { className: "dsm-acc-row" + (row.actionable ? "" : " is-static") + (row.conflict ? " is-conflict" : ""), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("label", { className: "dsm-acc-row-check", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
           "input",
           {
             type: "checkbox",
@@ -10824,86 +10925,86 @@ window.__ModuleLoader__.load({
             "aria-label": label + " " + row.name
           }
         ) }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-row-name", children: row.name }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-tag dsm-acc-tag--" + row.kind, children: label }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "dsm-acc-row-version", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-row-name", children: row.name }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-tag dsm-acc-tag--" + row.kind, children: label }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "dsm-acc-row-version", children: [
           row.local?.version !== void 0 && row.local.version !== "" ? row.local.version : "—",
           row.remote !== void 0 && row.remote.version !== row.local?.version ? " → " + row.remote.version : ""
         ] }),
-        row.conflict && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-tag dsm-acc-tag--conflict", children: t(ACC.conflictTag) }),
-        row.hold !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-hint dsm-acc-row-hold", children: t(HOLD_LABEL[row.hold]) })
+        row.conflict && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-tag dsm-acc-tag--conflict", children: t(ACC.conflictTag) }),
+        row.hold !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-hint dsm-acc-row-hold", children: t(HOLD_LABEL[row.hold]) })
       ] });
     }
     function DeviceLine({ device, onRemove }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("li", { className: "dsm-acc-device" + (device.current ? " is-current" : ""), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "dsm-acc-device-name", children: [
+      return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("li", { className: "dsm-acc-device" + (device.current ? " is-current" : ""), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "dsm-acc-device-name", children: [
           device.name,
-          device.current && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-tag", children: t(ACC.deviceCurrent) }),
-          device.publicComputer && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-tag dsm-acc-tag--warn", children: t(ACC.devicePublic) })
+          device.current && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-tag", children: t(ACC.deviceCurrent) }),
+          device.publicComputer && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-tag dsm-acc-tag--warn", children: t(ACC.devicePublic) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-device-seen", children: t(ACC.deviceSeen, { when: when(device.lastSeenAt) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--ghost", onClick: onRemove, children: t(ACC.deviceRemove) })
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-device-seen", children: t(ACC.deviceSeen, { when: when(device.lastSeenAt) }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--ghost", onClick: onRemove, children: t(ACC.deviceRemove) })
       ] });
     }
     function AccountPage({ controller, favorites }) {
       const account = useAccount({ controller, favorites });
       const { login, sync } = account;
-      const [method, setMethod] = (0, import_react16.useState)("github");
-      const [email, setEmail] = (0, import_react16.useState)("");
-      const [showDiff, setShowDiff] = (0, import_react16.useState)(false);
-      const [deleteOpen, setDeleteOpen] = (0, import_react16.useState)(false);
-      const [conflictOpen, setConflictOpen] = (0, import_react16.useState)(false);
-      const [removeTarget, setRemoveTarget] = (0, import_react16.useState)(null);
-      const [busy, setBusy] = (0, import_react16.useState)(null);
-      const devicesBox = (0, import_react16.useRef)(null);
-      (0, import_react16.useEffect)(() => {
+      const [method, setMethod] = (0, import_react17.useState)("github");
+      const [email, setEmail] = (0, import_react17.useState)("");
+      const [showDiff, setShowDiff] = (0, import_react17.useState)(false);
+      const [deleteOpen, setDeleteOpen] = (0, import_react17.useState)(false);
+      const [conflictOpen, setConflictOpen] = (0, import_react17.useState)(false);
+      const [removeTarget, setRemoveTarget] = (0, import_react17.useState)(null);
+      const [busy, setBusy] = (0, import_react17.useState)(null);
+      const devicesBox = (0, import_react17.useRef)(null);
+      (0, import_react17.useEffect)(() => {
         if (sync.conflict) setConflictOpen(true);
       }, [sync.conflict]);
-      const onToggle = (0, import_react16.useCallback)((id, next) => {
+      const onToggle = (0, import_react17.useCallback)((id, next) => {
         toggleRow(id, next);
       }, []);
       const errorText = login.error === null ? null : login.error === "email-invalid" ? t(ACC.emailInvalid) : t(ACC.loginFailed, { msg: login.error });
       const cloudBase = account.cloudBase;
       const cloudInfo = describeCloudBase(cloudBase.url);
       const cloudMismatch = account.sessionBaseUrl !== null && account.sessionBaseUrl !== cloudBase.url;
-      const renderBase = () => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-connect", id: "dsm-acc-base", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-connect-label", children: t(ACC.connectLabel) }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-connect-tag" + (cloudInfo.official ? "" : " is-warn"), children: cloudInfo.official ? t(ACC.baseOfficial) : t(ACC.baseCustom) }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("code", { className: "dsm-acc-connect-url", children: cloudBase.url }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-connect-hint", children: t(ACC.baseHint) })
+      const renderBase = () => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-connect", id: "dsm-acc-base", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-connect-label", children: t(ACC.connectLabel) }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-connect-tag" + (cloudInfo.official ? "" : " is-warn"), children: cloudInfo.official ? t(ACC.baseOfficial) : t(ACC.baseCustom) }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("code", { className: "dsm-acc-connect-url", children: cloudBase.url }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-connect-hint", children: t(ACC.baseHint) })
         ] }),
-        cloudBase.source === "invalid" && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("p", { className: "dsm-acc-note dsm-acc-note--warn", role: "status", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconWarning, { size: 13, strokeWidth: 1.6 }),
+        cloudBase.source === "invalid" && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "dsm-acc-note dsm-acc-note--warn", role: "status", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconWarning, { size: 13, strokeWidth: 1.6 }),
           " ",
           t(ACC.baseInvalidStored)
         ] }),
-        cloudInfo.insecure && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("p", { className: "dsm-acc-note dsm-acc-note--warn", role: "status", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconWarning, { size: 13, strokeWidth: 1.6 }),
+        cloudInfo.insecure && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "dsm-acc-note dsm-acc-note--warn", role: "status", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconWarning, { size: 13, strokeWidth: 1.6 }),
           " ",
           t(ACC.baseInsecure)
         ] }),
-        cloudMismatch && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("p", { className: "dsm-acc-note dsm-acc-note--danger", role: "alert", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconWarning, { size: 13, strokeWidth: 1.6 }),
+        cloudMismatch && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "dsm-acc-note dsm-acc-note--danger", role: "alert", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconWarning, { size: 13, strokeWidth: 1.6 }),
           " ",
           t(ACC.baseMismatch)
         ] })
       ] });
-      const renderWaiting = () => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-pane", "aria-live": "polite", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-acc-pane-title", children: login.provider === "email" ? t(ACC.waitingEmail) : t(ACC.waitingGithub) }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-acc-pane-lead", children: login.email === null ? t(ACC.waitingPolling) : t(ACC.emailSent, { email: login.email }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-acc-pane-note", children: t(ACC.waitingExpires, { when: when(login.expiresAt) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-actions", children: [
-          login.authorizeUrl !== null && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("a", { className: "dsm-acc-btn", href: login.authorizeUrl, target: "_blank", rel: "noopener noreferrer", children: [
+      const renderWaiting = () => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-pane", "aria-live": "polite", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dsm-acc-pane-title", children: login.provider === "email" ? t(ACC.waitingEmail) : t(ACC.waitingGithub) }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dsm-acc-pane-lead", children: login.email === null ? t(ACC.waitingPolling) : t(ACC.emailSent, { email: login.email }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dsm-acc-pane-note", children: t(ACC.waitingExpires, { when: when(login.expiresAt) }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-actions", children: [
+          login.authorizeUrl !== null && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("a", { className: "dsm-acc-btn", href: login.authorizeUrl, target: "_blank", rel: "noopener noreferrer", children: [
             t(ACC.waitingOpen),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconExternal, { size: 13, strokeWidth: 1.6 })
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconExternal, { size: 13, strokeWidth: 1.6 })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--ghost", onClick: cancelLogin, children: t(ACC.waitingCancel) })
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--ghost", onClick: cancelLogin, children: t(ACC.waitingCancel) })
         ] })
       ] });
-      const renderGithub = () => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-pane", role: "tabpanel", id: "dsm-acc-pane-github", "aria-labelledby": "dsm-acc-tab-github", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-acc-pane-lead", children: t(ACC.githubLead) }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
+      const renderGithub = () => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-pane", role: "tabpanel", id: "dsm-acc-pane-github", "aria-labelledby": "dsm-acc-tab-github", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dsm-acc-pane-lead", children: t(ACC.githubLead) }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
           "button",
           {
             type: "button",
@@ -10911,14 +11012,14 @@ window.__ModuleLoader__.load({
             disabled: login.step === "github",
             onClick: () => void startGithubLogin(),
             children: [
-              login.step === "github" ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconSpinner, { size: 15, className: "dsm-spin" }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconGithub, { size: 15 }),
+              login.step === "github" ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconSpinner, { size: 15, className: "dsm-spin" }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconGithub, { size: 15 }),
               t(ACC.loginGithub)
             ]
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-acc-pane-note", children: t(ACC.githubNote) })
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dsm-acc-pane-note", children: t(ACC.githubNote) })
       ] });
-      const renderEmail = () => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
+      const renderEmail = () => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
         "form",
         {
           className: "dsm-acc-pane",
@@ -10930,11 +11031,11 @@ window.__ModuleLoader__.load({
             void startEmailLogin(email);
           },
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("label", { className: "dsm-acc-field", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-field-label", children: t(ACC.emailLabel) }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "dsm-acc-input-wrap", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconMail, { size: 14, strokeWidth: 1.6 }),
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("label", { className: "dsm-acc-field", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-field-label", children: t(ACC.emailLabel) }),
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "dsm-acc-input-wrap", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconMail, { size: 14, strokeWidth: 1.6 }),
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
                   "input",
                   {
                     className: "dsm-acc-input",
@@ -10948,96 +11049,96 @@ window.__ModuleLoader__.load({
                 )
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
               "button",
               {
                 type: "submit",
                 className: "dsm-acc-btn dsm-acc-btn--primary dsm-acc-btn--block dsm-acc-btn--lg",
                 disabled: login.step !== "idle" || email.trim() === "",
                 children: [
-                  login.step === "email" ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconSpinner, { size: 15, className: "dsm-spin" }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconMail, { size: 15, strokeWidth: 1.6 }),
+                  login.step === "email" ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconSpinner, { size: 15, className: "dsm-spin" }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconMail, { size: 15, strokeWidth: 1.6 }),
                   t(ACC.emailSend)
                 ]
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-acc-pane-note", children: t(ACC.emailNote) })
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dsm-acc-pane-note", children: t(ACC.emailNote) })
           ]
         }
       );
       const renderLogin = () => {
         const waiting = login.step === "waiting";
-        return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("section", { className: "dsm-acc-hero", "aria-labelledby": "dsm-acc-hero-title", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-ink", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("svg", { className: "dsm-acc-orbit", viewBox: "0 0 200 200", fill: "none", "aria-hidden": "true", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("circle", { cx: "100", cy: "100", r: "96", stroke: "currentColor", strokeOpacity: ".35" }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("circle", { cx: "100", cy: "100", r: "74", stroke: "currentColor", strokeOpacity: ".45", strokeDasharray: "1 7" }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("circle", { cx: "100", cy: "100", r: "52", stroke: "currentColor", strokeOpacity: ".55" }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("circle", { cx: "100", cy: "100", r: "30", stroke: "currentColor", strokeOpacity: ".7" }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("circle", { cx: "100", cy: "26", r: "3", fill: "currentColor", fillOpacity: ".9" }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("circle", { cx: "152", cy: "100", r: "2.4", fill: "currentColor", fillOpacity: ".8" }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("circle", { cx: "100", cy: "174", r: "2", fill: "currentColor", fillOpacity: ".6" })
+        return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("section", { className: "dsm-acc-hero", "aria-labelledby": "dsm-acc-hero-title", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-ink", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("svg", { className: "dsm-acc-orbit", viewBox: "0 0 200 200", fill: "none", "aria-hidden": "true", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("circle", { cx: "100", cy: "100", r: "96", stroke: "currentColor", strokeOpacity: ".35" }),
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("circle", { cx: "100", cy: "100", r: "74", stroke: "currentColor", strokeOpacity: ".45", strokeDasharray: "1 7" }),
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("circle", { cx: "100", cy: "100", r: "52", stroke: "currentColor", strokeOpacity: ".55" }),
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("circle", { cx: "100", cy: "100", r: "30", stroke: "currentColor", strokeOpacity: ".7" }),
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("circle", { cx: "100", cy: "26", r: "3", fill: "currentColor", fillOpacity: ".9" }),
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("circle", { cx: "152", cy: "100", r: "2.4", fill: "currentColor", fillOpacity: ".8" }),
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("circle", { cx: "100", cy: "174", r: "2", fill: "currentColor", fillOpacity: ".6" })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-ink-top", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-ink-mark", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("svg", { viewBox: "0 0 24 24", fill: "none", "aria-hidden": "true", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("path", { d: "M6 4h6.5a8 8 0 0 1 0 16H6V4Z", stroke: "currentColor", strokeWidth: "2" }),
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("path", { d: "M10.5 9h2a3 3 0 0 1 0 6h-2V9Z", fill: "currentColor", fillOpacity: ".6" })
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-ink-top", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-ink-mark", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("svg", { viewBox: "0 0 24 24", fill: "none", "aria-hidden": "true", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("path", { d: "M6 4h6.5a8 8 0 0 1 0 16H6V4Z", stroke: "currentColor", strokeWidth: "2" }),
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("path", { d: "M10.5 9h2a3 3 0 0 1 0 6h-2V9Z", fill: "currentColor", fillOpacity: ".6" })
               ] }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: "DSH.so Account" })
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: "DSH.so Account" })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-ink-body", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("h3", { className: "dsm-acc-ink-title", id: "dsm-acc-hero-title", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-ink-body", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("h3", { className: "dsm-acc-ink-title", id: "dsm-acc-hero-title", children: [
                 t(ACC.heroLine1),
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("br", {}),
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("br", {}),
                 t(ACC.heroLine2),
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("em", { children: t(ACC.heroLine2Em) }),
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("em", { children: t(ACC.heroLine2Em) }),
                 t(ACC.heroPunct)
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-acc-ink-lead", children: t(ACC.heroLead) }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("ul", { className: "dsm-acc-feats", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("li", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-feat-ic", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconDownload, { size: 13, strokeWidth: 1.7 }) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("b", { children: t(ACC.featSync) }),
-                    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: t(ACC.featSyncDesc) })
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dsm-acc-ink-lead", children: t(ACC.heroLead) }),
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("ul", { className: "dsm-acc-feats", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("li", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-feat-ic", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconDownload, { size: 13, strokeWidth: 1.7 }) }),
+                  /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("b", { children: t(ACC.featSync) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: t(ACC.featSyncDesc) })
                   ] })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("li", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-feat-ic", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconLaptop, { size: 13, strokeWidth: 1.7 }) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("b", { children: t(ACC.featRestore) }),
-                    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: t(ACC.featRestoreDesc) })
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("li", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-feat-ic", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconLaptop, { size: 13, strokeWidth: 1.7 }) }),
+                  /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("b", { children: t(ACC.featRestore) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: t(ACC.featRestoreDesc) })
                   ] })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("li", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-feat-ic", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconShield, { size: 13, strokeWidth: 1.7 }) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("b", { children: t(ACC.featDevices) }),
-                    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: t(ACC.featDevicesDesc) })
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("li", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-feat-ic", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconShield, { size: 13, strokeWidth: 1.7 }) }),
+                  /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("b", { children: t(ACC.featDevices) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: t(ACC.featDevicesDesc) })
                   ] })
                 ] })
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-ink-foot", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-ink-dot", "aria-hidden": "true" }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-ink-foot", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-ink-dot", "aria-hidden": "true" }),
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { children: [
                 t(ACC.connectLabel),
                 " · ",
                 cloudInfo.official ? t(ACC.baseOfficial) : t(ACC.baseCustom)
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-ink-url", children: cloudBase.url })
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-ink-url", children: cloudBase.url })
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-auth", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-auth-top", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-auth-eyebrow", children: t(ACC.authEyebrow) }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "dsm-acc-auth-secure", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconShield, { size: 11, strokeWidth: 1.8 }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-auth", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-auth-top", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-auth-eyebrow", children: t(ACC.authEyebrow) }),
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "dsm-acc-auth-secure", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconShield, { size: 11, strokeWidth: 1.8 }),
                 t(ACC.authSecure)
               ] })
             ] }),
-            waiting ? renderWaiting() : /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-seg", role: "tablist", "aria-label": t(ACC.authEyebrow), children: [
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
+            waiting ? renderWaiting() : /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-seg", role: "tablist", "aria-label": t(ACC.authEyebrow), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
                   "button",
                   {
                     type: "button",
@@ -11049,12 +11150,12 @@ window.__ModuleLoader__.load({
                     className: "dsm-acc-seg-btn",
                     onClick: () => setMethod("github"),
                     children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconGithub, { size: 14 }),
+                      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconGithub, { size: 14 }),
                       t(ACC.methodGithub)
                     ]
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
                   "button",
                   {
                     type: "button",
@@ -11066,7 +11167,7 @@ window.__ModuleLoader__.load({
                     className: "dsm-acc-seg-btn",
                     onClick: () => setMethod("email"),
                     children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconMail, { size: 14, strokeWidth: 1.7 }),
+                      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconMail, { size: 14, strokeWidth: 1.7 }),
                       t(ACC.methodEmail)
                     ]
                   }
@@ -11074,17 +11175,17 @@ window.__ModuleLoader__.load({
               ] }),
               method === "github" ? renderGithub() : renderEmail()
             ] }),
-            errorText !== null && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("p", { className: "dsm-acc-note dsm-acc-note--danger", role: "alert", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconWarning, { size: 13, strokeWidth: 1.6 }),
+            errorText !== null && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "dsm-acc-note dsm-acc-note--danger", role: "alert", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconWarning, { size: 13, strokeWidth: 1.6 }),
               " ",
               errorText
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-auth-foot", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-foot-copy", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("b", { children: t(ACC.publicComputer) }),
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: t(ACC.publicComputerHint) })
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-auth-foot", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-foot-copy", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("b", { children: t(ACC.publicComputer) }),
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: t(ACC.publicComputerHint) })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Switch, { label: t(ACC.publicComputer), on: account.publicComputer, onChange: setPublicComputer })
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Switch, { label: t(ACC.publicComputer), on: account.publicComputer, onChange: setPublicComputer })
             ] })
           ] })
         ] });
@@ -11092,14 +11193,14 @@ window.__ModuleLoader__.load({
       const renderIdentity = () => {
         const handle = account.user?.handle ?? "";
         const initial = handle.slice(0, 1).toUpperCase();
-        return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("section", { className: "dsm-acc-band", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-avatar", "aria-hidden": "true", children: initial === "" ? "·" : initial }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-ident", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-ident-top", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("b", { className: "dsm-acc-handle", children: handle === "" ? "—" : handle }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-pill", children: t(ACC.identityTitle) })
+        return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("section", { className: "dsm-acc-band", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-avatar", "aria-hidden": "true", children: initial === "" ? "·" : initial }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-ident", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-ident-top", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("b", { className: "dsm-acc-handle", children: handle === "" ? "—" : handle }),
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-pill", children: t(ACC.identityTitle) })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("p", { className: "dsm-acc-ident-meta", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "dsm-acc-ident-meta", children: [
               account.user?.email ?? t(ACC.identityNoEmail),
               " · ",
               t(ACC.identityJoined),
@@ -11107,7 +11208,7 @@ window.__ModuleLoader__.load({
               when(account.user?.createdAt ?? null)
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
             "button",
             {
               type: "button",
@@ -11129,22 +11230,22 @@ window.__ModuleLoader__.load({
         const rows = diff === null ? [] : diff.rows.filter((row) => row.kind !== "same");
         const nothingToDo = diff !== null && rows.every((row) => !row.actionable);
         const stateLabel = diff === null ? t(ACC.syncTitle) : nothingToDo ? t(ACC.syncInSync) : t(ACC.syncPendingTitle);
-        return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("section", { className: "dsm-acc-card dsm-acc-sync", id: "dsm-acc-sync", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-sync-head", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-sync-state", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+        return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("section", { className: "dsm-acc-card dsm-acc-sync", id: "dsm-acc-sync", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-sync-head", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-sync-state", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
                 "span",
                 {
                   className: "dsm-acc-state-dot" + (diff === null ? "" : nothingToDo ? " is-ok" : " is-pending"),
                   "aria-hidden": "true"
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("b", { children: stateLabel }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-acc-sync-when", children: sync.lastSyncedAt === null ? t(ACC.syncNever) : t(ACC.syncLast, { when: when(sync.lastSyncedAt) }) })
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("b", { children: stateLabel }),
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsm-acc-sync-when", children: sync.lastSyncedAt === null ? t(ACC.syncNever) : t(ACC.syncLast, { when: when(sync.lastSyncedAt) }) })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-sync-toggle", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: t(ACC.syncAutoShort) }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-sync-toggle", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: t(ACC.syncAutoShort) }),
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
                 Switch,
                 {
                   label: t(ACC.syncAuto),
@@ -11154,44 +11255,44 @@ window.__ModuleLoader__.load({
               )
             ] })
           ] }),
-          diff !== null && !diff.conflict && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-stats", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-stat", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("b", { children: diff.summary.same }),
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: t(ACC.statSame) })
+          diff !== null && !diff.conflict && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-stats", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-stat", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("b", { children: diff.summary.same }),
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: t(ACC.statSame) })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-stat", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("b", { children: diff.summary.add }),
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: t(ACC.statAdd) })
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-stat", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("b", { children: diff.summary.add }),
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: t(ACC.statAdd) })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-stat", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("b", { children: diff.summary.version }),
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: t(ACC.statUpdate) })
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-stat", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("b", { children: diff.summary.version }),
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: t(ACC.statUpdate) })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-stat", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("b", { children: diff.summary.remove }),
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: t(ACC.statRemove) })
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-stat", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("b", { children: diff.summary.remove }),
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: t(ACC.statRemove) })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-stat", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("b", { children: diff.summary.disable }),
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: t(ACC.statDisable) })
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-stat", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("b", { children: diff.summary.disable }),
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: t(ACC.statDisable) })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-stat", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("b", { children: diff.summary.favorite }),
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: t(ACC.statFavorite) })
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-stat", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("b", { children: diff.summary.favorite }),
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: t(ACC.statFavorite) })
               ] })
             ] }),
-            nothingToDo && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-acc-hint dsm-acc-sync-note", children: t(ACC.noRows) })
+            nothingToDo && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dsm-acc-hint dsm-acc-sync-note", children: t(ACC.noRows) })
           ] }),
-          diff === null && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-acc-hint dsm-acc-sync-note", children: t(ACC.noDiffYet) }),
-          sync.error !== null && sync.error !== "conflict" && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("p", { className: "dsm-acc-note dsm-acc-note--danger", role: "alert", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconWarning, { size: 14, strokeWidth: 1.6 }),
+          diff === null && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dsm-acc-hint dsm-acc-sync-note", children: t(ACC.noDiffYet) }),
+          sync.error !== null && sync.error !== "conflict" && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "dsm-acc-note dsm-acc-note--danger", role: "alert", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconWarning, { size: 14, strokeWidth: 1.6 }),
             sync.error
           ] }),
-          emptyLocal && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-callout", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h4", { className: "dsm-acc-callout-title", children: t(ACC.restoreTitle) }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-acc-hint", children: t(ACC.restoreLead, { n: sync.remote.length }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+          emptyLocal && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-callout", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h4", { className: "dsm-acc-callout-title", children: t(ACC.restoreTitle) }),
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dsm-acc-hint", children: t(ACC.restoreLead, { n: sync.remote.length }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
               "button",
               {
                 type: "button",
@@ -11204,13 +11305,13 @@ window.__ModuleLoader__.load({
               }
             )
           ] }),
-          diff !== null && diff.conflict && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-callout dsm-acc-callout--warn", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h4", { className: "dsm-acc-callout-title", children: t(ACC.syncConflictTitle) }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-acc-hint", children: t(ACC.syncConflictLead) }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: () => setConflictOpen(true), children: t(ACC.syncConflictTitle) })
+          diff !== null && diff.conflict && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-callout dsm-acc-callout--warn", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h4", { className: "dsm-acc-callout-title", children: t(ACC.syncConflictTitle) }),
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dsm-acc-hint", children: t(ACC.syncConflictLead) }),
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: () => setConflictOpen(true), children: t(ACC.syncConflictTitle) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-sync-actions", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-sync-actions", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
               "button",
               {
                 type: "button",
@@ -11221,7 +11322,7 @@ window.__ModuleLoader__.load({
                 children: sync.running ? t(ACC.syncChecking) : t(ACC.syncApplyCount, { n: actionable })
               }
             ),
-            diff !== null && !diff.conflict && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+            diff !== null && !diff.conflict && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
               "button",
               {
                 type: "button",
@@ -11231,12 +11332,12 @@ window.__ModuleLoader__.load({
                 children: showDiff ? t(ACC.hideDiff) : t(ACC.viewDiff)
               }
             ),
-            showDiff && diff !== null && !diff.conflict && rows.some((row) => row.actionable) && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--ghost", onClick: () => selectRows("all"), children: t(ACC.selectAll) }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--ghost", onClick: () => selectRows("none"), children: t(ACC.selectNone) }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--ghost", onClick: () => selectRows("default"), children: t(ACC.selectDefault) })
+            showDiff && diff !== null && !diff.conflict && rows.some((row) => row.actionable) && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--ghost", onClick: () => selectRows("all"), children: t(ACC.selectAll) }),
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--ghost", onClick: () => selectRows("none"), children: t(ACC.selectNone) }),
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--ghost", onClick: () => selectRows("default"), children: t(ACC.selectDefault) })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
               "button",
               {
                 type: "button",
@@ -11244,16 +11345,16 @@ window.__ModuleLoader__.load({
                 onClick: () => void check(),
                 disabled: sync.running,
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconRefresh, { size: 13, strokeWidth: 1.6, className: sync.running ? "dsm-spin" : void 0 }),
+                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconRefresh, { size: 13, strokeWidth: 1.6, className: sync.running ? "dsm-spin" : void 0 }),
                   t(ACC.syncCheck)
                 ]
               }
             )
           ] }),
-          showDiff && diff !== null && rows.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("ul", { className: "dsm-acc-rows", id: "dsm-acc-diff", children: rows.map((row) => /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(DiffLine, { row, onToggle }, row.id)) }),
-          sync.running && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-progress", role: "status", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconSpinner, { size: 14, className: "dsm-spin" }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { children: [
+          showDiff && diff !== null && rows.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("ul", { className: "dsm-acc-rows", id: "dsm-acc-diff", children: rows.map((row) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(DiffLine, { row, onToggle }, row.id)) }),
+          sync.running && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-progress", role: "status", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconSpinner, { size: 14, className: "dsm-spin" }),
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { children: [
               t(ACC.syncRunning, {
                 done: sync.progress?.index ?? 0,
                 total: sync.progress?.total ?? 0
@@ -11261,43 +11362,43 @@ window.__ModuleLoader__.load({
               sync.progress?.row.name !== void 0 ? " · " + sync.progress.row.name : ""
             ] })
           ] }),
-          sync.result !== null && !sync.running && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("p", { className: "dsm-acc-note" + (sync.result.failed > 0 ? " dsm-acc-note--warn" : " dsm-acc-note--ok"), role: "status", children: [
-            sync.result.failed > 0 ? /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconWarning, { size: 14, strokeWidth: 1.6 }),
+          sync.result !== null && !sync.running && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "dsm-acc-note" + (sync.result.failed > 0 ? " dsm-acc-note--warn" : " dsm-acc-note--ok"), role: "status", children: [
+            sync.result.failed > 0 ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconWarning, { size: 14, strokeWidth: 1.6 }),
               t(ACC.syncPartial, { done: sync.result.succeeded, total: sync.result.total })
-            ] }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconCheck, { size: 14, strokeWidth: 1.8 }),
+            ] }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconCheck, { size: 14, strokeWidth: 1.8 }),
               t(ACC.syncDone, { n: sync.result.succeeded })
             ] }),
-            sync.result.restartRequired && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "dsm-acc-hint", children: [
+            sync.result.restartRequired && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "dsm-acc-hint", children: [
               " ",
               t(ACC.syncRestart)
             ] })
           ] }),
-          sync.trimmed > 0 && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-acc-note dsm-acc-note--warn", children: t(ACC.trimmed, { n: sync.trimmed }) }),
-          sync.uploadError !== null && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("p", { className: "dsm-acc-note dsm-acc-note--danger", role: "alert", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconWarning, { size: 14, strokeWidth: 1.6 }),
+          sync.trimmed > 0 && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dsm-acc-note dsm-acc-note--warn", children: t(ACC.trimmed, { n: sync.trimmed }) }),
+          sync.uploadError !== null && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "dsm-acc-note dsm-acc-note--danger", role: "alert", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconWarning, { size: 14, strokeWidth: 1.6 }),
             t(ACC.syncUploadFailed, { msg: sync.uploadError })
           ] })
         ] });
       };
-      const renderDevices = () => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("section", { className: "dsm-acc-card", ref: devicesBox, id: "dsm-acc-devices", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-card-head", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h3", { className: "dsm-acc-card-title", children: t(ACC.devicesTitle) }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--ghost", onClick: () => void refreshDevices(), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconRefresh, { size: 13, strokeWidth: 1.6 }),
+      const renderDevices = () => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("section", { className: "dsm-acc-card", ref: devicesBox, id: "dsm-acc-devices", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-card-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h3", { className: "dsm-acc-card-title", children: t(ACC.devicesTitle) }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--ghost", onClick: () => void refreshDevices(), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconRefresh, { size: 13, strokeWidth: 1.6 }),
             t(ACC.refreshDevices)
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-acc-lead", children: t(ACC.devicesLead) }),
-        account.devicesError !== null && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-acc-note dsm-acc-note--danger", role: "alert", children: t(ACC.devicesFailed, { msg: account.devicesError }) }),
-        account.devices.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-acc-hint", children: t(ACC.devicesEmpty) }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("ul", { className: "dsm-acc-devices", children: account.devices.map((device) => /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(DeviceLine, { device, onRemove: () => setRemoveTarget(device) }, device.id)) })
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dsm-acc-lead", children: t(ACC.devicesLead) }),
+        account.devicesError !== null && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dsm-acc-note dsm-acc-note--danger", role: "alert", children: t(ACC.devicesFailed, { msg: account.devicesError }) }),
+        account.devices.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dsm-acc-hint", children: t(ACC.devicesEmpty) }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("ul", { className: "dsm-acc-devices", children: account.devices.map((device) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(DeviceLine, { device, onRemove: () => setRemoveTarget(device) }, device.id)) })
       ] });
-      const renderData = () => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("section", { className: "dsm-acc-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "dsm-acc-card-head", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h3", { className: "dsm-acc-card-title", children: t(ACC.dataTitle) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-acc-lead", children: t(ACC.dataLead) }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-actions", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
+      const renderData = () => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("section", { className: "dsm-acc-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "dsm-acc-card-head", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h3", { className: "dsm-acc-card-title", children: t(ACC.dataTitle) }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dsm-acc-lead", children: t(ACC.dataLead) }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-actions", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
             "button",
             {
               type: "button",
@@ -11308,52 +11409,52 @@ window.__ModuleLoader__.load({
                 void exportAccount().finally(() => setBusy(null));
               },
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconDownload, { size: 14, strokeWidth: 1.6 }),
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconDownload, { size: 14, strokeWidth: 1.6 }),
                 busy === "export" ? t(ACC.exportBusy) : t(ACC.exportData)
               ]
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--danger", onClick: () => setDeleteOpen(true), children: t(ACC.deleteAccount) })
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--danger", onClick: () => setDeleteOpen(true), children: t(ACC.deleteAccount) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("a", { className: "dsm-acc-hint dsm-acc-link", href: "https://www.dsh.so/", target: "_blank", rel: "noopener noreferrer", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("a", { className: "dsm-acc-hint dsm-acc-link", href: "https://www.dsh.so/", target: "_blank", rel: "noopener noreferrer", children: [
           t(ACC.dshHome),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconExternal, { size: 12, strokeWidth: 1.6 })
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconExternal, { size: 12, strokeWidth: 1.6 })
         ] })
       ] });
       const signedIn = account.phase === "signed-in";
-      return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("header", { className: "dsm-acc-head", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-head-copy", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h2", { className: "dsm-acc-title", children: t(ACC.title) }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-acc-subtitle", children: t(ACC.subtitle) })
+      return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("header", { className: "dsm-acc-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-head-copy", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h2", { className: "dsm-acc-title", children: t(ACC.title) }),
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dsm-acc-subtitle", children: t(ACC.subtitle) })
           ] }),
-          (signedIn || account.phase === "signed-out") && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "dsm-acc-status" + (signedIn ? " is-in" : ""), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("i", { "aria-hidden": "true" }),
+          (signedIn || account.phase === "signed-out") && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "dsm-acc-status" + (signedIn ? " is-in" : ""), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("i", { "aria-hidden": "true" }),
             signedIn ? t(ACC.statusIn) : t(ACC.statusOut)
           ] })
         ] }),
         account.phase !== "loading" && renderBase(),
-        account.phase === "loading" && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("p", { className: "dsm-acc-hint", role: "status", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconSpinner, { size: 14, className: "dsm-spin" }),
+        account.phase === "loading" && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "dsm-acc-hint", role: "status", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconSpinner, { size: 14, className: "dsm-spin" }),
           " ",
           t(ACC.loading)
         ] }),
-        account.phase === "error" && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "dsm-acc-note dsm-acc-note--danger", role: "alert", children: account.error ?? t(ACC.errorGeneric, { msg: "" }) }),
+        account.phase === "error" && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dsm-acc-note dsm-acc-note--danger", role: "alert", children: account.error ?? t(ACC.errorGeneric, { msg: "" }) }),
         account.phase === "signed-out" && renderLogin(),
-        signedIn && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
+        signedIn && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
           renderIdentity(),
-          account.deviceLimit && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("p", { className: "dsm-acc-note dsm-acc-note--warn", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(IconWarning, { size: 14, strokeWidth: 1.6 }),
+          account.deviceLimit && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "dsm-acc-note dsm-acc-note--warn", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconWarning, { size: 14, strokeWidth: 1.6 }),
             t(ACC.deviceLimitLead)
           ] }),
           renderSync(),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(ShareList, { commandOf: (items) => installCommandOf(items) }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-acc-pair", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ShareList, { commandOf: (items) => installCommandOf(items) }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsm-acc-pair", children: [
             renderDevices(),
             renderData()
           ] })
         ] }),
-        deleteOpen && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+        deleteOpen && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
           DeleteAccountDialog,
           {
             busy: busy === "delete",
@@ -11364,7 +11465,7 @@ window.__ModuleLoader__.load({
             }
           }
         ),
-        removeTarget !== null && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+        removeTarget !== null && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
           RemoveDeviceDialog,
           {
             device: removeTarget,
@@ -11376,7 +11477,7 @@ window.__ModuleLoader__.load({
             }
           }
         ),
-        account.deviceLimit && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+        account.deviceLimit && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
           DeviceLimitDialog,
           {
             onClose: () => void refreshDevices(),
@@ -11386,7 +11487,7 @@ window.__ModuleLoader__.load({
             }
           }
         ),
-        conflictOpen && sync.diff !== null && sync.diff.conflict && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+        conflictOpen && sync.diff !== null && sync.diff.conflict && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
           ConflictDialog,
           {
             diff: sync.diff,
@@ -11401,8 +11502,8 @@ window.__ModuleLoader__.load({
     }
 
     // src/plugin/detail.tsx
-    var import_react17 = require("react");
-    var import_jsx_runtime13 = require("react/jsx-runtime");
+    var import_react18 = require("react");
+    var import_jsx_runtime14 = require("react/jsx-runtime");
     var GRADE_OF = {
       low: "A",
       medium: "B",
@@ -11433,13 +11534,13 @@ window.__ModuleLoader__.load({
       working,
       runtimeVersion
     }) {
-      const [outcome, setOutcome] = (0, import_react17.useState)(null);
-      const [confirming, setConfirming] = (0, import_react17.useState)(false);
-      const [dshVersion, setDshVersion] = (0, import_react17.useState)(null);
-      const [versionMenu, setVersionMenu] = (0, import_react17.useState)(false);
-      const versionMenuRef = (0, import_react17.useRef)(null);
-      const [copiedCommand, setCopiedCommand] = (0, import_react17.useState)(false);
-      (0, import_react17.useEffect)(() => {
+      const [outcome, setOutcome] = (0, import_react18.useState)(null);
+      const [confirming, setConfirming] = (0, import_react18.useState)(false);
+      const [dshVersion, setDshVersion] = (0, import_react18.useState)(null);
+      const [versionMenu, setVersionMenu] = (0, import_react18.useState)(false);
+      const versionMenuRef = (0, import_react18.useRef)(null);
+      const [copiedCommand, setCopiedCommand] = (0, import_react18.useState)(false);
+      (0, import_react18.useEffect)(() => {
         let cancelled = false;
         const controller = new AbortController();
         const signal = controller.signal;
@@ -11470,7 +11571,7 @@ window.__ModuleLoader__.load({
         };
       }, [entry.alias]);
       const payload = outcome !== null && outcome.status === "found" ? outcome.payload : null;
-      (0, import_react17.useEffect)(() => {
+      (0, import_react18.useEffect)(() => {
         if (!versionMenu) return void 0;
         const onPointerDown = (event) => {
           const target = event.target;
@@ -11493,7 +11594,7 @@ window.__ModuleLoader__.load({
       const canToggle = state3.status === "installed" || state3.status === "installed-unmanaged";
       const readOnly = state3.status !== "installed";
       const running = state3.status === "installed" ? state3.bundle.enabled : state3.status === "installed-plain" ? true : false;
-      (0, import_react17.useEffect)(() => {
+      (0, import_react18.useEffect)(() => {
         setConfirming(false);
       }, [state3.status]);
       const records = payload?.verification?.byDshVersion ?? [];
@@ -11534,9 +11635,9 @@ window.__ModuleLoader__.load({
       const levelOf = (level) => typeof level === "string" ? level : "—";
       const cell = levelCell(entry, standing);
       const levelHint = levelCellHint(entry, standing, runtimeVersion);
-      return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsh-market-next__detail", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("header", { className: "dsh-market-next__detail-head", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-icon", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "dsh-market-next__detail", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("header", { className: "dsh-market-next__detail-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-icon", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
             PluginAvatar,
             {
               id: entry.id,
@@ -11546,10 +11647,10 @@ window.__ModuleLoader__.load({
               size: 48
             }
           ) }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsh-market-next__detail-head-main", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsh-market-next__detail-title-row", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h2", { className: "dsh-market-next__detail-title", children: entry.displayName || entry.name || entry.alias }),
-              entry.source !== null && /^https?:/.test(entry.source) && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "dsh-market-next__detail-head-main", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "dsh-market-next__detail-title-row", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("h2", { className: "dsh-market-next__detail-title", children: entry.displayName || entry.name || entry.alias }),
+              entry.source !== null && /^https?:/.test(entry.source) && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
                 "a",
                 {
                   className: "dsh-market-next__detail-gh",
@@ -11558,12 +11659,12 @@ window.__ModuleLoader__.load({
                   rel: "noopener noreferrer",
                   title: t("sourceRepo"),
                   "aria-label": t("sourceRepo"),
-                  children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("svg", { viewBox: "0 0 24 24", fill: "currentColor", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("path", { d: "M12 .5C5.73.5.5 5.74.5 12.02c0 5.02 3.25 9.28 7.77 10.79.57.1.78-.25.78-.55v-1.94c-3.16.69-3.83-1.52-3.83-1.52-.52-1.31-1.26-1.66-1.26-1.66-1.03-.7.08-.69.08-.69 1.14.08 1.74 1.17 1.74 1.17 1.01 1.73 2.66 1.23 3.3.94.1-.73.4-1.23.72-1.51-2.52-.29-5.17-1.26-5.17-5.62 0-1.24.44-2.26 1.17-3.05-.12-.29-.51-1.45.11-3.02 0 0 .95-.31 3.12 1.17a10.8 10.8 0 0 1 5.68 0c2.17-1.48 3.12-1.17 3.12-1.17.62 1.57.23 2.73.11 3.02.73.79 1.17 1.81 1.17 3.05 0 4.37-2.66 5.33-5.19 5.61.41.35.78 1.05.78 2.12v3.14c0 .3.2.66.79.55A11.52 11.52 0 0 0 23.5 12C23.5 5.74 18.27.5 12 .5z" }) })
+                  children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("svg", { viewBox: "0 0 24 24", fill: "currentColor", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("path", { d: "M12 .5C5.73.5.5 5.74.5 12.02c0 5.02 3.25 9.28 7.77 10.79.57.1.78-.25.78-.55v-1.94c-3.16.69-3.83-1.52-3.83-1.52-.52-1.31-1.26-1.66-1.26-1.66-1.03-.7.08-.69.08-.69 1.14.08 1.74 1.17 1.74 1.17 1.01 1.73 2.66 1.23 3.3.94.1-.73.4-1.23.72-1.51-2.52-.29-5.17-1.26-5.17-5.62 0-1.24.44-2.26 1.17-3.05-.12-.29-.51-1.45.11-3.02 0 0 .95-.31 3.12 1.17a10.8 10.8 0 0 1 5.68 0c2.17-1.48 3.12-1.17 3.12-1.17.62 1.57.23 2.73.11 3.02.73.79 1.17 1.81 1.17 3.05 0 4.37-2.66 5.33-5.19 5.61.41.35.78 1.05.78 2.12v3.14c0 .3.2.66.79.55A11.52 11.52 0 0 0 23.5 12C23.5 5.74 18.27.5 12 .5z" }) })
                 }
               )
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "dsh-market-next__detail-byline", children: [
-              entry.author !== null && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("p", { className: "dsh-market-next__detail-byline", children: [
+              entry.author !== null && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
                 "button",
                 {
                   type: "button",
@@ -11573,21 +11674,21 @@ window.__ModuleLoader__.load({
                   children: entry.author
                 }
               ),
-              entry.domain !== null && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-dot", "aria-hidden": "true" }),
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: domainLabel(entry.domain) })
+              entry.domain !== null && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-dot", "aria-hidden": "true" }),
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: domainLabel(entry.domain) })
               ] }),
-              pluginVersion.kind !== "unknown" && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-                (entry.author !== null || entry.domain !== null) && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-dot", "aria-hidden": "true" }),
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-ver", title: versionDetail(pluginVersion), children: versionLabel(pluginVersion) })
+              pluginVersion.kind !== "unknown" && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
+                (entry.author !== null || entry.domain !== null) && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-dot", "aria-hidden": "true" }),
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-ver", title: versionDetail(pluginVersion), children: versionLabel(pluginVersion) })
               ] }),
-              updatedAt !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-dot", "aria-hidden": "true" }),
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: t("updatedOn", { date: formatDate(updatedAt) }) })
+              updatedAt !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-dot", "aria-hidden": "true" }),
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: t("updatedOn", { date: formatDate(updatedAt) }) })
               ] })
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
             "button",
             {
               type: "button",
@@ -11595,43 +11696,43 @@ window.__ModuleLoader__.load({
               onClick: onBack,
               "aria-label": t("back"),
               title: t("back"),
-              children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("path", { d: "M6 6l12 12M18 6 6 18" }) })
+              children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("path", { d: "M6 6l12 12M18 6 6 18" }) })
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsh-market-next__detail-body", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "dsh-market-next__detail-desc", children: [
-            blurb.ai && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(AiSummaryTag, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "dsh-market-next__detail-body", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("p", { className: "dsh-market-next__detail-desc", children: [
+            blurb.ai && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(AiSummaryTag, {}),
             blurb.text === "" ? t("noDescription") : blurb.text
           ] }),
-          blurb.ai && entry.description !== "" && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "dsh-market-next__detail-raw", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-raw-label", children: t("authorOriginal") }),
+          blurb.ai && entry.description !== "" && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("p", { className: "dsh-market-next__detail-raw", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-raw-label", children: t("authorOriginal") }),
             entry.description
           ] }),
-          entry.healthStatus !== "ok" && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: `dsh-market-next__notice dsh-market-next__notice--${entry.healthStatus === "deleted" ? "danger" : "warn"}`, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("strong", { children: [
+          entry.healthStatus !== "ok" && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: `dsh-market-next__notice dsh-market-next__notice--${entry.healthStatus === "deleted" ? "danger" : "warn"}`, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("strong", { children: [
               healthLabel(entry.healthStatus),
               "。"
             ] }),
             " ",
-            entry.renamedTo !== null ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
+            entry.renamedTo !== null ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
               t("movedTo"),
               " ",
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("a", { href: withDshUtm(entry.renamedTo), target: "_blank", rel: "noopener noreferrer", children: entry.renamedTo })
-            ] }) : entry.healthStatus === "deleted" ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(import_jsx_runtime13.Fragment, { children: t("repoGone") }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(import_jsx_runtime13.Fragment, { children: t("repoStillWorks") })
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("a", { href: withDshUtm(entry.renamedTo), target: "_blank", rel: "noopener noreferrer", children: entry.renamedTo })
+            ] }) : entry.healthStatus === "deleted" ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_jsx_runtime14.Fragment, { children: t("repoGone") }) : /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_jsx_runtime14.Fragment, { children: t("repoStillWorks") })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsh-market-next__detail-factrow", role: "group", "aria-label": t("details"), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsh-market-next__detail-fact", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-fact-k", children: t("securityLevel") }),
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "dsh-market-next__detail-fact-v", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: riskKnown && entry.riskLevel === "low" ? "is-good" : void 0, children: grade }),
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("small", { children: riskKnown ? riskLabel(entry.riskLevel) : t("riskUnknown") })
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "dsh-market-next__detail-factrow", role: "group", "aria-label": t("details"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "dsh-market-next__detail-fact", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-fact-k", children: t("securityLevel") }),
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { className: "dsh-market-next__detail-fact-v", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: riskKnown && entry.riskLevel === "low" ? "is-good" : void 0, children: grade }),
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("small", { children: riskKnown ? riskLabel(entry.riskLevel) : t("riskUnknown") })
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsh-market-next__detail-fact", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-fact-k", children: t("installLevel") }),
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "dsh-market-next__detail-fact-v", title: levelHint, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "dsh-market-next__detail-fact", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-fact-k", children: t("installLevel") }),
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { className: "dsh-market-next__detail-fact-v", title: levelHint, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
                   "span",
                   {
                     className: `dsh-market-next__detail-lvl${cell.tone === "bad" ? " is-bad" : cell.tone === "warn" ? " is-warn" : ""}`,
@@ -11639,24 +11740,24 @@ window.__ModuleLoader__.load({
                     children: cell.level > 0 ? `L${cell.level}` : "—"
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("small", { className: cell.tone === "warn" ? "is-warn" : cell.tone === "bad" ? "is-bad" : void 0, children: cell.label })
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("small", { className: cell.tone === "warn" ? "is-warn" : cell.tone === "bad" ? "is-bad" : void 0, children: cell.label })
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsh-market-next__detail-fact", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-fact-k", children: t("installCount") }),
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "dsh-market-next__detail-fact-v", title: npmTotal === null ? void 0 : t("npmTotalHint", { n: npmTotal.toLocaleString() }), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "dsh-market-next__detail-fact", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-fact-k", children: t("installCount") }),
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { className: "dsh-market-next__detail-fact-v", title: npmTotal === null ? void 0 : t("npmTotalHint", { n: npmTotal.toLocaleString() }), children: [
                 npmTotal === null ? "—" : compact(npmTotal),
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconDownload, { size: 13, strokeWidth: 1.5 })
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconDownload, { size: 13, strokeWidth: 1.5 })
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsh-market-next__detail-fact", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-fact-k", children: t("githubStar") }),
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "dsh-market-next__detail-fact-v", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-star", "aria-hidden": "true", children: "★" }),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "dsh-market-next__detail-fact", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-fact-k", children: t("githubStar") }),
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { className: "dsh-market-next__detail-fact-v", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-star", "aria-hidden": "true", children: "★" }),
                 compact(entry.stars)
               ] })
             ] }),
-            entry.author !== null && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+            entry.author !== null && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
               "button",
               {
                 type: "button",
@@ -11664,22 +11765,22 @@ window.__ModuleLoader__.load({
                 title: t("authorPlugins", { name: entry.author }),
                 onClick: () => onAuthor(entry.author),
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-avatar", "aria-hidden": "true", children: entry.author.slice(0, 1).toUpperCase() }),
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "dsh-market-next__detail-author-main", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-author-name", children: entry.author }),
-                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-author-k", children: t("author") })
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-avatar", "aria-hidden": "true", children: entry.author.slice(0, 1).toUpperCase() }),
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { className: "dsh-market-next__detail-author-main", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-author-name", children: entry.author }),
+                    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-author-k", children: t("author") })
                   ] })
                 ]
               }
             )
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: `dsh-market-next__detail-audit is-${overall.tone}`, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-audit-grade", "aria-hidden": "true", children: overall.tone === "ok" ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconCheck, { size: 16, strokeWidth: 2.2 }) : overall.tone === "info" ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconInfo, { size: 16, strokeWidth: 2 }) : overall.tone === "pending" ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-audit-dash", children: "—" }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconWarning, { size: 15, strokeWidth: 1.8 }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dsh-market-next__detail-audit-title", children: overall.title }),
-              overall.detail !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dsh-market-next__detail-audit-sub", children: overall.detail })
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: `dsh-market-next__detail-audit is-${overall.tone}`, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-audit-grade", "aria-hidden": "true", children: overall.tone === "ok" ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconCheck, { size: 16, strokeWidth: 2.2 }) : overall.tone === "info" ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconInfo, { size: 16, strokeWidth: 2 }) : overall.tone === "pending" ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-audit-dash", children: "—" }) : /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconWarning, { size: 15, strokeWidth: 1.8 }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "dsh-market-next__detail-audit-title", children: overall.title }),
+              overall.detail !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "dsh-market-next__detail-audit-sub", children: overall.detail })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
               "a",
               {
                 className: "dsh-market-next__detail-audit-when",
@@ -11687,25 +11788,25 @@ window.__ModuleLoader__.load({
                 target: "_blank",
                 rel: "noopener noreferrer",
                 title: t("openOnDs"),
-                children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "dsh-market-next__detail-audit-link", children: [
+                children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { className: "dsh-market-next__detail-audit-link", children: [
                   t("viewOnDs"),
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconExternal, { size: 11, strokeWidth: 1.8 })
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconExternal, { size: 11, strokeWidth: 1.8 })
                 ] })
               }
             )
           ] }),
-          features.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h3", { className: "dsh-market-next__detail-label", children: t("capabilities") }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("ul", { className: "dsh-market-next__detail-caps", children: features.map((feature) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("li", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconCheck, { size: 14, strokeWidth: 1.8 }),
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: feature })
+          features.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("h3", { className: "dsh-market-next__detail-label", children: t("capabilities") }),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("ul", { className: "dsh-market-next__detail-caps", children: features.map((feature) => /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("li", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconCheck, { size: 14, strokeWidth: 1.8 }),
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: feature })
             ] }, feature)) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsh-market-next__detail-cmd", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h3", { className: "dsh-market-next__detail-label dsh-market-next__detail-cmd-label", children: t("installCommand") }),
-            installCommand !== null ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsh-market-next__detail-cmd-row", title: t("installCommandHint"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("code", { className: "dsh-market-next__detail-cmd-code", children: installCommand }),
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "dsh-market-next__detail-cmd", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("h3", { className: "dsh-market-next__detail-label dsh-market-next__detail-cmd-label", children: t("installCommand") }),
+            installCommand !== null ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "dsh-market-next__detail-cmd-row", title: t("installCommandHint"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("code", { className: "dsh-market-next__detail-cmd-code", children: installCommand }),
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
                 "button",
                 {
                   type: "button",
@@ -11713,27 +11814,27 @@ window.__ModuleLoader__.load({
                   onClick: copyCommand,
                   title: copiedCommand ? t("copied") : t("copyCommand"),
                   "aria-label": copiedCommand ? t("copied") : t("copyCommand"),
-                  children: copiedCommand ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconCheck, { size: 13, strokeWidth: 2.4 }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconCopy, { size: 13, strokeWidth: 1.8 })
+                  children: copiedCommand ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconCheck, { size: 13, strokeWidth: 2.4 }) : /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconCopy, { size: 13, strokeWidth: 1.8 })
                 }
               )
-            ] }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "dsh-market-next__detail-cmd-none", children: t("noInstallCommand") })
+            ] }) : /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "dsh-market-next__detail-cmd-none", children: t("noInstallCommand") })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("footer", { className: "dsh-market-next__detail-foot", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsh-market-next__detail-src", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: license ?? t("licenseUnknown") }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-src-sep", "aria-hidden": "true" }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("footer", { className: "dsh-market-next__detail-foot", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "dsh-market-next__detail-src", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: license ?? t("licenseUnknown") }),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-src-sep", "aria-hidden": "true" }),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { children: [
               t("dataFromShort"),
               " ",
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("a", { href: withDshUtm(entry.url), target: "_blank", rel: "noopener noreferrer", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("a", { href: withDshUtm(entry.url), target: "_blank", rel: "noopener noreferrer", children: [
                 "dsh.so",
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconExternal, { size: 11, strokeWidth: 1.8 })
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconExternal, { size: 11, strokeWidth: 1.8 })
               ] })
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsh-market-next__detail-actions", children: [
-            canToggle && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "dsh-market-next__detail-actions", children: [
+            canToggle && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
               ToggleSwitch,
               {
                 checked: running,
@@ -11743,8 +11844,8 @@ window.__ModuleLoader__.load({
                 onChange: (next) => onToggleEnabled(next)
               }
             ),
-            canUninstall && (confirming ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+            canUninstall && (confirming ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
                 "button",
                 {
                   type: "button",
@@ -11757,7 +11858,7 @@ window.__ModuleLoader__.load({
                   children: t("confirmUninstall")
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
                 "button",
                 {
                   type: "button",
@@ -11767,7 +11868,7 @@ window.__ModuleLoader__.load({
                   children: t("cancel")
                 }
               )
-            ] }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+            ] }) : /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
               "button",
               {
                 type: "button",
@@ -11777,8 +11878,8 @@ window.__ModuleLoader__.load({
                 children: t("uninstall")
               }
             )),
-            dshVersions.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-vempty", children: t("versionsNoVerified") }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsh-market-next__detail-vdd", ref: versionMenuRef, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+            dshVersions.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-vempty", children: t("versionsNoVerified") }) : /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "dsh-market-next__detail-vdd", ref: versionMenuRef, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -11789,25 +11890,25 @@ window.__ModuleLoader__.load({
                   title: dshVersions.length === 0 ? t("versionsUnavailable") : t("versionsHint"),
                   onClick: () => setVersionMenu((open) => !open),
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-vlabel", children: t("installVerification") }),
-                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-vmono", children: activeVersion?.version === void 0 || activeVersion.version === null ? "dsh —" : `dsh ${activeVersion.version}` }),
-                    activeVersion !== null && verificationOutcome(activeVersion) === "passed" && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-lvl", "data-lvl": levelNumberOf(activeVersion.level) ?? 0, children: levelOf(activeVersion.level) }),
-                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconChevronDown, { className: "dsh-market-next__detail-chev", size: 16, strokeWidth: 1.6 })
+                    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-vlabel", children: t("installVerification") }),
+                    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-vmono", children: activeVersion?.version === void 0 || activeVersion.version === null ? "dsh —" : `dsh ${activeVersion.version}` }),
+                    activeVersion !== null && verificationOutcome(activeVersion) === "passed" && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-lvl", "data-lvl": levelNumberOf(activeVersion.level) ?? 0, children: levelOf(activeVersion.level) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconChevronDown, { className: "dsh-market-next__detail-chev", size: 16, strokeWidth: 1.6 })
                   ]
                 }
               ),
-              versionMenu && dshVersions.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsh-market-next__detail-vmenu", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "dsh-market-next__detail-vhead", "aria-hidden": "true", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: t("dshVersion") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: t("result") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: t("pluginVersion") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: t("testedAt") })
+              versionMenu && dshVersions.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "dsh-market-next__detail-vmenu", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "dsh-market-next__detail-vhead", "aria-hidden": "true", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: t("dshVersion") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: t("result") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: t("pluginVersion") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: t("testedAt") })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("ul", { className: "dsh-market-next__detail-vlist", role: "listbox", "aria-label": t("versionsHint"), children: dshVersions.map((record, index) => {
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("ul", { className: "dsh-market-next__detail-vlist", role: "listbox", "aria-label": t("versionsHint"), children: dshVersions.map((record, index) => {
                   const outcome2 = verificationOutcome(record);
                   const tested = pluginVersionOf(record);
                   const testedLabel = tested !== null && /^v?\d+\.\d+\.\d+/.test(tested) ? `v${tested.replace(/^v/, "")}` : "—";
-                  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+                  return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
                     "li",
                     {
                       role: "option",
@@ -11827,13 +11928,13 @@ window.__ModuleLoader__.load({
                         setVersionMenu(false);
                       },
                       children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "dsh-market-next__detail-vrow-dsh", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { className: "dsh-market-next__detail-vrow-dsh", children: [
                           "dsh ",
                           record.version ?? "—",
-                          record.version !== void 0 && record.version !== null && runtimeVersion !== null && record.version === runtimeVersion && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-vcurrent", children: t("yourVersion") }),
-                          record.current === true && record.version !== runtimeVersion && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-vcurrent", children: t("latestTested") })
+                          record.version !== void 0 && record.version !== null && runtimeVersion !== null && record.version === runtimeVersion && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-vcurrent", children: t("yourVersion") }),
+                          record.current === true && record.version !== runtimeVersion && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-vcurrent", children: t("latestTested") })
                         ] }),
-                        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+                        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
                           "span",
                           {
                             className: `dsh-market-next__detail-vrow-result is-${outcome2}${outcome2 === "passed" && levelNumberOf(record.level) === 4 ? " is-install" : ""}`,
@@ -11844,8 +11945,8 @@ window.__ModuleLoader__.load({
                             ]
                           }
                         ),
-                        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-vrow-plugin", children: testedLabel }),
-                        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__detail-vrow-date", children: formatTestedAt(record.checkedAt) })
+                        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-vrow-plugin", children: testedLabel }),
+                        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__detail-vrow-date", children: formatTestedAt(record.checkedAt) })
                       ]
                     },
                     record.version ?? `verified-${index}`
@@ -11853,7 +11954,7 @@ window.__ModuleLoader__.load({
                 }) })
               ] })
             ] }),
-            update !== null ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+            update !== null ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
               "button",
               {
                 type: "button",
@@ -11862,11 +11963,11 @@ window.__ModuleLoader__.load({
                 disabled: working,
                 title: t("updateAvailableHint", { version: update }),
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconRefresh, { size: 14, strokeWidth: 1.8 }),
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconRefresh, { size: 14, strokeWidth: 1.8 }),
                   working ? t("working") : t("update")
                 ]
               }
-            ) : canInstall ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+            ) : canInstall ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
               "button",
               {
                 type: "button",
@@ -11874,11 +11975,11 @@ window.__ModuleLoader__.load({
                 onClick: onInstall,
                 disabled: working,
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconPlus, { size: 14, strokeWidth: 1.8 }),
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconPlus, { size: 14, strokeWidth: 1.8 }),
                   working ? t("installing") : t("install")
                 ]
               }
-            ) : entry.installSpec === null && !installed ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "dsh-market-next__muted", children: t("notInstallable") }) : null
+            ) : entry.installSpec === null && !installed ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__muted", children: t("notInstallable") }) : null
           ] })
         ] })
       ] });
@@ -11971,15 +12072,15 @@ window.__ModuleLoader__.load({
     }
 
     // src/plugin/featured.ts
-    var import_react18 = require("react");
+    var import_react19 = require("react");
     var FEATURED_SIZE = 12;
     var FEATURED_BASE_SEED = 0;
     function useFeatured() {
-      const [entries, setEntries] = (0, import_react18.useState)([]);
-      const [loading, setLoading] = (0, import_react18.useState)(true);
-      const [seed, setSeed] = (0, import_react18.useState)(FEATURED_BASE_SEED);
+      const [entries, setEntries] = (0, import_react19.useState)([]);
+      const [loading, setLoading] = (0, import_react19.useState)(true);
+      const [seed, setSeed] = (0, import_react19.useState)(FEATURED_BASE_SEED);
       const lang = useLang();
-      (0, import_react18.useEffect)(() => {
+      (0, import_react19.useEffect)(() => {
         let cancelled = false;
         const controller = new AbortController();
         setLoading(true);
@@ -12001,7 +12102,7 @@ window.__ModuleLoader__.load({
           controller.abort();
         };
       }, [seed, lang]);
-      const refresh = (0, import_react18.useCallback)(() => setSeed((previous) => randomSeed(previous)), []);
+      const refresh = (0, import_react19.useCallback)(() => setSeed((previous) => randomSeed(previous)), []);
       return { entries, loading, refresh };
     }
     function randomSeed(previous) {
@@ -12011,13 +12112,13 @@ window.__ModuleLoader__.load({
     }
 
     // src/plugin/install-progress.tsx
-    var import_react19 = require("react");
-    var import_jsx_runtime14 = require("react/jsx-runtime");
+    var import_react20 = require("react");
+    var import_jsx_runtime15 = require("react/jsx-runtime");
     function InstallProgressSheet({ state: state3, onClose, onCancel, onRetry, onBackground }) {
-      const [detailsOpen, setDetailsOpen] = (0, import_react19.useState)(true);
-      const [copied, setCopied] = (0, import_react19.useState)(false);
-      const bodyRef = (0, import_react19.useRef)(null);
-      (0, import_react19.useEffect)(() => {
+      const [detailsOpen, setDetailsOpen] = (0, import_react20.useState)(true);
+      const [copied, setCopied] = (0, import_react20.useState)(false);
+      const bodyRef = (0, import_react20.useRef)(null);
+      (0, import_react20.useEffect)(() => {
         if (state3.phase !== "running") return;
         const node = bodyRef.current;
         if (node !== null) node.scrollTop = node.scrollHeight;
@@ -12033,9 +12134,9 @@ window.__ModuleLoader__.load({
       };
       const running = state3.phase === "running";
       const dismiss = running && onBackground !== void 0 ? onBackground : onClose;
-      const dismissRef = (0, import_react19.useRef)(dismiss);
+      const dismissRef = (0, import_react20.useRef)(dismiss);
       dismissRef.current = dismiss;
-      (0, import_react19.useEffect)(() => {
+      (0, import_react20.useEffect)(() => {
         const onKeyDown = (event) => {
           if (event.key !== "Escape") return;
           event.preventDefault();
@@ -12044,7 +12145,7 @@ window.__ModuleLoader__.load({
         document.addEventListener("keydown", onKeyDown);
         return () => document.removeEventListener("keydown", onKeyDown);
       }, []);
-      return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
         "div",
         {
           className: "dsh-market-next__modal-overlay",
@@ -12052,7 +12153,7 @@ window.__ModuleLoader__.load({
           onClick: (event) => {
             if (event.target === event.currentTarget) dismiss();
           },
-          children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
+          children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
             "div",
             {
               className: "dsh-market-next__install-progress",
@@ -12060,7 +12161,7 @@ window.__ModuleLoader__.load({
               "aria-modal": "true",
               "aria-label": t("installProgressTitle"),
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
                   "button",
                   {
                     type: "button",
@@ -12071,20 +12172,20 @@ window.__ModuleLoader__.load({
                     children: "×"
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("header", { className: "dsh-market-next__install-progress-head", children: [
-                  running ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__spinner", "aria-hidden": "true" }) : /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("header", { className: "dsh-market-next__install-progress-head", children: [
+                  running ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "dsh-market-next__spinner", "aria-hidden": "true" }) : /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
                     "span",
                     {
                       className: `dsh-market-next__install-progress-mark is-${state3.phase}`,
                       "aria-hidden": "true",
-                      children: state3.phase === "done" ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconCheck, { size: 14, strokeWidth: 2.8 }) : state3.phase === "failed" ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconClose, { size: 13, strokeWidth: 2.6 }) : /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__install-progress-mark-dash" })
+                      children: state3.phase === "done" ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(IconCheck, { size: 14, strokeWidth: 2.8 }) : state3.phase === "failed" ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(IconClose, { size: 13, strokeWidth: 2.6 }) : /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "dsh-market-next__install-progress-mark-dash" })
                     }
                   ),
-                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("h2", { children: state3.phase === "running" ? t("installProgressTitle") : state3.phase === "done" ? t("installProgressDone") : state3.phase === "cancelled" ? t("installProgressCancelled") : t("installProgressFailed") })
+                  /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("h2", { children: state3.phase === "running" ? t("installProgressTitle") : state3.phase === "done" ? t("installProgressDone") : state3.phase === "cancelled" ? t("installProgressCancelled") : t("installProgressFailed") })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("section", { className: "dsh-market-next__install-progress-card", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("h3", { children: state3.title }),
-                  state3.batch !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
+                /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("section", { className: "dsh-market-next__install-progress-card", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("h3", { children: state3.title }),
+                  state3.batch !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
                     "div",
                     {
                       className: "dsh-market-next__install-progress-batch",
@@ -12093,29 +12194,29 @@ window.__ModuleLoader__.load({
                       "aria-valuemax": state3.batch.total,
                       "aria-valuenow": state3.batch.index,
                       children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "dsh-market-next__install-progress-batch-head", children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__install-progress-batch-name", children: state3.batch.current }),
-                          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__install-progress-batch-count", children: t("shareInstallProgress", { i: state3.batch.index, n: state3.batch.total }) })
+                        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dsh-market-next__install-progress-batch-head", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "dsh-market-next__install-progress-batch-name", children: state3.batch.current }),
+                          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "dsh-market-next__install-progress-batch-count", children: t("shareInstallProgress", { i: state3.batch.index, n: state3.batch.total }) })
                         ] }),
-                        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "dsh-market-next__install-progress-batch-track", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { style: { width: Math.round(state3.batch.index / state3.batch.total * 100) + "%" } }) })
+                        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "dsh-market-next__install-progress-batch-track", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { style: { width: Math.round(state3.batch.index / state3.batch.total * 100) + "%" } }) })
                       ]
                     }
                   ),
-                  state3.marketName !== null && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "dsh-market-next__install-progress-alias", children: state3.marketName }),
-                  state3.description !== "" && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { children: state3.description }),
-                  state3.resolving === true && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "dsh-market-next__install-progress-via", children: t("resolvingSource") }),
-                  state3.viaProxy === true && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "dsh-market-next__install-progress-via", children: t("installedViaProxy") }),
-                  state3.ecosystem === true && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "dsh-market-next__install-progress-via", children: t("ecosystemProgressNote") }),
-                  state3.viaNpm === true && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "dsh-market-next__install-progress-via", children: t("installedViaNpm") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("p", { className: "dsh-market-next__install-progress-meta", children: [
-                    state3.version !== null && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: t("installVersion", { version: state3.version }) }),
-                    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsh-market-next__install-progress-spec", children: state3.spec })
+                  state3.marketName !== null && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "dsh-market-next__install-progress-alias", children: state3.marketName }),
+                  state3.description !== "" && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { children: state3.description }),
+                  state3.resolving === true && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "dsh-market-next__install-progress-via", children: t("resolvingSource") }),
+                  state3.viaProxy === true && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "dsh-market-next__install-progress-via", children: t("installedViaProxy") }),
+                  state3.ecosystem === true && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "dsh-market-next__install-progress-via", children: t("ecosystemProgressNote") }),
+                  state3.viaNpm === true && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "dsh-market-next__install-progress-via", children: t("installedViaNpm") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("p", { className: "dsh-market-next__install-progress-meta", children: [
+                    state3.version !== null && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { children: t("installVersion", { version: state3.version }) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "dsh-market-next__install-progress-spec", children: state3.spec })
                   ] })
                 ] }),
-                state3.error !== null && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "dsh-market-next__install-progress-error", children: state3.error }),
-                state3.probe !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: `dsh-market-next__install-progress-probe is-${state3.probe.state}`, children: state3.probe.message }),
-                /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "dsh-market-next__install-progress-bar", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
+                state3.error !== null && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "dsh-market-next__install-progress-error", children: state3.error }),
+                state3.probe !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: `dsh-market-next__install-progress-probe is-${state3.probe.state}`, children: state3.probe.message }),
+                /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dsh-market-next__install-progress-bar", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
                     "button",
                     {
                       type: "button",
@@ -12124,12 +12225,12 @@ window.__ModuleLoader__.load({
                       onClick: () => setDetailsOpen((open) => !open),
                       children: [
                         detailsOpen ? t("installDetailsHide") : t("installDetailsShow"),
-                        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: `dsh-market-next__install-progress-caret${detailsOpen ? " is-open" : ""}`, "aria-hidden": "true", children: "⌃" })
+                        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: `dsh-market-next__install-progress-caret${detailsOpen ? " is-open" : ""}`, "aria-hidden": "true", children: "⌃" })
                       ]
                     }
                   ),
-                  /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { className: "dsh-market-next__install-progress-actions", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("span", { className: "dsh-market-next__install-progress-actions", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
                       "button",
                       {
                         type: "button",
@@ -12139,8 +12240,8 @@ window.__ModuleLoader__.load({
                         children: copied ? t("copied") : t("copyLog")
                       }
                     ),
-                    running ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
-                      onBackground !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+                    running ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
+                      onBackground !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
                         "button",
                         {
                           type: "button",
@@ -12150,7 +12251,7 @@ window.__ModuleLoader__.load({
                           children: t("installBackground")
                         }
                       ),
-                      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+                      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
                         "button",
                         {
                           type: "button",
@@ -12160,13 +12261,13 @@ window.__ModuleLoader__.load({
                           children: state3.cancelling ? t("installCancelling") : t("cancelInstall")
                         }
                       )
-                    ] }) : /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
-                      state3.phase === "failed" && onRetry !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("button", { type: "button", className: "dsh-market-next__button", onClick: onRetry, children: t("retry") }),
-                      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("button", { type: "button", className: "dsh-market-next__button dsh-market-next__button--primary", onClick: onClose, children: t("close") })
+                    ] }) : /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
+                      state3.phase === "failed" && onRetry !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { type: "button", className: "dsh-market-next__button", onClick: onRetry, children: t("retry") }),
+                      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { type: "button", className: "dsh-market-next__button dsh-market-next__button--primary", onClick: onClose, children: t("close") })
                     ] })
                   ] })
                 ] }),
-                detailsOpen && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("pre", { ref: bodyRef, className: "dsh-market-next__install-progress-log", children: state3.log === "" ? t("installDetailsNoOutput") : state3.log })
+                detailsOpen && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("pre", { ref: bodyRef, className: "dsh-market-next__install-progress-log", children: state3.log === "" ? t("installDetailsNoOutput") : state3.log })
               ]
             }
           )
@@ -12216,12 +12317,12 @@ window.__ModuleLoader__.load({
     }
 
     // src/plugin/install-queue.tsx
-    var import_react20 = require("react");
-    var import_jsx_runtime15 = require("react/jsx-runtime");
+    var import_react21 = require("react");
+    var import_jsx_runtime16 = require("react/jsx-runtime");
     function InstallQueue({ runs: runs2, onOpenRun, onCancelRun, showSubject = false }) {
-      const [open, setOpen] = (0, import_react20.useState)(false);
-      const wrapRef = (0, import_react20.useRef)(null);
-      (0, import_react20.useEffect)(() => {
+      const [open, setOpen] = (0, import_react21.useState)(false);
+      const wrapRef = (0, import_react21.useRef)(null);
+      (0, import_react21.useEffect)(() => {
         if (!open) return void 0;
         const onPointerDown = (event) => {
           if (wrapRef.current !== null && !wrapRef.current.contains(event.target)) setOpen(false);
@@ -12241,8 +12342,8 @@ window.__ModuleLoader__.load({
       const failed = runs2.filter((run) => run.phase === "failed").length;
       const tone = running > 0 ? "is-running" : failed > 0 ? "is-failed" : "is-idle";
       const subject = showSubject ? runs2.find((run) => run.phase === "running") ?? runs2[0] : void 0;
-      return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dsh-market-next__queue", ref: wrapRef, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
+      return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsh-market-next__queue", ref: wrapRef, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
           "button",
           {
             type: "button",
@@ -12252,17 +12353,17 @@ window.__ModuleLoader__.load({
             "aria-label": t("installQueueHint"),
             title: t("installQueueHint"),
             children: [
-              running > 0 ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(InstallIcon, {}) : /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: `dsh-market-next__run-dot${failed > 0 ? " is-failed" : ""}`, "aria-hidden": "true" }),
-              /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "dsh-market-next__queue-label", children: running > 0 ? t("installQueueRunning") : failed > 0 ? t("installQueueFailed") : t("installQueueDone") }),
-              subject !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "dsh-market-next__queue-subject", title: subject.title, children: subject.title }),
-              /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "dsh-market-next__queue-count", children: runs2.length })
+              running > 0 ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(InstallIcon, {}) : /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: `dsh-market-next__run-dot${failed > 0 ? " is-failed" : ""}`, "aria-hidden": "true" }),
+              /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__queue-label", children: running > 0 ? t("installQueueRunning") : failed > 0 ? t("installQueueFailed") : t("installQueueDone") }),
+              subject !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__queue-subject", title: subject.title, children: subject.title }),
+              /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__queue-count", children: runs2.length })
             ]
           }
         ),
-        open && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dsh-market-next__queue-pop", role: "dialog", "aria-label": t("installQueueHint"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "dsh-market-next__queue-head", children: t("installQueueHead") }),
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("ul", { className: "dsh-market-next__queue-list", children: runs2.map((run) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("li", { className: "dsh-market-next__queue-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
+        open && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsh-market-next__queue-pop", role: "dialog", "aria-label": t("installQueueHint"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "dsh-market-next__queue-head", children: t("installQueueHead") }),
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("ul", { className: "dsh-market-next__queue-list", children: runs2.map((run) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("li", { className: "dsh-market-next__queue-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
               "button",
               {
                 type: "button",
@@ -12273,15 +12374,15 @@ window.__ModuleLoader__.load({
                 },
                 title: run.spec,
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "dsh-market-next__queue-title", children: run.title }),
-                  /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("span", { className: `dsh-market-next__queue-state is-${run.phase}`, children: [
-                    run.phase === "running" && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(InstallIcon, { size: 10 }),
+                  /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__queue-title", children: run.title }),
+                  /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("span", { className: `dsh-market-next__queue-state is-${run.phase}`, children: [
+                    run.phase === "running" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(InstallIcon, { size: 10 }),
                     run.phase === "running" ? t("runRunning") : run.phase === "failed" ? t("runFailed") : run.phase === "cancelled" ? t("runCancelled") : t("runDone")
                   ] })
                 ]
               }
             ),
-            run.phase === "running" ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+            run.phase === "running" ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
               "button",
               {
                 type: "button",
@@ -12289,7 +12390,7 @@ window.__ModuleLoader__.load({
                 onClick: () => onCancelRun(run.requestId),
                 children: t("cancel")
               }
-            ) : /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+            ) : /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
               "button",
               {
                 type: "button",
@@ -12306,12 +12407,12 @@ window.__ModuleLoader__.load({
       ] });
     }
     function InstallIcon({ size = 14 }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(IconDownload, { className: "dsh-market-next__install-icon", size, strokeWidth: 1.6 });
+      return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(IconDownload, { className: "dsh-market-next__install-icon", size, strokeWidth: 1.6 });
     }
 
     // src/plugin/installed.tsx
-    var import_react21 = require("react");
-    var import_jsx_runtime16 = require("react/jsx-runtime");
+    var import_react22 = require("react");
+    var import_jsx_runtime17 = require("react/jsx-runtime");
     function tileText(name) {
       const scoped = /^@([^/]+)\/(.+)$/.exec(name);
       const base = scoped === null ? name : scoped[2] ?? name;
@@ -12332,13 +12433,13 @@ window.__ModuleLoader__.load({
     }
     function InstalledAvatar({ bundle }) {
       const owner = ownerOfBundle(bundle);
-      const [loaded, setLoaded] = (0, import_react21.useState)(false);
-      const [failed, setFailed] = (0, import_react21.useState)(false);
-      const tile = /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__bundle-tile", "aria-hidden": "true", children: tileText(bundle.name) });
+      const [loaded, setLoaded] = (0, import_react22.useState)(false);
+      const [failed, setFailed] = (0, import_react22.useState)(false);
+      const tile = /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__bundle-tile", "aria-hidden": "true", children: tileText(bundle.name) });
       if (owner === null || failed) return tile;
-      return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("span", { className: "dsh-market-next__bundle-tile dsh-market-next__bundle-tile--avatar", "aria-hidden": "true", children: [
+      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "dsh-market-next__bundle-tile dsh-market-next__bundle-tile--avatar", "aria-hidden": "true", children: [
         tileText(bundle.name),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
           "img",
           {
             className: `dsh-market-next__bundle-avatar${loaded ? " is-loaded" : ""}`,
@@ -12375,9 +12476,9 @@ window.__ModuleLoader__.load({
       onBrowse,
       working
     }) {
-      const [open, setOpen] = (0, import_react21.useState)(null);
-      const [tab, setTab] = (0, import_react21.useState)("enabled");
-      const filtered = (0, import_react21.useMemo)(() => {
+      const [open, setOpen] = (0, import_react22.useState)(null);
+      const [tab, setTab] = (0, import_react22.useState)("enabled");
+      const filtered = (0, import_react22.useMemo)(() => {
         const text = needle.trim().toLowerCase();
         if (text === "") return bundles;
         return bundles.filter((bundle) => {
@@ -12393,7 +12494,7 @@ window.__ModuleLoader__.load({
       const enabledCount = bundles.filter((bundle) => bundle.enabled).length + plain.length;
       const disabledCount = bundles.filter((bundle) => !bundle.enabled).length;
       const overrides = bundles.reduce((total, bundle) => total + bundle.overrides.length, 0);
-      const plainFiltered = (0, import_react21.useMemo)(() => {
+      const plainFiltered = (0, import_react22.useMemo)(() => {
         const text = needle.trim().toLowerCase();
         if (text === "") return plain;
         return plain.filter(({ entry }) => {
@@ -12403,20 +12504,20 @@ window.__ModuleLoader__.load({
         });
       }, [needle, plain]);
       if (loading && bundles.length === 0 && plain.length === 0) {
-        return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "dsh-market-next__muted", children: t("readingBundles") });
+        return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "dsh-market-next__muted", children: t("readingBundles") });
       }
       if (error !== null && bundles.length === 0 && plain.length === 0) {
-        return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsh-market-next__placeholder", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "dsh-market-next__placeholder-title", children: t("installedUnavailable") }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "dsh-market-next__muted", children: t("bundlesReadFailed", { msg: error }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", className: "dsh-market-next__button", onClick: onReload, disabled: loading, children: loading ? t("loading") : t("retry") })
+        return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsh-market-next__placeholder", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "dsh-market-next__placeholder-title", children: t("installedUnavailable") }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "dsh-market-next__muted", children: t("bundlesReadFailed", { msg: error }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "dsh-market-next__button", onClick: onReload, disabled: loading, children: loading ? t("loading") : t("retry") })
         ] });
       }
       if (bundles.length === 0 && plain.length === 0) {
-        return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsh-market-next__empty", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "dsh-market-next__empty-title", children: t("installedEmptyTitle") }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "dsh-market-next__muted", children: t("installedEmptyHint") }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", className: "dsh-market-next__button dsh-market-next__button--primary", onClick: onBrowse, children: t("browseMarket") })
+        return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsh-market-next__empty", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "dsh-market-next__empty-title", children: t("installedEmptyTitle") }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "dsh-market-next__muted", children: t("installedEmptyHint") }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "dsh-market-next__button dsh-market-next__button--primary", onClick: onBrowse, children: t("browseMarket") })
         ] });
       }
       const renderRow = (bundle) => {
@@ -12426,42 +12527,42 @@ window.__ModuleLoader__.load({
         const protectedRow = bundle.readOnlyReason !== void 0;
         const expanded = open === bundle.name;
         const target = linked ? linkedTarget(bundle) : null;
-        return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
+        return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(
           "article",
           {
             className: `dsh-market-next__bundle${bundle.enabled ? "" : " dsh-market-next__bundle--off"}`,
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsh-market-next__bundle-head", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(InstalledAvatar, { bundle }),
-                /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsh-market-next__bundle-identity", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsh-market-next__bundle-title", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__bundle-name", children: bundle.name }),
-                    bundle.version !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("span", { className: "dsh-market-next__version", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsh-market-next__bundle-head", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(InstalledAvatar, { bundle }),
+                /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsh-market-next__bundle-identity", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsh-market-next__bundle-title", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__bundle-name", children: bundle.name }),
+                    bundle.version !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "dsh-market-next__version", children: [
                       "v",
                       bundle.version
                     ] }),
-                    isOfficialBundle(bundle) && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__badge dsh-market-next__badge--state-provided", children: t("officialBadge") }),
-                    protectedRow && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__badge dsh-market-next__badge--state-provided", children: t("unmanaged") })
+                    isOfficialBundle(bundle) && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__badge dsh-market-next__badge--state-provided", children: t("officialBadge") }),
+                    protectedRow && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__badge dsh-market-next__badge--state-provided", children: t("unmanaged") })
                   ] }),
-                  bundle.description !== void 0 && bundle.description !== "" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "dsh-market-next__bundle-desc", children: bundle.description }),
-                  /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("p", { className: "dsh-market-next__bundle-facts", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("span", { className: `dsh-market-next__bundle-status${bundle.enabled ? " is-on" : ""}`, children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__dot-state", "aria-hidden": "true" }),
+                  bundle.description !== void 0 && bundle.description !== "" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "dsh-market-next__bundle-desc", children: bundle.description }),
+                  /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("p", { className: "dsh-market-next__bundle-facts", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: `dsh-market-next__bundle-status${bundle.enabled ? " is-on" : ""}`, children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__dot-state", "aria-hidden": "true" }),
                       bundle.enabled ? t("running") : t("disabled")
                     ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__dot", children: "·" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { children: t("componentsCount", { n: bundle.rows.length }) }),
-                    bundle.overrides.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_jsx_runtime16.Fragment, { children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__dot", children: "·" }),
-                      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { children: t("overridesCount", { n: bundle.overrides.length }) })
+                    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__dot", children: "·" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: t("componentsCount", { n: bundle.rows.length }) }),
+                    bundle.overrides.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__dot", children: "·" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: t("overridesCount", { n: bundle.overrides.length }) })
                     ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__dot", children: "·" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__bundle-source", children: t(sourceKey(bundle)) }),
-                    target !== null && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__bundle-path", children: target })
+                    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__dot", children: "·" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__bundle-source", children: t(sourceKey(bundle)) }),
+                    target !== null && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__bundle-path", children: target })
                   ] })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsh-market-next__bundle-actions", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsh-market-next__bundle-actions", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
                     ToggleSwitch,
                     {
                       checked: bundle.enabled,
@@ -12471,7 +12572,7 @@ window.__ModuleLoader__.load({
                       onChange: (next) => onToggle(bundle, next)
                     }
                   ),
-                  /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
                     "button",
                     {
                       type: "button",
@@ -12481,23 +12582,23 @@ window.__ModuleLoader__.load({
                       title: expanded ? t("collapse") : t("expand"),
                       disabled: bundle.rows.length === 0 && bundle.overrides.length === 0,
                       onClick: () => setOpen(expanded ? null : bundle.name),
-                      children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(IconChevronDown, { size: 14, strokeWidth: 1.6 })
+                      children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(IconChevronDown, { size: 14, strokeWidth: 1.6 })
                     }
                   )
                 ] })
               ] }),
-              expanded && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsh-market-next__bundle-parts", children: [
-                bundle.rows.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsh-market-next__bundle-part", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__bundle-part-key", children: t("rowsLabel") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__bundle-chips", children: bundle.rows.map((row) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__bundle-chip", title: row.moduleName, children: row.rowId }, row.rowId)) })
+              expanded && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsh-market-next__bundle-parts", children: [
+                bundle.rows.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsh-market-next__bundle-part", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__bundle-part-key", children: t("rowsLabel") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__bundle-chips", children: bundle.rows.map((row) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__bundle-chip", title: row.moduleName, children: row.rowId }, row.rowId)) })
                 ] }),
-                bundle.overrides.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsh-market-next__bundle-part", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__bundle-part-key", children: t("overridesLabel") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__bundle-chips", children: bundle.overrides.map((rowId2) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__bundle-chip", children: rowId2 }, rowId2)) })
+                bundle.overrides.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsh-market-next__bundle-part", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__bundle-part-key", children: t("overridesLabel") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__bundle-chips", children: bundle.overrides.map((rowId2) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__bundle-chip", children: rowId2 }, rowId2)) })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsh-market-next__bundle-parts-foot", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", className: "dsh-market-next__button dsh-market-next__button--quiet", disabled: busy, onClick: () => onInspect(bundle), children: t("details") }),
-                  state3.status !== "provided" && bundle.removable && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsh-market-next__bundle-parts-foot", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "dsh-market-next__button dsh-market-next__button--quiet", disabled: busy, onClick: () => onInspect(bundle), children: t("details") }),
+                  state3.status !== "provided" && bundle.removable && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
                     "button",
                     {
                       type: "button",
@@ -12514,17 +12615,17 @@ window.__ModuleLoader__.load({
           bundle.name
         );
       };
-      return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsh-market-next__installed", children: [
-        error !== null && (bundles.length > 0 || plain.length > 0) && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsh-market-next__notice dsh-market-next__notice--danger", role: "alert", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { children: t("bundlesReadFailed", { msg: error }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", className: "dsh-market-next__button", onClick: onReload, disabled: loading, children: loading ? t("loading") : t("retry") })
+      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsh-market-next__installed", children: [
+        error !== null && (bundles.length > 0 || plain.length > 0) && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsh-market-next__notice dsh-market-next__notice--danger", role: "alert", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: t("bundlesReadFailed", { msg: error }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "dsh-market-next__button", onClick: onReload, disabled: loading, children: loading ? t("loading") : t("retry") })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsh-market-next__toolbar-meta", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { children: t("installedSummary", { n: bundles.length + plain.length, o: overrides }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "dsh-market-next__meta-actions", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("button", { type: "button", className: "dsh-market-next__icon-button", disabled: loading, onClick: onReload, title: t("refreshList"), children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(IconRefresh, { className: loading ? "dsh-market-next__spin" : void 0, size: 15, strokeWidth: 1.5 }) }) })
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsh-market-next__toolbar-meta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: t("installedSummary", { n: bundles.length + plain.length, o: overrides }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "dsh-market-next__meta-actions", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "dsh-market-next__icon-button", disabled: loading, onClick: onReload, title: t("refreshList"), children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(IconRefresh, { className: loading ? "dsh-market-next__spin" : void 0, size: 15, strokeWidth: 1.5 }) }) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsh-market-next__installed-tabs", role: "tablist", "aria-label": t("installed"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsh-market-next__installed-tabs", role: "tablist", "aria-label": t("installed"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(
             "button",
             {
               type: "button",
@@ -12534,11 +12635,11 @@ window.__ModuleLoader__.load({
               onClick: () => setTab("enabled"),
               children: [
                 t("installed"),
-                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__installed-tab-count", children: enabledCount })
+                /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__installed-tab-count", children: enabledCount })
               ]
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(
             "button",
             {
               type: "button",
@@ -12548,50 +12649,50 @@ window.__ModuleLoader__.load({
               onClick: () => setTab("disabled"),
               children: [
                 t("disabled"),
-                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__installed-tab-count", children: disabledCount })
+                /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__installed-tab-count", children: disabledCount })
               ]
             }
           )
         ] }),
-        tab === "enabled" && enabledBundles.length === 0 && plainFiltered.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "dsh-market-next__muted", children: needle.trim() === "" ? t("noBundles") : t("noMatch") }),
-        tab === "disabled" && disabledBundles.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "dsh-market-next__muted", children: needle.trim() === "" ? t("installedTabEmptyDisabled") : t("noMatch") }),
+        tab === "enabled" && enabledBundles.length === 0 && plainFiltered.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "dsh-market-next__muted", children: needle.trim() === "" ? t("noBundles") : t("noMatch") }),
+        tab === "disabled" && disabledBundles.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "dsh-market-next__muted", children: needle.trim() === "" ? t("installedTabEmptyDisabled") : t("noMatch") }),
         [
           [t("communityBundles"), community],
           [t("officialBundles"), official]
         ].map(
-          ([label, list]) => list.length === 0 ? null : /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("section", { className: "dsh-market-next__installed-group", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("h3", { children: [
+          ([label, list]) => list.length === 0 ? null : /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("section", { className: "dsh-market-next__installed-group", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("h3", { children: [
               label,
-              /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__group-count", children: list.length })
+              /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__group-count", children: list.length })
             ] }),
             list.map(renderRow)
           ] }, label)
         ),
-        tab === "enabled" && plainFiltered.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("section", { className: "dsh-market-next__installed-group", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("h3", { children: [
+        tab === "enabled" && plainFiltered.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("section", { className: "dsh-market-next__installed-group", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("h3", { children: [
             t("plainDependencies"),
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__group-count", children: plainFiltered.length })
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__group-count", children: plainFiltered.length })
           ] }),
           plainFiltered.map(({ entry, version }) => {
             const blurb = blurbOf(entry);
-            return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("article", { className: "dsh-market-next__bundle dsh-market-next__bundle--plain", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsh-market-next__bundle-head", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__bundle-tile", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(IconPackage, { size: 16, strokeWidth: 1.7 }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsh-market-next__bundle-identity", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsh-market-next__bundle-title", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__bundle-name", children: entry.displayName || entry.alias || entry.name }),
-                  version !== null && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("span", { className: "dsh-market-next__version", children: [
+            return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("article", { className: "dsh-market-next__bundle dsh-market-next__bundle--plain", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsh-market-next__bundle-head", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__bundle-tile", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(IconPackage, { size: 16, strokeWidth: 1.7 }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsh-market-next__bundle-identity", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsh-market-next__bundle-title", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__bundle-name", children: entry.displayName || entry.alias || entry.name }),
+                  version !== null && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "dsh-market-next__version", children: [
                     "v",
                     version
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsm-badge dsm-badge--eco", children: t("plainDependencyBadge") })
+                  /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsm-badge dsm-badge--eco", children: t("plainDependencyBadge") })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("p", { className: "dsh-market-next__bundle-desc", children: [
-                  blurb.ai && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(AiSummaryTag, {}),
+                /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("p", { className: "dsh-market-next__bundle-desc", children: [
+                  blurb.ai && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(AiSummaryTag, {}),
                   blurb.text
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "dsh-market-next__bundle-facts", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsh-market-next__bundle-source", children: t("plainDependencyNote") }) })
+                /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "dsh-market-next__bundle-facts", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsh-market-next__bundle-source", children: t("plainDependencyNote") }) })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "dsh-market-next__bundle-actions", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "dsh-market-next__bundle-actions", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
                 "button",
                 {
                   type: "button",
@@ -12620,7 +12721,7 @@ window.__ModuleLoader__.load({
     }
 
     // src/plugin/rank-data.ts
-    var import_react22 = require("react");
+    var import_react23 = require("react");
     function boardRequest(board, offset, limit) {
       if (board === "npm-total") return { route: "/npm-board", params: { offset: String(offset), limit: String(limit) } };
       return { route: "/rank", params: { board, offset: String(offset), limit: String(limit) } };
@@ -12646,18 +12747,18 @@ window.__ModuleLoader__.load({
       return [...entries].sort((a, b) => rankOf(a) - rankOf(b) || a.name.localeCompare(b.name));
     }
     function useRank(board, enabled = true) {
-      const [entries, setEntries] = (0, import_react22.useState)([]);
-      const [boards, setBoards] = (0, import_react22.useState)([]);
-      const [labels, setLabels] = (0, import_react22.useState)({});
-      const [total, setTotal] = (0, import_react22.useState)(0);
-      const [nextOffset, setNextOffset] = (0, import_react22.useState)(null);
-      const [loading, setLoading] = (0, import_react22.useState)(true);
-      const [error, setError] = (0, import_react22.useState)(null);
-      const [nonce, setNonce] = (0, import_react22.useState)(0);
-      const [inFlight, setInFlight] = (0, import_react22.useState)(false);
-      const lock = (0, import_react22.useRef)(false);
-      const generation = (0, import_react22.useRef)(0);
-      (0, import_react22.useEffect)(() => {
+      const [entries, setEntries] = (0, import_react23.useState)([]);
+      const [boards, setBoards] = (0, import_react23.useState)([]);
+      const [labels, setLabels] = (0, import_react23.useState)({});
+      const [total, setTotal] = (0, import_react23.useState)(0);
+      const [nextOffset, setNextOffset] = (0, import_react23.useState)(null);
+      const [loading, setLoading] = (0, import_react23.useState)(true);
+      const [error, setError] = (0, import_react23.useState)(null);
+      const [nonce, setNonce] = (0, import_react23.useState)(0);
+      const [inFlight, setInFlight] = (0, import_react23.useState)(false);
+      const lock = (0, import_react23.useRef)(false);
+      const generation = (0, import_react23.useRef)(0);
+      (0, import_react23.useEffect)(() => {
         if (!enabled) return void 0;
         let cancelled = false;
         const controller = new AbortController();
@@ -12685,7 +12786,7 @@ window.__ModuleLoader__.load({
           controller.abort();
         };
       }, [board, nonce, enabled]);
-      const loadMore = (0, import_react22.useCallback)(() => {
+      const loadMore = (0, import_react23.useCallback)(() => {
         if (nextOffset === null || lock.current) return;
         lock.current = true;
         setInFlight(true);
@@ -12708,7 +12809,7 @@ window.__ModuleLoader__.load({
           setInFlight(false);
         });
       }, [board, nextOffset]);
-      const retry = (0, import_react22.useCallback)(() => setNonce((value) => value + 1), []);
+      const retry = (0, import_react23.useCallback)(() => setNonce((value) => value + 1), []);
       return {
         entries,
         boards,
@@ -12725,12 +12826,12 @@ window.__ModuleLoader__.load({
     }
 
     // src/plugin/rank-view.tsx
-    var import_react23 = require("react");
-    var import_jsx_runtime17 = require("react/jsx-runtime");
+    var import_react24 = require("react");
+    var import_jsx_runtime18 = require("react/jsx-runtime");
     var LOADING_LINE_DELAY_MS = 400;
     function useDelayedFlag(active, delay) {
-      const [on, setOn] = (0, import_react23.useState)(false);
-      (0, import_react23.useEffect)(() => {
+      const [on, setOn] = (0, import_react24.useState)(false);
+      (0, import_react24.useEffect)(() => {
         if (!active) {
           setOn(false);
           return void 0;
@@ -12768,14 +12869,14 @@ window.__ModuleLoader__.load({
       const sentinel = useInfiniteScroll({ hasMore, loading, onReach: onLoadMore });
       const ordered = orderRankEntries(entries);
       const showLoading = useDelayedFlag(loading, LOADING_LINE_DELAY_MS);
-      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dshso-market__rank", children: [
-        error !== null && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dshso-market__notice dshso-market__notice--danger", role: "alert", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: t("indexReadFailed", { msg: error }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("button", { type: "button", className: "dshso-market__button", onClick: onRetry, children: t("retry") })
+      return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "dshso-market__rank", children: [
+        error !== null && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "dshso-market__notice dshso-market__notice--danger", role: "alert", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: t("indexReadFailed", { msg: error }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "dshso-market__button", onClick: onRetry, children: t("retry") })
         ] }),
-        showLoading && entries.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "dshso-market__muted", children: t("loading") }),
-        !loading && entries.length === 0 && error === null && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "dshso-market__muted", children: t("noMatch") }),
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("ol", { className: "dshso-market__rank-list", children: ordered.map((entry) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+        showLoading && entries.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "dshso-market__muted", children: t("loading") }),
+        !loading && entries.length === 0 && error === null && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "dshso-market__muted", children: t("noMatch") }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("ol", { className: "dshso-market__rank-list", children: ordered.map((entry) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
           RankRow,
           {
             entry,
@@ -12785,7 +12886,7 @@ window.__ModuleLoader__.load({
           },
           `${entry.category}:${entry.id}`
         )) }),
-        hasMore && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { ref: sentinel, className: "dshso-market__sentinel", "aria-hidden": "true", children: loading && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dshso-market__spinner" }) })
+        hasMore && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { ref: sentinel, className: "dshso-market__sentinel", "aria-hidden": "true", children: loading && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "dshso-market__spinner" }) })
       ] });
     }
     function ownerOfRank(entry) {
@@ -12809,52 +12910,52 @@ window.__ModuleLoader__.load({
       const exactTotal = entry.category === "npm-total" && typeof entry.downloadsTotal === "number" ? entry.downloadsTotal : null;
       const cumulative = exactTotal === null ? cumulativeBucket(entry, labels) : null;
       const blurb = blurbOf(entry);
-      return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("li", { className: "dshso-market__rank-row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("button", { type: "button", className: "dshso-market__rank-main", onClick: onOpen, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: `dshso-market__rank-index${shown <= 3 ? " dshso-market__rank-index--top" : ""}`, children: shown > 0 ? shown : "—" }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(PluginAvatar, { id: entry.id, name: title, alias: entry.name, owner: ownerOfRank(entry), size: 34 }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "dshso-market__rank-body", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "dshso-market__rank-title-row", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dshso-market__card-title", children: title }),
-              entry.author !== "" && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dshso-market__muted", children: entry.author }),
-              typeof entry.level === "number" && entry.level > 0 && (/ecosystem/i.test(entry.levelLabel ?? "") ? /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "dsm-badge dsm-badge--eco", title: t("ecosystemPluginHint"), children: [
-                /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(IconPackage, { size: 10, strokeWidth: 1.8 }),
+      return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("li", { className: "dshso-market__rank-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("button", { type: "button", className: "dshso-market__rank-main", onClick: onOpen, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: `dshso-market__rank-index${shown <= 3 ? " dshso-market__rank-index--top" : ""}`, children: shown > 0 ? shown : "—" }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(PluginAvatar, { id: entry.id, name: title, alias: entry.name, owner: ownerOfRank(entry), size: 34 }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "dshso-market__rank-body", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "dshso-market__rank-title-row", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "dshso-market__card-title", children: title }),
+              entry.author !== "" && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "dshso-market__muted", children: entry.author }),
+              typeof entry.level === "number" && entry.level > 0 && (/ecosystem/i.test(entry.levelLabel ?? "") ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "dsm-badge dsm-badge--eco", title: t("ecosystemPluginHint"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(IconPackage, { size: 10, strokeWidth: 1.8 }),
                 `L${entry.level} · ${levelLabel(entry.level, entry.levelLabel ?? "")}`
-              ] }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: `dsm-badge${entry.level >= 4 ? " dsm-badge--ok" : ""}`, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(IconCheck, { size: 11, strokeWidth: 2.4 }),
+              ] }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: `dsm-badge${entry.level >= 4 ? " dsm-badge--ok" : ""}`, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(IconCheck, { size: 11, strokeWidth: 2.4 }),
                 `L${entry.level} ${levelLabel(entry.level, entry.levelLabel ?? "")}`
               ] })),
-              typeof entry.riskLevel === "string" && entry.riskLevel !== "" && entry.riskLevel !== "unknown" && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(
+              typeof entry.riskLevel === "string" && entry.riskLevel !== "" && entry.riskLevel !== "unknown" && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
                 "span",
                 {
                   className: "dsm-badge" + (entry.riskLevel === "medium" ? " dsm-badge--warn" : entry.riskLevel === "high" || entry.riskLevel === "critical" ? " dsm-badge--danger" : ""),
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dsm-dot" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "dsm-dot" }),
                     riskLabel(entry.riskLevel)
                   ]
                 }
               )
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "dshso-market__card-desc", children: [
-              blurb.ai && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(AiSummaryTag, {}),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "dshso-market__card-desc", children: [
+              blurb.ai && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(AiSummaryTag, {}),
               blurb.text === "" ? t("noDescription") : blurb.text
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "dshso-market__rank-stats", children: [
-            entry.stars > 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "dshso-market__stat", title: t("starsLabel", { n: entry.stars }), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "dshso-market__rank-stats", children: [
+            entry.stars > 0 && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "dshso-market__stat", title: t("starsLabel", { n: entry.stars }), children: [
               "★ ",
               compact(entry.stars)
             ] }),
-            exactTotal !== null ? /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "dshso-market__stat", title: t("totalDownloadsLabel", { n: exactTotal }), children: [
+            exactTotal !== null ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "dshso-market__stat", title: t("totalDownloadsLabel", { n: exactTotal }), children: [
               "↓ ",
               compact(exactTotal)
-            ] }) : cumulative !== null ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "dshso-market__stat", title: t("cumulativeLabel"), children: cumulative }) : entry.downloads !== null && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "dshso-market__stat", title: t("downloadsLabel", { n: entry.downloads }), children: [
+            ] }) : cumulative !== null ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "dshso-market__stat", title: t("cumulativeLabel"), children: cumulative }) : entry.downloads !== null && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "dshso-market__stat", title: t("downloadsLabel", { n: entry.downloads }), children: [
               "↓ ",
               compact(entry.downloads)
             ] })
           ] })
         ] }),
-        entry.installSpec != null && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+        entry.installSpec != null && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
           "button",
           {
             type: "button",
@@ -12868,8 +12969,8 @@ window.__ModuleLoader__.load({
     }
 
     // src/plugin/toolbar.tsx
-    var import_react24 = require("react");
-    var import_jsx_runtime18 = require("react/jsx-runtime");
+    var import_react25 = require("react");
+    var import_jsx_runtime19 = require("react/jsx-runtime");
     function FilterPanel({
       query,
       onChange,
@@ -12877,8 +12978,8 @@ window.__ModuleLoader__.load({
       onRefresh,
       refreshing = false
     }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "dsh-market-next__filters", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(FacetGroup, { label: t("verification"), children: LEVELS.map((level) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsh-market-next__filters", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(FacetGroup, { label: t("verification"), children: LEVELS.map((level) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
           FacetToggle,
           {
             active: query.levels.includes(level),
@@ -12887,7 +12988,7 @@ window.__ModuleLoader__.load({
           },
           level
         )) }),
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(FacetGroup, { label: t("risk"), children: RISKS.map((risk) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(FacetGroup, { label: t("risk"), children: RISKS.map((risk) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
           FacetToggle,
           {
             active: query.risks.includes(risk),
@@ -12896,9 +12997,9 @@ window.__ModuleLoader__.load({
           },
           risk
         )) }),
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(FacetGroup, { label: t("kind"), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(FacetToggle, { active: query.kinds.length === 0, label: t("all"), onToggle: () => onChange({ kinds: [], offset: 0 }) }),
-          KINDS.map((kind) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(FacetGroup, { label: t("kind"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(FacetToggle, { active: query.kinds.length === 0, label: t("all"), onToggle: () => onChange({ kinds: [], offset: 0 }) }),
+          KINDS.map((kind) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
             FacetToggle,
             {
               active: query.kinds.includes(kind),
@@ -12908,9 +13009,9 @@ window.__ModuleLoader__.load({
             kind
           ))
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "dsh-market-next__filters-foot", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("label", { className: "dsh-market-next__check", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsh-market-next__filters-foot", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("label", { className: "dsh-market-next__check", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
               "input",
               {
                 type: "checkbox",
@@ -12920,8 +13021,8 @@ window.__ModuleLoader__.load({
             ),
             t("installableOnly")
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "dsh-market-next__button", onClick: onReset, children: t("resetFilters") }),
-          onRefresh !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "dsh-market-next__button", onClick: onReset, children: t("resetFilters") }),
+          onRefresh !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
             "button",
             {
               type: "button",
@@ -12935,13 +13036,13 @@ window.__ModuleLoader__.load({
       ] });
     }
     function FacetGroup({ label, children }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "dsh-market-next__facet-group", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "dsh-market-next__facet-label", children: label }),
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "dsh-market-next__facet-values", children })
+      return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsh-market-next__facet-group", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "dsh-market-next__facet-label", children: label }),
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "dsh-market-next__facet-values", children })
       ] });
     }
     function FacetToggle({ active, label, onToggle }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
         "button",
         {
           type: "button",
@@ -12957,7 +13058,7 @@ window.__ModuleLoader__.load({
     }
 
     // src/plugin/updates.ts
-    var import_react25 = require("react");
+    var import_react26 = require("react");
     var CACHE_TTL_MS = 10 * 60 * 1e3;
     var CONCURRENCY = 3;
     var cache = /* @__PURE__ */ new Map();
@@ -12986,20 +13087,20 @@ window.__ModuleLoader__.load({
       bundles,
       enabled
     }) {
-      const [items, setItems] = (0, import_react25.useState)([]);
-      const [checking, setChecking] = (0, import_react25.useState)(false);
-      const [checked, setChecked] = (0, import_react25.useState)(false);
-      const [error, setError] = (0, import_react25.useState)(null);
-      const [nonce, setNonce] = (0, import_react25.useState)(0);
-      const running = (0, import_react25.useRef)(false);
-      const candidates = (0, import_react25.useMemo)(
+      const [items, setItems] = (0, import_react26.useState)([]);
+      const [checking, setChecking] = (0, import_react26.useState)(false);
+      const [checked, setChecked] = (0, import_react26.useState)(false);
+      const [error, setError] = (0, import_react26.useState)(null);
+      const [nonce, setNonce] = (0, import_react26.useState)(0);
+      const running = (0, import_react26.useRef)(false);
+      const candidates = (0, import_react26.useMemo)(
         () => bundles.filter(
           (bundle) => bundle.installed && (bundle.update === "registry" || bundle.update === void 0 && bundle.updatable === true) && typeof bundle.version === "string" && bundle.version !== ""
         ),
         [bundles]
       );
       const signature = candidates.map((bundle) => `${bundle.name}@${String(bundle.version)}`).join("|");
-      (0, import_react25.useEffect)(() => {
+      (0, import_react26.useEffect)(() => {
         if (!enabled || running.current) return;
         if (candidates.length === 0) {
           setItems([]);
@@ -13063,11 +13164,11 @@ window.__ModuleLoader__.load({
           cancelled = true;
         };
       }, [enabled, signature, nonce, candidates, controller]);
-      const check2 = (0, import_react25.useCallback)(() => {
+      const check2 = (0, import_react26.useCallback)(() => {
         cache.clear();
         setNonce((value) => value + 1);
       }, []);
-      const dismiss = (0, import_react25.useCallback)((name) => {
+      const dismiss = (0, import_react26.useCallback)((name) => {
         setItems((current3) => current3.filter((item) => item.name !== name));
       }, []);
       return { items, checking, checked, error, check: check2, dismiss };
@@ -13108,8 +13209,8 @@ window.__ModuleLoader__.load({
     }
 
     // src/plugin/settings-sheet.tsx
-    var import_react26 = require("react");
-    var import_jsx_runtime19 = require("react/jsx-runtime");
+    var import_react27 = require("react");
+    var import_jsx_runtime20 = require("react/jsx-runtime");
     var NPM_PRESETS = [
       { label: "npmmirror", url: NPMMIRROR_REGISTRY },
       { label: "腾讯云", url: "https://mirrors.cloud.tencent.com/npm/" },
@@ -13126,10 +13227,10 @@ window.__ModuleLoader__.load({
       onSave,
       onClose
     }) {
-      const [tab, setTab] = (0, import_react26.useState)("network");
-      const [draft, setDraft] = (0, import_react26.useState)(settings);
-      const [testing, setTesting] = (0, import_react26.useState)(false);
-      const [test, setTest] = (0, import_react26.useState)({ tone: "idle", text: t("testIdle") });
+      const [tab, setTab] = (0, import_react27.useState)("network");
+      const [draft, setDraft] = (0, import_react27.useState)(settings);
+      const [testing, setTesting] = (0, import_react27.useState)(false);
+      const [test, setTest] = (0, import_react27.useState)({ tone: "idle", text: t("testIdle") });
       const npmOn = draft.registry.trim() !== "";
       const githubOn = draft.proxy.trim() !== "";
       const update = (patch) => {
@@ -13178,7 +13279,7 @@ window.__ModuleLoader__.load({
           proxy: draft.proxy.trim()
         });
       };
-      return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "dsh-market-next__detail-overlay", role: "presentation", onClick: onClose, children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
+      return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "dsh-market-next__detail-overlay", role: "presentation", onClick: onClose, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
         "div",
         {
           className: "dsm-settings",
@@ -13187,17 +13288,17 @@ window.__ModuleLoader__.load({
           "aria-labelledby": "dsm-settings-title",
           onClick: (event) => event.stopPropagation(),
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsm-set-head", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("h2", { id: "dsm-settings-title", children: t("settingsTitle") }),
-                /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "dsm-set-sub", children: t("settingsSubtitle") })
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-set-head", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { id: "dsm-settings-title", children: t("settingsTitle") }),
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "dsm-set-sub", children: t("settingsSubtitle") })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "dsm-set-close", onClick: onClose, "aria-label": t("close"), title: t("close"), children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(IconClose, { size: 16, strokeWidth: 1.6 }) })
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "dsm-set-close", onClick: onClose, "aria-label": t("close"), title: t("close"), children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(IconClose, { size: 16, strokeWidth: 1.6 }) })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "dsm-set-tabs", role: "tablist", "aria-label": t("settingsTabs"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "dsm-set-tabs", role: "tablist", "aria-label": t("settingsTabs"), children: [
               ["network", t("settingsTabNetwork")],
               ["about", t("settingsTabAbout")]
-            ].map(([id, label]) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+            ].map(([id, label]) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
               "button",
               {
                 type: "button",
@@ -13209,27 +13310,27 @@ window.__ModuleLoader__.load({
               },
               id
             )) }),
-            /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsm-set-body", children: [
-              tab === "network" && /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("section", { className: "dsm-set-sec", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsm-set-sec-h", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-set-body", children: [
+              tab === "network" && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("section", { className: "dsm-set-sec", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-set-sec-h", children: [
                   t("installAcceleration"),
-                  /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "dsm-set-kicker", children: "NETWORK" })
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsm-set-kicker", children: "NETWORK" })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "dsm-set-sec-d", children: t("settingsIntro") }),
-                /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsm-set-note", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(IconShield, { size: 14, strokeWidth: 1.6 }),
-                  /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { children: t("settingsNote") })
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "dsm-set-sec-d", children: t("settingsIntro") }),
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-set-note", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(IconShield, { size: 14, strokeWidth: 1.6 }),
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: t("settingsNote") })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsm-set-group", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsm-set-row", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsm-set-row-main", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsm-set-row-h", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-set-group", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-set-row", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-set-row-main", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-set-row-h", children: [
                         t("npmInstallMethod"),
-                        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "dsm-set-tag", children: ".TGZ" })
+                        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsm-set-tag", children: ".TGZ" })
                       ] }),
-                      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "dsm-set-row-d", children: t("npmInstallDesc") })
+                      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "dsm-set-row-d", children: t("npmInstallDesc") })
                     ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                       "button",
                       {
                         type: "button",
@@ -13238,15 +13339,15 @@ window.__ModuleLoader__.load({
                         "aria-checked": npmOn,
                         "aria-label": t("npmInstallMethod"),
                         onClick: toggleNpm,
-                        children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", {})
+                        children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", {})
                       }
                     )
                   ] }),
-                  npmOn && /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsm-set-config", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "dsm-set-field-k", children: t("mirrorSource") }),
-                      /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsm-set-input", children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+                  npmOn && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-set-config", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "dsm-set-field-k", children: t("mirrorSource") }),
+                      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-set-input", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                           "input",
                           {
                             type: "url",
@@ -13257,10 +13358,10 @@ window.__ModuleLoader__.load({
                             onChange: (event) => update({ registry: event.target.value })
                           }
                         ),
-                        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "dsm-set-input-suffix", children: "registry" })
+                        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsm-set-input-suffix", children: "registry" })
                       ] })
                     ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "dsm-set-presets", children: NPM_PRESETS.map((preset) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "dsm-set-presets", children: NPM_PRESETS.map((preset) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                       "button",
                       {
                         type: "button",
@@ -13271,8 +13372,8 @@ window.__ModuleLoader__.load({
                       preset.url
                     )) })
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("label", { className: "dsm-set-strategy", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("label", { className: "dsm-set-strategy", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                       "input",
                       {
                         type: "checkbox",
@@ -13280,22 +13381,22 @@ window.__ModuleLoader__.load({
                         onChange: (event) => update({ preferNpm: event.target.checked })
                       }
                     ),
-                    /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("span", { children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { children: [
                       t("preferNpm"),
-                      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("small", { children: t("preferNpmHint") })
+                      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("small", { children: t("preferNpmHint") })
                     ] })
                   ] })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsm-set-group", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsm-set-row", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsm-set-row-main", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsm-set-row-h", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-set-group", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-set-row", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-set-row-main", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-set-row-h", children: [
                         t("githubInstallMethod"),
-                        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "dsm-set-tag", children: ".GIT" })
+                        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsm-set-tag", children: ".GIT" })
                       ] }),
-                      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "dsm-set-row-d", children: t("githubInstallDesc") })
+                      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "dsm-set-row-d", children: t("githubInstallDesc") })
                     ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                       "button",
                       {
                         type: "button",
@@ -13304,97 +13405,97 @@ window.__ModuleLoader__.load({
                         "aria-checked": githubOn,
                         "aria-label": t("githubInstallMethod"),
                         onClick: toggleGithub,
-                        children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", {})
+                        children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", {})
                       }
                     )
                   ] }),
-                  githubOn && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "dsm-set-config", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "dsm-set-row-d", children: t("githubAccelAutoHint") }) })
+                  githubOn && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "dsm-set-config", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "dsm-set-row-d", children: t("githubAccelAutoHint") }) })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsm-set-test", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("button", { type: "button", className: "dsm-set-test-btn", disabled: testing, onClick: () => void runTest(), children: [
-                    testing ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(IconRefresh, { size: 12, strokeWidth: 1.8, className: "dsm-spin" }) : null,
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-set-test", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("button", { type: "button", className: "dsm-set-test-btn", disabled: testing, onClick: () => void runTest(), children: [
+                    testing ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(IconRefresh, { size: 12, strokeWidth: 1.8, className: "dsm-spin" }) : null,
                     testing ? t("testing") : t("testConnection")
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("span", { className: "dsm-set-test-result is-" + test.tone, children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "dsm-set-dot" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "dsm-set-test-result is-" + test.tone, children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsm-set-dot" }),
                     test.text
                   ] }),
-                  hostRegistry !== null && !npmOn && /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("span", { className: "dsm-set-host", children: [
+                  hostRegistry !== null && !npmOn && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "dsm-set-host", children: [
                     t("registryHost"),
                     "：",
                     hostRegistry
                   ] })
                 ] })
               ] }),
-              tab === "about" && /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("section", { className: "dsm-set-sec dsm-about", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsm-about-brand", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "dsm-about-mark", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(IconBrandMark, { size: 24 }) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("strong", { children: "DSH.SO" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { children: t("brandSub") })
+              tab === "about" && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("section", { className: "dsm-set-sec dsm-about", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-about-brand", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsm-about-mark", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(IconBrandMark, { size: 24 }) }),
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("strong", { children: "DSH.SO" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: t("brandSub") })
                   ] })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "dsm-about-desc", children: t("aboutDescription") }),
-                /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "dsm-about-ships", children: t("aboutShipsAs") }),
-                /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("dl", { className: "dsm-about-meta", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("dt", { children: t("aboutVersion") }),
-                    /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("dd", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "dsm-about-desc", children: t("aboutDescription") }),
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "dsm-about-ships", children: t("aboutShipsAs") }),
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("dl", { className: "dsm-about-meta", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dt", { children: t("aboutVersion") }),
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("dd", { children: [
                       "v",
                       MARKET_VERSION
                     ] })
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("dt", { children: t("aboutPackage") }),
-                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("code", { children: MARKET_PACKAGE }) })
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dt", { children: t("aboutPackage") }),
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("code", { children: MARKET_PACKAGE }) })
                   ] })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsm-about-links", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("a", { href: withDshUtm(MARKET_WEBSITE), target: "_blank", rel: "noopener noreferrer", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-about-links", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("a", { href: withDshUtm(MARKET_WEBSITE), target: "_blank", rel: "noopener noreferrer", children: [
                     t("aboutWebsite"),
-                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(IconExternal, { size: 11, strokeWidth: 1.7 })
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(IconExternal, { size: 11, strokeWidth: 1.7 })
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("a", { href: MARKET_REPOSITORY, target: "_blank", rel: "noopener noreferrer", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("a", { href: MARKET_REPOSITORY, target: "_blank", rel: "noopener noreferrer", children: [
                     t("aboutRepository"),
-                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(IconExternal, { size: 11, strokeWidth: 1.7 })
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(IconExternal, { size: 11, strokeWidth: 1.7 })
                   ] })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsm-about-feedback", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "dsm-about-feedback-h", children: t("aboutFeedbackTitle") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "dsm-about-feedback-d", children: t("aboutFeedbackDesc") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsm-about-links dsm-about-links--feedback", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-about-feedback", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "dsm-about-feedback-h", children: t("aboutFeedbackTitle") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "dsm-about-feedback-d", children: t("aboutFeedbackDesc") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-about-links dsm-about-links--feedback", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
                       "a",
                       {
                         href: `mailto:${MARKET_FEEDBACK_EMAIL}?subject=${encodeURIComponent(
                           t("aboutFeedbackMailSubject")
                         )}`,
                         children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(IconMail, { size: 11, strokeWidth: 1.7 }),
+                          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(IconMail, { size: 11, strokeWidth: 1.7 }),
                           t("aboutFeedbackEmail")
                         ]
                       }
                     ),
-                    /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("a", { href: MARKET_ISSUES_URL, target: "_blank", rel: "noopener noreferrer", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(IconIssue, { size: 11, strokeWidth: 1.7 }),
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("a", { href: MARKET_ISSUES_URL, target: "_blank", rel: "noopener noreferrer", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(IconIssue, { size: 11, strokeWidth: 1.7 }),
                       t("aboutFeedbackIssue")
                     ] })
                   ] })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("p", { className: "dsm-set-note", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("p", { className: "dsm-set-note", children: [
                   t("aboutDataNote"),
                   " ",
-                  /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("a", { href: DATA_LICENSE_URL, target: "_blank", rel: "noopener noreferrer license", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("a", { href: DATA_LICENSE_URL, target: "_blank", rel: "noopener noreferrer license", children: [
                     DATA_LICENSE_NAME,
-                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(IconExternal, { size: 10, strokeWidth: 1.7 })
+                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(IconExternal, { size: 10, strokeWidth: 1.7 })
                   ] })
                 ] })
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsm-set-foot", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "dsm-set-foot-hint", children: tab === "network" ? t("saveHint") : "" }),
-              /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "dsm-set-btn", onClick: onClose, children: tab === "network" ? t("cancel") : t("close") }),
-              tab === "network" && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "dsm-set-btn dsm-set-btn--primary", onClick: save, children: t("save") })
+            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-set-foot", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsm-set-foot-hint", children: tab === "network" ? t("saveHint") : "" }),
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "dsm-set-btn", onClick: onClose, children: tab === "network" ? t("cancel") : t("close") }),
+              tab === "network" && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "dsm-set-btn dsm-set-btn--primary", onClick: save, children: t("save") })
             ] })
           ]
         }
@@ -13418,7 +13519,7 @@ window.__ModuleLoader__.load({
     }
 
     // src/plugin/panel.tsx
-    var import_jsx_runtime20 = require("react/jsx-runtime");
+    var import_jsx_runtime21 = require("react/jsx-runtime");
     var BUNDLE_CACHE_TTL_MS2 = 3e4;
     var AUTO_CHECK_INTERVAL_MS = 60 * 60 * 1e3;
     function nextRequestId() {
@@ -13505,36 +13606,36 @@ window.__ModuleLoader__.load({
     }
     var EMPTY_PANEL_INFO = (() => null);
     function MarketPanel({ controller, usePanelInfo, embedded = false }) {
-      const [query, setQuery] = (0, import_react27.useState)(() => readHash().state);
-      const [listToken, setListToken] = (0, import_react27.useState)(0);
-      const [bundles, setBundles] = (0, import_react27.useState)([]);
-      const [bundlesLoading, setBundlesLoading] = (0, import_react27.useState)(true);
-      const [bundlesError, setBundlesError] = (0, import_react27.useState)(null);
-      const [plainDeps, setPlainDeps] = (0, import_react27.useState)([]);
-      const [plainEntries, setPlainEntries] = (0, import_react27.useState)([]);
-      const [confirm, setConfirm] = (0, import_react27.useState)(null);
-      const [working, setWorking] = (0, import_react27.useState)(null);
-      const [toast, setToast] = (0, import_react27.useState)(null);
-      const [detailEntry, setDetailEntry] = (0, import_react27.useState)(null);
-      const [settings, setSettings] = (0, import_react27.useState)(
+      const [query, setQuery] = (0, import_react28.useState)(() => readHash().state);
+      const [listToken, setListToken] = (0, import_react28.useState)(0);
+      const [bundles, setBundles] = (0, import_react28.useState)([]);
+      const [bundlesLoading, setBundlesLoading] = (0, import_react28.useState)(true);
+      const [bundlesError, setBundlesError] = (0, import_react28.useState)(null);
+      const [plainDeps, setPlainDeps] = (0, import_react28.useState)([]);
+      const [plainEntries, setPlainEntries] = (0, import_react28.useState)([]);
+      const [confirm, setConfirm] = (0, import_react28.useState)(null);
+      const [working, setWorking] = (0, import_react28.useState)(null);
+      const [toast, setToast] = (0, import_react28.useState)(null);
+      const [detailEntry, setDetailEntry] = (0, import_react28.useState)(null);
+      const [settings, setSettings] = (0, import_react28.useState)(
         () => typeof window === "undefined" ? DEFAULT_SETTINGS : loadSettings()
       );
-      const [settingsOpen, setSettingsOpen] = (0, import_react27.useState)(false);
-      const [language, setLanguage] = (0, import_react27.useState)(() => getLang());
-      const themeMode = (0, import_react27.useSyncExternalStore)(subscribeThemeMode, getThemeMode, getThemeMode);
-      const cycleTheme = (0, import_react27.useCallback)(() => setThemeMode(nextThemeMode(themeMode)), [themeMode]);
-      const [installAccel, setInstallAccel] = (0, import_react27.useState)(null);
-      const [installedNeedle, setInstalledNeedle] = (0, import_react27.useState)("");
-      const [viewNeedle, setViewNeedle] = (0, import_react27.useState)("");
-      const [searchDraft, setSearchDraft] = (0, import_react27.useState)(query.q);
-      const [filtersOpen, setFiltersOpen] = (0, import_react27.useState)(false);
-      const [railOpen, setRailOpen] = (0, import_react27.useState)(() => typeof window === "undefined" ? true : readRailOpen());
-      const [hostRegistry, setHostRegistry] = (0, import_react27.useState)(null);
-      const runList = (0, import_react27.useSyncExternalStore)(subscribeInstallRuns, installRunsSnapshot, installRunsSnapshot);
-      const [openRun, setOpenRun] = (0, import_react27.useState)(null);
-      const loadBundlesRef = (0, import_react27.useRef)(null);
-      const lastAutoRefreshRef = (0, import_react27.useRef)(0);
-      const subjectRef = (0, import_react27.useRef)(null);
+      const [settingsOpen, setSettingsOpen] = (0, import_react28.useState)(false);
+      const [language, setLanguage] = (0, import_react28.useState)(() => getLang());
+      const themeMode = (0, import_react28.useSyncExternalStore)(subscribeThemeMode, getThemeMode, getThemeMode);
+      const cycleTheme = (0, import_react28.useCallback)(() => setThemeMode(nextThemeMode(themeMode)), [themeMode]);
+      const [installAccel, setInstallAccel] = (0, import_react28.useState)(null);
+      const [installedNeedle, setInstalledNeedle] = (0, import_react28.useState)("");
+      const [viewNeedle, setViewNeedle] = (0, import_react28.useState)("");
+      const [searchDraft, setSearchDraft] = (0, import_react28.useState)(query.q);
+      const [filtersOpen, setFiltersOpen] = (0, import_react28.useState)(false);
+      const [railOpen, setRailOpen] = (0, import_react28.useState)(() => typeof window === "undefined" ? true : readRailOpen());
+      const [hostRegistry, setHostRegistry] = (0, import_react28.useState)(null);
+      const runList = (0, import_react28.useSyncExternalStore)(subscribeInstallRuns, installRunsSnapshot, installRunsSnapshot);
+      const [openRun, setOpenRun] = (0, import_react28.useState)(null);
+      const loadBundlesRef = (0, import_react28.useRef)(null);
+      const lastAutoRefreshRef = (0, import_react28.useRef)(0);
+      const subjectRef = (0, import_react28.useRef)(null);
       const { status, statusError, reloadStatus } = useStatus();
       const runtimeVersion = status?.dshVersion ?? bootReleaseVersion();
       const { state: listing, showMore, retry } = useListing(query, listToken);
@@ -13542,11 +13643,11 @@ window.__ModuleLoader__.load({
       const favorites = useFavorites();
       const saved = useEntries(favorites.ids);
       const account = useAccount({ controller, favorites });
-      (0, import_react27.useEffect)(() => {
+      (0, import_react28.useEffect)(() => {
         const code = shareCodeFromLocation();
         if (code !== null) void openShareCode(code);
       }, []);
-      const [allowUpdateCheck, setAllowUpdateCheck] = (0, import_react27.useState)(false);
+      const [allowUpdateCheck, setAllowUpdateCheck] = (0, import_react28.useState)(false);
       const updates = useUpdates({
         controller,
         bundles,
@@ -13558,27 +13659,27 @@ window.__ModuleLoader__.load({
         loading: listing.loading,
         onReach: showMore
       });
-      (0, import_react27.useEffect)(() => {
+      (0, import_react28.useEffect)(() => {
         writeHash(query);
       }, [query]);
-      (0, import_react27.useEffect)(() => {
+      (0, import_react28.useEffect)(() => {
         try {
           window.localStorage.setItem(RAIL_KEY, railOpen ? "open" : "closed");
         } catch {
         }
       }, [railOpen]);
-      (0, import_react27.useEffect)(() => subscribeHash((next) => setQuery(next)), []);
-      (0, import_react27.useEffect)(() => {
+      (0, import_react28.useEffect)(() => subscribeHash((next) => setQuery(next)), []);
+      (0, import_react28.useEffect)(() => {
         setSearchDraft(query.q);
       }, [query.q]);
-      (0, import_react27.useEffect)(() => {
+      (0, import_react28.useEffect)(() => {
         if (query.view !== "market" || searchDraft === query.q) return void 0;
         const timer = window.setTimeout(() => {
           setQuery((current3) => ({ ...current3, view: "market", rank: false, q: searchDraft, offset: 0 }));
         }, 250);
         return () => window.clearTimeout(timer);
       }, [searchDraft, query.q, query.view]);
-      (0, import_react27.useEffect)(() => {
+      (0, import_react28.useEffect)(() => {
         const off = controller.onInstallLog((chunk) => {
           const current3 = installRunsSnapshot();
           const target = typeof chunk.requestId === "string" && current3.some((run2) => run2.requestId === chunk.requestId) ? chunk.requestId : current3.find((run2) => run2.phase === "running")?.requestId;
@@ -13589,7 +13690,7 @@ window.__ModuleLoader__.load({
         });
         return off;
       }, [controller]);
-      const loadPlainDependencies = (0, import_react27.useCallback)(async () => {
+      const loadPlainDependencies = (0, import_react28.useCallback)(async () => {
         try {
           const data = await apiGet("/dependencies");
           setPlainDeps(Array.isArray(data?.dependencies) ? data.dependencies : []);
@@ -13599,7 +13700,7 @@ window.__ModuleLoader__.load({
           setPlainEntries([]);
         }
       }, []);
-      (0, import_react27.useEffect)(() => {
+      (0, import_react28.useEffect)(() => {
         let timer;
         const off = controller.onBundlesChanged(() => {
           if (timer !== void 0) window.clearTimeout(timer);
@@ -13614,7 +13715,7 @@ window.__ModuleLoader__.load({
           if (timer !== void 0) window.clearTimeout(timer);
         };
       }, [controller, loadPlainDependencies]);
-      const loadBundles2 = (0, import_react27.useCallback)(async (options = {}) => {
+      const loadBundles2 = (0, import_react28.useCallback)(async (options = {}) => {
         const cached = bundleCache2.get();
         if (options.force !== true && cached !== null) {
           setBundles(cached);
@@ -13639,10 +13740,10 @@ window.__ModuleLoader__.load({
           setBundlesLoading(false);
         }
       }, [controller]);
-      (0, import_react27.useEffect)(() => {
+      (0, import_react28.useEffect)(() => {
         loadBundlesRef.current = loadBundles2;
       }, [loadBundles2]);
-      (0, import_react27.useEffect)(() => {
+      (0, import_react28.useEffect)(() => {
         if (bundleCache2.get() !== null) {
           void loadBundles2();
           return void 0;
@@ -13650,56 +13751,56 @@ window.__ModuleLoader__.load({
         const timer = window.setTimeout(() => void loadBundles2(), 400);
         return () => window.clearTimeout(timer);
       }, [loadBundles2]);
-      (0, import_react27.useEffect)(() => {
+      (0, import_react28.useEffect)(() => {
         if (query.view === "installed") {
           void loadBundles2({ force: true });
           void loadPlainDependencies();
         }
       }, [query.view, loadBundles2, loadPlainDependencies]);
-      (0, import_react27.useEffect)(() => {
+      (0, import_react28.useEffect)(() => {
         void loadPlainDependencies();
       }, [loadPlainDependencies]);
-      (0, import_react27.useEffect)(() => {
+      (0, import_react28.useEffect)(() => {
         if ((status?.count ?? 0) > 0) void loadPlainDependencies();
       }, [status?.count, loadPlainDependencies]);
-      (0, import_react27.useEffect)(() => {
+      (0, import_react28.useEffect)(() => {
         if (allowUpdateCheck || bundlesLoading || bundles.length === 0) return void 0;
         const timer = window.setTimeout(() => setAllowUpdateCheck(true), 2500);
         return () => window.clearTimeout(timer);
       }, [allowUpdateCheck, bundlesLoading, bundles.length]);
-      const mountedAt = (0, import_react27.useRef)(typeof performance === "undefined" ? 0 : performance.now());
-      const reported = (0, import_react27.useRef)({ page: false, bundles: false, paint: false });
-      (0, import_react27.useEffect)(() => {
+      const mountedAt = (0, import_react28.useRef)(typeof performance === "undefined" ? 0 : performance.now());
+      const reported = (0, import_react28.useRef)({ page: false, bundles: false, paint: false });
+      (0, import_react28.useEffect)(() => {
         if (listing.page === null || reported.current.page) return;
         reported.current.page = true;
         apiPerf("firstPage", performance.now() - mountedAt.current, `${listing.loaded.length} rows`);
       }, [listing.page, listing.loaded.length]);
-      (0, import_react27.useEffect)(() => {
+      (0, import_react28.useEffect)(() => {
         if (bundlesLoading || reported.current.bundles) return;
         reported.current.bundles = true;
         apiPerf("bundles", performance.now() - mountedAt.current, `${bundles.length} bundles`);
       }, [bundlesLoading, bundles.length]);
-      (0, import_react27.useEffect)(() => {
+      (0, import_react28.useEffect)(() => {
         if (reported.current.paint) return;
         reported.current.paint = true;
         requestAnimationFrame(() => apiPerf("paint", performance.now() - mountedAt.current));
       }, []);
-      const change = (0, import_react27.useCallback)((patch) => {
+      const change = (0, import_react28.useCallback)((patch) => {
         setQuery((current3) => ({ ...current3, ...patch }));
       }, []);
-      const openEntry = (0, import_react27.useCallback)((entry) => {
+      const openEntry = (0, import_react28.useCallback)((entry) => {
         setDetailEntry(entry);
         setQuery((current3) => ({ ...current3, peekId: entry.id }));
       }, []);
-      const closeEntry = (0, import_react27.useCallback)(() => {
+      const closeEntry = (0, import_react28.useCallback)(() => {
         setDetailEntry(null);
         setQuery((current3) => ({ ...current3, peekId: "" }));
       }, []);
-      const openEntryById = (0, import_react27.useCallback)((id) => {
+      const openEntryById = (0, import_react28.useCallback)((id) => {
         setDetailEntry(null);
         setQuery((current3) => ({ ...current3, peekId: id }));
       }, []);
-      (0, import_react27.useEffect)(() => {
+      (0, import_react28.useEffect)(() => {
         const wanted = query.peekId;
         if (wanted === "") return void 0;
         if (detailEntry !== null && detailEntry.id === wanted) return void 0;
@@ -13713,16 +13814,16 @@ window.__ModuleLoader__.load({
           cancelled = true;
         };
       }, [query.peekId, detailEntry, change]);
-      const report2 = (0, import_react27.useCallback)((result, action) => {
+      const report2 = (0, import_react28.useCallback)((result, action) => {
         setToast(describeResult(result, action));
       }, []);
-      const patchRun = (0, import_react27.useCallback)((requestId, patch) => {
+      const patchRun = (0, import_react28.useCallback)((requestId, patch) => {
         patchInstallRun(requestId, patch);
       }, []);
-      const forgetRun = (0, import_react27.useCallback)((requestId) => {
+      const forgetRun = (0, import_react28.useCallback)((requestId) => {
         forgetInstallRun(requestId);
       }, []);
-      const cancelRun = (0, import_react27.useCallback)(
+      const cancelRun = (0, import_react28.useCallback)(
         (requestId) => {
           const run = getInstallRun(requestId);
           if (run === void 0 || run.phase !== "running") return;
@@ -13745,7 +13846,7 @@ window.__ModuleLoader__.load({
         },
         [controller, patchRun]
       );
-      const askInstall = (0, import_react27.useCallback)((entry) => {
+      const askInstall = (0, import_react28.useCallback)((entry) => {
         if (entry.installSpec === null) return;
         setInstallAccel({ registry: settings.registry, proxy: settings.proxy });
         subjectRef.current = {
@@ -13765,7 +13866,7 @@ window.__ModuleLoader__.load({
           ecosystem: isEcosystem(entry)
         });
       }, [settings]);
-      const installRank = (0, import_react27.useCallback)((rankEntry) => {
+      const installRank = (0, import_react28.useCallback)((rankEntry) => {
         const spec = rankEntry.installSpec;
         if (typeof spec !== "string" || spec === "") return;
         setInstallAccel({ registry: settings.registry, proxy: settings.proxy });
@@ -13786,17 +13887,17 @@ window.__ModuleLoader__.load({
           ecosystem: /ecosystem/i.test(rankEntry.levelLabel ?? "")
         });
       }, [settings]);
-      const askUpdate = (0, import_react27.useCallback)((name, from, to) => {
+      const askUpdate = (0, import_react28.useCallback)((name, from, to) => {
         setConfirm({ kind: "update", title: name, from, to });
       }, []);
-      const askRemove = (0, import_react27.useCallback)((bundle) => {
+      const askRemove = (0, import_react28.useCallback)((bundle) => {
         if (isSelfBundle(bundle.name)) {
           setToast({ text: t("cannotUninstallSelf"), tone: "warn" });
           return;
         }
         setConfirm({ kind: "remove", title: bundle.name, linked: isLinked(bundle), target: linkedTarget(bundle) });
       }, []);
-      const runInstall = (0, import_react27.useCallback)(
+      const runInstall = (0, import_react28.useCallback)(
         async (spec, approvedBuilds, packageName) => {
           const accel = installAccel ?? { registry: settings.registry, proxy: settings.proxy };
           setWorking(spec);
@@ -13915,7 +14016,7 @@ window.__ModuleLoader__.load({
         },
         [controller, installAccel, loadBundles2, patchRun, report2, settings]
       );
-      const runUpdate = (0, import_react27.useCallback)(
+      const runUpdate = (0, import_react28.useCallback)(
         async (name, version) => {
           setWorking(name);
           try {
@@ -13948,7 +14049,7 @@ window.__ModuleLoader__.load({
         },
         [controller, loadBundles2, report2, updates]
       );
-      const runRemove = (0, import_react27.useCallback)(
+      const runRemove = (0, import_react28.useCallback)(
         async (name) => {
           setWorking(name);
           try {
@@ -13963,7 +14064,7 @@ window.__ModuleLoader__.load({
         },
         [controller, loadBundles2, report2]
       );
-      const runToggle = (0, import_react27.useCallback)(
+      const runToggle = (0, import_react28.useCallback)(
         async (bundle, enabled) => {
           if (isSelfBundle(bundle.name)) {
             setToast({ text: t("cannotDisableSelf"), tone: "warn" });
@@ -13983,7 +14084,7 @@ window.__ModuleLoader__.load({
         },
         [controller, loadBundles2, report2]
       );
-      const confirmNow = (0, import_react27.useCallback)(
+      const confirmNow = (0, import_react28.useCallback)(
         async (_accepted, spec, packageName) => {
           const request = confirm;
           if (request === null) return;
@@ -13997,7 +14098,7 @@ window.__ModuleLoader__.load({
         },
         [confirm, runInstall, runRemove, runUpdate]
       );
-      const doRefresh = (0, import_react27.useCallback)(
+      const doRefresh = (0, import_react28.useCallback)(
         async (force, silent = false) => {
           const outcome = await refresh(force);
           if (outcome === null) return;
@@ -14013,18 +14114,18 @@ window.__ModuleLoader__.load({
         },
         [refresh, reloadStatus, retry]
       );
-      const autoRefresh = (0, import_react27.useCallback)(() => {
+      const autoRefresh = (0, import_react28.useCallback)(() => {
         if (document.visibilityState !== "visible") return;
         if (!catalogueNeedsRefresh(status?.savedAt ?? 0)) return;
         lastAutoRefreshRef.current = Date.now();
         void doRefresh(false, true);
       }, [doRefresh, status]);
-      (0, import_react27.useEffect)(() => {
+      (0, import_react28.useEffect)(() => {
         const timer = window.setInterval(autoRefresh, AUTO_CHECK_INTERVAL_MS);
         return () => window.clearInterval(timer);
       }, [autoRefresh]);
-      const staleCheckedRef = (0, import_react27.useRef)(null);
-      (0, import_react27.useEffect)(() => {
+      const staleCheckedRef = (0, import_react28.useRef)(null);
+      (0, import_react28.useEffect)(() => {
         if (status === null) return;
         const requested = status.language?.requested;
         if (typeof requested === "string" && requested !== language) return;
@@ -14038,7 +14139,7 @@ window.__ModuleLoader__.load({
           void doRefresh(false, true);
         }
       }, [autoRefresh, doRefresh, status, language]);
-      (0, import_react27.useEffect)(() => {
+      (0, import_react28.useEffect)(() => {
         const onVisible = () => {
           if (document.visibilityState !== "visible") return;
           if (Date.now() - lastAutoRefreshRef.current < CATALOGUE_REFRESH_AGE_MS) return;
@@ -14049,15 +14150,15 @@ window.__ModuleLoader__.load({
       }, [autoRefresh]);
       const readPanelInfo = typeof usePanelInfo === "function" ? usePanelInfo : EMPTY_PANEL_INFO;
       const activePanelId = readPanelInfo((info) => info.activePanelId);
-      (0, import_react27.useEffect)(() => {
+      (0, import_react28.useEffect)(() => {
         if (activePanelId !== null && typeof activePanelId !== "string") return;
         setPanelActive(activePanelId === PANEL_ID);
       }, [activePanelId]);
-      const bundleForEntry = (0, import_react27.useCallback)(
+      const bundleForEntry = (0, import_react28.useCallback)(
         (entry) => findBundleForSpec(bundles, entry.installSpec),
         [bundles]
       );
-      const plainByName = (0, import_react27.useMemo)(() => {
+      const plainByName = (0, import_react28.useMemo)(() => {
         const bundleNames = new Set(bundles.map((bundle) => bundle.name));
         const map = /* @__PURE__ */ new Map();
         for (const dependency of plainDeps) {
@@ -14065,14 +14166,14 @@ window.__ModuleLoader__.load({
         }
         return map;
       }, [bundles, plainDeps]);
-      const plainCatalogue = (0, import_react27.useMemo)(
+      const plainCatalogue = (0, import_react28.useMemo)(
         () => plainEntries.map((entry) => {
           const dependency = plainByName.get(packageNameOfEntry(entry));
           return dependency === void 0 ? null : { entry, version: dependency.version };
         }).filter((row) => row !== null),
         [plainByName, plainEntries]
       );
-      const stateForEntry = (0, import_react27.useCallback)(
+      const stateForEntry = (0, import_react28.useCallback)(
         (entry) => {
           const bundle = bundleForEntry(entry);
           if (bundle !== void 0) return installStateOf(bundle);
@@ -14082,17 +14183,17 @@ window.__ModuleLoader__.load({
         [bundleForEntry, plainByName]
       );
       const featuredState = useFeatured();
-      const [rankBoard, setRankBoard] = (0, import_react27.useState)("all");
+      const [rankBoard, setRankBoard] = (0, import_react28.useState)("all");
       const rankState = useRank(rankBoard, true);
       const showFeatured = query.view === "market" && !query.rank && query.q === "" && query.domains.length === 0 && featuredState.entries.length > 0;
       const heroEntry = featuredState.entries[0] ?? null;
       const spotEntries = featuredState.entries.slice(1, 3);
-      const latestByBundle = (0, import_react27.useMemo)(() => {
+      const latestByBundle = (0, import_react28.useMemo)(() => {
         const map = /* @__PURE__ */ new Map();
         for (const item of updates.items) map.set(item.name, item.latest);
         return map;
       }, [updates.items]);
-      const latestFor = (0, import_react27.useCallback)(
+      const latestFor = (0, import_react28.useCallback)(
         (entry) => {
           const bundle = bundleForEntry(entry);
           if (bundle === void 0) return null;
@@ -14100,7 +14201,7 @@ window.__ModuleLoader__.load({
         },
         [bundleForEntry, latestByBundle]
       );
-      const askUpdateEntry = (0, import_react27.useCallback)(
+      const askUpdateEntry = (0, import_react28.useCallback)(
         (entry) => {
           const bundle = bundleForEntry(entry);
           if (bundle === void 0 || bundle.version === void 0) return;
@@ -14111,12 +14212,12 @@ window.__ModuleLoader__.load({
         [askUpdate, bundleForEntry, latestByBundle]
       );
       const runSummaries = [...runList].filter((run) => run.phase === "running").concat(runList.filter((run) => run.phase !== "running")).map((run) => ({ requestId: run.requestId, title: run.title, spec: run.spec, phase: run.phase }));
-      const changeLanguage = (0, import_react27.useCallback)((next) => {
+      const changeLanguage = (0, import_react28.useCallback)((next) => {
         setLang(next);
         saveLang(next);
         setLanguage(next);
       }, []);
-      (0, import_react27.useEffect)(() => {
+      (0, import_react28.useEffect)(() => {
         const open = detailEntry;
         if (open === null) return void 0;
         let cancelled = false;
@@ -14136,8 +14237,8 @@ window.__ModuleLoader__.load({
       const generatedAt = status?.generatedAt ?? null;
       const total = listing.page?.total ?? status?.count ?? 0;
       const filterCount = activeFilterCount(query);
-      const domainFacets = (0, import_react27.useMemo)(() => orderDomains(status?.facets?.domains ?? []), [status]);
-      const navigate = (0, import_react27.useCallback)((key) => {
+      const domainFacets = (0, import_react28.useMemo)(() => orderDomains(status?.facets?.domains ?? []), [status]);
+      const navigate = (0, import_react28.useCallback)((key) => {
         if (key === "discover") {
           setQuery((current3) => ({
             ...current3,
@@ -14195,13 +14296,13 @@ window.__ModuleLoader__.load({
       const workbenchHint = isWorkbench(query) ? t("navWorkbenchHint") + " · " : "";
       const sectionMeta = workbenchHint + t("pluginCount", { n: total.toLocaleString() }) + " · " + (generatedAt === null ? t("noDataYet") : t("indexOf", { date: generatedAt.slice(0, 10) })) + (savedClock === null ? "" : " · " + t("dataUpdatedAt", { time: savedClock }));
       const sortValue = SORT_CHOICES.some((choice) => choice.id === query.sort) ? query.sort : "quality";
-      return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+      return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
         "div",
         {
           className: "dsh-market-next dsh-market-next--app" + (embedded ? " dsh-market-next--embedded" : "") + (railOpen ? "" : " dsh-market-next--rail-collapsed"),
           "data-dshm-theme": themeMode === "system" ? void 0 : themeMode,
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
               MarketRail,
               {
                 active: activeNav,
@@ -14231,8 +14332,8 @@ window.__ModuleLoader__.load({
                 accountSub: account.user !== null ? account.user.email ?? t("accStatusIn") : t("navAccountHint")
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("main", { className: "dsm-main", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("main", { className: "dsm-main", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
                 MarketTopBar,
                 {
                   value: searchValue,
@@ -14259,10 +14360,10 @@ window.__ModuleLoader__.load({
                   onUpdateSelf: () => {
                     if (selfUpdate !== null) askUpdate(selfUpdate.name, selfUpdate.installed, selfUpdate.latest);
                   },
-                  mobileNav: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(MarketMobileNav, { active: activeNav, onNavigate: navigate }),
+                  mobileNav: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(MarketMobileNav, { active: activeNav, onNavigate: navigate }),
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(InstallQueue, { runs: runSummaries, onOpenRun: setOpenRun, onCancelRun: cancelRun }),
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(InstallQueue, { runs: runSummaries, onOpenRun: setOpenRun, onCancelRun: cancelRun }),
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                       "button",
                       {
                         type: "button",
@@ -14270,13 +14371,13 @@ window.__ModuleLoader__.load({
                         onClick: () => openShareImport(),
                         title: t("shareImportTitle"),
                         "aria-label": t("shareImportTitle"),
-                        children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(IconClipboardPaste, { size: 17, strokeWidth: 1.5 })
+                        children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(IconClipboardPaste, { size: 17, strokeWidth: 1.5 })
                       }
                     )
                   ]
                 }
               ),
-              query.author !== "" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+              query.author !== "" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                 AuthorPage,
                 {
                   author: query.author,
@@ -14292,26 +14393,26 @@ window.__ModuleLoader__.load({
                   attribution: status?.attribution ?? null,
                   spdx: status?.spdx ?? null
                 }
-              ) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "dsm-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-content", children: [
-                toast !== null && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+              ) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "dsm-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "dsm-content", children: [
+                toast !== null && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
                   "div",
                   {
                     className: "dsh-market-next__notice dsh-market-next__notice--" + toast.tone,
                     role: "status",
                     children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: toast.text }),
-                      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "dsh-market-next__dismiss", "aria-label": t("dismiss"), onClick: () => setToast(null), children: "×" })
+                      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { children: toast.text }),
+                      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("button", { type: "button", className: "dsh-market-next__dismiss", "aria-label": t("dismiss"), onClick: () => setToast(null), children: "×" })
                     ]
                   }
                 ),
-                statusError !== null && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "dsh-market-next__notice dsh-market-next__notice--danger", role: "alert", children: t("apiUnreachable", { msg: statusError }) }),
-                query.view === "installed" && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-view-head", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { className: "dsm-list-title", children: t("navInstalled") }),
-                      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "dsm-list-meta", children: t("installedSummary", { n: installedCount, o: installedOverrides }) })
+                statusError !== null && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "dsh-market-next__notice dsh-market-next__notice--danger", role: "alert", children: t("apiUnreachable", { msg: statusError }) }),
+                query.view === "installed" && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "dsm-view-head", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h2", { className: "dsm-list-title", children: t("navInstalled") }),
+                      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "dsm-list-meta", children: t("installedSummary", { n: installedCount, o: installedOverrides }) })
                     ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "dsm-view-head-actions", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "dsm-view-head-actions", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                       "button",
                       {
                         type: "button",
@@ -14322,11 +14423,11 @@ window.__ModuleLoader__.load({
                         },
                         title: t("refreshList"),
                         "aria-label": t("refreshList"),
-                        children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(IconRefresh, { size: 16, strokeWidth: 1.6 })
+                        children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(IconRefresh, { size: 16, strokeWidth: 1.6 })
                       }
                     ) })
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                     InstalledView,
                     {
                       bundles,
@@ -14353,8 +14454,8 @@ window.__ModuleLoader__.load({
                     }
                   )
                 ] }),
-                query.view === "updates" && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                query.view === "updates" && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                     UpdatesView,
                     {
                       items: updatesVisible,
@@ -14366,23 +14467,23 @@ window.__ModuleLoader__.load({
                       working
                     }
                   ),
-                  updatesVisible.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "dsm-muted", children: t("updatesGitNote") })
+                  updatesVisible.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "dsm-muted", children: t("updatesGitNote") })
                 ] }),
-                query.view === "favorites" && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "dsm-view-head", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { className: "dsm-list-title", children: t("favoritesTitle") }),
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("p", { className: "dsm-list-meta", children: [
+                query.view === "favorites" && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "dsm-view-head", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h2", { className: "dsm-list-title", children: t("favoritesTitle") }),
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("p", { className: "dsm-list-meta", children: [
                       t("pluginCount", { n: savedVisible.length }),
                       " · ",
                       t("favoritesSubtitle")
                     ] })
                   ] }) }),
-                  saved.loading && savedVisible.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "dsm-grid", children: Array.from({ length: 3 }, (_, index) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(SkeletonMarketCard, {}, index)) }) : savedVisible.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-empty", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "dsm-empty-title", children: t("favoritesEmptyTitle") }),
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "dsm-empty-text", children: localNeedle === "" ? t("favoritesEmptyText") : t("noMatch") }),
-                    localNeedle === "" && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "dsm-btn dsm-btn--black", onClick: () => navigate("discover"), children: t("browseMarket") })
-                  ] }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "dsm-grid", children: savedVisible.map((entry) => {
-                    return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                  saved.loading && savedVisible.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "dsm-grid", children: Array.from({ length: 3 }, (_, index) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(SkeletonMarketCard, {}, index)) }) : savedVisible.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "dsm-empty", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "dsm-empty-title", children: t("favoritesEmptyTitle") }),
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "dsm-empty-text", children: localNeedle === "" ? t("favoritesEmptyText") : t("noMatch") }),
+                    localNeedle === "" && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("button", { type: "button", className: "dsm-btn dsm-btn--black", onClick: () => navigate("discover"), children: t("browseMarket") })
+                  ] }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "dsm-grid", children: savedVisible.map((entry) => {
+                    return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                       MarketCard,
                       {
                         entry,
@@ -14398,21 +14499,21 @@ window.__ModuleLoader__.load({
                       entry.id
                     );
                   }) }),
-                  saved.error !== null && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "dsm-muted", children: t("favoritesFailed", { msg: saved.error }) }),
-                  missingSaved && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "dsm-muted", children: t("favoritesMissing") })
+                  saved.error !== null && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "dsm-muted", children: t("favoritesFailed", { msg: saved.error }) }),
+                  missingSaved && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "dsm-muted", children: t("favoritesMissing") })
                 ] }),
-                query.view === "account" && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(AccountPage, { controller, favorites }),
-                query.view === "market" && query.rank && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-view-head", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { className: "dsm-list-title", children: t("navRank") }),
-                      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("p", { className: "dsm-list-meta", children: [
+                query.view === "account" && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(AccountPage, { controller, favorites }),
+                query.view === "market" && query.rank && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "dsm-view-head", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h2", { className: "dsm-list-title", children: t("navRank") }),
+                      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("p", { className: "dsm-list-meta", children: [
                         t("pluginCount", { n: rankState.total }),
                         " · ",
                         t("rankFeedHint")
                       ] })
                     ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "dsm-view-head-actions", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "dsm-view-head-actions", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                       "button",
                       {
                         type: "button",
@@ -14421,12 +14522,12 @@ window.__ModuleLoader__.load({
                         title: rankState.loading ? t("refreshing") : t("refreshList"),
                         "aria-label": t("refreshList"),
                         onClick: rankState.retry,
-                        children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(IconRefresh, { size: 16, strokeWidth: 1.6 })
+                        children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(IconRefresh, { size: 16, strokeWidth: 1.6 })
                       }
                     ) })
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsh-market-next__pills", role: "tablist", "aria-label": t("rankBoard"), children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "dsh-market-next__pills", role: "tablist", "aria-label": t("rankBoard"), children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                       "button",
                       {
                         type: "button",
@@ -14437,7 +14538,7 @@ window.__ModuleLoader__.load({
                         children: t("all")
                       }
                     ),
-                    orderBoards(rankState.boards).map((board) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                    orderBoards(rankState.boards).map((board) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                       "button",
                       {
                         type: "button",
@@ -14451,7 +14552,7 @@ window.__ModuleLoader__.load({
                       board.id
                     ))
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                     RankView,
                     {
                       entries: rankState.entries,
@@ -14466,34 +14567,34 @@ window.__ModuleLoader__.load({
                     }
                   )
                 ] }),
-                query.view === "market" && !query.rank && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
-                  !showFeatured && featuredState.loading && query.q === "" && query.domains.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-hero-grid", "aria-hidden": "true", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("section", { className: "dsm-hero dsm-hero--skeleton", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-hero-body", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsm-skel dsm-skel-dark", style: { width: 150, height: 12 } }),
-                      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsm-skel dsm-skel-dark", style: { width: "68%", height: 38, marginTop: 22 } }),
-                      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsm-skel dsm-skel-dark", style: { width: 170, height: 38, marginTop: 26 } }),
-                      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsm-skel dsm-skel-dark", style: { width: "80%", height: 13, marginTop: 24 } }),
-                      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsm-skel dsm-skel-dark", style: { width: "58%", height: 13, marginTop: 8 } }),
-                      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsm-skel dsm-skel-dark", style: { width: 172, height: 38, marginTop: "auto" } })
+                query.view === "market" && !query.rank && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+                  !showFeatured && featuredState.loading && query.q === "" && query.domains.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "dsm-hero-grid", "aria-hidden": "true", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("section", { className: "dsm-hero dsm-hero--skeleton", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "dsm-hero-body", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "dsm-skel dsm-skel-dark", style: { width: 150, height: 12 } }),
+                      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "dsm-skel dsm-skel-dark", style: { width: "68%", height: 38, marginTop: 22 } }),
+                      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "dsm-skel dsm-skel-dark", style: { width: 170, height: 38, marginTop: 26 } }),
+                      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "dsm-skel dsm-skel-dark", style: { width: "80%", height: 13, marginTop: 24 } }),
+                      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "dsm-skel dsm-skel-dark", style: { width: "58%", height: 13, marginTop: 8 } }),
+                      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "dsm-skel dsm-skel-dark", style: { width: 172, height: 38, marginTop: "auto" } })
                     ] }) }),
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "dsm-spots", children: [0, 1].map((index) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-spot", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-spot-top", children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsm-skel dsm-skel-tile" }),
-                        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-spot-id", children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsm-skel dsm-skel-line", style: { width: "56%", display: "block" } }),
-                          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsm-skel dsm-skel-line", style: { width: "38%", display: "block", marginTop: 8, height: 8 } })
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "dsm-spots", children: [0, 1].map((index) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "dsm-spot", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "dsm-spot-top", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "dsm-skel dsm-skel-tile" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "dsm-spot-id", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "dsm-skel dsm-skel-line", style: { width: "56%", display: "block" } }),
+                          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "dsm-skel dsm-skel-line", style: { width: "38%", display: "block", marginTop: 8, height: 8 } })
                         ] })
                       ] }),
-                      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { style: { marginTop: 18 }, children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsm-skel dsm-skel-line", style: { width: "100%", display: "block" } }),
-                        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsm-skel dsm-skel-line", style: { width: "76%", display: "block", marginTop: 8 } })
+                      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { style: { marginTop: 18 }, children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "dsm-skel dsm-skel-line", style: { width: "100%", display: "block" } }),
+                        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "dsm-skel dsm-skel-line", style: { width: "76%", display: "block", marginTop: 8 } })
                       ] })
                     ] }, index)) })
                   ] }),
-                  showFeatured && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-featured-head", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsm-eyebrow", children: t("featuredPick") }),
-                      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+                  showFeatured && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "dsm-featured-head", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "dsm-eyebrow", children: t("featuredPick") }),
+                      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
                         "button",
                         {
                           type: "button",
@@ -14503,7 +14604,7 @@ window.__ModuleLoader__.load({
                           title: t("featuredShuffleHint"),
                           children: [
                             t("featuredShuffle"),
-                            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                               IconRefresh,
                               {
                                 className: featuredState.loading ? "dsh-market-next__spin" : void 0,
@@ -14515,8 +14616,8 @@ window.__ModuleLoader__.load({
                         }
                       )
                     ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-hero-grid", children: [
-                      heroEntry !== null && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "dsm-hero-grid", children: [
+                      heroEntry !== null && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                         FeatureHero,
                         {
                           entry: heroEntry,
@@ -14527,7 +14628,7 @@ window.__ModuleLoader__.load({
                           onUpdate: () => askUpdateEntry(heroEntry)
                         }
                       ),
-                      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "dsm-spots", children: spotEntries.map((entry) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "dsm-spots", children: spotEntries.map((entry) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                         FeatureSpot,
                         {
                           entry,
@@ -14542,12 +14643,12 @@ window.__ModuleLoader__.load({
                       )) })
                     ] })
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(ListHeader, { title: sectionTitle, meta: sectionMeta, flush: !showFeatured, children: [
-                    activeDomain !== null && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "dsm-link", onClick: () => change({ domains: [], offset: 0 }), children: t("clearFilters") }),
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "dsm-cat-tool", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("label", { className: "dsm-tool-label", htmlFor: "dsm-cat-select", children: t("category") }),
-                      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "dsm-select", children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+                  /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(ListHeader, { title: sectionTitle, meta: sectionMeta, flush: !showFeatured, children: [
+                    activeDomain !== null && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("button", { type: "button", className: "dsm-link", onClick: () => change({ domains: [], offset: 0 }), children: t("clearFilters") }),
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("span", { className: "dsm-cat-tool", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("label", { className: "dsm-tool-label", htmlFor: "dsm-cat-select", children: t("category") }),
+                      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("span", { className: "dsm-select", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
                           "select",
                           {
                             id: "dsm-cat-select",
@@ -14562,18 +14663,18 @@ window.__ModuleLoader__.load({
                               });
                             },
                             children: [
-                              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("option", { value: "all", children: t("allPlugins") }),
+                              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("option", { value: "all", children: t("allPlugins") }),
                               domainFacets.map((domain) => {
                                 const id = String(domain.id);
-                                return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("option", { value: id, children: id === "" ? t("uncategorized") : domainLabel(id) }, id);
+                                return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("option", { value: id, children: id === "" ? t("uncategorized") : domainLabel(id) }, id);
                               })
                             ]
                           }
                         ),
-                        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(IconChevronDown, { size: 13, strokeWidth: 1.8 })
+                        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(IconChevronDown, { size: 13, strokeWidth: 1.8 })
                       ] })
                     ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                       "button",
                       {
                         type: "button",
@@ -14582,7 +14683,7 @@ window.__ModuleLoader__.load({
                         "aria-label": refreshing ? t("refreshing") : t("refreshData"),
                         title: refreshing ? t("refreshing") : t("refreshData"),
                         onClick: () => void doRefresh(false),
-                        children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                        children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                           IconRefresh,
                           {
                             className: refreshing ? "dsm-spin" : void 0,
@@ -14592,7 +14693,7 @@ window.__ModuleLoader__.load({
                         )
                       }
                     ),
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                       "button",
                       {
                         type: "button",
@@ -14601,10 +14702,10 @@ window.__ModuleLoader__.load({
                         "aria-label": t("filters"),
                         title: filterCount > 0 ? t("filters") + " · " + String(filterCount) : t("filters"),
                         onClick: () => setFiltersOpen((open) => !open),
-                        children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(IconFilter, { size: 16, strokeWidth: 1.6 })
+                        children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(IconFilter, { size: 16, strokeWidth: 1.6 })
                       }
                     ),
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                       SortSelect,
                       {
                         value: sortValue,
@@ -14612,7 +14713,7 @@ window.__ModuleLoader__.load({
                       }
                     )
                   ] }),
-                  filtersOpen && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                  filtersOpen && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                     FilterPanel,
                     {
                       query,
@@ -14622,17 +14723,17 @@ window.__ModuleLoader__.load({
                       refreshing
                     }
                   ),
-                  listing.error !== null && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsh-market-next__notice dsh-market-next__notice--danger", role: "alert", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: t("indexReadFailed", { msg: listing.error }) }),
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "dsh-market-next__button", onClick: retry, children: t("retry") })
+                  listing.error !== null && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "dsh-market-next__notice dsh-market-next__notice--danger", role: "alert", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { children: t("indexReadFailed", { msg: listing.error }) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("button", { type: "button", className: "dsh-market-next__button", onClick: retry, children: t("retry") })
                   ] }),
-                  listing.loading && listing.loaded.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "dsm-grid", "aria-hidden": "true", children: Array.from({ length: 6 }, (_, index) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(SkeletonMarketCard, {}, index)) }),
-                  !listing.loading && listing.loaded.length === 0 && listing.error === null && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "dsm-empty", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "dsm-empty-title", children: status !== null && !status.cached ? t("notCached") : t("noMatch") }),
-                    status !== null && !status.cached && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "dsm-btn dsm-btn--black", onClick: () => void doRefresh(false), children: t("refreshIndex") })
+                  listing.loading && listing.loaded.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "dsm-grid", "aria-hidden": "true", children: Array.from({ length: 6 }, (_, index) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(SkeletonMarketCard, {}, index)) }),
+                  !listing.loading && listing.loaded.length === 0 && listing.error === null && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "dsm-empty", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "dsm-empty-title", children: status !== null && !status.cached ? t("notCached") : t("noMatch") }),
+                    status !== null && !status.cached && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("button", { type: "button", className: "dsm-btn dsm-btn--black", onClick: () => void doRefresh(false), children: t("refreshIndex") })
                   ] }),
-                  listing.loaded.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "dsm-grid", children: listing.loaded.map((entry) => {
-                    return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                  listing.loaded.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "dsm-grid", children: listing.loaded.map((entry) => {
+                    return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                       MarketCard,
                       {
                         entry,
@@ -14648,21 +14749,21 @@ window.__ModuleLoader__.load({
                       entry.id
                     );
                   }) }),
-                  listing.page !== null && listing.page.nextOffset !== null && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { ref: sentinel, className: "dsh-market-next__sentinel", "aria-hidden": "true", children: listing.loading && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsh-market-next__spinner" }) }),
-                  listing.error !== null && listing.page !== null && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "dsh-market-next__more", onClick: retry, children: t("retry") })
+                  listing.page !== null && listing.page.nextOffset !== null && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { ref: sentinel, className: "dsh-market-next__sentinel", "aria-hidden": "true", children: listing.loading && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "dsh-market-next__spinner" }) }),
+                  listing.error !== null && listing.page !== null && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("button", { type: "button", className: "dsh-market-next__more", onClick: retry, children: t("retry") })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "dsm-grow", "aria-hidden": "true" }),
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("footer", { className: "dsh-market-next__footer", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DataCredit, { attribution: status?.attribution, spdx: status?.spdx }) }),
-                  status !== null && status.cached && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsh-market-next__muted", children: t("entriesLine", {
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "dsm-grow", "aria-hidden": "true" }),
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("footer", { className: "dsh-market-next__footer", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(DataCredit, { attribution: status?.attribution, spdx: status?.spdx }) }),
+                  status !== null && status.cached && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "dsh-market-next__muted", children: t("entriesLine", {
                     count: status.count.toLocaleString(),
                     date: status.generatedAt?.slice(0, 10) ?? "—"
                   }) })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(BackToTop, {})
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(BackToTop, {})
               ] }) })
             ] }),
-            detailEntry !== null && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "dsh-market-next__detail-overlay", role: "presentation", onClick: closeEntry, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+            detailEntry !== null && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "dsh-market-next__detail-overlay", role: "presentation", onClick: closeEntry, children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
               "div",
               {
                 className: "dsh-market-next__detail-sheet",
@@ -14670,7 +14771,7 @@ window.__ModuleLoader__.load({
                 "aria-modal": "true",
                 "aria-label": detailEntry.displayName || detailEntry.name || detailEntry.alias,
                 onClick: (event) => event.stopPropagation(),
-                children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                   DetailView,
                   {
                     entry: detailEntry,
@@ -14697,7 +14798,7 @@ window.__ModuleLoader__.load({
                 )
               }
             ) }),
-            settingsOpen && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+            settingsOpen && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
               SettingsSheet,
               {
                 settings,
@@ -14711,7 +14812,7 @@ window.__ModuleLoader__.load({
                 }
               }
             ),
-            openRun !== null && getInstallRun(openRun) !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+            openRun !== null && getInstallRun(openRun) !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
               InstallProgressSheet,
               {
                 state: getInstallRun(openRun),
@@ -14723,7 +14824,7 @@ window.__ModuleLoader__.load({
                 onCancel: () => cancelRun(openRun)
               }
             ),
-            confirm !== null && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+            confirm !== null && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
               ConfirmDialog,
               {
                 request: confirm,
@@ -14753,7 +14854,7 @@ window.__ModuleLoader__.load({
                 onConfirm: (accepted, spec, packageName) => void confirmNow(accepted, spec, packageName)
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
               ShareImportSurfaces,
               {
                 controller,
@@ -14785,7 +14886,7 @@ window.__ModuleLoader__.load({
     }
 
     // src/bundle.tsx
-    var import_jsx_runtime21 = require("react/jsx-runtime");
+    var import_jsx_runtime22 = require("react/jsx-runtime");
     var SIDEBAR_ORDER = 1;
     var NS = "dshSoMarket";
     var inject = ["slots", "locale", "remote"];
@@ -14880,8 +14981,8 @@ window.__ModuleLoader__.load({
               order: SIDEBAR_ORDER
             },
             (props) => {
-              (0, import_react28.useSyncExternalStore)(subscribeLang, getLang, getLang);
-              return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
+              (0, import_react29.useSyncExternalStore)(subscribeLang, getLang, getLang);
+              return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -14896,8 +14997,8 @@ window.__ModuleLoader__.load({
                     }
                   },
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(MarketIcon, { size: props.wide ? 18 : 20 }),
-                    props.wide && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "dsh-market-next-footer-entry-label", children: sidebarLabel() })
+                    /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(MarketIcon, { size: props.wide ? 18 : 20 }),
+                    props.wide && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "dsh-market-next-footer-entry-label", children: sidebarLabel() })
                   ]
                 }
               );
@@ -14936,7 +15037,7 @@ window.__ModuleLoader__.load({
           "plugins.add.actions",
           () => ctx.slots.register(
             { name: "plugins.add.actions", id: `${PANEL_ID}.add`, order: 10 },
-            (props) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+            (props) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
               AddFromMarketAction,
               {
                 onDismiss: props.onDismiss,
@@ -14959,7 +15060,7 @@ window.__ModuleLoader__.load({
           "plugins.tab",
           () => ctx.slots.register(
             { name: "plugins.tab", id: PANEL_ID, order: -10, label: sidebarLabel, locale: NS },
-            () => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(MarketPanel, { controller, embedded: true })
+            () => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(MarketPanel, { controller, embedded: true })
           )
         );
       } catch (error) {

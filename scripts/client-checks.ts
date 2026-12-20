@@ -44,7 +44,7 @@ import {
 import { withDshUtm } from '../src/plugin/links'
 import { titleFromSpec } from '../src/plugin/spec-title'
 import { shouldLoad } from '../src/plugin/infinite'
-import { blurbOf, sentencesOf } from '../src/plugin/blurb'
+import { blurbOf, descriptionLanguages, sentencesOf } from '../src/plugin/blurb'
 import { AiSummaryTag, HealthBadge, LevelBadge, PluginCard, RiskBadge } from '../src/plugin/badges'
 import { EditorialTag } from '../src/plugin/badges'
 import { FeatureHero, FeatureSpot, MarketCard, VerifiedBadge } from '../src/plugin/market-ui'
@@ -1672,11 +1672,21 @@ test('the strip shows the editors reason and labels it, not as an AI summary', (
   const gridText = JSON.stringify(grid)
   assert.ok(!gridText.includes(t('editorialTag')), 'a grid card must not carry the editorial label')
 
-  // No editorial line: the old path is unchanged, AI label and summary.
+  // No editorial line: the hero falls back to blurbOf, which keeps the author's
+  // own copy when the reader can read it and never labels readable words as AI.
   const fallback = findByClass(FeatureHero({ entry: entryOf(null), ...props }), 'dsm-hero-desc')
   const fallbackChildren = fallback?.props.children as unknown[]
-  assert.equal((fallbackChildren[0] as { type?: unknown }).type, AiSummaryTag)
-  assert.equal(fallbackChildren[1], 'AI 摘要')
+  assert.equal(fallbackChildren[0], false, 'readable author copy must not carry the AI label')
+  assert.equal(fallbackChildren[1], '作者原文')
+
+  // The summary still fills in a language the author skipped, and keeps its label there.
+  const englishOnly = Object.assign(entryOf(null), {
+    description: 'Paste an image and it reads the text in it for you.',
+  })
+  const translated = findByClass(FeatureHero({ entry: englishOnly, ...props }), 'dsm-hero-desc')
+  const translatedChildren = translated?.props.children as unknown[]
+  assert.equal((translatedChildren[0] as { type?: unknown }).type, AiSummaryTag)
+  assert.equal(translatedChildren[1], 'AI 摘要')
   assert.equal(editorialReasonOf({ editorial: null }), '')
   assert.equal(editorialReasonOf({ editorial: { rank: 1, reason: '  ' } }), '')
 })
@@ -2168,12 +2178,81 @@ test('a failed report request stays silent', async () => {
 })
 
 console.log('summary copy')
-test('the AI summary is the copy when the feed publishes one', () => {
+test("the author's own words win when they are written in the reader's language", () => {
   const entry = {
-    description: 'Author text',
+    description: '把图片粘进来就能读，读完还能直接复制。',
     summary: { text: 'AI 摘要', kind: 'ai', fresh: true },
   } as never
-  assert.deepEqual(blurbOf(entry), { text: 'AI 摘要', ai: true })
+  // A translation is a convenience, never a replacement for readable copy.
+  assert.deepEqual(blurbOf(entry, 'zh'), { text: '把图片粘进来就能读，读完还能直接复制。', ai: false })
+})
+
+test('the summary fills in a language the author did not write', () => {
+  const english = {
+    description: 'Paste an image and it reads the text in it for you.',
+    summary: { text: 'AI 摘要', kind: 'ai', fresh: true },
+  } as never
+  // A Chinese reader of an English-only description gets the Chinese summary.
+  assert.deepEqual(blurbOf(english, 'zh'), { text: 'AI 摘要', ai: true })
+
+  const chinese = {
+    description: '把图片粘进来就能读，读完还能直接复制。',
+    summary: { text: 'An AI summary written in English.', kind: 'ai', fresh: true },
+  } as never
+  assert.deepEqual(blurbOf(chinese, 'en'), { text: 'An AI summary written in English.', ai: true })
+})
+
+test('a description that already carries both languages is never replaced', () => {
+  const bilingual = {
+    description: 'Paste an image and it reads it. 把图片粘进来就能读。',
+    summary: { text: 'AI 摘要', kind: 'ai', fresh: true },
+  } as never
+  assert.deepEqual(blurbOf(bilingual, 'zh'), {
+    text: 'Paste an image and it reads it. 把图片粘进来就能读。',
+    ai: false,
+  })
+  assert.deepEqual(blurbOf(bilingual, 'en'), {
+    text: 'Paste an image and it reads it. 把图片粘进来就能读。',
+    ai: false,
+  })
+})
+
+test('the reader language decides, and defaults to the active one', () => {
+  const entry = {
+    description: 'Paste an image and it reads the text in it for you.',
+    summary: { text: 'AI 摘要', kind: 'ai', fresh: true },
+  } as never
+  const previous = getLang()
+  try {
+    setLang('zh')
+    assert.deepEqual(blurbOf(entry), { text: 'AI 摘要', ai: true })
+    setLang('en')
+    assert.deepEqual(blurbOf(entry), {
+      text: 'Paste an image and it reads the text in it for you.',
+      ai: false,
+    })
+  } finally {
+    setLang(previous)
+  }
+})
+
+test('a description language is read from the text, not from the summary', () => {
+  // Chinese copy that only quotes English technical terms is still Chinese-only.
+  assert.deepEqual(descriptionLanguages('把 PNG 粘进来，读取 EXIF 与 OCR 文本。'), {
+    zh: true,
+    en: false,
+  })
+  assert.deepEqual(descriptionLanguages('Paste an image and it reads the text in it.'), {
+    zh: false,
+    en: true,
+  })
+  assert.deepEqual(descriptionLanguages('Short'), { zh: false, en: true })
+  assert.deepEqual(descriptionLanguages(''), { zh: false, en: false })
+  // A GitHub link is language-neutral and must not make Chinese copy look bilingual.
+  assert.deepEqual(descriptionLanguages('本地图片转文字，见 https://github.com/foo/bar-baz 的说明。'), {
+    zh: true,
+    en: false,
+  })
 })
 
 test('the author description answers when there is no summary', () => {
@@ -2191,6 +2270,7 @@ test('the author description answers when there is no summary', () => {
 
 test('a missing description stays empty instead of becoming undefined', () => {
   assert.deepEqual(blurbOf({} as never), { text: '', ai: false })
+  assert.deepEqual(blurbOf({ description: '   ' } as never), { text: '', ai: false })
 })
 
 test('sentences keep their terminator and drop fragments', () => {

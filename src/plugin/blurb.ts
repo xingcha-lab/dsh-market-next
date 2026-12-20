@@ -10,6 +10,8 @@
  */
 
 import type { MarketEntry } from '../api/types'
+import { getLang } from '../i18n'
+import type { Lang } from '../i18n'
 
 /** The copy for one entry, and whether it is the feed's summary. */
 export interface Blurb {
@@ -75,17 +77,30 @@ export function descriptionLanguages(description: string): DescriptionLanguages 
  * Choose the copy for one entry.
  *
  * @param entry - a catalogue entry, or any object with the same two fields.
+ * @param lang - the reader's language; defaults to the panel's active one.
  * @returns the text to render and whether it is an AI summary.
  */
 export function blurbOf(
   entry: Pick<MarketEntry, 'description'> & { summary?: MarketEntry['summary'] },
+  lang: Lang = getLang(),
 ): Blurb {
+  const description = typeof entry.description === 'string' ? entry.description.trim() : ''
   const summary = entry.summary
-  if (summary !== null && summary !== undefined && typeof summary.text === 'string') {
-    const text = summary.text.trim()
-    if (text !== '') return { text, ai: true }
+  const summaryText =
+    summary !== null && summary !== undefined && typeof summary.text === 'string'
+      ? summary.text.trim()
+      : ''
+  /*
+   * The author's own words win whenever they are written in the reader's language: the
+   * summary is a convenience for a language the author skipped, never a replacement for
+   * copy the author wrote and the reader can read. A description in the other language
+   * still keeps its translation, flagged as AI so the detail page can show the original.
+   */
+  if (description !== '' && descriptionLanguages(description)[lang]) {
+    return { text: description, ai: false }
   }
-  return { text: typeof entry.description === 'string' ? entry.description : '', ai: false }
+  if (summaryText !== '') return { text: summaryText, ai: true }
+  return { text: description, ai: false }
 }
 /**
  * The editor's reason for a featured pick, when the Host sent one.
