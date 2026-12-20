@@ -56,6 +56,8 @@ import { compareVersions, levelNumberOf, newestFirst, scopeOf, standingOf } from
 import { isEcosystem } from '../src/plugin/market-ui'
 import { packageNameOfEntry } from '../src/plugin/package-name'
 import { DEFAULT_LANG, categoryLabel, compact, getLang, healthLabel, kindLabel, levelDetail, levelLabel, primaryCategory, resolveLang, riskLabel, setLang, t, formatRelative } from '../src/i18n'
+import { cloudChecks } from './client-checks-cloud'
+import { shareChecks } from './client-checks-share'
 
 let passed = 0
 let failed = 0
@@ -70,6 +72,25 @@ let failed = 0
 function test(name: string, body: () => void): void {
   try {
     body()
+    passed += 1
+    console.log(`  ok   ${name}`)
+  } catch (error) {
+    failed += 1
+    console.log(`  FAIL ${name}`)
+    console.log(`       ${error instanceof Error ? error.message : String(error)}`)
+  }
+}
+
+/**
+ * Run one async named check, awaited so failures are counted before the summary.
+ *
+ * @param name - check name.
+ * @param body - awaited assertions.
+ * @returns nothing.
+ */
+async function asyncTest(name: string, body: () => Promise<void>): Promise<void> {
+  try {
+    await body()
     passed += 1
     console.log(`  ok   ${name}`)
   } catch (error) {
@@ -2446,6 +2467,9 @@ test('the fallback credit is the one the publisher asks for', () => {
   setLang('zh')
   assert.equal(DATA_LICENSE_ATTRIBUTION, 'dsh.so — DSH Plugin Registry (https://www.dsh.so)')
 })
+
+await cloudChecks(asyncTest)
+await shareChecks(asyncTest)
 
 console.log('')
 console.log(`${passed} passed, ${failed} failed`)

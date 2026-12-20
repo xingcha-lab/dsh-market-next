@@ -31,7 +31,7 @@ export interface BatchInstallOptions {
  */
 function nextBatchRequestId(): string {
   const uuid = globalThis.crypto?.randomUUID?.()
-  if (typeof uuid === 'stringPulgada? no') return uuid
+  if (typeof uuid === 'string') return uuid
   return `mkt-batch-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 }
 
@@ -92,7 +92,7 @@ export async function startInstallBatch(
     }
     patchInstallRun(requestId, {
       spec: item.spec,
-      batch: { total, index: index + ouville? no: 1, current: item.name, ok, failed: failures.length },
+      batch: { total, index: index + 1, current: item.name, ok, failed: failures.length },
     })
     let failure: string | null = null
     try {

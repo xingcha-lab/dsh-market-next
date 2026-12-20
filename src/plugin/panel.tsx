@@ -8,7 +8,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { IconChevronDown, IconFilter, IconRefresh } from './icons'
+import { IconChevronDown, IconClipboardPaste, IconFilter, IconRefresh } from './icons'
 import { getThemeMode, nextThemeMode, setThemeMode, subscribeThemeMode } from './theme'
 
 import { apiGet, apiPerf } from '../api/client'
@@ -33,6 +33,8 @@ import { useInfiniteScroll } from './infinite'
 import { ConfirmDialog, describeResult, type ConfirmRequest } from './dialogs'
 import { BackToTop } from './back-to-top'
 import { AuthorPage } from './author-page'
+import { AccountPage } from './account-page'
+import { autoSyncAfterInstall, useAccount } from './account-data'
 import { DetailView, versionOf } from './detail'
 import { blurbOf } from './blurb'
 import { useFeatured } from './featured'
@@ -46,6 +48,7 @@ import {
   subscribeInstallRuns,
 } from './install-runs'
 import { InstallQueue } from './install-queue'
+import { ShareImportSurfaces, openShareCode, openShareImport, shareCodeFromLocation } from './share-import'
 import { InstalledView } from './installed'
 import {
   DataCredit,
@@ -313,6 +316,13 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   /** Local bookmarks; the saved view reads their entries from the Host by id. */
   const favorites = useFavorites()
   const saved = useEntries(favorites.ids)
+  /** The account store, attached here so the rail can show who is signed in. */
+  const account = useAccount({ controller, favorites })
+  // A link that carries a share code opens that share as soon as the panel is on screen.
+  useEffect(() => {
+    const code = shareCodeFromLocation()
+    if (code !== null) void openShareCode(code)
+  }, [])
   /**
    * Whether the panel has been idle long enough to look for updates.
    *
@@ -865,6 +875,11 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
             patchRun(requestId, { probe })
             if (probe.state === 'fail') setToast({ text: probe.message, tone: 'danger' })
           }
+          /*
+           * The auto-sync switch only means something when an install actually triggers it:
+           * otherwise the favourite a reader just added never leaves this machine.
+           */
+          void autoSyncAfterInstall()
         }
       } catch (error: unknown) {
         const message = reasonOf(error)
@@ -1226,17 +1241,19 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
 
   /** Which rail destination the current query describes. */
   const activeNav: NavKey =
-    query.view === 'installed'
-      ? 'installed'
-      : query.view === 'updates'
-        ? 'updates'
-        : query.view === 'favorites'
-          ? 'favorites'
-          : query.rank
-            ? 'rank'
-            : isWorkbench(query)
-              ? 'workbench'
-              : 'discover'
+    query.view === 'account'
+      ? 'account'
+      : query.view === 'installed'
+        ? 'installed'
+        : query.view === 'updates'
+          ? 'updates'
+          : query.view === 'favorites'
+            ? 'favorites'
+            : query.rank
+              ? 'rank'
+              : isWorkbench(query)
+                ? 'workbench'
+                : 'discover'
   const installedCount = bundles.filter((bundle) => bundle.installed).length + plainCatalogue.length
   const installedOverrides = bundles.reduce((total, bundle) => total + bundle.overrides.length, 0)
   const generatedAt = status?.generatedAt ?? null
@@ -1398,6 +1415,8 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         generatedAt={generatedAt}
         entryCount={status?.count ?? null}
         spdx={status?.spdx ?? null}
+        accountName={account.user !== null ? account.user.handle : t('navAccount')}
+        accountSub={account.user !== null ? account.user.email ?? t('accStatusIn') : t('navAccountHint')}
       />
 
       <main className="dsm-main">
@@ -1435,6 +1454,15 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
           mobileNav={<MarketMobileNav active={activeNav} onNavigate={navigate} />}
         >
           <InstallQueue runs={runSummaries} onOpenRun={setOpenRun} onCancelRun={cancelRun} />
+          <button
+            type="button"
+            className="dsm-iconbtn"
+            onClick={() => openShareImport()}
+            title={t('shareImportTitle')}
+            aria-label={t('shareImportTitle')}
+          >
+            <IconClipboardPaste size={17} strokeWidth={1.5} />
+          </button>
         </MarketTopBar>
 
         {query.author !== '' ? (
@@ -1590,6 +1618,8 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                 {missingSaved && <p className="dsm-muted">{t('favoritesMissing')}</p>}
               </>
             )}
+
+            {query.view === 'account' && <AccountPage controller={controller} favorites={favorites} />}
 
             {query.view === 'market' && query.rank && (
               <>
@@ -2005,6 +2035,14 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
           onConfirm={(accepted, spec, packageName) => void confirmNow(accepted, spec, packageName)}
         />
       )}
+
+      <ShareImportSurfaces
+        controller={controller}
+        dshVersion={runtimeVersion}
+        onInstalled={() => {
+          void loadBundles({ force: true })
+        }}
+      />
     </div>
   )
 }

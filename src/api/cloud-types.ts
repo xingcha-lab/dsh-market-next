@@ -75,6 +75,8 @@ export interface ShareRow {
   /** The public URL built from the code, or null while the link is closed. */
   url: string | null
   label: string | null
+  /** The handwritten editor's note frozen into the cover, or null. */
+  manifesto: string | null
   enabled: boolean
   /** Increments once per re-freeze; a rename never touches it. */
   revision: number
@@ -112,7 +114,18 @@ export interface ShareItemMeta {
   description?: string
   stars?: number
   downloads?: number
+  /** Catalog domain id (e.g. "dev"), used to aggregate the cover's abilities. */
+  domain?: string
+  /** Optional per-card hook copy; absent on older shares. */
+  hook?: string
+  /** Optional per-card recommendation reason. */
+  reason?: string
+  /** Where the card copy came from; kept only when hook or reason is present. */
+  copySource?: ShareCopySource
 }
+
+/** Who wrote a card's hook/reason: the deterministic template, the model, or the user. */
+export type ShareCopySource = 'template' | 'ai' | 'manual'
 
 /** Metadata for many plugins, keyed by package name as the manifest spells it. */
 export type ShareMetaMap = Record<string, ShareItemMeta>
@@ -135,6 +148,7 @@ export interface ShareResolution {
   code: string
   handle: string
   label: string | null
+  manifesto: string | null
   frozenAt: string
   dshVersion: string | null
   revision: number
@@ -153,6 +167,29 @@ export const MAX_SHARE_LABEL = 40
 
 /** The longest plugin description a snapshot carries, counted in code points. */
 export const MAX_SHARE_DESCRIPTION = 200
+
+/** The editor's-note ceiling, counted in code points. */
+export const MAX_SHARE_MANIFESTO = 48
+
+/** Per-card hook ceiling (code points). */
+export const MAX_SHARE_HOOK = 18
+
+/** Per-card recommendation reason ceiling (code points). */
+export const MAX_SHARE_REASON = 80
+
+/** What `POST /shares` accepts: omitted means "the whole manifest". */
+export interface CreateShareInput {
+  items?: string[] | null
+  label?: string | null
+  manifesto?: string | null
+  dshVersion?: string
+  meta?: ShareMetaMap
+}
+
+/** What `PATCH /shares/:id` accepts; meta/dshVersion only travel with items. */
+export interface UpdateSharePatch extends CreateShareInput {
+  enabled?: boolean
+}
 
 /** The signed-in account, as `GET /me` reports it. Never carries tokens. */
 export interface AccountUser {
@@ -434,6 +471,31 @@ export function shareLabelLength(value: string): number {
 }
 
 /**
+ * Count the editor's note the way the server does: by code point.
+ *
+ * @param value - the manifesto text.
+ * @returns the code-point length.
+ */
+export function shareManifestoLength(value: string): number {
+  return Array.from(typeof value === 'string' ? value : '').length
+}
+
+/**
+ * Normalize the optional editor's note: fold CRLF, trim, empty to null, and cap at
+ * the 48-code-point ceiling.
+ *
+ * @param value - a manifesto from the network, the form, or storage.
+ * @returns the normalized note, or null when empty or not a string.
+ */
+export function normalizeShareManifesto(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const manifesto = value.replace(/\r\n?/g, '\n').trim()
+  if (manifesto === '') return null
+  const capped = Array.from(manifesto).slice(0, MAX_SHARE_MANIFESTO).join('').trim()
+  return capped === '' ? null : capped
+}
+
+/**
  * Cut an untrusted label down to what the server would store.
  *
  * Trimming and the empty-to-null rule are the server's (`normalizeLabel`); the length
@@ -474,6 +536,7 @@ export function normalizeShareRow(input: unknown, now: string = new Date().toISO
     code,
     url: enabled ? textOf(raw.url) || null : null,
     label: normalizeShareLabel(raw.label),
+    manifesto: normalizeShareManifesto(raw.manifesto),
     enabled,
     revision: countOf(raw.revision),
     itemCount: countOf(raw.itemCount),
@@ -534,6 +597,22 @@ export function shareMetaOf(raw: Record<string, unknown>): ShareItemMeta {
   if (stars > 0) meta.stars = stars
   const downloads = countOf(raw.downloads)
   if (downloads > 0) meta.downloads = downloads
+  if (typeof raw.domain === 'string') {
+    const domain = raw.domain.trim().toLowerCase()
+    if (/^[a-z][a-z0-9-]{0,31}$/.test(domain)) meta.domain = domain
+  }
+  if (typeof raw.hook === 'string') {
+    const hook = Array.from(raw.hook.trim()).slice(0, MAX_SHARE_HOOK).join('')
+    if (hook !== '') meta.hook = hook
+  }
+  if (typeof raw.reason === 'string') {
+    const reason = Array.from(raw.reason.trim()).slice(0, MAX_SHARE_REASON).join('')
+    if (reason !== '') meta.reason = reason
+  }
+  if (meta.hook !== undefined || meta.reason !== undefined) {
+    const source = typeof raw.copySource === 'string' ? raw.copySource.trim() : ''
+    if (source === 'template' || source === 'ai' || source === 'manual') meta.copySource = source
+  }
   return meta
 }
 
@@ -569,6 +648,7 @@ export function normalizeShareResolution(
     code,
     handle: textOf(raw.handle),
     label: normalizeShareLabel(raw.label),
+    manifesto: normalizeShareManifesto(raw.manifesto),
     frozenAt: timestampOf(raw.frozenAt, now),
     dshVersion: textOf(raw.dshVersion) || null,
     revision: countOf(raw.revision),

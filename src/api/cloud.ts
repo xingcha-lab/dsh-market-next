@@ -11,12 +11,23 @@ import type {
   AccountUser,
   CloudErrorBody,
   CloudErrorCode,
+  CreateShareInput,
   DeviceInfo,
   Manifest,
   ShareInfo,
+  ShareListResponse,
+  ShareResolution,
+  ShareRow,
   SyncEntry,
+  UpdateSharePatch,
 } from './cloud-types.js'
-import { etagOf, normalizeManifest } from './cloud-types.js'
+import {
+  etagOf,
+  normalizeManifest,
+  normalizeShareList,
+  normalizeShareResolution,
+  normalizeShareRow,
+} from './cloud-types.js'
 import { refreshHostSession } from './local-account.js'
 import { normalizeCloudBaseUrl, readStoredCloudBase, resolveCloudBaseUrl } from './cloud-base.js'
 
@@ -28,18 +39,22 @@ export class CloudError extends Error {
   readonly status: number
   /** The parsed error body, when the server sent one — 409 carries the latest manifest. */
   readonly body: unknown
+  /** Seconds the server asked us to wait, from Retry-After, when it sent one. */
+  readonly retryAfter: number | null
 
   constructor(
     code: CloudError['code'],
     message: string,
     status = 0,
     body: unknown = null,
+    retryAfter: number | null = null,
   ) {
     super(message)
     this.name = 'CloudError'
     this.code = code
     this.status = status
     this.body = body
+    this.retryAfter = retryAfter
   }
 
   /** Whether a retry could reasonably succeed later. */
@@ -200,12 +215,12 @@ export class CloudClient {
    */
   private async request(
     path: string,
-    init: { method?: string; json?: unknown; ifMatch?: string; bearer?: string; retried?: boolean } = {},
+    init: { method?: string; json?: unknown; ifMatch?: string; bearer?: string | null; retried?: boolean } = {},
   ): Promise<Response> {
     if (init.retried !== true && init.bearer === undefined && this.stale()) await this.renew()
     const headers: Record<string, string> = { accept: 'application/json' }
     if (init.json !== undefined) headers['content-type'] = 'application/json'
-    const bearer = init.bearer ?? this.accessToken
+    const bearer = init.bearer !== undefined ? init.bearer : this.accessToken
     if (bearer !== null && bearer !== undefined) headers.authorization = `Bearer ${bearer}`
     if (init.ifMatch !== undefined) headers['if-match'] = init.ifMatch
     let response: Response
@@ -274,7 +289,10 @@ export class CloudClient {
     }
     if (!response.ok) {
       const failure = errorOf(payload, response.status)
-      throw new CloudError(failure.code, failure.message, response.status, payload)
+      const header = response.headers.get('retry-after')
+      const seconds = header === null ? Number.NaN : Number(header)
+      const retryAfter = Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : null
+      throw new CloudError(failure.code, failure.message, response.status, payload, retryAfter)
     }
     return payload as T
   }
@@ -406,6 +424,7 @@ export class CloudClient {
     const json: Record<string, unknown> = {}
     if (input.items !== undefined) json.items = input.items
     if (input.label !== undefined) json.label = input.label
+    if (input.manifesto !== undefined) json.manifesto = input.manifesto
     if (input.dshVersion !== undefined) json.dshVersion = input.dshVersion
     if (input.meta !== undefined && Object.keys(input.meta).length > 0) json.meta = input.meta
     const body = await this.unwrap<unknown>(await this.request('/shares', { method: 'POST', json }))

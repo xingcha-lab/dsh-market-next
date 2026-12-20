@@ -328,7 +328,7 @@ async function applyResolution(resolution: ShareResolution): Promise<void> {
     sheet: 'ready',
     source: resolution.code.toUpperCase(),
     label: resolution.label,
-    manifesto: resolution.manifesto,
+    manifesto: resolution.manifesto ?? '',
     handle: resolution.handle,
     frozenAt: resolution.frozenAt,
     frozenDsh: resolution.dshVersion ?? '',
@@ -640,11 +640,13 @@ export async function openShareCard(code: string): Promise<void> {
       const resolution = await cloud.resolveShare(key)
       view = {
         label: resolution.label,
-        manifesto: resolution.manifesto,
+        manifesto: resolution.manifesto ?? '',
         handle: resolution.handle,
         frozenAt: resolution.frozenAt,
         dshVersion: resolution.dshVersion ?? '',
         itemCount: resolution.itemCount,
+        url: shareUrlOf(key),
+        code: key,
         items: resolution.items.map((item) => ({
           name: item.name,
           version: item.version,
@@ -890,7 +892,7 @@ function ShareCardSheet() {
       const ctx = canvas.getContext('2d')
       if (ctx === null) return
       ctx.clearRect(0, 0, width, height)
-      render.drawShareCardPage(ctx, view, page, { withQr: cardWithQr && page.kind === 'usage' })
+      render.drawShareCardPage(ctx, view, page, { withQr: cardWithQr })
     })().catch(() => {
       // The store already owns the failure path: a draw that throws leaves `card.failed` set,
       // and the sheet shows its retry affordance instead of an empty frame.
@@ -1110,6 +1112,19 @@ function ShareImportDialog() {
       </form>
     </Sheet>
   )
+}
+
+function offerLabel(input: ShareInput): string {
+  switch (input.kind) {
+    case 'code':
+      return input.code
+    case 'token-link':
+      return input.url
+    case 'commands':
+      return input.items.map((item) => item.name + '@' + item.version).join(' ')
+    default:
+      return ''
+  }
 }
 
 /**

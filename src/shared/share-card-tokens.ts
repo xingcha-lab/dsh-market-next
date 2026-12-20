@@ -30,6 +30,8 @@ export interface CardColors {
   accent: string
   blue: string
   yellow: string
+  /** Enabled-state dot; disabled states use the highlighter yellow instead. */
+  ok: string
   line: string
   qrTile: string
   qrInk: string
@@ -51,31 +53,51 @@ export interface MastLayout {
   padX: number
 }
 
-/** Cover: a poster masthead, one big title, a count stamp and a preview shelf. */
+/** Cover: masthead, editor's-note manifesto and a 3x3 grid of what the set can do. */
 export interface CoverLayout {
   chipTop: number
   chipHeight: number
   chipPadX: number
   chipGap: number
-  titleTop: number
-  titleMaxWidth: number
-  titleLines: number
-  titleMaxChars: number
-  hookTop: number
-  hookMaxWidth: number
-  hookLines: number
-  stamp: { centerX: number; centerY: number; radius: number; tilt: number }
-  previewTop: number
-  previewHeight: number
-  previewPadX: number
-  previewHeadTop: number
-  previewRowsTop: number
-  previewRowHeight: number
-  previewRows: number
-  previewIndexX: number
-  previewNameX: number
-  previewNameMaxWidth: number
-  previewNameMaxChars: number
+  kickerTop: number
+  kickerBarWidth: number
+  kickerBarHeight: number
+  kickerGap: number
+  kickerLabelMaxChars: number
+  manifestoTop: number
+  manifestoWidth: number
+  manifestoMaxSize: number
+  manifestoMinSize: number
+  manifestoMaxLines: number
+  manifestoLineHeight: number
+  manifestoLetterSpacing: number
+  manifestoHighlightPadX: number
+  manifestoHighlightPadY: number
+  noteTop: number
+  noteBarWidth: number
+  noteBarHeight: number
+  noteGap: number
+  noteMaxChars: number
+  abilityTop: number
+  abilityHeight: number
+  abilityBorder: number
+  abilityRadius: number
+  abilityShadow: number
+  abilityPadX: number
+  abilityPadY: number
+  abilityHeadTop: number
+  abilityGridTop: number
+  abilityGridHeight: number
+  abilityCols: number
+  abilityColGap: number
+  abilityRowGap: number
+  abilityRowHeight: number
+  abilityCellBorder: number
+  abilityCellRadius: number
+  abilityCellShadow: number
+  abilityCellPadX: number
+  abilityCellGap: number
+  abilityMaxChars: number
   footTop: number
   footHeight: number
   footPadX: number
@@ -120,6 +142,9 @@ export interface ListLayout {
   metaIconGap: number
   versionPadX: number
   versionHeight: number
+  statusDot: number
+  statusDotGap: number
+  statusGap: number
   footTop: number
   footMaxWidth: number
 }
@@ -175,16 +200,15 @@ export interface CardSheets {
     mastPage: CardFont
     eyebrow: CardFont
     chip: CardFont
-    display: CardFont
-    displayUnit: CardFont
-    title: CardFont
-    titleSmall: CardFont
-    hook: CardFont
+    kicker: CardFont
+    kickerEdit: CardFont
+    manifesto: CardFont
+    coverNote: CardFont
+    abilityHead: CardFont
+    abilityCount: CardFont
+    abilityNum: CardFont
+    abilityLabel: CardFont
     chapter: CardFont
-    previewNote: CardFont
-    previewIndex: CardFont
-    previewName: CardFont
-    previewVersion: CardFont
     footMeta: CardFont
     footLink: CardFont
     footBrand: CardFont
@@ -266,6 +290,7 @@ const COLORS: CardColors = {
   accent: '#E8431E',
   blue: '#2440C8',
   yellow: '#F2C94C',
+  ok: '#0F6B4F',
   line: 'rgba(20,17,15,.18)',
   qrTile: '#FBF6EA',
   qrInk: '#14110F',
@@ -285,16 +310,15 @@ export const CARD: CardSheets = {
     mastPage: { size: 20, weight: 700, family: MONO, lineHeight: 24, letterSpacing: 1.2 },
     eyebrow: { size: 19, weight: 700, family: MONO, lineHeight: 24, letterSpacing: 1.2 },
     chip: { size: 19, weight: 700, family: MONO, lineHeight: 38, letterSpacing: 1.2 },
-    display: { size: 134, weight: 900, family: SANS, lineHeight: 140 },
-    displayUnit: { size: 28, weight: 700, family: SANS, lineHeight: 34 },
-    title: { size: 96, weight: 900, family: SANS, lineHeight: 104 },
-    titleSmall: { size: 78, weight: 900, family: SANS, lineHeight: 86 },
-    hook: { size: 34, weight: 600, family: SANS, lineHeight: 54 },
+    kicker: { size: 23, weight: 700, family: MONO, lineHeight: 23, letterSpacing: 0.46 },
+    kickerEdit: { size: 18, weight: 700, family: MONO, lineHeight: 18, letterSpacing: 2.16 },
+    manifesto: { size: 78, weight: 900, family: SANS, lineHeight: 95, letterSpacing: -1.17 },
+    coverNote: { size: 22, weight: 600, family: MONO, lineHeight: 22, letterSpacing: 0.44 },
+    abilityHead: { size: 20, weight: 700, family: MONO, lineHeight: 20, letterSpacing: 2.8 },
+    abilityCount: { size: 19, weight: 600, family: MONO, lineHeight: 19, letterSpacing: 0.38 },
+    abilityNum: { size: 17, weight: 700, family: MONO, lineHeight: 17, letterSpacing: 0.34 },
+    abilityLabel: { size: 24, weight: 800, family: SANS, lineHeight: 26, letterSpacing: -0.24 },
     chapter: { size: 20, weight: 700, family: MONO, lineHeight: 20, letterSpacing: 2.8 },
-    previewNote: { size: 19, weight: 600, family: SANS, lineHeight: 24 },
-    previewIndex: { size: 21, weight: 700, family: MONO, lineHeight: 25 },
-    previewName: { size: 26, weight: 600, family: MONO, lineHeight: 31 },
-    previewVersion: { size: 18, weight: 500, family: MONO, lineHeight: 22 },
     footMeta: { size: 20, weight: 600, family: MONO, lineHeight: 26 },
     footLink: { size: 54, weight: 700, family: MONO, lineHeight: 59 },
     footBrand: { size: 18, weight: 600, family: MONO, lineHeight: 23, letterSpacing: 0.4 },
@@ -322,25 +346,45 @@ export const CARD: CardSheets = {
     chipHeight: 38,
     chipPadX: 16,
     chipGap: 10,
-    titleTop: 232,
-    titleMaxWidth: 620,
-    titleLines: 2,
-    titleMaxChars: 13,
-    hookTop: 478,
-    hookMaxWidth: 700,
-    hookLines: 2,
-    stamp: { centerX: 860, centerY: 332, radius: 136, tilt: 6 },
-    previewTop: 702,
-    previewHeight: 320,
-    previewPadX: 28,
-    previewHeadTop: 727,
-    previewRowsTop: 757,
-    previewRowHeight: 80,
-    previewRows: 3,
-    previewIndexX: 112,
-    previewNameX: 160,
-    previewNameMaxWidth: 720,
-    previewNameMaxChars: 32,
+    kickerTop: 238,
+    kickerBarWidth: 38,
+    kickerBarHeight: 8,
+    kickerGap: 12,
+    kickerLabelMaxChars: 18,
+    manifestoTop: 284,
+    manifestoWidth: 912,
+    manifestoMaxSize: 78,
+    manifestoMinSize: 56,
+    manifestoMaxLines: 3,
+    manifestoLineHeight: 1.22,
+    manifestoLetterSpacing: -0.015,
+    manifestoHighlightPadX: 10,
+    manifestoHighlightPadY: 2,
+    noteTop: 606,
+    noteBarWidth: 28,
+    noteBarHeight: 2,
+    noteGap: 12,
+    noteMaxChars: 40,
+    abilityTop: 676,
+    abilityHeight: 348,
+    abilityBorder: 3,
+    abilityRadius: 16,
+    abilityShadow: 10,
+    abilityPadX: 26,
+    abilityPadY: 22,
+    abilityHeadTop: 701,
+    abilityGridTop: 735,
+    abilityGridHeight: 264,
+    abilityCols: 3,
+    abilityColGap: 14,
+    abilityRowGap: 12,
+    abilityRowHeight: 78,
+    abilityCellBorder: 2.5,
+    abilityCellRadius: 12,
+    abilityCellShadow: 4,
+    abilityCellPadX: 14,
+    abilityCellGap: 10,
+    abilityMaxChars: 10,
     footTop: 1098,
     footHeight: 260,
     footPadX: 30,
@@ -383,6 +427,9 @@ export const CARD: CardSheets = {
     metaIconGap: 7,
     versionPadX: 12,
     versionHeight: 34,
+    statusDot: 9,
+    statusDotGap: 7,
+    statusGap: 10,
     footTop: 1332,
     footMaxWidth: 920,
   },

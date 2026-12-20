@@ -35,7 +35,7 @@ export async function renderShareCards(view: CardView, withQr = false): Promise<
     canvas.height = render.CARD_SIZE.height
     const ctx = canvas.getContext('2d')
     if (ctx === null) throw new Error('this browser cannot draw a canvas')
-    render.drawShareCardPage(ctx, view, page, { withQr: withQr && page.kind === 'usage' })
+    render.drawShareCardPage(ctx, view, page, { withQr })
     const blob = await new Promise<Blob | null>((resolve) => {
       canvas.toBlob(resolve, 'image/png')
     })

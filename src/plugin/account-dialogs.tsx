@@ -13,7 +13,7 @@ import { t } from '../i18n'
 import { ACC } from './cloud-i18n'
 import type { DeviceInfo } from '../api/cloud-types.js'
 import type { DiffResult } from './sync-diff.js'
-import { IconClose, IconCopy } from './icons'
+import { IconClose, IconCopy, IconWarning } from './icons'
 
 /**
  * One modal frame.

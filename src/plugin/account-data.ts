@@ -19,11 +19,14 @@ import {
   type CloudBaseResolution,
 } from '../api/cloud-base.js'
 import {
+  MAX_SHARE_LINKS,
   SYNC_LIMITS,
   type AccountUser,
   type DeviceInfo,
   type Manifest,
   type ShareInfo,
+  type ShareItem,
+  type ShareRow,
   type SyncEntry,
 } from '../api/cloud-types.js'
 import type { BundleInfo } from '../api/installation.js'
@@ -90,6 +93,18 @@ export interface SyncState {
 /** Which of the four states the page is in. */
 export type AccountPhase = 'loading' | 'signed-out' | 'signed-in' | 'error'
 
+/** A share failure the UI can localize: a dictionary key plus its placeholders. */
+export interface ShareError {
+  key: string
+  vars?: Record<string, string>
+}
+
+/** The one share dialog the store says is open, if any. */
+export interface ShareDialogState {
+  kind: 'create' | 'update' | 'close' | 'delete'
+  id?: string
+}
+
 /** The store's whole state. */
 export interface AccountState {
   phase: AccountPhase
@@ -108,6 +123,24 @@ export interface AccountState {
   share: ShareInfo
   /** True while the share create/revoke call is in flight. */
   shareBusy: boolean
+  /** The frozen links this account keeps, newest first. */
+  shares: ShareRow[]
+  /** Whether the list has been read at least once, so empty is not shown blindly. */
+  sharesLoaded: boolean
+  /** True while a list-level share call is in flight. */
+  sharesBusy: boolean
+  /** Set when the list or a link mutation failed. */
+  sharesError: ShareError | null
+  /** The row a per-row mutation (rename/refreeze/close/delete) is running on. */
+  shareBusyId: string | null
+  /** Which share dialog is open, if any. */
+  shareDialog: ShareDialogState | null
+  /** Resolved frozen items per share code, cached while the panel is open. */
+  shareItems: Record<string, ShareItem[]>
+  /** The code whose frozen items are being resolved. */
+  shareItemsBusy: string | null
+  /** The last per-code resolve failure. */
+  shareItemsError: { code: string; error: ShareError } | null
   /** Set when a device change was refused for the five-device cap. */
   deviceLimit: boolean
   /**
@@ -175,6 +208,15 @@ const INITIAL: AccountState = {
   devicesError: null,
   share: { enabled: false, url: null },
   shareBusy: false,
+  shares: [],
+  sharesLoaded: false,
+  sharesBusy: false,
+  sharesError: null,
+  shareBusyId: null,
+  shareDialog: null,
+  shareItems: {},
+  shareItemsBusy: null,
+  shareItemsError: null,
   deviceLimit: false,
   cloudBase: resolveCloudBaseUrl(readStoredCloudBase()),
   sessionBaseUrl: null,
@@ -250,6 +292,27 @@ function setLogin(patch: Partial<LoginState>): void {
 export function describe(error: unknown): string {
   if (error instanceof CloudError) return error.message
   return error instanceof Error ? error.message : String(error)
+}
+
+/**
+ * Turn a share failure into a dictionary key the share UI can render in either language.
+ *
+ * @param error - the thrown value.
+ * @param options - `limit` turns a 409 conflict into the ten-link ceiling copy.
+ * @returns the key and any placeholders.
+ */
+function shareErrorOf(error: unknown, options: { limit?: boolean } = {}): ShareError {
+  if (error instanceof CloudError) {
+    if (options.limit === true && (error.code === 'conflict' || error.code === 'validation')) {
+      return { key: 'shareLimit' }
+    }
+    if (error.code === 'network') return { key: 'accErrorNetwork' }
+    if (error.code === 'unauthorized' || error.code === 'forbidden') return { key: 'accErrorUnauthorized' }
+    if (error.code === 'rate_limited') return { key: 'accErrorRateLimited' }
+    if (error.code === 'conflict') return { key: 'shareLimit' }
+    return { key: 'accErrorGeneric' }
+  }
+  return { key: 'accErrorGeneric' }
 }
 
 /**
@@ -466,10 +529,15 @@ async function loadDevices(): Promise<void> {
  */
 async function loadShare(): Promise<void> {
   try {
-    const share = await cloud.getShare()
-    set({ share })
-  } catch {
-    set({ share: { enabled: false, url: null } })
+    const list = await cloud.listShares()
+    set({
+      share: { enabled: list.enabled, url: list.url },
+      shares: list.shares,
+      sharesLoaded: true,
+      sharesError: null,
+    })
+  } catch (error) {
+    set({ share: { enabled: false, url: null }, shares: [], sharesLoaded: true, sharesError: shareErrorOf(error) })
   }
 }
 
@@ -702,6 +770,16 @@ export async function signOut(): Promise<void> {
     sync: EMPTY_SYNC,
     devices: [],
     share: { enabled: false, url: null },
+    shareBusy: false,
+    shares: [],
+    sharesLoaded: false,
+    sharesBusy: false,
+    sharesError: null,
+    shareBusyId: null,
+    shareDialog: null,
+    shareItems: {},
+    shareItemsBusy: null,
+    shareItemsError: null,
     error: null,
     sessionBaseUrl: null,
   })
@@ -976,6 +1054,233 @@ export async function revokeShare(): Promise<void> {
   }
 }
 
+/** Whether the account already holds the maximum number of share links. */
+export function shareLimitReached(): boolean {
+  return state.shares.length >= MAX_SHARE_LINKS
+}
+
+/** The plugins this machine can share: the local manifest, refreshed from the Host. */
+export function shareableItems(): { name: string; version: string; enabled?: boolean }[] {
+  return state.sync.local.map((entry) => ({ name: entry.name, version: entry.version, enabled: entry.enabled }))
+}
+
+/** The frozen snapshot of one share code, once {@link loadShareItems} resolved it. */
+export function frozenItemsOf(code: string): ShareItem[] | undefined {
+  return state.shareItems[code]
+}
+
+/** Open one of the share dialogs, or close the current one with {@link closeShareDialog}. */
+export function openShareDialog(dialog: ShareDialogState): void {
+  set({ shareDialog: dialog })
+}
+
+/** Close whatever share dialog is open. */
+export function closeShareDialog(): void {
+  set({ shareDialog: null })
+}
+
+/**
+ * Re-read the frozen link list.
+ *
+ * @returns nothing.
+ */
+export async function refreshShares(): Promise<void> {
+  if (state.phase !== 'signed-in') return
+  set({ sharesBusy: true, sharesError: null })
+  try {
+    const list = await cloud.listShares()
+    set({
+      shares: list.shares,
+      sharesLoaded: true,
+      sharesBusy: false,
+      share: { enabled: list.enabled, url: list.url },
+    })
+  } catch (error) {
+    set({ sharesBusy: false, sharesLoaded: true, sharesError: shareErrorOf(error) })
+  }
+}
+
+/**
+ * Populate the manifest chooser from this machine's installed plugins.
+ *
+ * @returns nothing.
+ */
+export async function ensureShareManifest(): Promise<void> {
+  if (deps === null) return
+  try {
+    const [inventory, bundles] = await Promise.all([host.readInventory(), loadBundles()])
+    setSync({ local: buildLocalEntries(inventory.items, bundles, deps.favorites) })
+  } catch {
+    /* keep the last known manifest */
+  }
+}
+
+/**
+ * Resolve the frozen items of one share code, cached in the store by code.
+ *
+ * @param code - the short code.
+ * @returns nothing.
+ */
+export async function loadShareItems(code: string): Promise<void> {
+  const row = state.shares.find((candidate) => candidate.code === code)
+  if (row === undefined) return
+  set({ shareItemsBusy: code, shareItemsError: null })
+  try {
+    const resolution = await cloud.resolveShare(code)
+    set({
+      shareItems: { ...state.shareItems, [code]: resolution.items },
+      shareItemsBusy: state.shareItemsBusy === code ? null : state.shareItemsBusy,
+    })
+  } catch (error) {
+    set({
+      shareItemsBusy: state.shareItemsBusy === code ? null : state.shareItemsBusy,
+      shareItemsError: { code, error: shareErrorOf(error) },
+    })
+  }
+}
+
+/**
+ * Freeze a new share link.
+ *
+ * @param names - the chosen plugin names, or null for the whole manifest.
+ * @param label - the link's name, or null.
+ * @param manifesto - the cover note, or null.
+ * @returns the created row, or null when the call failed.
+ */
+export async function createShareLink(
+  names: string[] | null,
+  label: string | null,
+  manifesto: string | null,
+): Promise<ShareRow | null> {
+  if (state.sharesBusy) return null
+  set({ sharesBusy: true, sharesError: null })
+  try {
+    const input: { items?: string[]; label: string | null; manifesto: string | null } = { label, manifesto }
+    if (names !== null) input.items = names
+    const row = await cloud.createShare(input)
+    set({
+      shares: [row, ...state.shares],
+      sharesLoaded: true,
+      sharesBusy: false,
+      share: row.enabled ? { enabled: true, url: row.url } : state.share,
+    })
+    return row
+  } catch (error) {
+    set({ sharesBusy: false, sharesError: shareErrorOf(error, { limit: true }) })
+    return null
+  }
+}
+
+/**
+ * Replace one row in the list with the server's answer.
+ *
+ * @param row - the updated row.
+ */
+function replaceShare(row: ShareRow): void {
+  const shares = state.shares.map((candidate) => (candidate.id === row.id ? row : candidate))
+  set({ shares, share: shares.find((candidate) => candidate.enabled) !== undefined
+    ? { enabled: true, url: shares.find((candidate) => candidate.enabled)?.url ?? null }
+    : { enabled: false, url: null } })
+}
+
+/**
+ * Rename a link without touching its snapshot or revision.
+ *
+ * @param id - the row id.
+ * @param label - the new name, or null to clear it.
+ * @returns nothing.
+ */
+export async function renameShare(id: string, label: string | null): Promise<void> {
+  set({ shareBusyId: id, sharesError: null })
+  try {
+    replaceShare(await cloud.updateShare(id, { label }))
+    set({ shareBusyId: null })
+  } catch (error) {
+    set({ shareBusyId: null, sharesError: shareErrorOf(error) })
+  }
+}
+
+/**
+ * Close or reopen one link.
+ *
+ * @param id - the row id.
+ * @param enabled - the target state.
+ * @returns whether the server accepted it.
+ */
+export async function toggleShare(id: string, enabled: boolean): Promise<boolean> {
+  if (state.shareBusyId !== null) return false
+  set({ shareBusyId: id, sharesError: null })
+  try {
+    replaceShare(await cloud.updateShare(id, { enabled }))
+    set({ shareBusyId: null })
+    return true
+  } catch (error) {
+    set({ shareBusyId: null, sharesError: shareErrorOf(error) })
+    return false
+  }
+}
+
+/**
+ * Remove one link.
+ *
+ * @param id - the row id.
+ * @returns nothing.
+ */
+export async function deleteShare(id: string): Promise<void> {
+  const row = state.shares.find((candidate) => candidate.id === id)
+  set({ shareBusyId: id, sharesError: null })
+  try {
+    await cloud.deleteShare(id)
+    const shares = state.shares.filter((candidate) => candidate.id !== id)
+    const enabledRow = shares.find((candidate) => candidate.enabled)
+    const shareItems = { ...state.shareItems }
+    if (row !== undefined) delete shareItems[row.code]
+    set({
+      shares,
+      shareItems,
+      shareBusyId: null,
+      share: enabledRow !== undefined ? { enabled: true, url: enabledRow.url } : { enabled: false, url: null },
+    })
+  } catch (error) {
+    set({ shareBusyId: null, sharesError: shareErrorOf(error) })
+  }
+}
+
+/**
+ * Re-freeze one link's selection, and optionally its name and cover note.
+ *
+ * @param id - the row id.
+ * @param names - the plugin names to freeze.
+ * @param label - the new name, undefined to leave it alone.
+ * @param manifesto - the new cover note, undefined to leave it, null to clear.
+ * @returns whether the server accepted it.
+ */
+export async function updateShareItems(
+  id: string,
+  names: string[],
+  label?: string | null,
+  manifesto?: string | null,
+): Promise<boolean> {
+  if (state.shareBusyId !== null) return false
+  const previous = state.shares.find((candidate) => candidate.id === id)
+  set({ shareBusyId: id, sharesError: null })
+  try {
+    const patch: { items: string[]; label?: string | null; manifesto?: string | null } = { items: names }
+    if (label !== undefined) patch.label = label
+    if (manifesto !== undefined) patch.manifesto = manifesto
+    const row = await cloud.updateShare(id, patch)
+    replaceShare(row)
+    const shareItems = { ...state.shareItems }
+    if (previous !== undefined) delete shareItems[previous.code]
+    delete shareItems[row.code]
+    set({ shareBusyId: null, shareItems })
+    return true
+  } catch (error) {
+    set({ shareBusyId: null, sharesError: shareErrorOf(error) })
+    return false
+  }
+}
+
 /**
  * Download the account export as a JSON file.
  *
@@ -1025,6 +1330,16 @@ export async function deleteAccount(): Promise<void> {
     sync: EMPTY_SYNC,
     devices: [],
     share: { enabled: false, url: null },
+    shareBusy: false,
+    shares: [],
+    sharesLoaded: false,
+    sharesBusy: false,
+    sharesError: null,
+    shareBusyId: null,
+    shareDialog: null,
+    shareItems: {},
+    shareItemsBusy: null,
+    shareItemsError: null,
     error: null,
     sessionBaseUrl: null,
   })

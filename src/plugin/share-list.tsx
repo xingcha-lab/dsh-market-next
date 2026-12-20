@@ -90,6 +90,7 @@ function titleOf(row: ShareRow): string {
   return t(ACC.rowFallback, {
     time: stampOf(row.frozenAt),
     n: String(row.itemCount),
+    total: String(row.itemCount),
   })
 }
 
