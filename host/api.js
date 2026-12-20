@@ -8,6 +8,7 @@
 
 import { MAX_BODY_BYTES } from '../constants.js'
 import { API_PREFIX, REPORT_API_PREFIX } from '../constants.js'
+import { handleAccount } from './account.js'
 import { FeedError } from './feed.js'
 import { dshRuntime } from './preflight.js'
 
@@ -42,6 +43,19 @@ export async function handle(request, response, deps) {
   const route = url.pathname.slice(API_PREFIX.length).replace(/\/+$/, '') || '/'
 
   try {
+    /*
+     * The account routes are the one place where a write belongs to a method rather than
+     * to a path: they are an exact table, checked before the catalogue dispatch so no
+     * existing read route changes behaviour.
+     */
+    if (route === '/account' || route.startsWith('/account/')) {
+      await handleAccount(request, response, route.slice('/account'.length), {
+        ...deps,
+        sendJson,
+        sameOrigin,
+      })
+      return
+    }
     if (request.method === 'GET' || request.method === 'HEAD') {
       await handleGet(route, url, response, deps)
       return
@@ -273,19 +287,23 @@ async function handleGet(route, url, response, deps) {
 
   if (route === '/entries') {
     /*
-     * Read several catalogue entries by id, in the order asked.
+     * Read several catalogue entries by id or npm package name, in the order asked.
      *
      * The saved view keeps a local list of ids, so it cannot use /search: an id is not a
-     * query, and a bookmark may sit outside the default filters. Missing ids are simply
-     * absent from the answer; the panel explains that rather than inventing an entry.
+     * query, and a bookmark may sit outside the default filters. A share snapshot stores
+     * package names only (the manifest whitelist), so the panel asks by `names` to fill
+     * the card metadata. Missing keys are simply absent from the answer; the panel
+     * explains that rather than inventing an entry.
      */
-    const raw = url.searchParams.get('ids') || ''
-    const ids = raw
-      .split(',')
-      .map((id) => id.trim())
-      .filter((id) => id !== '')
-      .slice(0, 200)
-    if (ids.length === 0) {
+    const keysOf = (value) =>
+      value
+        .split(',')
+        .map((key) => key.trim())
+        .filter((key) => key !== '')
+        .slice(0, 200)
+    const ids = keysOf(url.searchParams.get('ids') || '')
+    const names = keysOf(url.searchParams.get('names') || '')
+    if (ids.length === 0 && names.length === 0) {
       sendJson(response, 200, { ok: true, data: { entries: [] } })
       return
     }
@@ -298,6 +316,10 @@ async function handleGet(route, url, response, deps) {
     const entries = []
     for (const id of ids) {
       const entry = index.byId.get(id)
+      if (entry !== undefined) entries.push(entry)
+    }
+    for (const name of names) {
+      const entry = index.byPackage.get(name.toLowerCase())
       if (entry !== undefined) entries.push(entry)
     }
     sendJson(response, 200, { ok: true, data: { entries } })
@@ -654,4 +676,3 @@ function readTextBody(request, limit) {
     request.on('error', () => resolve(''))
   })
 }
-

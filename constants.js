@@ -73,12 +73,17 @@ export const MAX_BODY_BYTES = 64 * 1024
 /**
  * Where a GitHub repository's files can be read without cloning it.
  *
- * Used only to answer "is this repository also published to npm?" — reading `package.json`
- * through the CDN costs one small request, while a git clone would cost the whole install.
+ * Used to answer "is this repository also published to npm?" and, when every archive
+ * channel is unreachable, to rebuild an installable tarball file by file. Reading
+ * `package.json` through the CDN costs one small request, while a git clone would cost
+ * the whole install.
  */
 export const CDN_PLUGIN_BASE = 'https://cdn.jsdelivr.net/gh/'
 
-/** GitHub archive accelerators, tried in this order when acceleration is on. */
+/** jsDelivr's data API for GitHub repositories; lists every file at one ref. */
+export const JSDELIVR_API_BASE = 'https://data.jsdelivr.com/v1/packages/gh/'
+
+/** GitHub archive accelerators, tried in this order when direct GitHub does not answer. */
 export const GITHUB_ACCELERATORS = [
   'https://ghproxy.net/',
   'https://gh-proxy.com/',

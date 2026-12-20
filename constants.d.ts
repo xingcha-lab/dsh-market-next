@@ -42,11 +42,6 @@ export const MARKET_PACKAGE: string
 export const MARKET_REPOSITORY: string
 export const MARKET_WEBSITE: string
 
-/** Where a reader sends feedback that should not be a public issue. */
-export const MARKET_FEEDBACK_EMAIL: string
-/** Where a reader files a public bug report or feature request. */
-export const MARKET_ISSUES_URL: string
-
 /** The licence the dsh.so data feeds are published under, as SPDX and as prose. */
 export const DATA_LICENSE_SPDX: string
 export const DATA_LICENSE_NAME: string

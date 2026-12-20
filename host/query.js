@@ -32,6 +32,123 @@ const INSTALL_OWNER_RE = /^github:([^/]+)\//i
 const REPO_NAME_RE = /github\.com\/[^/]+\/([^/?#]+)/i
 
 /**
+ * Package names that are a plugin market, directory or index themselves.
+ *
+ * Roughly 150 of the catalogue's 33k entries are marketplaces: they install one
+ * click away from the catalogue and then show the same catalogue again, so a
+ * browsing list that ranks by quality puts the markets on top of the plugins
+ * they list. The match is on the *decisive* identity (package name and alias,
+ * and — only when neither names a package — the repository name), never on the
+ * description: 883 entries mention a market in prose, and most are not one.
+ */
+const PLUGIN_MARKET_RE =
+  /(^|[/@._-])(dsh|deepseek[-_]?harness)?[-_.]?plugins?[-_.]?(market|marketplace|store|shop|bazaar|gallery|hub|directory|catalog(ue)?|index|radar|mall)([-_.]|$)/
+
+/** A bare market segment, which every market names somewhere in its package. */
+const BARE_MARKET_RE = /(^|[/@._-])(market|marketplace)([-_.]|$)/
+
+/**
+ * Prose that says the plugin itself is the market.
+ *
+ * Used only for a package that names a hub or a mall without the word plugin
+ * (dsh-hub-3, dsh-hub-plugin, dsh-mall): the package name alone cannot decide
+ * those, and the description can. The phrase is exact — "plugin market", "插件
+ * 市场", "plugin store" — so a plugin that merely mentions a market stays.
+ */
+const PLUGIN_MARKET_PHRASE_RE = /(plugin|插件)\s*(market|marketplace|store|shop|hub|directory|catalog(ue)?|index|mall|市场|商店|商城|目录|索引|中心)/i
+
+/**
+ * Package names whose prose names a market without being one.
+ *
+ * Read from the description matches, one by one: a manager that lists a market
+ * among its features (dsh-web-plugin-manager), an asset market (dsh-skin-market),
+ * a desktop client shipping a market (dsh-vps), a safety gate or a publish tool
+ * for a market, and a plugin that merely mentions where it is listed. The asset
+ * words are read because those markets sell a skin, a prompt or a skill, and the
+ * catalogue's subject is plugins.
+ */
+const NOT_A_PLUGIN_MARKET_NAME_RE =
+  /(skin|prompt|skill|mcp|pet|persona|avatar|meme|theme|model|token|manager|installer|install|safety|gate|publish|slipway|reel|console|panel|menu|center|centre|toggle|sync|backup|overview|research|enhancement|suite|public|desktop|vps|whale|food|stash|need|sciwork|lighthouse|golden|brutal)/
+
+/** Chinese names: 插件市场 / 插件商店 / 插件索引 … */
+const PLUGIN_MARKET_CN_RE = /插件\s*(市场|商店|商城|目录|索引|中心|雷达)/
+
+/**
+ * Package names whose market or hub word means something else.
+ *
+ * Each one was read before being listed: a stock quote feed (行情), a skin or
+ * prompt or skill store (markets for assets, not for plugins), an agent-pack
+ * bundle, an MCP server for an external marketplace, a storefront-account
+ * manager, a market-research plugin, and three tools that manage or gate
+ * plugins without listing a catalogue.
+ */
+const NOT_A_PLUGIN_MARKET = new Set([
+  // 行情: the word names the stock market.
+  'dsh-stock-market',
+  'dsh-market-lens',
+  'dsh-market-dock',
+  'dsh-market-watching',
+  'dsh-market-quote',
+  'dsh-market-radar',
+  'dsh-tool-market-data',
+  'dsh-hhxg-market',
+  'financial-market-analysis',
+  'snowmountain-market',
+  // Asset stores: skins, prompts, skills, MCP servers, desk pets, agent packs.
+  'dsh-skin-market',
+  'dsh-prompt-market',
+  'dsh-skill-market',
+  'dsh-skills-market',
+  'dsh-skills-marketplace',
+  'dsh-mcp-market',
+  'dsh-pet-market',
+  'dsh-plugin-petdex-market',
+  'dsh-agency-market',
+  'dsh-bridge-market',
+  'dsh-skillhub-market',
+  'dsh-skill-mcp-market',
+  'ru-marketplace-mcp',
+  // Streaming-account shops: the word names the consumer market.
+  'dsh-stream-market',
+  // Tools that manage or gate plugins, without listing a catalogue.
+  'dsh-plugin-hub',
+  'universal-plugin-hub',
+  'dsh-agent-plugins-market',
+  'dsh-plugin-shop-accounts',
+  'dsh-plugin-market-intelligence',
+  'dsh-stream-market',
+])
+
+/**
+ * Whether a catalogue entry is a plugin market rather than a plugin.
+ *
+ * The package name is the decisive signal: 94 of the 95 names matching the
+ * pattern are markets. The exceptions are named in the set above, because the
+ * word is shared with something else. A feed publishes one entry per
+ * repository, so the same market often appears under several ids
+ * (dsh-plugin-market, dsh-plugin-market-2, …); every one is flagged, since the
+ * list hides each card it renders.
+ *
+ * @param packageName - the npm package the entry installs from, or ''.
+ * @param alias - the feed alias, which is usually the package name.
+ * @param name - the repository name.
+ * @returns whether the entry is a plugin market.
+ */
+export function isPluginMarket(packageName, alias, name) {
+  const candidates = [packageName, alias].map((value) => (typeof value === 'string' ? value : '').toLowerCase())
+  if (candidates.some((value) => value !== '' && NOT_A_PLUGIN_MARKET.has(value))) return false
+  for (const value of candidates) {
+    if (value === '') continue
+    if (PLUGIN_MARKET_CN_RE.test(value) || PLUGIN_MARKET_RE.test(value) || BARE_MARKET_RE.test(value)) return true
+  }
+  // The repository name is weaker (a plugin gating tool may be called a hub),
+  // so it only decides when neither identity names a package at all.
+  const repo = typeof name === 'string' ? name.toLowerCase() : ''
+  if (repo === '' || NOT_A_PLUGIN_MARKET.has(repo)) return false
+  return PLUGIN_MARKET_CN_RE.test(repo) || PLUGIN_MARKET_RE.test(repo) || BARE_MARKET_RE.test(repo)
+}
+
+/**
  * The name a renamed or merged plugin now uses.
  *
  * The feed keeps the entry under its old name and records only the new repository
@@ -209,6 +326,13 @@ export function normalize(entry) {
     avatarOwner: owner,
     /** The publisher, so the panel can list everything one author made. */
     author: authorOf(alias, owner),
+    /**
+     * Whether this entry is a plugin market rather than a plugin.
+     *
+     * Computed once here, while the package name is adjacent, and read by the
+     * list so a browsing page can leave the markets for a search to find.
+     */
+    pluginMarket: isPluginMarket(packageNameOf({ installSpec: installMatch ? installMatch[2] : null, alias }), alias, name),
     // The summary is part of the visible copy, so a search matches what the reader sees.
     searchText: `${name}\u0000${alias}\u0000${description}\u0000${summary === null ? '' : summary.text}\u0000${(entry.topics || []).join(' ')}`.toLowerCase(),
   }
@@ -289,6 +413,23 @@ export function buildIndex(entries) {
     const record = normalize(entry)
     if (record === null) continue
     record.packageName = packageNameOf(record)
+    // A market is a plugin: an ecosystem entry this panel cannot install is not one,
+    // whatever its name says, and the rule keeps the flag out of those rows.
+    record.isMarket = record.kind === 'plugin' && isPluginMarket(record.packageName, record.alias, record.name)
+    /*
+     * A market that does not say so in its package name.
+     *
+     * dsh-hub-3, dsh-hub-plugin and dsh-mall install from a package that names the
+     * market without the word plugin, so the description is read for them alone — and
+     * only for a phrase that says "plugin market", never for the bare word.
+     */
+    if (!record.isMarket && record.packageName !== '') {
+      const market = record.summary === null ? '' : record.summary.text
+      record.isMarket =
+        PLUGIN_MARKET_PHRASE_RE.test(`${record.description} ${market}`) &&
+        !NOT_A_PLUGIN_MARKET.has(record.packageName) &&
+        !NOT_A_PLUGIN_MARKET_NAME_RE.test(record.packageName)
+    }
     normalized.push(record)
     byId.set(record.id, record)
     if (record.packageName !== '' && !byPackage.has(record.packageName)) {
@@ -304,7 +445,15 @@ export function buildIndex(entries) {
    * cannot serve a stale order.
    */
   const visible = normalized.filter((record) => record.healthStatus === 'ok')
-  return { entries: normalized, byId, byPackage, visible, orderCache: new Map() }
+  /*
+   * The same list without the plugin markets, for a browsing page.
+   *
+   * Markets rank high (they are popular, well verified, and installable), so the
+   * default order fills with plugins that only re-list the catalogue. The list
+   * reads this pool unless the reader is searching; a search still reaches them.
+   */
+  const browsable = visible.filter((record) => record.isMarket !== true)
+  return { entries: normalized, byId, byPackage, visible, browsable, orderCache: new Map() }
 }
 
 /**
@@ -317,19 +466,22 @@ export function buildIndex(entries) {
  * @param {any} index - built index.
  * @param {string} order - sort key.
  * @param {string[]} kinds - kinds to include; empty means every kind.
+ * @param {number[]} levels - verification rungs to include; empty means every rung.
+ * @param {boolean} markets - whether the plugin markets belong in the list.
  * @returns {any[]} the sorted list (shared, do not mutate).
  */
-function sortedVisible(index, order, kinds = [], levels = []) {
+function sortedVisible(index, order, kinds = [], levels = [], markets = false) {
   // Sorted so `plugin,ecosystem-plugin` and `ecosystem-plugin,plugin` share one entry.
   const kindKey = kinds.length === 0 ? '*' : [...kinds].sort().join(',')
   const levelKey = levels.length === 0 ? '*' : [...levels].sort((a, b) => a - b).join(',')
-  const key = `${order}|${kindKey}|${levelKey}`
+  const key = `${order}|${kindKey}|${levelKey}|${markets ? 'markets' : ''}`
   const cached = index.orderCache.get(key)
   if (cached !== undefined) return cached
 
   const kindSet = kinds.length === 0 ? null : new Set(kinds)
   const levelSet = levels.length === 0 ? null : new Set(levels)
-  const pool = index.visible.filter(
+  const source = markets ? index.visible : index.browsable
+  const pool = source.filter(
     (entry) =>
       (kindSet === null || kindSet.has(entry.kind)) &&
       (levelSet === null || levelSet.has(entry.level)),
@@ -629,6 +781,20 @@ export function query(index, params) {
    */
   const health = new Set(listParam(params.get('health')))
   const order = text !== '' && params.get('sort') === null ? 'relevance' : params.get('sort') || 'stars'
+  /**
+   * Whether the plugin markets belong in this page.
+   *
+   * A market lists the same catalogue this page is drawn from, so leaving them in
+   * pushes the plugins themselves off the first screen. The default is therefore to
+   * keep them out of an unfiltered list and to include them as soon as the reader
+   * searches, or asks for them. An explicit market=1 always shows them and market=0
+   * always hides them, which is how the panel's one link and a shared URL both work.
+   *
+   * A facet does not include them: a kind, a level and a domain travel in every request
+   * the panel makes, so treating them as a narrowing would bring the markets back on the
+   * page this rule exists to clear.
+   */
+  const marketsVisible = params.get('market') === '1' || (params.get('market') !== '0' && text !== '')
 
   /*
    * Whether only facets narrow the list.
@@ -639,6 +805,7 @@ export function query(index, params) {
    */
   const facetOnly =
     text === '' &&
+    params.get('market') !== '1' &&
     risks.size === 0 &&
     domains.size === 0 &&
     authors.size === 0 &&
@@ -653,6 +820,7 @@ export function query(index, params) {
       order,
       kinds.size === 0 ? [] : [...kinds],
       levels.size === 0 ? [] : [...levels],
+      false,
     )
     const offset = Math.max(0, Math.min(Number(params.get('offset') || '0') || 0, Math.max(0, all.length - 1)))
     const limit = Math.max(1, Math.min(Number(params.get('limit') || '50') || 50, 200))
@@ -681,6 +849,7 @@ export function query(index, params) {
     } else if (entry.healthStatus !== 'ok') {
       continue
     }
+    if (entry.isMarket === true && !marketsVisible) continue
     if (levels.size > 0 && !levels.has(entry.level)) continue
     if (risks.size > 0 && !risks.has(entry.riskLevel)) continue
     if (kinds.size > 0 && !kinds.has(entry.kind)) continue

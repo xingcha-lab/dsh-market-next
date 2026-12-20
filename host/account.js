@@ -1,0 +1,752 @@
+/**
+ * The Host's half of the account: the token file, the device identity, and the facts
+ * about what this machine has installed.
+ *
+ * Only three things live here, because only three things must not cross the renderer:
+ * the refresh token (which never reaches the panel after login), the profile inventory
+ * (which the Host already knows how to read), and the sync base (the last state both
+ * sides agreed on). Everything else is a direct call from the panel to dsh.so.
+ *
+ * The token file is the one secret this plugin writes: `$DSH_HOME/dsh-market-next/auth.json`,
+ * mode 0600 (ACL-tightened on Windows), always written atomically.
+ */
+
+import { execFileSync } from 'node:child_process'
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { hostname } from 'node:os'
+import path from 'node:path'
+
+import { AI_FILE_NAME, aiStatusOf, buildAiConfig, generateAiCopy, sanitizePluginFacts } from './ai-copy.js'
+import { DEFAULT_CLOUD_BASE_URL, normalizeCloudBaseUrl, resolveCloudBaseUrl } from './cloud-base.js'
+import { STORE_DIR } from './paths.js'
+import { ensureSourceId } from './source-id.js'
+
+/** The default location of the token file. */
+export const AUTH_FILE_NAME = 'auth.json'
+
+/** The default location of the three-way merge base. */
+export const BASE_FILE_NAME = 'sync-base.json'
+
+/** The default location of the Host-side sync preferences. */
+export const SETTINGS_FILE_NAME = 'sync-settings.json'
+
+/**
+ * Where the panel-authenticated calls to dsh.so go when no override is injected.
+ *
+ * Re-exported from `./cloud-base.js` on purpose: the Host keeps exactly one literal for
+ * the official prefix, so the validator and the fallback can never disagree.
+ */
+export const DEFAULT_CLOUD_BASE = DEFAULT_CLOUD_BASE_URL
+
+/** The largest JSON body any account route accepts. */
+const MAX_ACCOUNT_BODY = 256 * 1024
+
+/** Version stamped into every file this module writes, so a future shape can migrate. */
+const FILE_VERSION = 1
+
+/**
+ * A spec that only resolves on this machine. Mirrors `isLocalSpec` in `src/api/cloud-types.ts`;
+ * the Host cannot import TypeScript, and the authoritative filter is still the panel's.
+ */
+const LOCAL_SPEC = /^(?:link|file|workspace):/i
+const LOCAL_PATH = /^(?:\.{1,2}(?:[\\/]|$)|~[\\/]|[\\/]|\\\\|[a-z]:[\\/])/i
+const ANY_PROTOCOL = /^[a-z][a-z0-9+.-]*:/i
+
+/**
+ * Whether a spec is machine-local.
+ *
+ * @param {unknown} spec - the install spec.
+ * @returns {boolean} true when it cannot resolve elsewhere.
+ */
+export function isLocalSpec(spec) {
+  const value = typeof spec === 'string' ? spec.trim() : ''
+  if (value === '') return false
+  if (LOCAL_SPEC.test(value)) return true
+  if (LOCAL_PATH.test(value)) return true
+  if (ANY_PROTOCOL.test(value)) return false
+  return /\.(?:tgz|tar\.gz|tar|zip)(?:$|[?#])/i.test(value)
+}
+
+/**
+ * The origin label for one inventory row.
+ *
+ * @param {string} spec - the install spec.
+ * @returns {'local'|'git'|'remote-tarball'|'registry'} the origin.
+ */
+export function originOfSpec(spec) {
+  const value = typeof spec === 'string' ? spec.trim() : ''
+  if (isLocalSpec(value)) return 'local'
+  if (/^(?:git(?:\+[a-z]+)?:|github:|git@)/i.test(value)) return 'git'
+  if (/\.(?:tgz|tar\.gz|tar|zip)(?:$|[?#])/i.test(value) || /^https?:\/\/[^\s]+\.git(?:$|[?#])/i.test(value)) {
+    return 'remote-tarball'
+  }
+  return 'registry'
+}
+
+/**
+ * The store directory for one call, so a check can use a temporary home.
+ *
+ * @param {string|undefined} dir - an explicit directory.
+ * @returns {string} the directory in use.
+ */
+export function storeDirOf(dir) {
+  return typeof dir === 'string' && dir !== '' ? dir : STORE_DIR
+}
+
+/**
+ * @param {string|undefined} dir - explicit store directory.
+ * @returns {string} the auth file path.
+ */
+export function authFile(dir) {
+  return path.join(storeDirOf(dir), AUTH_FILE_NAME)
+}
+
+/**
+ * @param {string|undefined} dir - explicit store directory.
+ * @returns {string} the base file path.
+ */
+export function baseFile(dir) {
+  return path.join(storeDirOf(dir), BASE_FILE_NAME)
+}
+
+/**
+ * @param {string|undefined} dir - explicit store directory.
+ * @returns {string} the settings file path.
+ */
+export function settingsFile(dir) {
+  return path.join(storeDirOf(dir), SETTINGS_FILE_NAME)
+}
+
+/**
+ * @param {string|undefined} dir - explicit store directory.
+ * @returns {string} the user-enabled AI copy config path.
+ */
+function aiFile(dir) {
+  return path.join(storeDirOf(dir), AI_FILE_NAME)
+}
+
+/**
+ * Read the stored AI copy config for the Host's own use. It is never sent back whole.
+ *
+ * @param {string|undefined} dir - explicit store directory.
+ * @returns {any|null} the config, or null when absent/corrupt.
+ */
+function readAiConfig(dir) {
+  const value = readJson(aiFile(dir))
+  return value !== null && typeof value === 'object' ? value : null
+}
+
+/**
+ * Read a JSON file, treating absent or corrupt content as absent.
+ *
+ * @param {string} file - path.
+ * @returns {any|null} the parsed value, or null.
+ */
+function readJson(file) {
+  try {
+    if (!existsSync(file)) return null
+    return JSON.parse(readFileSync(file, 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Tighten one file to its owner.
+ *
+ * `chmod` does nothing useful on Windows, where the owner-only guarantee comes from
+ * `icacls`; both are best effort, because a token file that cannot be tightened is
+ * still better than one that cannot be written (and the failure is reported).
+ *
+ * @param {string} file - path.
+ * @returns {boolean} whether the tightening appeared to work.
+ */
+export function enforcePrivate(file) {
+  try {
+    if (process.platform === 'win32') {
+      const user = process.env.USERNAME || process.env.USER || ''
+      if (user === '') return false
+      execFileSync('icacls', [file, '/inheritance:r', '/grant:r', `${user}:(R,W)`], { stdio: 'ignore' })
+      return true
+    }
+    chmodSync(file, 0o600)
+    return (statSync(file).mode & 0o777) === 0o600
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Write one file atomically, then tighten it.
+ *
+ * Atomic means a temporary sibling plus `rename`: a crash mid-write leaves the previous
+ * token file intact rather than a truncated one, which is the difference between
+ * "still signed in" and "must log in again".
+ *
+ * @param {string} file - destination.
+ * @param {unknown} value - JSON payload.
+ * @returns {boolean} whether the owner-only tightening succeeded.
+ */
+export function writeJsonPrivate(file, value) {
+  mkdirSync(path.dirname(file), { recursive: true })
+  const temp = `${file}.${process.pid}.${Date.now()}.tmp`
+  writeFileSync(temp, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 })
+  renameSync(temp, file)
+  return enforcePrivate(file)
+}
+
+/**
+ * Write one file atomically without tightening it (the base holds no secret).
+ *
+ * @param {string} file - destination.
+ * @param {unknown} value - JSON payload.
+ * @returns {void}
+ */
+function writeJson(file, value) {
+  mkdirSync(path.dirname(file), { recursive: true })
+  const temp = `${file}.${process.pid}.${Date.now()}.tmp`
+  writeFileSync(temp, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o644 })
+  renameSync(temp, file)
+}
+
+/**
+ * The device label the cloud shows. Hostnames routinely carry characters a manifest
+ * does not, and the limit is the cloud's 32 characters.
+ *
+ * @returns {string} a sanitized hostname.
+ */
+export function deviceName() {
+  const raw = (() => {
+    try {
+      return hostname()
+    } catch {
+      return 'dsh'
+    }
+  })()
+  const clean = String(raw).replace(/[^A-Za-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 32)
+  return clean === '' ? 'dsh-device' : clean
+}
+
+/**
+ * Read the stored session.
+ *
+ * @param {string|undefined} dir - explicit store directory.
+ * @returns {any|null} the auth file, or null.
+ */
+export function readAuth(dir) {
+  const value = readJson(authFile(dir))
+  return value !== null && typeof value === 'object' ? value : null
+}
+
+/**
+ * What the panel may see about the session.
+ *
+ * Both tokens are deliberately excluded: the access token is handed to the panel by
+ * {@link handleAccount} for its own in-memory use, and the refresh token never leaves
+ * the Host at all.
+ *
+ * @param {string|undefined} dir - explicit store directory.
+ * @returns {object} the sanitized session.
+ */
+/**
+ * The prefix a stored session was issued for.
+ *
+ * An `auth.json` written before the override existed has no `cloudBase`, and a corrupt
+ * value is not trusted: both mean the official default, which is what makes the field
+ * backwards compatible (AC-15).
+ *
+ * @param {any} auth - the stored session, or null.
+ * @returns {string} a usable prefix.
+ */
+export function cloudBaseOf(auth) {
+  const stored = auth !== null && typeof auth === 'object' ? auth.cloudBase : undefined
+  if (typeof stored !== 'string' || stored.trim() === '') return DEFAULT_CLOUD_BASE_URL
+  const outcome = normalizeCloudBaseUrl(stored)
+  return outcome.ok ? outcome.url : DEFAULT_CLOUD_BASE_URL
+}
+
+/**
+ * The normalized prefix the panel asked to store, or null when it asked for nothing.
+ *
+ * @param {unknown} raw - the panel's `cloudBase` field.
+ * @returns {string|null} a usable prefix, or null.
+ */
+function requestedCloudBase(raw) {
+  if (typeof raw !== 'string' || raw.trim() === '') return null
+  const outcome = normalizeCloudBaseUrl(raw)
+  return outcome.ok ? outcome.url : null
+}
+
+export function sessionSnapshot(dir) {
+  const auth = readAuth(dir)
+  if (auth === null || typeof auth.accessToken !== 'string' || auth.accessToken === '') {
+    return { signedIn: false }
+  }
+  return {
+    signedIn: true,
+    accessToken: auth.accessToken,
+    accessExpiresAt: typeof auth.accessExpiresAt === 'string' ? auth.accessExpiresAt : null,
+    user: auth.user && typeof auth.user === 'object' ? auth.user : null,
+    deviceId: typeof auth.deviceId === 'string' ? auth.deviceId : null,
+    publicComputer: auth.publicComputer === true,
+    cloudBase: cloudBaseOf(auth),
+  }
+}
+
+/**
+ * Store a freshly issued session.
+ *
+ * A concurrent panel window may have written a newer session already; the file carries
+ * its own `updatedAt` and the older write is dropped rather than overwriting the newer
+ * one (two windows must not log each other out).
+ *
+ * @param {any} body - the panel's payload.
+ * @param {{dir?: string, now?: () => string}} options - store directory and clock.
+ * @returns {{ok: true, stale?: boolean, tightened?: boolean}} the outcome.
+ */
+export function writeAuth(body, options = {}) {
+  const now = options.now ?? (() => new Date().toISOString())
+  const file = authFile(options.dir)
+  const existing = readAuth(options.dir)
+  /*
+   * The source prefix belongs to the session: a write that carries one is normalized and
+   * wins, a write that carries none (or an unusable one) keeps whatever the file already
+   * says, and only a brand-new session with neither falls back to the official default.
+   */
+  const cloudBase = requestedCloudBase(body.cloudBase) ?? cloudBaseOf(existing)
+  const incoming = {
+    version: FILE_VERSION,
+    deviceId: typeof body.deviceId === 'string' ? body.deviceId : '',
+    publicComputer: body.publicComputer === true,
+    accessToken: typeof body.accessToken === 'string' ? body.accessToken : '',
+    accessExpiresAt: typeof body.accessExpiresAt === 'string' ? body.accessExpiresAt : null,
+    refreshToken: typeof body.refreshToken === 'string' ? body.refreshToken : '',
+    refreshExpiresAt: typeof body.refreshExpiresAt === 'string' ? body.refreshExpiresAt : null,
+    user: body.user && typeof body.user === 'object' ? body.user : null,
+    cloudBase,
+    updatedAt: typeof body.updatedAt === 'string' && Number.isFinite(Date.parse(body.updatedAt)) ? body.updatedAt : now(),
+  }
+  if (incoming.accessToken === '') return { ok: true, stale: true }
+  if (existing !== null) {
+    const existingAt = typeof existing.updatedAt === 'string' ? Date.parse(existing.updatedAt) : 0
+    const incomingAt = Date.parse(incoming.updatedAt)
+    if (Number.isFinite(existingAt) && Number.isFinite(incomingAt) && existingAt > incomingAt) {
+      return { ok: true, stale: true }
+    }
+  }
+  const tightened = writeJsonPrivate(file, incoming)
+  return { ok: true, tightened }
+}
+
+/**
+ * Forget the session locally (AC-9). The cloud side is the panel's logout call.
+ *
+ * @param {string|undefined} dir - explicit store directory.
+ * @returns {void}
+ */
+export function clearAuth(dir) {
+  try {
+    rmSync(authFile(dir), { force: true })
+  } catch {
+    /* an unreadable file is already forgotten */
+  }
+}
+
+/**
+ * Exchange the stored refresh token for a new pair.
+ *
+ * The refresh token is only ever sent from here: no request the panel makes carries it.
+ * On `token_reuse` the local session is cleared, because the server has just revoked the
+ * device on the assumption that the token leaked.
+ *
+ * @param {{dir?: string, fetchImpl?: typeof fetch, cloudBase?: string, now?: () => string}} options - injectables.
+ * @returns {Promise<{ok: true, accessToken: string, accessExpiresAt: string|null}|{ok: false, code: string, message: string}>} the outcome.
+ */
+export async function refreshSession(options = {}) {
+  const auth = readAuth(options.dir)
+  if (auth === null || typeof auth.refreshToken !== 'string' || auth.refreshToken === '') {
+    return { ok: false, code: 'signed-out', message: 'no refresh token is stored' }
+  }
+  const fetchImpl = options.fetchImpl ?? fetch
+  /*
+   * A caller that names a prefix gets it validated here too: the route validates, but a
+   * script calling this function directly must not be able to aim the refresh token at
+   * an arbitrary or malformed URL.
+   */
+  const resolved = resolveCloudBaseUrl(options.cloudBase)
+  if (resolved.source === 'invalid') {
+    return { ok: false, code: 'invalid-base-url', message: `the cloud base URL is not usable: ${resolved.reason}` }
+  }
+  const base = resolved.url
+  let response
+  try {
+    response = await fetchImpl(`${base}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ refresh_token: auth.refreshToken }),
+      signal: AbortSignal.timeout(15000),
+    })
+  } catch (error) {
+    return { ok: false, code: 'unreachable', message: error instanceof Error ? error.message : String(error) }
+  }
+  let payload = null
+  try {
+    payload = await response.json()
+  } catch {
+    payload = null
+  }
+  if (!response.ok) {
+    const code = payload && payload.error && typeof payload.error.code === 'string' ? payload.error.code : 'unauthorized'
+    if (code === 'token_reuse') clearAuth(options.dir)
+    const message = payload && payload.error && typeof payload.error.message === 'string' ? payload.error.message : `refresh failed with ${response.status}`
+    return { ok: false, code, message }
+  }
+  const accessToken = payload && typeof payload.accessToken === 'string' ? payload.accessToken : ''
+  if (accessToken === '') return { ok: false, code: 'unauthorized', message: 'the server returned no access token' }
+  const expiresIn = payload && Number.isFinite(Number(payload.expiresIn)) ? Number(payload.expiresIn) : 3600
+  const now = options.now ?? (() => new Date().toISOString())
+  const accessExpiresAt = new Date(Date.parse(now()) + expiresIn * 1000).toISOString()
+  const next = {
+    ...auth,
+    version: FILE_VERSION,
+    accessToken,
+    accessExpiresAt,
+    refreshToken: payload && typeof payload.refreshToken === 'string' ? payload.refreshToken : auth.refreshToken,
+    updatedAt: now(),
+  }
+  writeJsonPrivate(authFile(options.dir), next)
+  return { ok: true, accessToken, accessExpiresAt }
+}
+
+/**
+ * This machine's installable inventory.
+ *
+ * Whitelist only: name, version, spec and origin. Enabled state and favourites are the
+ * panel's business (they come from the bundle list and its own store), so the Host does
+ * not pretend to know them.
+ *
+ * @param {{dir?: string, dependencies?: () => Promise<any[]>|any[]}} options - injectables.
+ * @returns {Promise<{items: {name: string, version: string, spec: string, origin: string}[], device: {id: string|null, name: string}}>} the inventory.
+ */
+export async function inventory(options = {}) {
+  let rows = []
+  try {
+    rows = (await (options.dependencies ?? (() => []))()) ?? []
+  } catch {
+    rows = []
+  }
+  const items = []
+  const seen = new Set()
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (row === null || typeof row !== 'object') continue
+    const name = typeof row.name === 'string' ? row.name.trim() : ''
+    if (name === '' || seen.has(name.toLowerCase())) continue
+    seen.add(name.toLowerCase())
+    const spec = typeof row.spec === 'string' ? row.spec.trim() : ''
+    items.push({
+      name,
+      version: typeof row.version === 'string' ? row.version.trim() : '',
+      spec,
+      origin: originOfSpec(spec),
+    })
+  }
+  const id = await ensureSourceId()
+  return { items, device: { id: id === null ? null : String(id), name: deviceName() } }
+}
+
+/**
+ * The stored merge base.
+ *
+ * @param {string|undefined} dir - explicit store directory.
+ * @returns {{etag: string, syncedAt: string|null, items: any[]}|null} the base, or null.
+ */
+export function readBase(dir) {
+  const value = readJson(baseFile(dir))
+  if (value === null || typeof value !== 'object' || !Array.isArray(value.items)) return null
+  return {
+    etag: typeof value.etag === 'string' ? value.etag : '',
+    syncedAt: typeof value.syncedAt === 'string' ? value.syncedAt : null,
+    items: value.items,
+  }
+}
+
+/**
+ * Store the merge base. It holds no secret, so it is written 0644.
+ *
+ * @param {any} body - {etag, items, syncedAt, deviceId}.
+ * @param {{dir?: string, now?: () => string}} options - injectables.
+ * @returns {{ok: true, count: number}} the outcome.
+ */
+/**
+ * Forget the merge base.
+ *
+ * A different prefix is a different remote list: keeping the etag and items would let the
+ * next sync claim a shared history it never had (and an empty base must not be written,
+ * or it would pass for a successful sync).
+ *
+ * @param {string|undefined} dir - explicit store directory.
+ * @returns {void}
+ */
+export function clearBase(dir) {
+  try {
+    rmSync(baseFile(dir), { force: true })
+  } catch {
+    /* an unreadable base is already forgotten */
+  }
+}
+
+export function writeBase(body, options = {}) {
+  const now = options.now ?? (() => new Date().toISOString())
+  const items = Array.isArray(body.items) ? body.items : []
+  const value = {
+    version: FILE_VERSION,
+    etag: typeof body.etag === 'string' ? body.etag : '',
+    deviceId: typeof body.deviceId === 'string' ? body.deviceId : '',
+    syncedAt: typeof body.syncedAt === 'string' ? body.syncedAt : now(),
+    items,
+  }
+  writeJson(baseFile(options.dir), value)
+  return { ok: true, count: items.length }
+}
+
+/**
+ * The Host-side sync preference.
+ *
+ * @param {string|undefined} dir - explicit store directory.
+ * @returns {{auto: boolean}} the setting, defaulting to off (AC-15).
+ */
+export function readSettings(dir) {
+  const value = readJson(settingsFile(dir))
+  return { auto: value !== null && typeof value === 'object' && value.auto === true }
+}
+
+/**
+ * Store the Host-side sync preference.
+ *
+ * @param {any} body - {auto}.
+ * @param {{dir?: string}} options - injectables.
+ * @returns {{ok: true, auto: boolean}} the accepted value.
+ */
+export function writeSettings(body, options = {}) {
+  const auto = body.auto === true
+  writeJson(settingsFile(options.dir), { version: FILE_VERSION, auto, updatedAt: new Date().toISOString() })
+  return { ok: true, auto }
+}
+
+/**
+ * Read one JSON request body with a byte ceiling.
+ *
+ * @param {import('node:http').IncomingMessage} request - the request.
+ * @param {number} limit - maximum bytes.
+ * @returns {Promise<any>} the parsed body.
+ */
+function readJsonRequest(request, limit) {
+  return new Promise((resolve, reject) => {
+    let size = 0
+    let settled = false
+    const chunks = []
+    request.on('data', (chunk) => {
+      if (settled) return
+      size += chunk.length
+      if (size > limit) {
+        settled = true
+        reject(new Error('body too large'))
+        request.destroy()
+        return
+      }
+      chunks.push(chunk)
+    })
+    request.on('end', () => {
+      if (settled) return
+      settled = true
+      const text = Buffer.concat(chunks).toString('utf8').trim()
+      if (text === '') {
+        resolve({})
+        return
+      }
+      try {
+        resolve(JSON.parse(text))
+      } catch {
+        reject(new Error('body is not JSON'))
+      }
+    })
+    request.on('error', (error) => {
+      if (settled) return
+      settled = true
+      reject(error)
+    })
+  })
+}
+
+/**
+ * Read a request body only when the request says it carries one.
+ *
+ * `/account/refresh` used to take no body at all; a panel older than the override posts
+ * nothing, and a guarded read keeps that case from waiting on a stream that never ends.
+ *
+ * @param {import('node:http').IncomingMessage} request - the request.
+ * @param {number} limit - maximum bytes.
+ * @returns {Promise<any|null>} the parsed body, or null when there is none.
+ */
+async function readBodyIfPresent(request, limit) {
+  const length = Number(request.headers ? request.headers['content-length'] : 0)
+  if (!Number.isFinite(length) || length <= 0) return null
+  return readJsonRequest(request, limit)
+}
+
+/**
+ * Answer one `/account` route.
+ *
+ * Inserted at the top of `handle()` as an exact method+path table, so every existing
+ * route keeps its behaviour: nothing here is a prefix match over the catalogue routes.
+ *
+ * @param {import('node:http').IncomingMessage} request - incoming request.
+ * @param {import('node:http').ServerResponse} response - outgoing response.
+ * @param {string} route - path below `/account` (`''` or `'/session'`…).
+ * @param {any} deps - host dependencies: sendJson, sameOrigin, dependencies, accountDir, fetchImpl, now, cloudBase (the prefix an older panel's refresh falls back to).
+ * @returns {Promise<void>} resolves once answered.
+ */
+export async function handleAccount(request, response, route, deps) {
+  const send = deps.sendJson
+  const sameOrigin = deps.sameOrigin ?? (() => true)
+  const dir = deps.accountDir
+  const method = request.method || 'GET'
+  const path_ = route === '' || route === '/' ? '/' : route.replace(/\/+$/, '')
+
+  if (!sameOrigin(request)) {
+    send(response, 403, { ok: false, code: 'origin-not-allowed', error: 'cross-origin account access refused' },
+    )
+    return
+  }
+
+  const write = method === 'PUT' || method === 'POST' || method === 'DELETE'
+
+  try {
+    if (path_ === '/session') {
+      if (method === 'GET' || method === 'HEAD') {
+        send(response, 200, { ok: true, data: sessionSnapshot(dir) })
+        return
+      }
+      if (method === 'PUT') {
+        const body = await readJsonRequest(request, MAX_ACCOUNT_BODY)
+        const candidate = body !== null && typeof body === 'object' ? body.cloudBase : undefined
+        if (typeof candidate === 'string' && candidate.trim() !== '' && !normalizeCloudBaseUrl(candidate).ok) {
+          send(response, 400, { ok: false, code: 'invalid-base-url', error: 'cloudBase is not a usable http(s) prefix' })
+          return
+        }
+        const outcome = writeAuth(body, { dir, now: deps.now })
+        send(response, 200, { ok: true, data: outcome })
+        return
+      }
+      if (method === 'DELETE') {
+        clearAuth(dir)
+        send(response, 204, { ok: true })
+        return
+      }
+    }
+    if (path_ === '/refresh' && method === 'POST') {
+      const body = await readBodyIfPresent(request, MAX_ACCOUNT_BODY)
+      const requested = body !== null && typeof body === 'object' ? body.baseUrl : undefined
+      /*
+       * The stored session names the prefix it was issued for, and that is the last word
+       * when nobody else names one: a refresh token must never be offered to a different
+       * environment than the one that minted it (AC-13). Without this fallback a caller
+       * that omits baseUrl — an older panel, a script — would send a local session's token
+       * to the official API and get it revoked.
+       */
+      let cloudBase = deps.cloudBase ?? cloudBaseOf(readAuth(dir))
+      if (typeof requested === 'string' && requested.trim() !== '') {
+        const normalized = normalizeCloudBaseUrl(requested)
+        if (!normalized.ok) {
+          /* Nothing is fetched: a bad prefix must not receive the refresh token. */
+          send(response, 400, { ok: false, code: 'invalid-base-url', error: 'baseUrl is not a usable http(s) prefix' })
+          return
+        }
+        cloudBase = normalized.url
+      }
+      const outcome = await refreshSession({ dir, fetchImpl: deps.fetchImpl, cloudBase, now: deps.now })
+      send(response, outcome.ok ? 200 : 401, outcome.ok ? { ok: true, data: outcome } : { ok: false, ...outcome })
+      return
+    }
+    if (path_ === '/inventory' && (method === 'GET' || method === 'HEAD')) {
+      const data = await inventory({ dir, dependencies: deps.dependencies })
+      send(response, 200, { ok: true, data })
+      return
+    }
+    if (path_ === '/base') {
+      if (method === 'GET' || method === 'HEAD') {
+        send(response, 200, { ok: true, data: { base: readBase(dir) } })
+        return
+      }
+      if (method === 'PUT') {
+        const body = await readJsonRequest(request, MAX_ACCOUNT_BODY)
+        send(response, 200, { ok: true, data: writeBase(body, { dir, now: deps.now }) })
+        return
+      }
+      if (method === 'DELETE') {
+        clearBase(dir)
+        send(response, 204, { ok: true })
+        return
+      }
+    }
+    if (path_ === '/settings') {
+      if (method === 'GET' || method === 'HEAD') {
+        send(response, 200, { ok: true, data: readSettings(dir) })
+        return
+      }
+      if (method === 'PUT') {
+        const body = await readJsonRequest(request, MAX_ACCOUNT_BODY)
+        send(response, 200, { ok: true, data: writeSettings(body, { dir }) })
+        return
+      }
+    }
+    if (path_ === '/ai') {
+      if (method === 'GET' || method === 'HEAD') {
+        send(response, 200, { ok: true, data: aiStatusOf(readAiConfig(dir)) })
+        return
+      }
+      if (method === 'PUT') {
+        const body = await readJsonRequest(request, MAX_ACCOUNT_BODY)
+        const now = typeof deps.now === 'string' ? deps.now : new Date().toISOString()
+        const built = buildAiConfig(body, readAiConfig(dir), now)
+        if (!built.ok) {
+          send(response, 400, { ok: false, code: built.code, error: built.error })
+          return
+        }
+        writeJsonPrivate(aiFile(dir), built.config)
+        send(response, 200, { ok: true, data: aiStatusOf(built.config) })
+        return
+      }
+      if (method === 'DELETE') {
+        rmSync(aiFile(dir), { force: true })
+        send(response, 200, { ok: true, data: aiStatusOf(null) })
+        return
+      }
+    }
+    if (path_ === '/ai/generate' && method === 'POST') {
+      const body = await readJsonRequest(request, MAX_ACCOUNT_BODY)
+      const facts = sanitizePluginFacts(body !== null && typeof body === 'object' ? body.plugin : null)
+      if (facts === null) {
+        send(response, 400, { ok: false, code: 'invalid-facts', error: 'plugin facts are required' })
+        return
+      }
+      const stored = readAiConfig(dir)
+      if (!aiStatusOf(stored).enabled) {
+        send(response, 409, { ok: false, code: 'ai-not-configured', error: 'AI copy is not configured' })
+        return
+      }
+      const outcome = await generateAiCopy(stored, facts, { fetchImpl: deps.fetchImpl })
+      if (!outcome.ok) {
+        send(response, outcome.status, { ok: false, code: outcome.code, error: outcome.error })
+        return
+      }
+      send(response, 200, { ok: true, data: { hook: outcome.hook, reason: outcome.reason, model: stored.model, source: 'ai' } })
+      return
+    }
+    send(response, 404, { ok: false, code: 'not-found', error: `unknown account route ${method} ${path_}` })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    const tooLarge = message === 'body too large'
+    send(response, tooLarge ? 413 : 400, { ok: false, code: tooLarge ? 'body-too-large' : 'bad-request', error: message })
+  }
+}
