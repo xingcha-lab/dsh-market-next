@@ -32,7 +32,7 @@ try {
     logLevel: 'warning',
     jsx: 'automatic',
     jsxImportSource: 'react',
-    external: ['react', 'react/jsx-runtime'],
+    external: ['react', 'react/jsx-runtime', 'react-dom/server'],
   })
   await import(pathToFileURL(outfile).href)
 } finally {

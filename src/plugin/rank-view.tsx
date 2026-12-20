@@ -147,7 +147,7 @@ export function RankView({
 
       {showLoading && entries.length === 0 && <p className="dsh-market-next__muted">{t('loading')}</p>}
 
-      {!loading && entries.length === 0 && error === null && <p className="dsh-market-next__muted">{t('rankEmpty')}</p>}
+      {!loading && entries.length === 0 && error === null && <p className="dsh-market-next__muted">{t('noMatch')}</p>}
 
       <ol className="dsh-market-next__rank-list">
         {ordered.map((entry) => (

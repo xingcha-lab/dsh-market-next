@@ -271,11 +271,8 @@ const DICT: Record<string, Entry> = {
   shareCardQrWith: { zh: '带二维码', en: 'With QR' },
   copied: { zh: '已复制', en: 'Copied' },
   /** The npm board is computed from the catalogue, not curated — the line says so. */
-  npmBoardHint: {
-    zh: '累计下载 Top 200 · 仅通过 L5 运行验证且低风险',
-    en: 'Top 200 by lifetime downloads · L5 run-tested and low risk only',
-  },
-  rankFeedHint: { zh: '精选榜单 · 仅通过 L5 运行验证且低风险', en: 'Curated boards · L5 run-tested and low risk only' },
+  npmBoardHint: { zh: '累计下载 Top 200 · 本地索引计算', en: 'Top 200 by lifetime downloads, computed from the local catalogue' },
+  rankFeedHint: { zh: '精选榜单 · 人工收录', en: 'Curated boards' },
   rankBoard: { zh: '榜单分类', en: 'Leaderboard' },
   addPlugin: { zh: '添加插件', en: 'Add plugin' },
   addFromMarket: { zh: '从插件市场添加', en: 'Add from the plugin market' },
@@ -358,10 +355,6 @@ const DICT: Record<string, Entry> = {
   loading: { zh: '加载中…', en: 'Loading…' },
   showMore: { zh: '显示更多', en: 'Show more' },
   noMatch: { zh: '没有匹配的插件。', en: 'No plugin matches these filters.' },
-  rankEmpty: {
-    zh: '这个榜单暂时没有通过 L5 运行验证且低风险的插件。',
-    en: 'No plugin on this board has passed the L5 run check at low risk yet.',
-  },
   searchInstalled: { zh: '搜索已安装', en: 'Search installed' },
   rowsLabel: { zh: '挂载模块', en: 'Modules' },
   overridesLabel: { zh: '覆盖行', en: 'Overrides' },

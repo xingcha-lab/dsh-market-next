@@ -153,14 +153,7 @@ export function normalizeRankEntry(entry) {
 export function findRankEntry(document, name) {
   if (document === null || document === undefined) return null
   if (typeof name !== 'string' || name === '') return null
-  /*
-   * The lookup folds case: the board publishes a package name as it was spelled on npm,
-   * while a caller may hold the folded name from an install spec or a saved list, and the
-   * two must not be different plugins.
-   */
-  const wanted = name.trim().toLowerCase()
-  const folded = (value) => (typeof value === 'string' ? value.toLowerCase() : '')
-  const entry = document.entries.find((item) => folded(item.name) === wanted || folded(item.id) === wanted)
+  const entry = document.entries.find((item) => item.name === name || item.id === name)
   if (entry === undefined) return null
 
   // Labels ship as ids; the document holds their localized titles, so they are
@@ -174,75 +167,13 @@ export function findRankEntry(document, name) {
 }
 
 /**
- * One leaderboard row, shaped like a catalogue entry.
- *
- * The detail page renders a catalogue entry, and 799 of the 1,200 ranked rows are absent
- * from the catalogue: a board names npm packages while the index keys repository ids, so
- * a click on those rows had no page at all. This projection lets the same page render
- * from the row alone. It carries only what the board publishes — title, description,
- * stars, downloads, risk labels, the install target — and the fields that exist only in
- * a published document (alias, install command, dsh.so URL, verification rung) stay empty.
- * The rankOnly flag tells the page which of the two sources it is reading, so it can
- * withhold the conclusions a rung would justify.
- *
- * @param {any} entry - a normalized leaderboard entry.
- * @returns {any | null} the catalogue-shaped entry, or null without a name.
- */
-export function rankEntryAsCatalogueEntry(entry) {
-  if (entry === null || typeof entry !== 'object') return null
-  const name = typeof entry.name === 'string' ? entry.name.trim() : ''
-  if (name === '') return null
-  const spec = typeof entry.installSpec === 'string' && entry.installSpec !== '' ? entry.installSpec : null
-  const title = typeof entry.title === 'string' ? entry.title.trim() : ''
-  return {
-    id: name,
-    // No published document, so no alias: the page skips its document read when it is empty
-    // and hides every link that would need a dsh.so page.
-    alias: '',
-    name,
-    description: typeof entry.description === 'string' ? entry.description : '',
-    summary: null,
-    stars: typeof entry.stars === 'number' ? entry.stars : 0,
-    topics: [],
-    domain: null,
-    install: null,
-    installProfile: null,
-    installSpec: spec,
-    packageName: name.toLowerCase(),
-    kind: 'plugin',
-    isMarket: false,
-    source: typeof entry.repository === 'string' ? entry.repository : null,
-    download: null,
-    url: '',
-    level: 0,
-    levelRank: 0,
-    levelLabel: '',
-    dshRecords: null,
-    securityStatus: typeof entry.securityStatus === 'string' ? entry.securityStatus : 'unknown',
-    riskLevel: typeof entry.riskLevel === 'string' ? entry.riskLevel : 'unknown',
-    riskRank: 0,
-    healthStatus: 'ok',
-    renamedTo: null,
-    // The board's title is the only human-written name the feed publishes for this row, and
-    // it is the name the reader clicked, so it leads the page.
-    displayName: title === '' ? name : title,
-    avatarOwner: null,
-    author: typeof entry.author === 'string' && entry.author !== '' ? entry.author : null,
-    downloadsTotal: typeof entry.downloadsTotal === 'number' ? entry.downloadsTotal : null,
-    downloadsWeek: typeof entry.downloads === 'number' ? entry.downloads : null,
-    editorial: null,
-    rankOnly: true,
-  }
-}
-
-/**
  * One page of a leaderboard.
  *
  * Entries arrive ordered by board priority then rank, so a board's page is a slice of
  * the entries filed under it. `all` keeps the feed order across every board.
  *
  * @param {any} document - the leaderboard document.
- * @param {{ board?: string, offset?: number, limit?: number, eligible?: Set<string> | null }} options - board id, page, and the package names a board may show.
+ * @param {{ board?: string, offset?: number, limit?: number }} options - board id and page.
  * @returns {{ total: number, entries: any[], offset: number, limit: number, nextOffset: number | null, boards: any[] }} the page.
  */
 export function rankPage(document, options = {}) {
@@ -250,32 +181,24 @@ export function rankPage(document, options = {}) {
   const offset = Math.max(0, Math.trunc(options.offset ?? 0))
   const limit = Math.max(1, Math.min(Math.trunc(options.limit ?? 50), 200))
 
-  /*
-   * A board is a recommendation surface, so it carries only the entries the catalogue
-   * verified: L5 run check passed at a low risk. The gate applies to the counts and the
-   * paging as well as the rows — filtering after the slice would hand back short pages and
-   * counts that promise more than the board can show. A null set means the catalogue is not
-   * available to judge by (a bare unit test), and then nothing is gated.
-   */
-  const eligible = options.eligible instanceof Set ? options.eligible : null
-  const shown =
-    eligible === null ? document.entries : document.entries.filter((entry) => eligible.has(entry.name.toLowerCase()))
-
   const categories = document.metadata?.categories ?? {}
   const boards = Object.entries(categories).map(([id, declaration]) => ({
     id,
     title: localized(declaration?.title, 'zh'),
-    count: shown.filter((entry) => entry.category === id).length,
+    count: document.entries.filter((entry) => entry.category === id).length,
   }))
 
-  const matched = board === 'all' ? shown : shown.filter((entry) => entry.category === board)
+  const matched = board === 'all' ? document.entries : document.entries.filter((entry) => entry.category === board)
   const page = matched.slice(offset, offset + limit)
 
   // The feed numbers every entry in one sequence across all six boards (stars 1-200,
-  // star-gain 201-400, and so on). The gate leaves holes in that sequence, so every view
-  // numbers its rows from 1: `boardRank` is the position on the list a reader is looking
-  // at, while `rank` keeps the feed's number for anything that still needs it.
-  const entries = page.map((entry, index) => ({ ...entry, boardRank: offset + index + 1 }))
+  // star-gain 201-400, and so on), so a board read on its own would start at 201 and
+  // look broken. `rank` stays the feed's number; `boardRank` is the position on the
+  // selected board, which is what a reader expects to count from 1.
+  const entries =
+    board === 'all'
+      ? page
+      : page.map((entry, index) => ({ ...entry, boardRank: offset + index + 1 }))
 
   return {
     total: matched.length,

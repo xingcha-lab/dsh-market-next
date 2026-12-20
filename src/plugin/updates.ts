@@ -91,10 +91,12 @@ export interface CheckResult {
 /**
  * The rows worth offering as an update.
  *
- * A registry lists the installed version too, so "a version was found" is not the same as
- * "a newer version exists": naming the version already running would turn the reminder and
- * the rail count into decoration (design.md — 不把「可更新」当装饰). Only equality is
- * compared here, because the panel never offers a downgrade and has no range to reason with.
+ * The Host already answers `pluginManager/listVersions` with versions strictly newer than
+ * the installed one (it filters with `semver.gt`), so this is not what makes a list "newer".
+ * It states the panel's own promise, so that promise cannot rot if the Host's answer ever
+ * changes: a version equal to the one already running is never offered, never counted in
+ * the rail and never turned into the header reminder (design.md — 不把「可更新」当装饰).
+ * Downgrades are not compared, because the panel never offers one.
  *
  * @param rows - one result per checked bundle.
  * @returns the ones whose newest published version differs from the installed one.

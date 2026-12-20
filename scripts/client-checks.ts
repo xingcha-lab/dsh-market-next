@@ -5,6 +5,9 @@
 
 import assert from 'node:assert/strict'
 
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
 import { KINDS, RISKS, SORTS, orderDomains, type DshRecord, type MarketEntry } from '../src/api/types'
 import {
   activeFilterCount,
@@ -31,7 +34,7 @@ import { reportInstall } from '../src/api/report'
 import { DATA_LICENSE_ATTRIBUTION, DATA_LICENSE_NAME, DATA_LICENSE_SPDX, DATA_LICENSE_URL, NPMMIRROR_REGISTRY, REPORT_API_PREFIX } from '../constants.js'
 import { licenceIdOf, licenceNameOf, licenceUrlOf } from '../src/plugin/links'
 import { isOfficialBundle } from '../src/api/installation'
-import { ownerOfBundle } from '../src/plugin/installed'
+import { ownerOfBundle, ownerOfInstalledBundle } from '../src/plugin/installed'
 import { ownerOfRank } from '../src/plugin/rank-view'
 import { orderBoards } from '../src/plugin/rank-data'
 import {
@@ -47,7 +50,7 @@ import { shouldLoad } from '../src/plugin/infinite'
 import { blurbOf, descriptionLanguages, sentencesOf } from '../src/plugin/blurb'
 import { AiSummaryTag, HealthBadge, LevelBadge, PluginCard, RiskBadge } from '../src/plugin/badges'
 import { EditorialTag } from '../src/plugin/badges'
-import { FeatureHero, FeatureSpot, MarketCard, UpdateReminder, VerifiedBadge, updatedOnLabel } from '../src/plugin/market-ui'
+import { FeatureHero, FeatureSpot, MarketCard, MarketTopBar, UpdateReminder, VerifiedBadge, updatedOnLabel } from '../src/plugin/market-ui'
 import { offeredUpdates } from '../src/plugin/updates'
 import { editorialReasonOf } from '../src/plugin/blurb'
 import { VersionTag } from '../src/plugin/badges'
@@ -2203,6 +2206,20 @@ test('bundle avatars use the GitHub owner and fall back to the scope', () => {
   assert.equal(ownerOfBundle({ name: 'dsh-pocket', source: '' }), null)
 })
 
+test('an installed row borrows the catalogue owner when its own source names none', () => {
+  const avatars = new Map([['dsh-ego-browser', 'omdsh-dev']])
+  // A registry install carries no repository, so the catalogue answers for the package.
+  assert.equal(ownerOfInstalledBundle({ name: 'dsh-ego-browser', source: '' }, avatars), 'omdsh-dev')
+  // The install source still wins: a fork must show the fork, not the indexed upstream.
+  assert.equal(
+    ownerOfInstalledBundle({ name: 'dsh-ego-browser', source: 'github:someone/fork' }, avatars),
+    'someone',
+  )
+  // Nothing on either side keeps the initial tile.
+  assert.equal(ownerOfInstalledBundle({ name: 'dsh-pocket', source: '' }, avatars), null)
+  assert.equal(ownerOfInstalledBundle({ name: 'dsh-ego-browser', source: '' }), null)
+})
+
 test('every finished attempt posts one fire-and-forget report', async () => {
   const original = globalThis.fetch
   const calls: Array<{ url: string; init?: RequestInit }> = []
@@ -2671,8 +2688,9 @@ test('the header reminder names the version it would install', () => {
 })
 
 test('a published version equal to the installed one is not an update', () => {
-  // A registry lists the installed release too. "Found a version" is not "a newer version":
-  // offering the one already running would make the reminder and the rail count decoration.
+  // The Host's listing already drops everything but strictly newer releases; this filter
+  // states the panel's own promise instead of trusting it, so naming the running version
+  // could never turn the reminder and the rail count into decoration.
   const row = (installed: string, latest: string | null) => ({ name: 'dsh-market-next', installed, latest, registry: null, failure: null })
   assert.deepEqual(offeredUpdates([row('0.2.1', '0.2.1')]), [], 'the installed version is not news')
   assert.deepEqual(offeredUpdates([row('0.2.1', null)]), [], 'a registry that cannot answer teaches nothing')
@@ -2681,6 +2699,47 @@ test('a published version equal to the installed one is not an update', () => {
     ['dsh-market-next', 'dsh-market-next'],
     'the rows that really differ are kept, and the rest are dropped',
   )
+})
+
+
+test('the reminder reaches the real header, before the language button', () => {
+  // The pill is its own component now, so the remaining risk is where it is mounted:
+  // render the actual header and read the markup instead of trusting the tree by eye.
+  const header = (selfVersion: string | null): string =>
+    renderToStaticMarkup(
+      createElement(MarketTopBar, {
+        value: '',
+        placeholder: '搜索 33,000+ 插件',
+        onChange: () => {},
+        onAdd: () => {},
+        onSettings: () => {},
+        onHome: () => {},
+        publishHref: 'https://example.invalid/publish',
+        themeMode: 'light',
+        onCycleTheme: () => {},
+        language: 'zh',
+        onToggleLanguage: () => {},
+        selfVersion,
+        onUpdateSelf: () => {},
+        children: createElement('span', { className: 'probe-queue' }, 'queue'),
+      }),
+    )
+
+  setLang('zh')
+  const withUpdate = header('0.2.2')
+  const languageLabel = t('languageToggle', { lang: t('languageNameEn') })
+  const recent = withUpdate.indexOf('probe-queue')
+  const pill = withUpdate.indexOf('class="dsm-update-alert"')
+  const language = withUpdate.indexOf(`aria-label="${languageLabel}"`)
+  assert.ok(recent >= 0 && pill > recent, 'the pill follows the queue it sits after')
+  assert.ok(language > pill, 'the pill is left of the language switch, not buried in the row')
+  assert.match(withUpdate, /dsm-update-alert-version">v0\.2\.2</, 'the header shows which version it would install')
+  assert.match(withUpdate, /dsm-update-alert-label">有新版本</)
+
+  // Nothing found (or nothing checked yet): the header must not grow a dead control.
+  const current = header(null)
+  assert.equal(current.includes('dsm-update-alert'), false)
+  assert.ok(current.includes('probe-queue'), 'the rest of the actions still render')
 })
 
 await cloudChecks(asyncTest)

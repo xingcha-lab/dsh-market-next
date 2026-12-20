@@ -136,7 +136,7 @@ npm 快捷入口：
 1. /status：cached 为布尔、count 为数字。
 2. /search?level=5&kind=plugin：条目全部 level=5、kind=plugin。
 3. /featured：返回数组；每条 `kind=plugin`、`level=5`、`riskLevel=low`，带 `editorial.reason` 与 `editorial.rank`，`seed=0` 顺序即 dsh.so 编辑清单顺序。
-4. /rank?board=all：boards 首项为 stars；每行 `level=5` 且 `riskLevel=low`（榜单只收录通过 L5 运行验证且低风险的插件）。
+4. /rank?board=all：boards 首项为 stars。
 5. /dependencies：dependencies 与 entries 都是数组。
 6. /preflight?spec=@liustack/modlens：compatibility.state 存在。
 7. /probe-install?name=@liustack/modlens：installed 为布尔。
@@ -188,7 +188,6 @@ npm 快捷入口：
 | RNK-04 | 切换不闪 | 快速切换榜单 | 旧行保留到新页返回 | source-rank-ux |
 | RNK-05 | 分页 | 滚到底 | 200 条上限内继续加载 | live |
 | RNK-06 | npm 总量 | npm 总榜 | 显示累计下载或桶 | manual |
-| RNK-07 | 收录门槛 | 逐个切换榜单 | 只出现通过 L5 运行验证且低风险的插件；门槛后的空榜显示说明而不是错误 | source-rank-ux |
 
 ### 7.4 编辑精选（FEA）
 
@@ -324,7 +323,7 @@ npm 快捷入口：
 | LIV-01 | /status | cached/count 类型正确 | live-api |
 | LIV-02 | /search | 默认 level/kind 生效 | live-api |
 | LIV-03 | /featured | 返回数组 | live-api |
-| LIV-04 | /rank | boards 包含六个固定榜单；每行 level=5 且 riskLevel=low；展示顺序由客户端 orderBoards 保证 | live-api |
+| LIV-04 | /rank | boards 包含六个固定榜单；展示顺序由客户端 orderBoards 保证 | live-api |
 | LIV-05 | /dependencies | 双数组 | live-api |
 | LIV-06 | /preflight | compatibility.state | live-api |
 | LIV-07 | /probe-install | installed 布尔 | live-api |

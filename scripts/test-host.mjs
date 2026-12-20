@@ -35,18 +35,7 @@ import { FeedStore, applyDelta, deltaMatches, identityDescribes, validateDelta, 
 import { DetailStore, UPDATED_AT_BATCH_LIMIT } from '../host/detail.js'
 import { DISCOVER_INDEX_URLS, ensureDiscoverIndexes, indexSourceKey, mergeIndexSources } from '../host/discover.js'
 import { EditorialStore, parseEditorialFeed, snapshotPicks } from '../host/editorial.js'
-import {
-  authorOf,
-  buildIndex,
-  facets,
-  featured,
-  isLeaderboardEligible,
-  normalize,
-  normalizeSummary,
-  npmBoard,
-  packageNameOf,
-  query,
-} from '../host/query.js'
+import { authorOf, buildIndex, facets, featured, normalize, normalizeSummary, npmBoard, query } from '../host/query.js'
 import { installTarget, proxyTarball, resolveNpmFallback } from '../host/npm.js'
 import { BUNDLE_REQUIRED_FROM, bundleRequiredFrom, evaluateCompatibility, parseNpmSpec, preflight } from '../host/preflight.js'
 import { migrateLegacyStoreSync, shortHash } from '../host/paths.js'
@@ -1920,42 +1909,6 @@ test('the board pages without repeating a row', () => {
   assert.equal(second.entries[0].boardRank, 11)
 })
 
-test('the npm ranking only carries packages the catalogue verified', () => {
-  // A board is a recommendation, so the curated boards' gate applies here too: L5 run check
-  // passed at low risk. The eligible set is the one index.js builds for the same request.
-  const record = (id, level, risk, total) => ({
-    id,
-    alias: `@gate/${id}`,
-    name: id,
-    description: id,
-    stars: 1,
-    topics: [],
-    domain: 'tools',
-    install: `dsh plugin --profile web add @gate/${id}`,
-    url: `https://www.dsh.so/plugin/${id}`,
-    npmDownloads: { week: 1, total },
-    verification: { level },
-    security: { riskLevel: risk },
-  })
-  const index = buildIndex([
-    record('safe-one', 5, 'low', 500),
-    record('risky-two', 5, 'medium', 900),
-    record('unrated', 3, 'low', 700),
-  ])
-  const eligible = new Set()
-  for (const entry of index.entries) {
-    if (isLeaderboardEligible(entry)) eligible.add(packageNameOf(entry))
-  }
-  assert.equal(npmBoard(index, { limit: 200 }).entries.length, 3, 'without a gate every measured package ranks')
-  const gated = npmBoard(index, { limit: 200, eligible })
-  assert.deepEqual(
-    gated.entries.map((entry) => entry.name),
-    ['@gate/safe-one'],
-    'only the L5 low-risk package survives',
-  )
-  assert.equal(gated.total, 1)
-})
-
 console.log('http identity')
 test('every Host route lives under the package identity', () => {
   // The panel id is the package identity too; the HTTP surface
@@ -2267,54 +2220,13 @@ test('every board starts at 1 and ends at its size', () => {
   }
 })
 
-test('the combined view numbers its own rows, because the gate leaves holes', () => {
+test('the combined view keeps the feed numbering and adds no board rank', () => {
   const page = rankPage(rankDocument, { board: 'all', limit: 3 })
   assert.deepEqual(
     page.entries.map((entry) => entry.rank),
     [1, 2, 3],
-    'the feed number is unchanged',
   )
-  assert.deepEqual(
-    page.entries.map((entry) => entry.boardRank),
-    [1, 2, 3],
-    'the visible list counts from 1',
-  )
-})
-
-test('the gate drops unverified entries before counting or paging', () => {
-  // The gate must run before the slice: filtering afterwards would hand back short pages
-  // and counts that promise rows the board never shows.
-  const document = {
-    metadata: { categories: { a: { title: 'A' }, b: { title: 'B' } }, labels: {} },
-    entries: [
-      { id: 'p1', name: 'p1', category: 'a', rank: 1, labels: [] },
-      { id: 'p2', name: 'p2', category: 'a', rank: 2, labels: [] },
-      { id: 'p3', name: 'p3', category: 'b', rank: 3, labels: [] },
-    ],
-  }
-  const eligible = new Set(['p1', 'p3'])
-  const all = rankPage(document, { board: 'all', limit: 10, eligible })
-  assert.equal(all.total, 2)
-  assert.deepEqual(
-    all.entries.map((entry) => entry.name),
-    ['p1', 'p3'],
-  )
-  assert.deepEqual(
-    all.entries.map((entry) => entry.boardRank),
-    [1, 2],
-    'the numbers close the hole the gate left',
-  )
-  assert.equal(all.boards.find((board) => board.id === 'a').count, 1)
-  assert.equal(all.boards.find((board) => board.id === 'b').count, 1)
-
-  const beyond = rankPage(document, { board: 'a', offset: 1, limit: 1, eligible })
-  assert.equal(beyond.total, 1)
-  assert.equal(beyond.entries.length, 0)
-  assert.equal(beyond.nextOffset, null)
-
-  const none = rankPage(document, { board: 'b', limit: 1, eligible: new Set() })
-  assert.equal(none.total, 0, 'an empty set shows nothing, not everything')
-  assert.deepEqual(none.entries, [])
+  assert.ok(page.entries.every((entry) => entry.boardRank === undefined))
 })
 
 console.log('verification labels in the real feed')

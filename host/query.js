@@ -913,48 +913,24 @@ export function query(index, params) {
 }
 
 /**
- * Whether a catalogue record may appear on a leaderboard.
- *
- * A board is a recommendation surface, so it carries only what the catalogue actually
- * verified: a plugin whose L5 run check passed at a low security risk. The editorial
- * strip applies the same two gates in buildEditorialPool, and keeping the rule in one
- * place is what stops a board from recommending something a card would refuse.
- *
- * @param {any} entry - a normalized catalogue record.
- * @returns {boolean} whether it may be shown on a board.
- */
-export function isLeaderboardEligible(entry) {
-  if (entry === null || typeof entry !== 'object') return false
-  return entry.kind === 'plugin' && entry.level === 5 && entry.riskLevel === 'low'
-}
-
-/**
  * The catalogue's npm ranking, by lifetime downloads.
  *
  * Built from the entries that actually publish a total; an entry without one cannot be
  * placed on a list whose only ordering is that number.
  *
  * @param {any} index - built index.
- * @param {{ offset?: number, limit?: number, totals?: Map<string, number>|null, eligible?: Set<string>|null }} options - paging, the feed's totals, and the packages a board may show.
+ * @param {{ offset?: number, limit?: number }} options - paging.
  * @returns {{ total: number, entries: any[], offset: number, limit: number, nextOffset: number|null }} the page.
  */
 export function npmBoard(index, options = {}) {
   const totals = options.totals instanceof Map ? options.totals : null
-  /*
-   * The gate is the same one the curated boards use: a package whose catalogue record
-   * has not passed the L5 run check at low risk has no place on a ranking that readers
-   * treat as a recommendation. A null set means the caller has no catalogue to judge by
-   * (a bare unit test), and then nothing is gated.
-   */
-  const eligible = options.eligible instanceof Set ? options.eligible : null
 
   /*
    * Rebuilt when the feed map changes identity, which happens once per feed refresh. The
    * grouping and the sort are the expensive part; both ride along with it.
    */
-  if (index.npmRanked === undefined || index.npmTotals !== totals || index.npmEligible !== eligible) {
+  if (index.npmRanked === undefined || index.npmTotals !== totals) {
     index.npmTotals = totals
-    index.npmEligible = eligible
 
     /*
      * How many catalogue repositories publish each package name, counted before the
@@ -970,7 +946,6 @@ export function npmBoard(index, options = {}) {
     const groups = new Map()
     for (const entry of index.visible) {
       const name = packageNameOf(entry) || entry.name.toLowerCase()
-      if (eligible !== null && !eligible.has(name)) continue
       const total = (totals !== null ? totals.get(name) : undefined) ?? entry.downloadsTotal
       // A package with no measurement, or a mirror with none, cannot join a list ordered
       // by that number.

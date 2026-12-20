@@ -1653,8 +1653,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                   <div>
                     <h2 className="dsm-list-title">{t('navRank')}</h2>
                     <p className="dsm-list-meta">
-                      {t('pluginCount', { n: rankState.total })} ·{' '}
-                      {rankBoard === 'npm-total' ? t('npmBoardHint') : t('rankFeedHint')}
+                      {t('pluginCount', { n: rankState.total })} · {t('rankFeedHint')}
                     </p>
                   </div>
                   <div className="dsm-view-head-actions">
