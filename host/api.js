@@ -409,7 +409,7 @@ async function handleGet(route, url, response, deps) {
      * lookup per row keeps this cheap; a miss stays null and the row falls back to the
      * bucket.
      */
-    const page = deps.rankPage(document, { board, offset, limit })
+    const page = deps.rankPage(document, { board, offset, limit, eligible: deps.rankEligible?.() ?? null })
     const entries = page.entries.map((entry) => {
       const facts = deps.rankFactsFor?.(entry.name) ?? null
       return {

@@ -173,7 +173,7 @@ export function findRankEntry(document, name) {
  * the entries filed under it. `all` keeps the feed order across every board.
  *
  * @param {any} document - the leaderboard document.
- * @param {{ board?: string, offset?: number, limit?: number }} options - board id and page.
+ * @param {{ board?: string, offset?: number, limit?: number, eligible?: Set<string> | null }} options - board id, page, and the package names a board may show.
  * @returns {{ total: number, entries: any[], offset: number, limit: number, nextOffset: number | null, boards: any[] }} the page.
  */
 export function rankPage(document, options = {}) {
@@ -181,24 +181,32 @@ export function rankPage(document, options = {}) {
   const offset = Math.max(0, Math.trunc(options.offset ?? 0))
   const limit = Math.max(1, Math.min(Math.trunc(options.limit ?? 50), 200))
 
+  /*
+   * A board is a recommendation surface, so it carries only the entries the catalogue
+   * verified: L5 run check passed at a low risk. The gate applies to the counts and the
+   * paging as well as the rows — filtering after the slice would hand back short pages and
+   * counts that promise more than the board can show. A null set means the catalogue is not
+   * available to judge by (a bare unit test), and then nothing is gated.
+   */
+  const eligible = options.eligible instanceof Set ? options.eligible : null
+  const shown =
+    eligible === null ? document.entries : document.entries.filter((entry) => eligible.has(entry.name.toLowerCase()))
+
   const categories = document.metadata?.categories ?? {}
   const boards = Object.entries(categories).map(([id, declaration]) => ({
     id,
     title: localized(declaration?.title, 'zh'),
-    count: document.entries.filter((entry) => entry.category === id).length,
+    count: shown.filter((entry) => entry.category === id).length,
   }))
 
-  const matched = board === 'all' ? document.entries : document.entries.filter((entry) => entry.category === board)
+  const matched = board === 'all' ? shown : shown.filter((entry) => entry.category === board)
   const page = matched.slice(offset, offset + limit)
 
   // The feed numbers every entry in one sequence across all six boards (stars 1-200,
-  // star-gain 201-400, and so on), so a board read on its own would start at 201 and
-  // look broken. `rank` stays the feed's number; `boardRank` is the position on the
-  // selected board, which is what a reader expects to count from 1.
-  const entries =
-    board === 'all'
-      ? page
-      : page.map((entry, index) => ({ ...entry, boardRank: offset + index + 1 }))
+  // star-gain 201-400, and so on). The gate leaves holes in that sequence, so every view
+  // numbers its rows from 1: `boardRank` is the position on the list a reader is looking
+  // at, while `rank` keeps the feed's number for anything that still needs it.
+  const entries = page.map((entry, index) => ({ ...entry, boardRank: offset + index + 1 }))
 
   return {
     total: matched.length,

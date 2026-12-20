@@ -3057,13 +3057,13 @@ window.__ModuleLoader__.load({
       };
     }
 
-    // node_modules/lucide-react/dist/esm/createLucideIcon.mjs
+    // ../../node_modules/lucide-react/dist/esm/createLucideIcon.mjs
     var import_react3 = require("react");
 
-    // node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.mjs
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.mjs
     var toKebabCase = (string) => string?.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 
-    // node_modules/lucide-react/dist/esm/shared/src/utils/toLucideIconData.mjs
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/toLucideIconData.mjs
     function toLucideIconData(iconName, iconNode, aliases = []) {
       if (iconNode == null) {
         throw new Error("[lucide]: iconNode is required when icon name is used");
@@ -3076,7 +3076,7 @@ window.__ModuleLoader__.load({
       };
     }
 
-    // node_modules/lucide-react/dist/esm/shared/src/utils/toCamelCase.mjs
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/toCamelCase.mjs
     var toCamelCase = (string) => {
       let out = "";
       let upperNext = false;
@@ -3095,21 +3095,21 @@ window.__ModuleLoader__.load({
       return out;
     };
 
-    // node_modules/lucide-react/dist/esm/shared/src/utils/toPascalCase.mjs
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/toPascalCase.mjs
     var toPascalCase = (string) => {
       const camelCase = toCamelCase(string);
       return camelCase.charAt(0).toUpperCase() + camelCase.slice(1);
     };
 
-    // node_modules/lucide-react/dist/esm/Icon.mjs
+    // ../../node_modules/lucide-react/dist/esm/Icon.mjs
     var import_react2 = require("react");
 
-    // node_modules/lucide-react/dist/esm/shared/src/utils/mergeClasses.mjs
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/mergeClasses.mjs
     var mergeClasses = (...classes) => classes.filter((className, index, array) => {
       return Boolean(className) && className.trim() !== "" && array.indexOf(className) === index;
     }).join(" ").trim();
 
-    // node_modules/lucide-react/dist/esm/shared/src/build/defaultAttributes.mjs
+    // ../../node_modules/lucide-react/dist/esm/shared/src/build/defaultAttributes.mjs
     var defaultAttributes = {
       xmlns: "http://www.w3.org/2000/svg",
       width: 24,
@@ -3122,7 +3122,7 @@ window.__ModuleLoader__.load({
       "stroke-linejoin": "round"
     };
 
-    // node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconNode.mjs
+    // ../../node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconNode.mjs
     function isDefined(value) {
       return value !== null && value !== void 0;
     }
@@ -3175,7 +3175,7 @@ window.__ModuleLoader__.load({
       ];
     }
 
-    // node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconForReact.mjs
+    // ../../node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconForReact.mjs
     function buildLucideIconForReact(icon, params = {}) {
       return buildLucideIconNode(icon, {
         ...params,
@@ -3190,7 +3190,7 @@ window.__ModuleLoader__.load({
       });
     }
 
-    // node_modules/lucide-react/dist/esm/shared/src/utils/hasA11yProp.mjs
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/hasA11yProp.mjs
     var hasA11yProp = (props) => {
       for (const prop in props) {
         if (prop.startsWith("aria-") || prop === "role" || prop === "title") {
@@ -3200,12 +3200,12 @@ window.__ModuleLoader__.load({
       return false;
     };
 
-    // node_modules/lucide-react/dist/esm/context.mjs
+    // ../../node_modules/lucide-react/dist/esm/context.mjs
     var import_react = require("react");
     var LucideContext = (0, import_react.createContext)({});
     var useLucideContext = () => (0, import_react.useContext)(LucideContext);
 
-    // node_modules/lucide-react/dist/esm/Icon.mjs
+    // ../../node_modules/lucide-react/dist/esm/Icon.mjs
     var Icon = (0, import_react2.forwardRef)(
       ({
         color,
@@ -3259,7 +3259,7 @@ window.__ModuleLoader__.load({
       }
     );
 
-    // node_modules/lucide-react/dist/esm/createLucideIcon.mjs
+    // ../../node_modules/lucide-react/dist/esm/createLucideIcon.mjs
     function createLucideIcon(iconDataOrName, iconNode = [], aliases = []) {
       const iconData = typeof iconDataOrName === "string" ? toLucideIconData(iconDataOrName, iconNode, aliases) : iconDataOrName;
       const Component = (0, import_react3.forwardRef)(
@@ -3276,7 +3276,7 @@ window.__ModuleLoader__.load({
       return Component;
     }
 
-    // node_modules/lucide-react/dist/esm/icons/arrow-right.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/arrow-right.mjs
     var __iconData = {
       name: "arrow-right",
       size: 24,
@@ -3288,7 +3288,7 @@ window.__ModuleLoader__.load({
     __iconData.node;
     var ArrowRight = createLucideIcon(__iconData);
 
-    // node_modules/lucide-react/dist/esm/icons/arrow-up-right.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/arrow-up-right.mjs
     var __iconData2 = {
       name: "arrow-up-right",
       size: 24,
@@ -3300,7 +3300,7 @@ window.__ModuleLoader__.load({
     __iconData2.node;
     var ArrowUpRight = createLucideIcon(__iconData2);
 
-    // node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
     var __iconData3 = {
       name: "arrow-up",
       size: 24,
@@ -3312,7 +3312,7 @@ window.__ModuleLoader__.load({
     __iconData3.node;
     var ArrowUp = createLucideIcon(__iconData3);
 
-    // node_modules/lucide-react/dist/esm/icons/chart-column.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/chart-column.mjs
     var __iconData4 = {
       name: "chart-column",
       size: 24,
@@ -3327,7 +3327,7 @@ window.__ModuleLoader__.load({
     __iconData4.node;
     var ChartColumn = createLucideIcon(__iconData4);
 
-    // node_modules/lucide-react/dist/esm/icons/check.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/check.mjs
     var __iconData5 = {
       name: "check",
       size: 24,
@@ -3336,7 +3336,7 @@ window.__ModuleLoader__.load({
     __iconData5.node;
     var Check = createLucideIcon(__iconData5);
 
-    // node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
     var __iconData6 = {
       name: "chevron-down",
       size: 24,
@@ -3345,7 +3345,7 @@ window.__ModuleLoader__.load({
     __iconData6.node;
     var ChevronDown = createLucideIcon(__iconData6);
 
-    // node_modules/lucide-react/dist/esm/icons/chevron-left.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/chevron-left.mjs
     var __iconData7 = {
       name: "chevron-left",
       size: 24,
@@ -3354,7 +3354,7 @@ window.__ModuleLoader__.load({
     __iconData7.node;
     var ChevronLeft = createLucideIcon(__iconData7);
 
-    // node_modules/lucide-react/dist/esm/icons/chevron-right.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/chevron-right.mjs
     var __iconData8 = {
       name: "chevron-right",
       size: 24,
@@ -3363,7 +3363,7 @@ window.__ModuleLoader__.load({
     __iconData8.node;
     var ChevronRight = createLucideIcon(__iconData8);
 
-    // node_modules/lucide-react/dist/esm/icons/clipboard-paste.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/clipboard-paste.mjs
     var __iconData9 = {
       name: "clipboard-paste",
       size: 24,
@@ -3381,7 +3381,7 @@ window.__ModuleLoader__.load({
     __iconData9.node;
     var ClipboardPaste = createLucideIcon(__iconData9);
 
-    // node_modules/lucide-react/dist/esm/icons/clock-3.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/clock-3.mjs
     var __iconData10 = {
       name: "clock-3",
       size: 24,
@@ -3393,7 +3393,7 @@ window.__ModuleLoader__.load({
     __iconData10.node;
     var Clock3 = createLucideIcon(__iconData10);
 
-    // node_modules/lucide-react/dist/esm/icons/compass.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/compass.mjs
     var __iconData11 = {
       name: "compass",
       size: 24,
@@ -3411,7 +3411,7 @@ window.__ModuleLoader__.load({
     __iconData11.node;
     var Compass = createLucideIcon(__iconData11);
 
-    // node_modules/lucide-react/dist/esm/icons/copy.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/copy.mjs
     var __iconData12 = {
       name: "copy",
       size: 24,
@@ -3423,7 +3423,7 @@ window.__ModuleLoader__.load({
     __iconData12.node;
     var Copy = createLucideIcon(__iconData12);
 
-    // node_modules/lucide-react/dist/esm/icons/download.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/download.mjs
     var __iconData13 = {
       name: "download",
       size: 24,
@@ -3436,7 +3436,7 @@ window.__ModuleLoader__.load({
     __iconData13.node;
     var Download = createLucideIcon(__iconData13);
 
-    // node_modules/lucide-react/dist/esm/icons/external-link.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/external-link.mjs
     var __iconData14 = {
       name: "external-link",
       size: 24,
@@ -3449,7 +3449,7 @@ window.__ModuleLoader__.load({
     __iconData14.node;
     var ExternalLink = createLucideIcon(__iconData14);
 
-    // node_modules/lucide-react/dist/esm/icons/funnel.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/funnel.mjs
     var __iconData15 = {
       name: "funnel",
       size: 24,
@@ -3467,7 +3467,7 @@ window.__ModuleLoader__.load({
     __iconData15.node;
     var Funnel = createLucideIcon(__iconData15);
 
-    // node_modules/lucide-react/dist/esm/icons/heart.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/heart.mjs
     var __iconData16 = {
       name: "heart",
       size: 24,
@@ -3484,7 +3484,7 @@ window.__ModuleLoader__.load({
     __iconData16.node;
     var Heart = createLucideIcon(__iconData16);
 
-    // node_modules/lucide-react/dist/esm/icons/info.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/info.mjs
     var __iconData17 = {
       name: "info",
       size: 24,
@@ -3497,7 +3497,7 @@ window.__ModuleLoader__.load({
     __iconData17.node;
     var Info = createLucideIcon(__iconData17);
 
-    // node_modules/lucide-react/dist/esm/icons/languages.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/languages.mjs
     var __iconData18 = {
       name: "languages",
       size: 24,
@@ -3513,7 +3513,7 @@ window.__ModuleLoader__.load({
     __iconData18.node;
     var Languages = createLucideIcon(__iconData18);
 
-    // node_modules/lucide-react/dist/esm/icons/laptop.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/laptop.mjs
     var __iconData19 = {
       name: "laptop",
       size: 24,
@@ -3531,7 +3531,7 @@ window.__ModuleLoader__.load({
     __iconData19.node;
     var Laptop = createLucideIcon(__iconData19);
 
-    // node_modules/lucide-react/dist/esm/icons/layout-dashboard.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/layout-dashboard.mjs
     var __iconData20 = {
       name: "layout-dashboard",
       size: 24,
@@ -3545,7 +3545,7 @@ window.__ModuleLoader__.load({
     __iconData20.node;
     var LayoutDashboard = createLucideIcon(__iconData20);
 
-    // node_modules/lucide-react/dist/esm/icons/layout-grid.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/layout-grid.mjs
     var __iconData21 = {
       name: "layout-grid",
       size: 24,
@@ -3559,7 +3559,7 @@ window.__ModuleLoader__.load({
     __iconData21.node;
     var LayoutGrid = createLucideIcon(__iconData21);
 
-    // node_modules/lucide-react/dist/esm/icons/life-buoy.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/life-buoy.mjs
     var __iconData22 = {
       name: "life-buoy",
       size: 24,
@@ -3575,7 +3575,7 @@ window.__ModuleLoader__.load({
     __iconData22.node;
     var LifeBuoy = createLucideIcon(__iconData22);
 
-    // node_modules/lucide-react/dist/esm/icons/loader-circle.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/loader-circle.mjs
     var __iconData23 = {
       name: "loader-circle",
       size: 24,
@@ -3585,7 +3585,7 @@ window.__ModuleLoader__.load({
     __iconData23.node;
     var LoaderCircle = createLucideIcon(__iconData23);
 
-    // node_modules/lucide-react/dist/esm/icons/mail.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/mail.mjs
     var __iconData24 = {
       name: "mail",
       size: 24,
@@ -3597,7 +3597,7 @@ window.__ModuleLoader__.load({
     __iconData24.node;
     var Mail = createLucideIcon(__iconData24);
 
-    // node_modules/lucide-react/dist/esm/icons/message-square-plus.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/message-square-plus.mjs
     var __iconData25 = {
       name: "message-square-plus",
       size: 24,
@@ -3616,7 +3616,7 @@ window.__ModuleLoader__.load({
     __iconData25.node;
     var MessageSquarePlus = createLucideIcon(__iconData25);
 
-    // node_modules/lucide-react/dist/esm/icons/moon.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/moon.mjs
     var __iconData26 = {
       name: "moon",
       size: 24,
@@ -3633,7 +3633,7 @@ window.__ModuleLoader__.load({
     __iconData26.node;
     var Moon = createLucideIcon(__iconData26);
 
-    // node_modules/lucide-react/dist/esm/icons/monitor.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/monitor.mjs
     var __iconData27 = {
       name: "monitor",
       size: 24,
@@ -3646,7 +3646,7 @@ window.__ModuleLoader__.load({
     __iconData27.node;
     var Monitor = createLucideIcon(__iconData27);
 
-    // node_modules/lucide-react/dist/esm/icons/package-plus.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/package-plus.mjs
     var __iconData28 = {
       name: "package-plus",
       size: 24,
@@ -3668,7 +3668,7 @@ window.__ModuleLoader__.load({
     __iconData28.node;
     var PackagePlus = createLucideIcon(__iconData28);
 
-    // node_modules/lucide-react/dist/esm/icons/package.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/package.mjs
     var __iconData29 = {
       name: "package",
       size: 24,
@@ -3688,7 +3688,7 @@ window.__ModuleLoader__.load({
     __iconData29.node;
     var Package = createLucideIcon(__iconData29);
 
-    // node_modules/lucide-react/dist/esm/icons/panel-left.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/panel-left.mjs
     var __iconData30 = {
       name: "panel-left",
       size: 24,
@@ -3701,7 +3701,7 @@ window.__ModuleLoader__.load({
     __iconData30.node;
     var PanelLeft = createLucideIcon(__iconData30);
 
-    // node_modules/lucide-react/dist/esm/icons/plus.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/plus.mjs
     var __iconData31 = {
       name: "plus",
       size: 24,
@@ -3713,7 +3713,7 @@ window.__ModuleLoader__.load({
     __iconData31.node;
     var Plus = createLucideIcon(__iconData31);
 
-    // node_modules/lucide-react/dist/esm/icons/refresh-cw.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/refresh-cw.mjs
     var __iconData32 = {
       name: "refresh-cw",
       size: 24,
@@ -3727,7 +3727,7 @@ window.__ModuleLoader__.load({
     __iconData32.node;
     var RefreshCw = createLucideIcon(__iconData32);
 
-    // node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
     var __iconData33 = {
       name: "rotate-cw",
       size: 24,
@@ -3739,7 +3739,7 @@ window.__ModuleLoader__.load({
     __iconData33.node;
     var RotateCw = createLucideIcon(__iconData33);
 
-    // node_modules/lucide-react/dist/esm/icons/search.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/search.mjs
     var __iconData34 = {
       name: "search",
       size: 24,
@@ -3751,7 +3751,7 @@ window.__ModuleLoader__.load({
     __iconData34.node;
     var Search = createLucideIcon(__iconData34);
 
-    // node_modules/lucide-react/dist/esm/icons/settings.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/settings.mjs
     var __iconData35 = {
       name: "settings",
       size: 24,
@@ -3769,7 +3769,7 @@ window.__ModuleLoader__.load({
     __iconData35.node;
     var Settings = createLucideIcon(__iconData35);
 
-    // node_modules/lucide-react/dist/esm/icons/shield-check.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/shield-check.mjs
     var __iconData36 = {
       name: "shield-check",
       size: 24,
@@ -3787,7 +3787,7 @@ window.__ModuleLoader__.load({
     __iconData36.node;
     var ShieldCheck = createLucideIcon(__iconData36);
 
-    // node_modules/lucide-react/dist/esm/icons/star.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/star.mjs
     var __iconData37 = {
       name: "star",
       size: 24,
@@ -3804,7 +3804,7 @@ window.__ModuleLoader__.load({
     __iconData37.node;
     var Star = createLucideIcon(__iconData37);
 
-    // node_modules/lucide-react/dist/esm/icons/store.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/store.mjs
     var __iconData38 = {
       name: "store",
       size: 24,
@@ -3823,7 +3823,7 @@ window.__ModuleLoader__.load({
     __iconData38.node;
     var Store = createLucideIcon(__iconData38);
 
-    // node_modules/lucide-react/dist/esm/icons/sun.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/sun.mjs
     var __iconData39 = {
       name: "sun",
       size: 24,
@@ -3842,7 +3842,7 @@ window.__ModuleLoader__.load({
     __iconData39.node;
     var Sun = createLucideIcon(__iconData39);
 
-    // node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
     var __iconData40 = {
       name: "triangle-exclamation-point",
       size: 24,
@@ -3862,7 +3862,7 @@ window.__ModuleLoader__.load({
     __iconData40.node;
     var TriangleExclamationPoint = createLucideIcon(__iconData40);
 
-    // node_modules/lucide-react/dist/esm/icons/user.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/user.mjs
     var __iconData41 = {
       name: "user",
       size: 24,
@@ -3874,7 +3874,7 @@ window.__ModuleLoader__.load({
     __iconData41.node;
     var User = createLucideIcon(__iconData41);
 
-    // node_modules/lucide-react/dist/esm/icons/x.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/x.mjs
     var __iconData42 = {
       name: "x",
       size: 24,
@@ -5049,15 +5049,10 @@ window.__ModuleLoader__.load({
       return { state: { page, loading, error, loaded }, showMore, retry };
     }
     function useEntries(ids) {
-      return useEntryQuery("ids", ids.join(","));
-    }
-    function useEntriesByNames(names) {
-      return useEntryQuery("names", names.join(","));
-    }
-    function useEntryQuery(param, key) {
       const [entries, setEntries] = (0, import_react7.useState)([]);
       const [loading, setLoading] = (0, import_react7.useState)(false);
       const [error, setError] = (0, import_react7.useState)(null);
+      const key = ids.join(",");
       const lang = useLang();
       (0, import_react7.useEffect)(() => {
         if (key === "") {
@@ -5069,7 +5064,7 @@ window.__ModuleLoader__.load({
         let cancelled = false;
         const controller = new AbortController();
         setLoading(true);
-        apiGet("/entries", { [param]: key }, { signal: controller.signal }).then((data) => {
+        apiGet("/entries", { ids: key }, { signal: controller.signal }).then((data) => {
           if (cancelled) return;
           setEntries(Array.isArray(data.entries) ? data.entries : []);
           setError(null);
@@ -5083,7 +5078,7 @@ window.__ModuleLoader__.load({
           cancelled = true;
           controller.abort();
         };
-      }, [param, key, lang]);
+      }, [key, lang]);
       return { entries, loading, error };
     }
     var UPDATED_AT_CHUNK_SIZE = 40;
@@ -9798,7 +9793,7 @@ window.__ModuleLoader__.load({
     }
 
     // src/styles/share-import.css
-    var share_import_default = ".dsh-market-next--app .dsm-acc-modal.dsm-sip-import-modal{\n  width: min(600px, calc(100vw - 32px));\n  max-height: min(88vh, 760px);\n  border-radius: 20px;\n  background: var(--dshm-surface);\n  box-shadow: 0 24px 64px rgba(var(--dshm-shadow), 0.32);\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-head{\n  align-items: flex-start;\n  gap: 14px;\n  padding: 22px 22px 14px;\n}\n.dsh-market-next .dsm-acc-modal-mark{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: center;\n  width: 40px;\n  height: 40px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 12px;\n  background: var(--dshm-accent-soft);\n  color: var(--dshm-accent-text);\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-title{\n  font-size: 19px;\n  line-height: 1.3;\n  letter-spacing: -0.01em;\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-lead{\n  margin-top: 6px;\n  max-width: 46ch;\n  font-size: 12.5px;\n  line-height: 1.65;\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-x{\n  width: 30px;\n  height: 30px;\n  border-radius: 8px;\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-body{\n  padding: 0 22px 16px;\n}\n.dsh-market-next .dsm-sip-import-form{\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n}\n.dsh-market-next .dsm-sip-steps{\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 8px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n.dsh-market-next .dsm-sip-step{\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  padding: 8px 10px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 10px;\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text-3);\n  font-size: 11.5px;\n  font-weight: 500;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-sip-step.is-current{\n  border-color: var(--dshm-accent);\n  background: var(--dshm-accent-soft);\n  color: var(--dshm-accent-text);\n}\n.dsh-market-next .dsm-sip-step-no{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: center;\n  width: 20px;\n  height: 20px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 50%;\n  background: var(--dshm-surface);\n  color: var(--dshm-text-3);\n  font-size: 11px;\n  font-weight: 600;\n}\n.dsh-market-next .dsm-sip-step.is-current .dsm-sip-step-no{\n  border-color: transparent;\n  background: var(--dshm-accent);\n  color: var(--dshm-btn-text);\n}\n.dsh-market-next .dsm-sip-field{\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.dsh-market-next .dsm-sip-field-head{\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n}\n.dsh-market-next .dsm-sip-field-label{\n  color: var(--dshm-text);\n  font-size: 12px;\n  font-weight: 600;\n}\n.dsh-market-next .dsm-sip-field-meta{\n  color: var(--dshm-text-3);\n  font-size: 11px;\n}\n.dsh-market-next .dsm-sip-editor{\n  border: 1px solid var(--dshm-line-hi);\n  border-radius: 14px;\n  background: var(--dshm-surface-2);\n  overflow: hidden;\n  transition: border-color 140ms ease, box-shadow 140ms ease;\n}\n.dsh-market-next .dsm-sip-editor:focus-within{\n  border-color: var(--dshm-accent);\n  box-shadow: 0 0 0 3px var(--dshm-focus);\n}\n.dsh-market-next .dsm-sip-editor.is-invalid{\n  border-color: var(--dshm-danger);\n  box-shadow: 0 0 0 3px var(--dshm-danger-soft);\n}\n.dsh-market-next .dsm-sip-editor .dsm-sip-textarea{\n  box-sizing: border-box;\n  display: block;\n  width: 100%;\n  min-height: 132px;\n  margin: 0;\n  resize: none;\n  padding: 14px 14px 10px;\n  border: 0;\n  border-radius: 0;\n  background: transparent;\n  color: var(--dshm-text);\n  font-family: var(--dshm-mono);\n  font-size: 12.5px;\n  line-height: 1.65;\n  outline: none;\n  box-shadow: none;\n}\n.dsh-market-next .dsm-sip-editor .dsm-sip-textarea::placeholder{\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-sip-import-tools{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 8px 10px;\n  border-top: 1px solid var(--dshm-line);\n  background: var(--dshm-surface);\n}\n.dsh-market-next .dsm-sip-paste{\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  height: 28px;\n  padding: 0 10px;\n  border: 1px solid var(--dshm-line-hi);\n  border-radius: 7px;\n  background: var(--dshm-surface);\n  color: var(--dshm-text-2);\n  font: inherit;\n  font-size: 11.5px;\n  font-weight: 500;\n  cursor: pointer;\n  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;\n}\n.dsh-market-next .dsm-sip-paste:hover:not(:disabled){\n  border-color: var(--dshm-accent);\n  background: var(--dshm-accent-soft);\n  color: var(--dshm-accent-text);\n}\n.dsh-market-next .dsm-sip-hint{\n  color: var(--dshm-text-3);\n  font-size: 11px;\n}\n.dsh-market-next .dsm-sip-err{\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin: 0;\n  padding: 8px 10px;\n  border: 1px solid var(--dshm-danger);\n  border-radius: 10px;\n  background: var(--dshm-danger-soft);\n  color: var(--dshm-danger);\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n.dsh-market-next .dsm-sip-err svg{\n  flex: 0 0 auto;\n}\n.dsh-market-next .dsm-sip-safe{\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  padding: 12px 14px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 12px;\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-sip-safe-mark{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  border-radius: 8px;\n  background: var(--dshm-success-soft);\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-sip-safe-copy{\n  min-width: 0;\n}\n.dsh-market-next .dsm-sip-safe-copy strong{\n  display: block;\n  color: var(--dshm-text);\n  font-size: 12px;\n  font-weight: 600;\n}\n.dsh-market-next .dsm-sip-safe-copy p{\n  margin: 3px 0 0;\n  color: var(--dshm-text-2);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n.dsh-market-next .dsm-sip-offer{\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.dsh-market-next .dsm-sip-offer-label{\n  color: var(--dshm-text-3);\n  font-size: 11px;\n  font-weight: 600;\n  letter-spacing: 0.04em;\n}\n.dsh-market-next .dsm-sip-offer-code{\n  display: block;\n  max-height: 180px;\n  overflow: auto;\n  margin: 0;\n  padding: 12px 14px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 12px;\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text);\n  font-family: var(--dshm-mono);\n  font-size: 12px;\n  line-height: 1.65;\n  white-space: pre-wrap;\n  word-break: break-word;\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-foot{\n  gap: 12px;\n  padding: 12px 22px;\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-sip-footer{\n  flex-direction: row;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n}\n.dsh-market-next .dsm-sip-foot-hint{\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  color: var(--dshm-text-3);\n  font-size: 11px;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-sip-foot-hint kbd{\n  display: inline-flex;\n  align-items: center;\n  height: 20px;\n  padding: 0 6px;\n  border: 1px solid var(--dshm-line-hi);\n  border-radius: 5px;\n  background: var(--dshm-surface);\n  color: var(--dshm-text-2);\n  font-family: var(--dshm-mono);\n  font-size: 10px;\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-btn{\n  height: 34px;\n  padding: 0 14px;\n  border-radius: 9px;\n  font-size: 12.5px;\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-sip-submit{\n  justify-content: center;\n  gap: 6px;\n  min-width: 110px;\n}\n@media (max-width: 560px){.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-head{\n    padding: 18px 16px 12px;\n  }\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-body{\n    padding: 0 16px 14px;\n  }\n.dsh-market-next .dsm-sip-steps{\n    grid-template-columns: 1fr;\n    gap: 6px;\n  }\n.dsh-market-next .dsm-sip-step{\n    padding: 6px 10px;\n  }\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-foot{\n    padding: 12px 16px;\n  }\n.dsh-market-next .dsm-sip-foot-hint{\n    display: none;\n  }\n.dsh-market-next--app .dsm-sip-import-modal .dsm-sip-footer{\n    justify-content: flex-end;\n  }}\n.dsh-market-next .dsm-acc-modal.dsm-sip-modal{\n  width: min(720px, calc(100vw - 32px));\n  max-height: min(86vh, 780px);\n}\n.dsh-market-next .dsm-sip-lead-row{\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 12px;\n}\n.dsh-market-next .dsm-sip-warn{\n  display: flex;\n  gap: 8px;\n  margin: 0 0 12px;\n  padding: 8px 10px;\n  border-radius: var(--dshm-r-sm);\n  background: var(--dshm-warn-soft);\n  color: var(--dshm-warn);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n.dsh-market-next .dsm-sip-warn > svg{\n  flex: none;\n  margin-top: 1px;\n}\n.dsh-market-next .dsm-sip-stats{\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 8px;\n  margin: 0 0 14px;\n}\n.dsh-market-next .dsm-sip-stat{\n  padding: 9px 11px;\n  border: 1px solid var(--dshm-line);\n  border-radius: var(--dshm-r-md);\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-sip-stat--same{\n  border-color: var(--dshm-success-soft);\n  background: var(--dshm-success-soft);\n}\n.dsh-market-next .dsm-sip-stat-value{\n  display: block;\n  font-family: var(--dshm-font-display);\n  font-size: 18px;\n  font-weight: 600;\n  line-height: 1.1;\n  color: var(--dshm-text);\n}\n.dsh-market-next .dsm-sip-stat--missing .dsm-sip-stat-value{\n  color: var(--dshm-accent-text);\n}\n.dsh-market-next .dsm-sip-stat--different .dsm-sip-stat-value{\n  color: var(--dshm-warn);\n}\n.dsh-market-next .dsm-sip-stat-label{\n  display: block;\n  margin-top: 3px;\n  font-size: 11px;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-sip-groups{\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n}\n.dsh-market-next .dsm-sip-group-head{\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  margin: 0 0 6px;\n  font-size: 11px;\n  font-weight: 600;\n  letter-spacing: 0.02em;\n  color: var(--dshm-text-2);\n}\n.dsh-market-next .dsm-sip-group-count{\n  color: var(--dshm-text-3);\n  font-weight: 400;\n}\n.dsh-market-next .dsm-sip-list{\n  display: flex;\n  flex-direction: column;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n  border: 1px solid var(--dshm-line);\n  border-radius: var(--dshm-r-md);\n  overflow: hidden;\n}\n.dsh-market-next .dsm-sip-row{\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  min-height: 30px;\n  padding: 4px 10px;\n  border-top: 1px solid var(--dshm-line);\n  background: var(--dshm-surface);\n  font-size: 12px;\n}\n.dsh-market-next .dsm-sip-row:first-child{\n  border-top: 0;\n}\n.dsh-market-next .dsm-sip-row-name{\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--dshm-text);\n  font-family: var(--dshm-mono);\n  font-size: 11.5px;\n}\n.dsh-market-next .dsm-sip-row-ver{\n  flex: none;\n  color: var(--dshm-text-3);\n  font-family: var(--dshm-mono);\n  font-size: 11px;\n}\n.dsh-market-next .dsm-sip-row-arrow{\n  flex: none;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-sip-row-ver--frozen{\n  color: var(--dshm-text);\n  font-weight: 600;\n}\n.dsh-market-next .dsm-sip-row-state{\n  flex: none;\n  font-size: 11px;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-sip-row--working{\n  background: var(--dshm-accent-soft);\n}\n.dsh-market-next .dsm-sip-row--failed .dsm-sip-row-state{\n  color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-sip-row--done .dsm-sip-row-state{\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-sip-spin{\n  flex: none;\n  color: var(--dshm-accent);\n  animation: dsm-sip-spin 900ms linear infinite;\n}\n@keyframes dsm-sip-spin{\n  to {\n    transform: rotate(360deg);\n  }\n}\n.dsh-market-next .dsm-sip-extra{\n  margin: 0;\n  font-size: 11px;\n  line-height: 1.6;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-sip-empty,.dsh-market-next .dsm-sip-message{\n  margin: 0;\n  padding: 10px 12px;\n  border: 1px solid var(--dshm-line);\n  border-radius: var(--dshm-r-md);\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text-2);\n  font-size: 12px;\n  line-height: 1.6;\n}\n.dsh-market-next .dsm-sip-message--danger{\n  border-color: var(--dshm-danger-soft);\n  background: var(--dshm-danger-soft);\n  color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-sip-progress{\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  margin: 0 0 2px;\n  font-size: 11.5px;\n  color: var(--dshm-text-2);\n}\n.dsh-market-next .dsm-sip-progress-line{\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n}\n.dsh-market-next .dsm-sip-progress-name{\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--dshm-text-3);\n  font-family: var(--dshm-mono);\n  font-size: 11px;\n}\n.dsh-market-next .dsm-sip-progress-track{\n  height: 3px;\n  border-radius: 2px;\n  background: var(--dshm-skel);\n  overflow: hidden;\n}\n.dsh-market-next .dsm-sip-progress-fill{\n  height: 100%;\n  background: var(--dshm-accent);\n  transition: width 180ms cubic-bezier(0.2, 0.8, 0.2, 1);\n}\n.dsh-market-next .dsm-sip-result{\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 11.5px;\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-sip-result--warn{\n  color: var(--dshm-warn);\n}\n.dsh-market-next .dsm-sip-result-detail{\n  color: var(--dshm-text-3);\n}\n.dsh-market-next--app .dsm-acc-modal.dsm-sip-card-modal{\n  width: min(560px, calc(100vw - 32px));\n  max-height: min(92vh, 900px);\n}\n.dsh-market-next .dsm-sip-card-stage{\n  position: relative;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  margin: 0 auto;\n  border-radius: var(--dshm-r-md);\n  background: var(--dshm-surface-2);\n  overflow: hidden;\n}\n.dsh-market-next .dsm-sip-card-stage::before{\n  content: '';\n  display: block;\n  padding-top: 133.333%;\n}\n.dsh-market-next .dsm-sip-card-img{\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  object-fit: contain;\n  opacity: 1;\n  transition: opacity 160ms ease;\n}\n.dsh-market-next .dsm-sip-card-busy{\n  position: absolute;\n  inset: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  background: var(--dshm-scrim);\n  color: var(--dshm-hero-text);\n  font-size: 12px;\n}\n.dsh-market-next .dsm-sip-card-fail{\n  position: absolute;\n  inset: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 0 18px;\n  text-align: center;\n  color: var(--dshm-danger);\n  font-size: 12px;\n  line-height: 1.6;\n}\n.dsh-market-next .dsm-sip-card-foot{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  width: 100%;\n}\n.dsh-market-next .dsm-sip-card-variant{\n  margin-top: 12px;\n}\n.dsh-market-next .dsm-sip-card-variant .dsm-acc-seg{\n  width: 100%;\n}\n.dsh-market-next .dsm-sip-card-pager{\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 14px;\n  margin-top: 12px;\n}\n.dsh-market-next .dsm-sip-card-arrow{\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 30px;\n  height: 30px;\n  padding: 0;\n  border: 1px solid var(--dshm-line);\n  border-radius: 999px;\n  background: var(--dshm-surface);\n  color: var(--dshm-text-2);\n  cursor: pointer;\n  transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease;\n}\n.dsh-market-next .dsm-sip-card-arrow:hover:not(:disabled){\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text);\n}\n.dsh-market-next .dsm-sip-card-arrow:disabled{\n  opacity: 0.38;\n  cursor: default;\n}\n.dsh-market-next .dsm-sip-card-count{\n  min-width: 68px;\n  text-align: center;\n  font-family: var(--dshm-mono);\n  font-size: 12px;\n  letter-spacing: 0.04em;\n  font-variant-numeric: tabular-nums;\n  color: var(--dshm-text-2);\n}\n.dsh-market-next .dsm-sip-note{\n  margin: 0;\n  font-size: 11px;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next--app .dsm-acc-modal.dsm-sip-modal{\n  width: min(720px, calc(100vw - 32px));\n  max-height: min(88vh, 760px);\n}\n.dsh-market-next .dsm-sip-footer{\n  display: flex;\n  flex: 1 1 auto;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n.dsh-market-next .dsm-sip-footer-actions{\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 8px;\n  margin-left: auto;\n}\n.dsh-market-next .dsm-sip-extra-label{\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-sip-extra-names{\n  margin-left: 6px;\n  overflow: hidden;\n  color: var(--dshm-text-2);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-sip-extra{\n  display: flex;\n  align-items: baseline;\n  min-width: 0;\n}\n.dsh-market-next .dsm-sip-progress-count{\n  flex: none;\n  color: var(--dshm-text-3);\n  font-variant-numeric: tabular-nums;\n}\n@media (max-width: 720px){.dsh-market-next .dsm-sip-stats{\n    grid-template-columns: repeat(3, minmax(0, 1fr));\n    gap: 6px;\n  }\n.dsh-market-next .dsm-sip-stat{\n    padding: 7px 8px;\n  }\n.dsh-market-next .dsm-sip-stat-value{\n    font-size: 15px;\n  }\n.dsh-market-next .dsm-sip-stat-label{\n    font-size: 10px;\n  }}";
+    var share_import_default = ".dsh-market-next--app .dsm-acc-modal.dsm-sip-import-modal{\r\n  width: min(600px, calc(100vw - 32px));\r\n  max-height: min(88vh, 760px);\r\n  border-radius: 20px;\r\n  background: var(--dshm-surface);\r\n  box-shadow: 0 24px 64px rgba(var(--dshm-shadow), 0.32);\r\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-head{\r\n  align-items: flex-start;\r\n  gap: 14px;\r\n  padding: 22px 22px 14px;\r\n}\n.dsh-market-next .dsm-acc-modal-mark{\r\n  display: inline-flex;\r\n  flex: 0 0 auto;\r\n  align-items: center;\r\n  justify-content: center;\r\n  width: 40px;\r\n  height: 40px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 12px;\r\n  background: var(--dshm-accent-soft);\r\n  color: var(--dshm-accent-text);\r\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-title{\r\n  font-size: 19px;\r\n  line-height: 1.3;\r\n  letter-spacing: -0.01em;\r\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-lead{\r\n  margin-top: 6px;\r\n  max-width: 46ch;\r\n  font-size: 12.5px;\r\n  line-height: 1.65;\r\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-x{\r\n  width: 30px;\r\n  height: 30px;\r\n  border-radius: 8px;\r\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-body{\r\n  padding: 0 22px 16px;\r\n}\n.dsh-market-next .dsm-sip-import-form{\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 14px;\r\n}\n.dsh-market-next .dsm-sip-steps{\r\n  display: grid;\r\n  grid-template-columns: repeat(3, minmax(0, 1fr));\r\n  gap: 8px;\r\n  margin: 0;\r\n  padding: 0;\r\n  list-style: none;\r\n}\n.dsh-market-next .dsm-sip-step{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  min-width: 0;\r\n  padding: 8px 10px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 10px;\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text-3);\r\n  font-size: 11.5px;\r\n  font-weight: 500;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next .dsm-sip-step.is-current{\r\n  border-color: var(--dshm-accent);\r\n  background: var(--dshm-accent-soft);\r\n  color: var(--dshm-accent-text);\r\n}\n.dsh-market-next .dsm-sip-step-no{\r\n  display: inline-flex;\r\n  flex: 0 0 auto;\r\n  align-items: center;\r\n  justify-content: center;\r\n  width: 20px;\r\n  height: 20px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 50%;\r\n  background: var(--dshm-surface);\r\n  color: var(--dshm-text-3);\r\n  font-size: 11px;\r\n  font-weight: 600;\r\n}\n.dsh-market-next .dsm-sip-step.is-current .dsm-sip-step-no{\r\n  border-color: transparent;\r\n  background: var(--dshm-accent);\r\n  color: var(--dshm-btn-text);\r\n}\n.dsh-market-next .dsm-sip-field{\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 8px;\r\n}\n.dsh-market-next .dsm-sip-field-head{\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  gap: 10px;\r\n}\n.dsh-market-next .dsm-sip-field-label{\r\n  color: var(--dshm-text);\r\n  font-size: 12px;\r\n  font-weight: 600;\r\n}\n.dsh-market-next .dsm-sip-field-meta{\r\n  color: var(--dshm-text-3);\r\n  font-size: 11px;\r\n}\n.dsh-market-next .dsm-sip-editor{\r\n  border: 1px solid var(--dshm-line-hi);\r\n  border-radius: 14px;\r\n  background: var(--dshm-surface-2);\r\n  overflow: hidden;\r\n  transition: border-color 140ms ease, box-shadow 140ms ease;\r\n}\n.dsh-market-next .dsm-sip-editor:focus-within{\r\n  border-color: var(--dshm-accent);\r\n  box-shadow: 0 0 0 3px var(--dshm-focus);\r\n}\n.dsh-market-next .dsm-sip-editor.is-invalid{\r\n  border-color: var(--dshm-danger);\r\n  box-shadow: 0 0 0 3px var(--dshm-danger-soft);\r\n}\n.dsh-market-next .dsm-sip-editor .dsm-sip-textarea{\r\n  box-sizing: border-box;\r\n  display: block;\r\n  width: 100%;\r\n  min-height: 132px;\r\n  margin: 0;\r\n  resize: none;\r\n  padding: 14px 14px 10px;\r\n  border: 0;\r\n  border-radius: 0;\r\n  background: transparent;\r\n  color: var(--dshm-text);\r\n  font-family: var(--dshm-mono);\r\n  font-size: 12.5px;\r\n  line-height: 1.65;\r\n  outline: none;\r\n  box-shadow: none;\r\n}\n.dsh-market-next .dsm-sip-editor .dsm-sip-textarea::placeholder{\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next .dsm-sip-import-tools{\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 10px;\r\n  padding: 8px 10px;\r\n  border-top: 1px solid var(--dshm-line);\r\n  background: var(--dshm-surface);\r\n}\n.dsh-market-next .dsm-sip-paste{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 6px;\r\n  height: 28px;\r\n  padding: 0 10px;\r\n  border: 1px solid var(--dshm-line-hi);\r\n  border-radius: 7px;\r\n  background: var(--dshm-surface);\r\n  color: var(--dshm-text-2);\r\n  font: inherit;\r\n  font-size: 11.5px;\r\n  font-weight: 500;\r\n  cursor: pointer;\r\n  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;\r\n}\n.dsh-market-next .dsm-sip-paste:hover:not(:disabled){\r\n  border-color: var(--dshm-accent);\r\n  background: var(--dshm-accent-soft);\r\n  color: var(--dshm-accent-text);\r\n}\n.dsh-market-next .dsm-sip-hint{\r\n  color: var(--dshm-text-3);\r\n  font-size: 11px;\r\n}\n.dsh-market-next .dsm-sip-err{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 6px;\r\n  margin: 0;\r\n  padding: 8px 10px;\r\n  border: 1px solid var(--dshm-danger);\r\n  border-radius: 10px;\r\n  background: var(--dshm-danger-soft);\r\n  color: var(--dshm-danger);\r\n  font-size: 11.5px;\r\n  line-height: 1.5;\r\n}\n.dsh-market-next .dsm-sip-err svg{\r\n  flex: 0 0 auto;\r\n}\n.dsh-market-next .dsm-sip-safe{\r\n  display: flex;\r\n  align-items: flex-start;\r\n  gap: 10px;\r\n  padding: 12px 14px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 12px;\r\n  background: var(--dshm-surface-2);\r\n}\n.dsh-market-next .dsm-sip-safe-mark{\r\n  display: inline-flex;\r\n  flex: 0 0 auto;\r\n  align-items: center;\r\n  justify-content: center;\r\n  width: 28px;\r\n  height: 28px;\r\n  border-radius: 8px;\r\n  background: var(--dshm-success-soft);\r\n  color: var(--dshm-success);\r\n}\n.dsh-market-next .dsm-sip-safe-copy{\r\n  min-width: 0;\r\n}\n.dsh-market-next .dsm-sip-safe-copy strong{\r\n  display: block;\r\n  color: var(--dshm-text);\r\n  font-size: 12px;\r\n  font-weight: 600;\r\n}\n.dsh-market-next .dsm-sip-safe-copy p{\r\n  margin: 3px 0 0;\r\n  color: var(--dshm-text-2);\r\n  font-size: 11.5px;\r\n  line-height: 1.55;\r\n}\n.dsh-market-next .dsm-sip-offer{\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 8px;\r\n}\n.dsh-market-next .dsm-sip-offer-label{\r\n  color: var(--dshm-text-3);\r\n  font-size: 11px;\r\n  font-weight: 600;\r\n  letter-spacing: 0.04em;\r\n}\n.dsh-market-next .dsm-sip-offer-code{\r\n  display: block;\r\n  max-height: 180px;\r\n  overflow: auto;\r\n  margin: 0;\r\n  padding: 12px 14px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 12px;\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text);\r\n  font-family: var(--dshm-mono);\r\n  font-size: 12px;\r\n  line-height: 1.65;\r\n  white-space: pre-wrap;\r\n  word-break: break-word;\r\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-foot{\r\n  gap: 12px;\r\n  padding: 12px 22px;\r\n  background: var(--dshm-surface-2);\r\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-sip-footer{\r\n  flex-direction: row;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 12px;\r\n}\n.dsh-market-next .dsm-sip-foot-hint{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  color: var(--dshm-text-3);\r\n  font-size: 11px;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next .dsm-sip-foot-hint kbd{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  height: 20px;\r\n  padding: 0 6px;\r\n  border: 1px solid var(--dshm-line-hi);\r\n  border-radius: 5px;\r\n  background: var(--dshm-surface);\r\n  color: var(--dshm-text-2);\r\n  font-family: var(--dshm-mono);\r\n  font-size: 10px;\r\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-btn{\r\n  height: 34px;\r\n  padding: 0 14px;\r\n  border-radius: 9px;\r\n  font-size: 12.5px;\r\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-sip-submit{\r\n  justify-content: center;\r\n  gap: 6px;\r\n  min-width: 110px;\r\n}\n@media (max-width: 560px){.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-head{\r\n    padding: 18px 16px 12px;\r\n  }\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-body{\r\n    padding: 0 16px 14px;\r\n  }\n.dsh-market-next .dsm-sip-steps{\r\n    grid-template-columns: 1fr;\r\n    gap: 6px;\r\n  }\n.dsh-market-next .dsm-sip-step{\r\n    padding: 6px 10px;\r\n  }\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-foot{\r\n    padding: 12px 16px;\r\n  }\n.dsh-market-next .dsm-sip-foot-hint{\r\n    display: none;\r\n  }\n.dsh-market-next--app .dsm-sip-import-modal .dsm-sip-footer{\r\n    justify-content: flex-end;\r\n  }}\n.dsh-market-next .dsm-acc-modal.dsm-sip-modal{\r\n  width: min(720px, calc(100vw - 32px));\r\n  max-height: min(86vh, 780px);\r\n}\n.dsh-market-next .dsm-sip-lead-row{\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  gap: 12px;\r\n}\n.dsh-market-next .dsm-sip-warn{\r\n  display: flex;\r\n  gap: 8px;\r\n  margin: 0 0 12px;\r\n  padding: 8px 10px;\r\n  border-radius: var(--dshm-r-sm);\r\n  background: var(--dshm-warn-soft);\r\n  color: var(--dshm-warn);\r\n  font-size: 11.5px;\r\n  line-height: 1.55;\r\n}\n.dsh-market-next .dsm-sip-warn > svg{\r\n  flex: none;\r\n  margin-top: 1px;\r\n}\n.dsh-market-next .dsm-sip-stats{\r\n  display: grid;\r\n  grid-template-columns: repeat(3, minmax(0, 1fr));\r\n  gap: 8px;\r\n  margin: 0 0 14px;\r\n}\n.dsh-market-next .dsm-sip-stat{\r\n  padding: 9px 11px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: var(--dshm-r-md);\r\n  background: var(--dshm-surface-2);\r\n}\n.dsh-market-next .dsm-sip-stat--same{\r\n  border-color: var(--dshm-success-soft);\r\n  background: var(--dshm-success-soft);\r\n}\n.dsh-market-next .dsm-sip-stat-value{\r\n  display: block;\r\n  font-family: var(--dshm-font-display);\r\n  font-size: 18px;\r\n  font-weight: 600;\r\n  line-height: 1.1;\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next .dsm-sip-stat--missing .dsm-sip-stat-value{\r\n  color: var(--dshm-accent-text);\r\n}\n.dsh-market-next .dsm-sip-stat--different .dsm-sip-stat-value{\r\n  color: var(--dshm-warn);\r\n}\n.dsh-market-next .dsm-sip-stat-label{\r\n  display: block;\r\n  margin-top: 3px;\r\n  font-size: 11px;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next .dsm-sip-groups{\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 14px;\r\n}\n.dsh-market-next .dsm-sip-group-head{\r\n  display: flex;\r\n  align-items: baseline;\r\n  gap: 8px;\r\n  margin: 0 0 6px;\r\n  font-size: 11px;\r\n  font-weight: 600;\r\n  letter-spacing: 0.02em;\r\n  color: var(--dshm-text-2);\r\n}\n.dsh-market-next .dsm-sip-group-count{\r\n  color: var(--dshm-text-3);\r\n  font-weight: 400;\r\n}\n.dsh-market-next .dsm-sip-list{\r\n  display: flex;\r\n  flex-direction: column;\r\n  margin: 0;\r\n  padding: 0;\r\n  list-style: none;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: var(--dshm-r-md);\r\n  overflow: hidden;\r\n}\n.dsh-market-next .dsm-sip-row{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 10px;\r\n  min-height: 30px;\r\n  padding: 4px 10px;\r\n  border-top: 1px solid var(--dshm-line);\r\n  background: var(--dshm-surface);\r\n  font-size: 12px;\r\n}\n.dsh-market-next .dsm-sip-row:first-child{\r\n  border-top: 0;\r\n}\n.dsh-market-next .dsm-sip-row-name{\r\n  flex: 1 1 auto;\r\n  min-width: 0;\r\n  overflow: hidden;\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n  color: var(--dshm-text);\r\n  font-family: var(--dshm-mono);\r\n  font-size: 11.5px;\r\n}\n.dsh-market-next .dsm-sip-row-ver{\r\n  flex: none;\r\n  color: var(--dshm-text-3);\r\n  font-family: var(--dshm-mono);\r\n  font-size: 11px;\r\n}\n.dsh-market-next .dsm-sip-row-arrow{\r\n  flex: none;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next .dsm-sip-row-ver--frozen{\r\n  color: var(--dshm-text);\r\n  font-weight: 600;\r\n}\n.dsh-market-next .dsm-sip-row-state{\r\n  flex: none;\r\n  font-size: 11px;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next .dsm-sip-row--working{\r\n  background: var(--dshm-accent-soft);\r\n}\n.dsh-market-next .dsm-sip-row--failed .dsm-sip-row-state{\r\n  color: var(--dshm-danger);\r\n}\n.dsh-market-next .dsm-sip-row--done .dsm-sip-row-state{\r\n  color: var(--dshm-success);\r\n}\n.dsh-market-next .dsm-sip-spin{\r\n  flex: none;\r\n  color: var(--dshm-accent);\r\n  animation: dsm-sip-spin 900ms linear infinite;\r\n}\n@keyframes dsm-sip-spin{\r\n  to {\r\n    transform: rotate(360deg);\r\n  }\r\n}\n.dsh-market-next .dsm-sip-extra{\r\n  margin: 0;\r\n  font-size: 11px;\r\n  line-height: 1.6;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next .dsm-sip-empty,.dsh-market-next .dsm-sip-message{\r\n  margin: 0;\r\n  padding: 10px 12px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: var(--dshm-r-md);\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text-2);\r\n  font-size: 12px;\r\n  line-height: 1.6;\r\n}\n.dsh-market-next .dsm-sip-message--danger{\r\n  border-color: var(--dshm-danger-soft);\r\n  background: var(--dshm-danger-soft);\r\n  color: var(--dshm-danger);\r\n}\n.dsh-market-next .dsm-sip-progress{\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 5px;\r\n  margin: 0 0 2px;\r\n  font-size: 11.5px;\r\n  color: var(--dshm-text-2);\r\n}\n.dsh-market-next .dsm-sip-progress-line{\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  gap: 10px;\r\n}\n.dsh-market-next .dsm-sip-progress-name{\r\n  overflow: hidden;\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n  color: var(--dshm-text-3);\r\n  font-family: var(--dshm-mono);\r\n  font-size: 11px;\r\n}\n.dsh-market-next .dsm-sip-progress-track{\r\n  height: 3px;\r\n  border-radius: 2px;\r\n  background: var(--dshm-skel);\r\n  overflow: hidden;\r\n}\n.dsh-market-next .dsm-sip-progress-fill{\r\n  height: 100%;\r\n  background: var(--dshm-accent);\r\n  transition: width 180ms cubic-bezier(0.2, 0.8, 0.2, 1);\r\n}\n.dsh-market-next .dsm-sip-result{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 6px;\r\n  font-size: 11.5px;\r\n  color: var(--dshm-success);\r\n}\n.dsh-market-next .dsm-sip-result--warn{\r\n  color: var(--dshm-warn);\r\n}\n.dsh-market-next .dsm-sip-result-detail{\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-acc-modal.dsm-sip-card-modal{\r\n  width: min(560px, calc(100vw - 32px));\r\n  max-height: min(92vh, 900px);\r\n}\n.dsh-market-next .dsm-sip-card-stage{\r\n  position: relative;\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  margin: 0 auto;\r\n  border-radius: var(--dshm-r-md);\r\n  background: var(--dshm-surface-2);\r\n  overflow: hidden;\r\n}\n.dsh-market-next .dsm-sip-card-stage::before{\r\n  content: '';\r\n  display: block;\r\n  padding-top: 133.333%;\r\n}\n.dsh-market-next .dsm-sip-card-img{\r\n  position: absolute;\r\n  inset: 0;\r\n  width: 100%;\r\n  height: 100%;\r\n  object-fit: contain;\r\n  opacity: 1;\r\n  transition: opacity 160ms ease;\r\n}\n.dsh-market-next .dsm-sip-card-busy{\r\n  position: absolute;\r\n  inset: 0;\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  gap: 8px;\r\n  background: var(--dshm-scrim);\r\n  color: var(--dshm-hero-text);\r\n  font-size: 12px;\r\n}\n.dsh-market-next .dsm-sip-card-fail{\r\n  position: absolute;\r\n  inset: 0;\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  padding: 0 18px;\r\n  text-align: center;\r\n  color: var(--dshm-danger);\r\n  font-size: 12px;\r\n  line-height: 1.6;\r\n}\n.dsh-market-next .dsm-sip-card-foot{\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 10px;\r\n  width: 100%;\r\n}\n.dsh-market-next .dsm-sip-card-variant{\r\n  margin-top: 12px;\r\n}\n.dsh-market-next .dsm-sip-card-variant .dsm-acc-seg{\r\n  width: 100%;\r\n}\n.dsh-market-next .dsm-sip-card-pager{\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  gap: 14px;\r\n  margin-top: 12px;\r\n}\n.dsh-market-next .dsm-sip-card-arrow{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  width: 30px;\r\n  height: 30px;\r\n  padding: 0;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 999px;\r\n  background: var(--dshm-surface);\r\n  color: var(--dshm-text-2);\r\n  cursor: pointer;\r\n  transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease;\r\n}\n.dsh-market-next .dsm-sip-card-arrow:hover:not(:disabled){\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next .dsm-sip-card-arrow:disabled{\r\n  opacity: 0.38;\r\n  cursor: default;\r\n}\n.dsh-market-next .dsm-sip-card-count{\r\n  min-width: 68px;\r\n  text-align: center;\r\n  font-family: var(--dshm-mono);\r\n  font-size: 12px;\r\n  letter-spacing: 0.04em;\r\n  font-variant-numeric: tabular-nums;\r\n  color: var(--dshm-text-2);\r\n}\n.dsh-market-next .dsm-sip-note{\r\n  margin: 0;\r\n  font-size: 11px;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next--app .dsm-acc-modal.dsm-sip-modal{\r\n  width: min(720px, calc(100vw - 32px));\r\n  max-height: min(88vh, 760px);\r\n}\n.dsh-market-next .dsm-sip-footer{\r\n  display: flex;\r\n  flex: 1 1 auto;\r\n  flex-direction: column;\r\n  gap: 8px;\r\n  min-width: 0;\r\n}\n.dsh-market-next .dsm-sip-footer-actions{\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: flex-end;\r\n  gap: 8px;\r\n  margin-left: auto;\r\n}\n.dsh-market-next .dsm-sip-extra-label{\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next .dsm-sip-extra-names{\r\n  margin-left: 6px;\r\n  overflow: hidden;\r\n  color: var(--dshm-text-2);\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next .dsm-sip-extra{\r\n  display: flex;\r\n  align-items: baseline;\r\n  min-width: 0;\r\n}\n.dsh-market-next .dsm-sip-progress-count{\r\n  flex: none;\r\n  color: var(--dshm-text-3);\r\n  font-variant-numeric: tabular-nums;\r\n}\n@media (max-width: 720px){.dsh-market-next .dsm-sip-stats{\r\n    grid-template-columns: repeat(3, minmax(0, 1fr));\r\n    gap: 6px;\r\n  }\n.dsh-market-next .dsm-sip-stat{\r\n    padding: 7px 8px;\r\n  }\n.dsh-market-next .dsm-sip-stat-value{\r\n    font-size: 15px;\r\n  }\n.dsh-market-next .dsm-sip-stat-label{\r\n    font-size: 10px;\r\n  }}";
 
     // src/plugin/share-import.tsx
     var import_jsx_runtime14 = require("react/jsx-runtime");
@@ -10705,7 +10700,7 @@ window.__ModuleLoader__.load({
     }
 
     // src/styles/share.css
-    var share_default = '.dsh-market-next .dsm-share{\n  display: flex;\n  flex-direction: column;\n  max-width: 880px;\n  border: 1px solid var(--dshm-line);\n  border-radius: var(--dshm-r-lg);\n  background: var(--dshm-surface);\n}\n.dsh-market-next .dsm-share-head{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  padding: 13px 16px;\n  \n  border-radius: calc(var(--dshm-r-lg) - 1px) calc(var(--dshm-r-lg) - 1px) 0 0;\n  background: var(--dshm-hero-bg);\n  box-shadow: inset 0 2px 0 0 var(--dshm-hero-art);\n}\n.dsh-market-next .dsm-share-heading{\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n}\n.dsh-market-next .dsm-share-title{\n  margin: 0;\n  font-family: var(--dshm-font-display);\n  font-size: 14.5px;\n  font-weight: 600;\n  letter-spacing: -0.01em;\n  color: var(--dshm-hero-text);\n}\n.dsh-market-next .dsm-share-lead{\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.55;\n  color: var(--dshm-hero-muted);\n}\n.dsh-market-next .dsm-share-cta{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 6px;\n  height: 32px;\n  padding: 0 13px;\n  border: 0;\n  border-radius: var(--dshm-r-md);\n  background: var(--dshm-hero-btn-bg);\n  color: var(--dshm-hero-btn-fg);\n  font: inherit;\n  font-size: 12px;\n  font-weight: 600;\n  line-height: 1;\n  white-space: nowrap;\n  cursor: pointer;\n  transition: background-color 140ms ease, opacity 140ms ease;\n}\n.dsh-market-next .dsm-share-cta:hover:not(:disabled){\n  background: #ffffff;\n}\n.dsh-market-next .dsm-share-cta:disabled{\n  opacity: 0.55;\n  cursor: not-allowed;\n}\n.dsh-market-next .dsm-share-cta:focus-visible{\n  outline: 2px solid var(--dshm-hero-art);\n  outline-offset: 2px;\n}\n.dsh-market-next .dsm-share-body{\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 12px 14px 14px;\n}\n.dsh-market-next .dsm-share-limit{\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.55;\n  color: var(--dshm-warn);\n}\n.dsh-market-next .dsm-share-error{\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 12px;\n  margin: 0;\n  padding: 8px 10px;\n  border-radius: 8px;\n  background: var(--dshm-danger-soft);\n  color: var(--dshm-danger);\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n.dsh-market-next .dsm-share-retry{\n  flex: 0 0 auto;\n  border: 0;\n  padding: 0;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  text-decoration: underline;\n  cursor: pointer;\n}\n.dsh-market-next .dsm-share-skeleton{\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.dsh-market-next .dsm-share-skeleton span{\n  display: block;\n  height: 92px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 10px;\n  background: linear-gradient(90deg, var(--dshm-surface) 0%, var(--dshm-surface-2) 50%, var(--dshm-surface) 100%);\n  background-size: 200% 100%;\n  animation: dsm-share-sweep 1.4s ease-in-out infinite;\n}\n@keyframes dsm-share-sweep{\n  0% { background-position: 200% 0; }\n  100% { background-position: -100% 0; }\n}\n.dsh-market-next .dsm-share-empty{\n  margin: 0;\n  padding: 18px;\n  border: 1px dashed var(--dshm-line);\n  border-radius: 10px;\n  color: var(--dshm-text-3);\n  font-size: 11.5px;\n  line-height: 1.6;\n  text-align: center;\n}\n.dsh-market-next .dsm-share-list{\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n.dsh-market-next .dsm-share-row{\n  position: relative;\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) auto;\n  grid-template-areas:\n    "head actions"\n    "detail detail";\n  align-items: start;\n  column-gap: 16px;\n  padding: 10px 12px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 10px;\n  background: var(--dshm-surface-2);\n  transition: border-color 140ms ease, background-color 140ms ease;\n}\n.dsh-market-next .dsm-share-row:hover{\n  border-color: var(--dshm-card-hover);\n}\n.dsh-market-next .dsm-share-row.is-closed{\n  background: var(--dshm-surface);\n}\n.dsh-market-next .dsm-share-row-head{\n  grid-area: head;\n  min-width: 0;\n}\n.dsh-market-next .dsm-share-row-titleline{\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 30px;\n  min-width: 0;\n}\n.dsh-market-next .dsm-share-row-title{\n  flex: 1 1 auto;\n  min-width: 0;\n  margin: 0;\n  overflow: hidden;\n  font-size: 13.5px;\n  font-weight: 600;\n  line-height: 1.35;\n  color: var(--dshm-text);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-row.is-closed .dsm-share-row-title{\n  opacity: 0.6;\n}\n.dsh-market-next .dsm-share-pill{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 5px;\n  height: 20px;\n  padding: 0 8px;\n  border-radius: 999px;\n  font-size: 11px;\n  font-weight: 500;\n  line-height: 20px;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-dot{\n  width: 5px;\n  height: 5px;\n  border-radius: 50%;\n  background: currentColor;\n}\n.dsh-market-next .dsm-share-pill.is-open{\n  background: var(--dshm-success-soft);\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-share-pill.is-closed{\n  background: var(--dshm-surface-2);\n  color: var(--dshm-idle);\n}\n.dsh-market-next .dsm-share-pill.is-closed .dsm-share-dot{\n  border: 1px solid currentColor;\n  background: transparent;\n}\n.dsh-market-next .dsm-share-more{\n  flex: 0 0 auto;\n  width: 24px;\n  height: 24px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dshm-text-3);\n  font-size: 15px;\n  line-height: 20px;\n  text-align: center;\n  cursor: pointer;\n  transition: background-color 120ms ease, color 120ms ease;\n}\n.dsh-market-next .dsm-share-more:hover{\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text);\n}\n.dsh-market-next .dsm-share-more:active{\n  transform: translateY(0.5px);\n}\n.dsh-market-next .dsm-share-row-meta,.dsh-market-next .dsm-share-row-stats{\n  display: flex;\n  flex-wrap: wrap;\n  align-items: baseline;\n  gap: 6px;\n  margin: 4px 0 0;\n  font-size: 11.5px;\n  line-height: 1.4;\n  color: var(--dshm-text-3);\n  font-variant-numeric: tabular-nums;\n}\n.dsh-market-next .dsm-share-row-stats{\n  margin-top: 2px;\n}\n.dsh-market-next .dsm-share-row-hint{\n  margin-left: 4px;\n  color: var(--dshm-warn);\n}\n.dsh-market-next .dsm-share-row-actions{\n  grid-area: actions;\n  display: flex;\n  align-items: center;\n  gap: 4px;\n}\n.dsh-market-next .dsm-share-iconbtn{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: center;\n  width: 30px;\n  height: 30px;\n  padding: 0;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dshm-text-3);\n  cursor: pointer;\n  transition: color 120ms ease, background-color 120ms ease;\n}\n.dsh-market-next .dsm-share-iconbtn:hover:not(:disabled){\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text);\n}\n.dsh-market-next .dsm-share-iconbtn:disabled{\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n.dsh-market-next .dsm-share-expand{\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 30px;\n  padding: 0 6px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dshm-text-3);\n  font: inherit;\n  font-size: 11.5px;\n  white-space: nowrap;\n  cursor: pointer;\n  transition: color 120ms ease, background-color 120ms ease;\n}\n.dsh-market-next .dsm-share-expand:hover{\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text);\n}\n.dsh-market-next .dsm-share-caret{\n  width: 5px;\n  height: 5px;\n  border-right: 1.4px solid currentColor;\n  border-bottom: 1.4px solid currentColor;\n  transform: rotate(45deg) translateY(-1px);\n  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);\n}\n.dsh-market-next .dsm-share-caret.is-open{\n  transform: rotate(225deg) translateY(-1px);\n}\n.dsh-market-next .dsm-share-detail{\n  grid-area: detail;\n  margin-top: 8px;\n  padding-top: 8px;\n  border-top: 1px solid var(--dshm-line);\n}\n.dsh-market-next .dsm-share-urlrow{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n}\n.dsh-market-next .dsm-share-url{\n  min-width: 0;\n  overflow: hidden;\n  font-family: var(--dshm-mono);\n  font-size: 11.5px;\n  color: var(--dshm-text-2);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  cursor: text;\n}\n.dsh-market-next .dsm-share-url.is-closed{\n  color: var(--dshm-idle);\n}\n.dsh-market-next .dsm-share-link{\n  flex: 0 0 auto;\n  border: 0;\n  padding: 0;\n  background: transparent;\n  color: var(--dshm-accent);\n  font: inherit;\n  font-size: 11.5px;\n  cursor: pointer;\n}\n.dsh-market-next .dsm-share-link:hover{\n  text-decoration: underline;\n}\n.dsh-market-next .dsm-share-link:disabled{\n  color: var(--dshm-idle);\n  cursor: default;\n  text-decoration: none;\n}\n.dsh-market-next .dsm-share-cmd{\n  margin-top: 8px;\n  padding: 8px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 8px;\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-share-cmd-head{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  margin-bottom: 5px;\n}\n.dsh-market-next .dsm-share-cmd-label{\n  font-size: 11.5px;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-share-cmd-pre{\n  margin: 0;\n  max-height: 96px;\n  overflow: auto;\n  font-family: var(--dshm-mono);\n  font-size: 11.5px;\n  line-height: 1.55;\n  color: var(--dshm-text-2);\n  white-space: pre-wrap;\n  word-break: break-all;\n}\n.dsh-market-next .dsm-share-items{\n  margin: 8px 0 0;\n  padding: 0;\n  max-height: 240px;\n  overflow: auto;\n  list-style: none;\n}\n.dsh-market-next .dsm-share-item{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  height: 26px;\n  padding: 0 4px;\n  border-radius: 6px;\n}\n.dsh-market-next .dsm-share-item:hover{\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-share-item-name{\n  min-width: 0;\n  overflow: hidden;\n  font-family: var(--dshm-mono);\n  font-size: 11.5px;\n  color: var(--dshm-text-2);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-chip{\n  flex: 0 0 auto;\n  min-width: 64px;\n  height: 20px;\n  padding: 0 6px;\n  border-radius: 6px;\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text-3);\n  font-family: var(--dshm-mono);\n  font-size: 11px;\n  line-height: 20px;\n  text-align: center;\n}\n.dsh-market-next .dsm-share-chip--off{\n  min-width: 0;\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-share-note{\n  margin: 8px 0 0;\n  font-size: 11.5px;\n  line-height: 1.55;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-share-note.is-error{\n  color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-share-menu{\n  position: absolute;\n  top: 34px;\n  right: 10px;\n  z-index: 30;\n  width: 200px;\n  padding: 4px;\n  border: 1px solid var(--dshm-line-hi);\n  border-radius: 10px;\n  background: var(--dshm-surface);\n  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);\n}\n.dsh-market-next .dsm-share-menu-item{\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  width: 100%;\n  height: 30px;\n  padding: 0 8px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dshm-text);\n  font: inherit;\n  font-size: 12px;\n  text-align: left;\n  cursor: pointer;\n}\n.dsh-market-next .dsm-share-menu-item:hover{\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-share-menu-item:disabled{\n  color: var(--dshm-idle);\n  background: transparent;\n  cursor: default;\n}\n.dsh-market-next .dsm-share-menu-item.is-danger{\n  color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-share-menu-item.is-danger:hover{\n  background: var(--dshm-danger-soft);\n}\n.dsh-market-next .dsm-share-menu-sep{\n  height: 1px;\n  margin: 4px 6px;\n  background: var(--dshm-line);\n}\n.dsh-market-next .dsm-share-rename{\n  display: flex;\n  flex: 1 1 auto;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n.dsh-market-next .dsm-share-rename-input{\n  flex: 1 1 auto;\n  min-width: 0;\n  height: 24px;\n  padding: 0 6px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 6px;\n  background: var(--dshm-bg);\n  color: var(--dshm-text);\n  font: inherit;\n  font-size: 13.5px;\n  font-weight: 600;\n  outline: none;\n}\n.dsh-market-next .dsm-share-rename-input:focus{\n  border-color: var(--dshm-accent);\n}\n.dsh-market-next .dsm-share-rename-input.is-invalid{\n  border-color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-share-rename-count{\n  flex: 0 0 auto;\n  font-family: var(--dshm-mono);\n  font-size: 10.5px;\n  color: var(--dshm-text-3);\n  font-variant-numeric: tabular-nums;\n}\n.dsh-market-next .dsm-share-rename-count.is-invalid{\n  color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-share-warn{\n  margin: 0 0 12px;\n  padding: 8px 10px;\n  border-radius: 8px;\n  background: var(--dshm-warn-soft);\n  color: var(--dshm-warn);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n.dsh-market-next .dsm-share-field{\n  display: block;\n  margin-bottom: 12px;\n}\n.dsh-market-next .dsm-share-field-label{\n  display: block;\n  margin-bottom: 6px;\n  font-size: 11.5px;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-share-inputrow{\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\n.dsh-market-next .dsm-share-input{\n  flex: 1 1 auto;\n  min-width: 0;\n  height: 32px;\n  padding: 0 10px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 8px;\n  background: var(--dshm-bg);\n  color: var(--dshm-text);\n  font: inherit;\n  font-size: 13px;\n  outline: none;\n  transition: border-color 120ms ease;\n}\n.dsh-market-next .dsm-share-input::placeholder{\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-share-input:focus{\n  border-color: var(--dshm-accent);\n}\n.dsh-market-next .dsm-share-input.is-invalid{\n  border-color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-share-picker{\n  margin-top: 4px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 10px;\n  overflow: hidden;\n}\n.dsh-market-next .dsm-share-picker-head{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 8px 10px;\n  border-bottom: 1px solid var(--dshm-line);\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-share-check{\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  font-size: 11.5px;\n  color: var(--dshm-text-2);\n  cursor: pointer;\n}\n.dsh-market-next .dsm-share-picker-list{\n  margin: 0;\n  padding: 4px;\n  max-height: 320px;\n  overflow: auto;\n  list-style: none;\n}\n.dsh-market-next .dsm-share-pickrow{\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  height: 40px;\n  padding: 0 8px;\n  border-radius: 8px;\n  cursor: pointer;\n  transition: background-color 120ms ease;\n}\n.dsh-market-next .dsm-share-pickrow:hover{\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-share-pickname{\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  font-size: 12.5px;\n  color: var(--dshm-text);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-check input,.dsh-market-next .dsm-share-pickrow input{\n  flex: 0 0 auto;\n  width: 16px;\n  height: 16px;\n  margin: 0;\n  border: 1px solid var(--dshm-line-hi);\n  border-radius: 4px;\n  background: var(--dshm-surface);\n  appearance: none;\n  cursor: pointer;\n  transition: background-color 120ms ease, border-color 120ms ease;\n}\n.dsh-market-next .dsm-share-check input:checked,.dsh-market-next .dsm-share-pickrow input:checked,.dsh-market-next .dsm-share-check input:indeterminate{\n  border-color: var(--dshm-accent);\n  background: var(--dshm-accent);\n}\n.dsh-market-next .dsm-share-check input:checked::after,.dsh-market-next .dsm-share-pickrow input:checked::after{\n  content: "";\n  display: block;\n  width: 3px;\n  height: 7px;\n  margin: 2px auto 0;\n  border-right: 1.6px solid var(--dshm-accent-text);\n  border-bottom: 1.6px solid var(--dshm-accent-text);\n  transform: rotate(45deg);\n}\n.dsh-market-next .dsm-share-check input:indeterminate::after{\n  content: "";\n  display: block;\n  width: 8px;\n  height: 1.6px;\n  margin: 6px auto 0;\n  background: var(--dshm-accent-text);\n}\n.dsh-market-next .dsm-share-check input:focus-visible,.dsh-market-next .dsm-share-pickrow input:focus-visible,.dsh-market-next .dsm-share-more:focus-visible,.dsh-market-next .dsm-share-expand:focus-visible,.dsh-market-next .dsm-share-menu-item:focus-visible,.dsh-market-next .dsm-share-link:focus-visible,.dsh-market-next .dsm-share-iconbtn:focus-visible{\n  outline: 2px solid var(--dshm-focus);\n  outline-offset: 1px;\n}\n.dsh-market-next .dsm-share-gap{\n  display: block;\n  height: 0;\n}\n@media (max-width: 720px){.dsh-market-next .dsm-share-head{\n    flex-wrap: wrap;\n    align-items: flex-start;\n    gap: 10px 12px;\n    padding: 11px 13px;\n  }\n.dsh-market-next .dsm-share-cta{\n    height: 30px;\n    padding: 0 11px;\n    font-size: 11.5px;\n  }\n.dsh-market-next .dsm-share-body{\n    padding: 10px 11px 12px;\n  }}\n@media (prefers-reduced-motion: reduce){.dsh-market-next .dsm-share-row,.dsh-market-next .dsm-share-more,.dsh-market-next .dsm-share-expand,.dsh-market-next .dsm-share-caret,.dsh-market-next .dsm-share-pickrow,.dsh-market-next .dsm-share-skeleton span,.dsh-market-next .dsm-share-cta,.dsh-market-next .dsm-share-iconbtn{\n    transition: none;\n    animation: none;\n  }}\n.dsh-market-next .dsm-share-url-actions{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 4px;\n}\n.dsh-market-next .dsm-share-url-actions .dsm-share-iconbtn{\n  width: 24px;\n  height: 24px;\n  color: var(--dshm-accent);\n}\n.dsh-market-next .dsm-share-url-actions .dsm-share-iconbtn:hover:not(:disabled){\n  color: var(--dshm-accent);\n}\n.dsh-market-next .dsm-share-state{\n  box-sizing: border-box;\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: center;\n  gap: 5px;\n  width: 100%;\n  height: 20px;\n  padding: 0 7px;\n  border-radius: 6px;\n  font-family: var(--dshm-mono);\n  font-size: 10.5px;\n  font-weight: 600;\n  line-height: 1;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-state::before{\n  content: "";\n  width: 5px;\n  height: 5px;\n  border-radius: 50%;\n  background: currentColor;\n}\n.dsh-market-next .dsm-share-state--on{\n  background: var(--dshm-success-soft);\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-share-state--off{\n  background: var(--dshm-warn-soft);\n  color: var(--dshm-warn);\n}\n.dsh-market-next .dsm-share-inputrow--multi{\n  align-items: flex-start;\n}\n.dsh-market-next .dsm-share-inputrow--multi .dsm-share-rename-count{\n  padding-top: 8px;\n}\n.dsh-market-next .dsm-share-input.dsm-share-manifesto{\n  height: auto;\n  min-height: 56px;\n  padding: 7px 10px;\n  line-height: 1.5;\n  resize: vertical;\n}\n.dsh-market-next .dsm-share-copy{\n  margin: 0 0 14px;\n  padding: 12px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 10px;\n  background: var(--dshm-surface);\n}\n.dsh-market-next .dsm-share-copy-head{\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px;\n}\n.dsh-market-next .dsm-share-copy-title{\n  font-size: 12px;\n  font-weight: 600;\n  color: var(--dshm-text);\n}\n.dsh-market-next .dsm-share-copy-hint{\n  margin: 3px 0 0;\n  font-size: 11px;\n  line-height: 1.55;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-share-copy-setup{\n  flex: 0 0 auto;\n}\n.dsh-market-next .dsm-share-copy-ai{\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-top: 8px;\n}\n.dsh-market-next .dsm-share-copy-ai-state{\n  display: inline-flex;\n  align-items: center;\n  min-height: 22px;\n  padding: 2px 8px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 999px;\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text-3);\n  font-size: 10.5px;\n  line-height: 1.4;\n}\n.dsh-market-next .dsm-share-copy-ai-state.is-on{\n  border-color: transparent;\n  background: var(--dshm-success-soft);\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-share-copy-ai-state.is-error{\n  border-color: transparent;\n  background: var(--dshm-danger-soft);\n  color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-share-copy-aipanel{\n  margin-top: 10px;\n  padding: 11px;\n  border: 1px solid var(--dshm-line-hi);\n  border-radius: 8px;\n  background: var(--dshm-bg);\n}\n.dsh-market-next .dsm-share-copy-aipanel-head{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  margin-bottom: 4px;\n}\n.dsh-market-next .dsm-share-copy-aipanel-title{\n  font-size: 11.5px;\n  font-weight: 600;\n  color: var(--dshm-text);\n}\n.dsh-market-next .dsm-share-copy-aiform{\n  margin-top: 10px;\n}\n.dsh-market-next .dsm-share-copy-aiform .dsm-share-field{\n  margin-bottom: 10px;\n}\n.dsh-market-next .dsm-share-copy-keynote{\n  display: flex;\n  align-items: flex-start;\n  gap: 6px;\n  margin: 0 0 10px;\n  color: var(--dshm-text-3);\n  font-size: 10.5px;\n  line-height: 1.55;\n}\n.dsh-market-next .dsm-share-copy-keynote svg{\n  flex: 0 0 auto;\n  margin-top: 2px;\n}\n.dsh-market-next .dsm-share-copy-consent{\n  align-items: flex-start;\n  gap: 8px;\n  margin-bottom: 10px;\n  font-size: 11px;\n  line-height: 1.55;\n  color: var(--dshm-text-2);\n}\n.dsh-market-next .dsm-share-copy-consent input{\n  margin-top: 1px;\n}\n.dsh-market-next .dsm-share-copy-aierror{\n  margin: 0 0 10px;\n  padding: 7px 9px;\n  border-radius: 7px;\n  background: var(--dshm-danger-soft);\n  color: var(--dshm-danger);\n  font-size: 11px;\n  line-height: 1.5;\n}\n.dsh-market-next .dsm-share-copy-aiactions{\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: flex-end;\n  gap: 6px;\n}\n.dsh-market-next .dsm-share-copy-aidisable{\n  margin-right: auto;\n}\n.dsh-market-next .dsm-share-copy-loading{\n  margin: 12px 0 0;\n  color: var(--dshm-text-3);\n  font-size: 11.5px;\n}\n.dsh-market-next .dsm-share-copy-tabs{\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin-top: 10px;\n  padding-bottom: 3px;\n  overflow-x: auto;\n  scrollbar-width: thin;\n}\n.dsh-market-next .dsm-share-copy-tab{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 6px;\n  max-width: 230px;\n  min-height: 28px;\n  padding: 3px 7px 3px 9px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 8px;\n  background: var(--dshm-bg);\n  color: var(--dshm-text-2);\n  font: inherit;\n  font-size: 11.5px;\n  cursor: pointer;\n  transition: border-color 120ms ease, background-color 120ms ease;\n}\n.dsh-market-next .dsm-share-copy-tab:hover{\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-share-copy-tab.is-active{\n  border-color: var(--dshm-accent);\n  background: var(--dshm-accent-soft);\n  color: var(--dshm-text);\n}\n.dsh-market-next .dsm-share-copy-tab:focus-visible{\n  outline: 2px solid var(--dshm-focus);\n  outline-offset: 1px;\n}\n.dsh-market-next .dsm-share-copy-tabname{\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-copy-source{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  padding: 2px 5px;\n  border-radius: 4px;\n  font-size: 9.5px;\n  font-weight: 600;\n  line-height: 1.25;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-copy-source.is-template{\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-share-copy-source.is-ai{\n  background: var(--dshm-success-soft);\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-share-copy-source.is-manual{\n  background: var(--dshm-accent-soft);\n  color: var(--dshm-accent-text);\n}\n.dsh-market-next .dsm-share-copy-editor{\n  margin-top: 8px;\n  padding-top: 10px;\n  border-top: 1px dashed var(--dshm-line);\n}\n.dsh-market-next .dsm-share-copy-editor-head{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  margin-bottom: 8px;\n}\n.dsh-market-next .dsm-share-copy-for{\n  min-width: 0;\n  overflow: hidden;\n  font-size: 11.5px;\n  font-weight: 600;\n  color: var(--dshm-text);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-copy-editor .dsm-share-field{\n  margin-bottom: 9px;\n}\n.dsh-market-next .dsm-share-copy-reason{\n  min-height: 52px;\n}\n.dsh-market-next .dsm-share-copy-actions{\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n}\n.dsh-market-next .dsm-share-copy-ai-btn{\n  margin-left: auto;\n}\n.dsh-market-next .dsm-share-copy-status{\n  margin: 8px 0 0;\n  padding: 7px 9px;\n  border-radius: 7px;\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text-2);\n  font-size: 11px;\n  line-height: 1.5;\n}\n.dsh-market-next .dsm-share-copy-status.is-ok{\n  background: var(--dshm-success-soft);\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-share-copy-status.is-warn{\n  background: var(--dshm-warn-soft);\n  color: var(--dshm-warn);\n}\n@media (max-width: 520px){.dsh-market-next .dsm-share-copy{\n      padding: 10px;\n    }\n.dsh-market-next .dsm-share-copy-head{\n      flex-wrap: wrap;\n    }\n.dsh-market-next .dsm-share-copy-aiactions .dsm-acc-btn{\n      flex: 1 1 auto;\n    }\n.dsh-market-next .dsm-share-copy-aidisable{\n      flex-basis: 100%;\n      margin-right: 0;\n    }\n.dsh-market-next .dsm-share-copy-ai-btn{\n      margin-left: 0;\n    }}\n@media (prefers-reduced-motion: reduce){.dsh-market-next .dsm-share-copy-tab{\n      transition: none;\n    }}';
+    var share_default = '.dsh-market-next .dsm-share{\r\n  display: flex;\r\n  flex-direction: column;\r\n  max-width: 880px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: var(--dshm-r-lg);\r\n  background: var(--dshm-surface);\r\n}\n.dsh-market-next .dsm-share-head{\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 16px;\r\n  padding: 13px 16px;\r\n  \r\n  border-radius: calc(var(--dshm-r-lg) - 1px) calc(var(--dshm-r-lg) - 1px) 0 0;\r\n  background: var(--dshm-hero-bg);\r\n  box-shadow: inset 0 2px 0 0 var(--dshm-hero-art);\r\n}\n.dsh-market-next .dsm-share-heading{\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 3px;\r\n  min-width: 0;\r\n}\n.dsh-market-next .dsm-share-title{\r\n  margin: 0;\r\n  font-family: var(--dshm-font-display);\r\n  font-size: 14.5px;\r\n  font-weight: 600;\r\n  letter-spacing: -0.01em;\r\n  color: var(--dshm-hero-text);\r\n}\n.dsh-market-next .dsm-share-lead{\r\n  margin: 0;\r\n  font-size: 11.5px;\r\n  line-height: 1.55;\r\n  color: var(--dshm-hero-muted);\r\n}\n.dsh-market-next .dsm-share-cta{\r\n  display: inline-flex;\r\n  flex: 0 0 auto;\r\n  align-items: center;\r\n  gap: 6px;\r\n  height: 32px;\r\n  padding: 0 13px;\r\n  border: 0;\r\n  border-radius: var(--dshm-r-md);\r\n  background: var(--dshm-hero-btn-bg);\r\n  color: var(--dshm-hero-btn-fg);\r\n  font: inherit;\r\n  font-size: 12px;\r\n  font-weight: 600;\r\n  line-height: 1;\r\n  white-space: nowrap;\r\n  cursor: pointer;\r\n  transition: background-color 140ms ease, opacity 140ms ease;\r\n}\n.dsh-market-next .dsm-share-cta:hover:not(:disabled){\r\n  background: #ffffff;\r\n}\n.dsh-market-next .dsm-share-cta:disabled{\r\n  opacity: 0.55;\r\n  cursor: not-allowed;\r\n}\n.dsh-market-next .dsm-share-cta:focus-visible{\r\n  outline: 2px solid var(--dshm-hero-art);\r\n  outline-offset: 2px;\r\n}\n.dsh-market-next .dsm-share-body{\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 10px;\r\n  padding: 12px 14px 14px;\r\n}\n.dsh-market-next .dsm-share-limit{\r\n  margin: 0;\r\n  font-size: 11.5px;\r\n  line-height: 1.55;\r\n  color: var(--dshm-warn);\r\n}\n.dsh-market-next .dsm-share-error{\r\n  display: flex;\r\n  align-items: baseline;\r\n  justify-content: space-between;\r\n  gap: 12px;\r\n  margin: 0;\r\n  padding: 8px 10px;\r\n  border-radius: 8px;\r\n  background: var(--dshm-danger-soft);\r\n  color: var(--dshm-danger);\r\n  font-size: 11.5px;\r\n  line-height: 1.5;\r\n}\n.dsh-market-next .dsm-share-retry{\r\n  flex: 0 0 auto;\r\n  border: 0;\r\n  padding: 0;\r\n  background: transparent;\r\n  color: inherit;\r\n  font: inherit;\r\n  text-decoration: underline;\r\n  cursor: pointer;\r\n}\n.dsh-market-next .dsm-share-skeleton{\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 8px;\r\n}\n.dsh-market-next .dsm-share-skeleton span{\r\n  display: block;\r\n  height: 92px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 10px;\r\n  background: linear-gradient(90deg, var(--dshm-surface) 0%, var(--dshm-surface-2) 50%, var(--dshm-surface) 100%);\r\n  background-size: 200% 100%;\r\n  animation: dsm-share-sweep 1.4s ease-in-out infinite;\r\n}\n@keyframes dsm-share-sweep{\r\n  0% { background-position: 200% 0; }\r\n  100% { background-position: -100% 0; }\r\n}\n.dsh-market-next .dsm-share-empty{\r\n  margin: 0;\r\n  padding: 18px;\r\n  border: 1px dashed var(--dshm-line);\r\n  border-radius: 10px;\r\n  color: var(--dshm-text-3);\r\n  font-size: 11.5px;\r\n  line-height: 1.6;\r\n  text-align: center;\r\n}\n.dsh-market-next .dsm-share-list{\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 8px;\r\n  margin: 0;\r\n  padding: 0;\r\n  list-style: none;\r\n}\n.dsh-market-next .dsm-share-row{\r\n  position: relative;\r\n  display: grid;\r\n  grid-template-columns: minmax(0, 1fr) auto;\r\n  grid-template-areas:\r\n    "head actions"\r\n    "detail detail";\r\n  align-items: start;\r\n  column-gap: 16px;\r\n  padding: 10px 12px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 10px;\r\n  background: var(--dshm-surface-2);\r\n  transition: border-color 140ms ease, background-color 140ms ease;\r\n}\n.dsh-market-next .dsm-share-row:hover{\r\n  border-color: var(--dshm-card-hover);\r\n}\n.dsh-market-next .dsm-share-row.is-closed{\r\n  background: var(--dshm-surface);\r\n}\n.dsh-market-next .dsm-share-row-head{\r\n  grid-area: head;\r\n  min-width: 0;\r\n}\n.dsh-market-next .dsm-share-row-titleline{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  min-height: 30px;\r\n  min-width: 0;\r\n}\n.dsh-market-next .dsm-share-row-title{\r\n  flex: 1 1 auto;\r\n  min-width: 0;\r\n  margin: 0;\r\n  overflow: hidden;\r\n  font-size: 13.5px;\r\n  font-weight: 600;\r\n  line-height: 1.35;\r\n  color: var(--dshm-text);\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next .dsm-share-row.is-closed .dsm-share-row-title{\r\n  opacity: 0.6;\r\n}\n.dsh-market-next .dsm-share-pill{\r\n  display: inline-flex;\r\n  flex: 0 0 auto;\r\n  align-items: center;\r\n  gap: 5px;\r\n  height: 20px;\r\n  padding: 0 8px;\r\n  border-radius: 999px;\r\n  font-size: 11px;\r\n  font-weight: 500;\r\n  line-height: 20px;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next .dsm-share-dot{\r\n  width: 5px;\r\n  height: 5px;\r\n  border-radius: 50%;\r\n  background: currentColor;\r\n}\n.dsh-market-next .dsm-share-pill.is-open{\r\n  background: var(--dshm-success-soft);\r\n  color: var(--dshm-success);\r\n}\n.dsh-market-next .dsm-share-pill.is-closed{\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-idle);\r\n}\n.dsh-market-next .dsm-share-pill.is-closed .dsm-share-dot{\r\n  border: 1px solid currentColor;\r\n  background: transparent;\r\n}\n.dsh-market-next .dsm-share-more{\r\n  flex: 0 0 auto;\r\n  width: 24px;\r\n  height: 24px;\r\n  border: 0;\r\n  border-radius: 6px;\r\n  background: transparent;\r\n  color: var(--dshm-text-3);\r\n  font-size: 15px;\r\n  line-height: 20px;\r\n  text-align: center;\r\n  cursor: pointer;\r\n  transition: background-color 120ms ease, color 120ms ease;\r\n}\n.dsh-market-next .dsm-share-more:hover{\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next .dsm-share-more:active{\r\n  transform: translateY(0.5px);\r\n}\n.dsh-market-next .dsm-share-row-meta,.dsh-market-next .dsm-share-row-stats{\r\n  display: flex;\r\n  flex-wrap: wrap;\r\n  align-items: baseline;\r\n  gap: 6px;\r\n  margin: 4px 0 0;\r\n  font-size: 11.5px;\r\n  line-height: 1.4;\r\n  color: var(--dshm-text-3);\r\n  font-variant-numeric: tabular-nums;\r\n}\n.dsh-market-next .dsm-share-row-stats{\r\n  margin-top: 2px;\r\n}\n.dsh-market-next .dsm-share-row-hint{\r\n  margin-left: 4px;\r\n  color: var(--dshm-warn);\r\n}\n.dsh-market-next .dsm-share-row-actions{\r\n  grid-area: actions;\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 4px;\r\n}\n.dsh-market-next .dsm-share-iconbtn{\r\n  display: inline-flex;\r\n  flex: 0 0 auto;\r\n  align-items: center;\r\n  justify-content: center;\r\n  width: 30px;\r\n  height: 30px;\r\n  padding: 0;\r\n  border: 0;\r\n  border-radius: 6px;\r\n  background: transparent;\r\n  color: var(--dshm-text-3);\r\n  cursor: pointer;\r\n  transition: color 120ms ease, background-color 120ms ease;\r\n}\n.dsh-market-next .dsm-share-iconbtn:hover:not(:disabled){\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next .dsm-share-iconbtn:disabled{\r\n  opacity: 0.45;\r\n  cursor: not-allowed;\r\n}\n.dsh-market-next .dsm-share-expand{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 5px;\r\n  height: 30px;\r\n  padding: 0 6px;\r\n  border: 0;\r\n  border-radius: 6px;\r\n  background: transparent;\r\n  color: var(--dshm-text-3);\r\n  font: inherit;\r\n  font-size: 11.5px;\r\n  white-space: nowrap;\r\n  cursor: pointer;\r\n  transition: color 120ms ease, background-color 120ms ease;\r\n}\n.dsh-market-next .dsm-share-expand:hover{\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next .dsm-share-caret{\r\n  width: 5px;\r\n  height: 5px;\r\n  border-right: 1.4px solid currentColor;\r\n  border-bottom: 1.4px solid currentColor;\r\n  transform: rotate(45deg) translateY(-1px);\r\n  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);\r\n}\n.dsh-market-next .dsm-share-caret.is-open{\r\n  transform: rotate(225deg) translateY(-1px);\r\n}\n.dsh-market-next .dsm-share-detail{\r\n  grid-area: detail;\r\n  margin-top: 8px;\r\n  padding-top: 8px;\r\n  border-top: 1px solid var(--dshm-line);\r\n}\n.dsh-market-next .dsm-share-urlrow{\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 12px;\r\n}\n.dsh-market-next .dsm-share-url{\r\n  min-width: 0;\r\n  overflow: hidden;\r\n  font-family: var(--dshm-mono);\r\n  font-size: 11.5px;\r\n  color: var(--dshm-text-2);\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n  cursor: text;\r\n}\n.dsh-market-next .dsm-share-url.is-closed{\r\n  color: var(--dshm-idle);\r\n}\n.dsh-market-next .dsm-share-link{\r\n  flex: 0 0 auto;\r\n  border: 0;\r\n  padding: 0;\r\n  background: transparent;\r\n  color: var(--dshm-accent);\r\n  font: inherit;\r\n  font-size: 11.5px;\r\n  cursor: pointer;\r\n}\n.dsh-market-next .dsm-share-link:hover{\r\n  text-decoration: underline;\r\n}\n.dsh-market-next .dsm-share-link:disabled{\r\n  color: var(--dshm-idle);\r\n  cursor: default;\r\n  text-decoration: none;\r\n}\n.dsh-market-next .dsm-share-cmd{\r\n  margin-top: 8px;\r\n  padding: 8px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 8px;\r\n  background: var(--dshm-surface-2);\r\n}\n.dsh-market-next .dsm-share-cmd-head{\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 12px;\r\n  margin-bottom: 5px;\r\n}\n.dsh-market-next .dsm-share-cmd-label{\r\n  font-size: 11.5px;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next .dsm-share-cmd-pre{\r\n  margin: 0;\r\n  max-height: 96px;\r\n  overflow: auto;\r\n  font-family: var(--dshm-mono);\r\n  font-size: 11.5px;\r\n  line-height: 1.55;\r\n  color: var(--dshm-text-2);\r\n  white-space: pre-wrap;\r\n  word-break: break-all;\r\n}\n.dsh-market-next .dsm-share-items{\r\n  margin: 8px 0 0;\r\n  padding: 0;\r\n  max-height: 240px;\r\n  overflow: auto;\r\n  list-style: none;\r\n}\n.dsh-market-next .dsm-share-item{\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 10px;\r\n  height: 26px;\r\n  padding: 0 4px;\r\n  border-radius: 6px;\r\n}\n.dsh-market-next .dsm-share-item:hover{\r\n  background: var(--dshm-surface-2);\r\n}\n.dsh-market-next .dsm-share-item-name{\r\n  min-width: 0;\r\n  overflow: hidden;\r\n  font-family: var(--dshm-mono);\r\n  font-size: 11.5px;\r\n  color: var(--dshm-text-2);\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next .dsm-share-chip{\r\n  flex: 0 0 auto;\r\n  min-width: 64px;\r\n  height: 20px;\r\n  padding: 0 6px;\r\n  border-radius: 6px;\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text-3);\r\n  font-family: var(--dshm-mono);\r\n  font-size: 11px;\r\n  line-height: 20px;\r\n  text-align: center;\r\n}\n.dsh-market-next .dsm-share-chip--off{\r\n  min-width: 0;\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next .dsm-share-note{\r\n  margin: 8px 0 0;\r\n  font-size: 11.5px;\r\n  line-height: 1.55;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next .dsm-share-note.is-error{\r\n  color: var(--dshm-danger);\r\n}\n.dsh-market-next .dsm-share-menu{\r\n  position: absolute;\r\n  top: 34px;\r\n  right: 10px;\r\n  z-index: 30;\r\n  width: 200px;\r\n  padding: 4px;\r\n  border: 1px solid var(--dshm-line-hi);\r\n  border-radius: 10px;\r\n  background: var(--dshm-surface);\r\n  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);\r\n}\n.dsh-market-next .dsm-share-menu-item{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  width: 100%;\r\n  height: 30px;\r\n  padding: 0 8px;\r\n  border: 0;\r\n  border-radius: 6px;\r\n  background: transparent;\r\n  color: var(--dshm-text);\r\n  font: inherit;\r\n  font-size: 12px;\r\n  text-align: left;\r\n  cursor: pointer;\r\n}\n.dsh-market-next .dsm-share-menu-item:hover{\r\n  background: var(--dshm-surface-2);\r\n}\n.dsh-market-next .dsm-share-menu-item:disabled{\r\n  color: var(--dshm-idle);\r\n  background: transparent;\r\n  cursor: default;\r\n}\n.dsh-market-next .dsm-share-menu-item.is-danger{\r\n  color: var(--dshm-danger);\r\n}\n.dsh-market-next .dsm-share-menu-item.is-danger:hover{\r\n  background: var(--dshm-danger-soft);\r\n}\n.dsh-market-next .dsm-share-menu-sep{\r\n  height: 1px;\r\n  margin: 4px 6px;\r\n  background: var(--dshm-line);\r\n}\n.dsh-market-next .dsm-share-rename{\r\n  display: flex;\r\n  flex: 1 1 auto;\r\n  align-items: center;\r\n  gap: 8px;\r\n  min-width: 0;\r\n}\n.dsh-market-next .dsm-share-rename-input{\r\n  flex: 1 1 auto;\r\n  min-width: 0;\r\n  height: 24px;\r\n  padding: 0 6px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 6px;\r\n  background: var(--dshm-bg);\r\n  color: var(--dshm-text);\r\n  font: inherit;\r\n  font-size: 13.5px;\r\n  font-weight: 600;\r\n  outline: none;\r\n}\n.dsh-market-next .dsm-share-rename-input:focus{\r\n  border-color: var(--dshm-accent);\r\n}\n.dsh-market-next .dsm-share-rename-input.is-invalid{\r\n  border-color: var(--dshm-danger);\r\n}\n.dsh-market-next .dsm-share-rename-count{\r\n  flex: 0 0 auto;\r\n  font-family: var(--dshm-mono);\r\n  font-size: 10.5px;\r\n  color: var(--dshm-text-3);\r\n  font-variant-numeric: tabular-nums;\r\n}\n.dsh-market-next .dsm-share-rename-count.is-invalid{\r\n  color: var(--dshm-danger);\r\n}\n.dsh-market-next .dsm-share-warn{\r\n  margin: 0 0 12px;\r\n  padding: 8px 10px;\r\n  border-radius: 8px;\r\n  background: var(--dshm-warn-soft);\r\n  color: var(--dshm-warn);\r\n  font-size: 11.5px;\r\n  line-height: 1.55;\r\n}\n.dsh-market-next .dsm-share-field{\r\n  display: block;\r\n  margin-bottom: 12px;\r\n}\n.dsh-market-next .dsm-share-field-label{\r\n  display: block;\r\n  margin-bottom: 6px;\r\n  font-size: 11.5px;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next .dsm-share-inputrow{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n}\n.dsh-market-next .dsm-share-input{\r\n  flex: 1 1 auto;\r\n  min-width: 0;\r\n  height: 32px;\r\n  padding: 0 10px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 8px;\r\n  background: var(--dshm-bg);\r\n  color: var(--dshm-text);\r\n  font: inherit;\r\n  font-size: 13px;\r\n  outline: none;\r\n  transition: border-color 120ms ease;\r\n}\n.dsh-market-next .dsm-share-input::placeholder{\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next .dsm-share-input:focus{\r\n  border-color: var(--dshm-accent);\r\n}\n.dsh-market-next .dsm-share-input.is-invalid{\r\n  border-color: var(--dshm-danger);\r\n}\n.dsh-market-next .dsm-share-picker{\r\n  margin-top: 4px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 10px;\r\n  overflow: hidden;\r\n}\n.dsh-market-next .dsm-share-picker-head{\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 12px;\r\n  padding: 8px 10px;\r\n  border-bottom: 1px solid var(--dshm-line);\r\n  background: var(--dshm-surface-2);\r\n}\n.dsh-market-next .dsm-share-check{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 8px;\r\n  font-size: 11.5px;\r\n  color: var(--dshm-text-2);\r\n  cursor: pointer;\r\n}\n.dsh-market-next .dsm-share-picker-list{\r\n  margin: 0;\r\n  padding: 4px;\r\n  max-height: 320px;\r\n  overflow: auto;\r\n  list-style: none;\r\n}\n.dsh-market-next .dsm-share-pickrow{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 10px;\r\n  height: 40px;\r\n  padding: 0 8px;\r\n  border-radius: 8px;\r\n  cursor: pointer;\r\n  transition: background-color 120ms ease;\r\n}\n.dsh-market-next .dsm-share-pickrow:hover{\r\n  background: var(--dshm-surface-2);\r\n}\n.dsh-market-next .dsm-share-pickname{\r\n  flex: 1 1 auto;\r\n  min-width: 0;\r\n  overflow: hidden;\r\n  font-size: 12.5px;\r\n  color: var(--dshm-text);\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next .dsm-share-check input,.dsh-market-next .dsm-share-pickrow input{\r\n  flex: 0 0 auto;\r\n  width: 16px;\r\n  height: 16px;\r\n  margin: 0;\r\n  border: 1px solid var(--dshm-line-hi);\r\n  border-radius: 4px;\r\n  background: var(--dshm-surface);\r\n  appearance: none;\r\n  cursor: pointer;\r\n  transition: background-color 120ms ease, border-color 120ms ease;\r\n}\n.dsh-market-next .dsm-share-check input:checked,.dsh-market-next .dsm-share-pickrow input:checked,.dsh-market-next .dsm-share-check input:indeterminate{\r\n  border-color: var(--dshm-accent);\r\n  background: var(--dshm-accent);\r\n}\n.dsh-market-next .dsm-share-check input:checked::after,.dsh-market-next .dsm-share-pickrow input:checked::after{\r\n  content: "";\r\n  display: block;\r\n  width: 3px;\r\n  height: 7px;\r\n  margin: 2px auto 0;\r\n  border-right: 1.6px solid var(--dshm-accent-text);\r\n  border-bottom: 1.6px solid var(--dshm-accent-text);\r\n  transform: rotate(45deg);\r\n}\n.dsh-market-next .dsm-share-check input:indeterminate::after{\r\n  content: "";\r\n  display: block;\r\n  width: 8px;\r\n  height: 1.6px;\r\n  margin: 6px auto 0;\r\n  background: var(--dshm-accent-text);\r\n}\n.dsh-market-next .dsm-share-check input:focus-visible,.dsh-market-next .dsm-share-pickrow input:focus-visible,.dsh-market-next .dsm-share-more:focus-visible,.dsh-market-next .dsm-share-expand:focus-visible,.dsh-market-next .dsm-share-menu-item:focus-visible,.dsh-market-next .dsm-share-link:focus-visible,.dsh-market-next .dsm-share-iconbtn:focus-visible{\r\n  outline: 2px solid var(--dshm-focus);\r\n  outline-offset: 1px;\r\n}\n.dsh-market-next .dsm-share-gap{\r\n  display: block;\r\n  height: 0;\r\n}\n@media (max-width: 720px){.dsh-market-next .dsm-share-head{\r\n    flex-wrap: wrap;\r\n    align-items: flex-start;\r\n    gap: 10px 12px;\r\n    padding: 11px 13px;\r\n  }\n.dsh-market-next .dsm-share-cta{\r\n    height: 30px;\r\n    padding: 0 11px;\r\n    font-size: 11.5px;\r\n  }\n.dsh-market-next .dsm-share-body{\r\n    padding: 10px 11px 12px;\r\n  }}\n@media (prefers-reduced-motion: reduce){.dsh-market-next .dsm-share-row,.dsh-market-next .dsm-share-more,.dsh-market-next .dsm-share-expand,.dsh-market-next .dsm-share-caret,.dsh-market-next .dsm-share-pickrow,.dsh-market-next .dsm-share-skeleton span,.dsh-market-next .dsm-share-cta,.dsh-market-next .dsm-share-iconbtn{\r\n    transition: none;\r\n    animation: none;\r\n  }}\n.dsh-market-next .dsm-share-url-actions{\r\n  display: inline-flex;\r\n  flex: 0 0 auto;\r\n  align-items: center;\r\n  gap: 4px;\r\n}\n.dsh-market-next .dsm-share-url-actions .dsm-share-iconbtn{\r\n  width: 24px;\r\n  height: 24px;\r\n  color: var(--dshm-accent);\r\n}\n.dsh-market-next .dsm-share-url-actions .dsm-share-iconbtn:hover:not(:disabled){\r\n  color: var(--dshm-accent);\r\n}\n.dsh-market-next .dsm-share-state{\r\n  box-sizing: border-box;\r\n  display: inline-flex;\r\n  flex: 0 0 auto;\r\n  align-items: center;\r\n  justify-content: center;\r\n  gap: 5px;\r\n  width: 100%;\r\n  height: 20px;\r\n  padding: 0 7px;\r\n  border-radius: 6px;\r\n  font-family: var(--dshm-mono);\r\n  font-size: 10.5px;\r\n  font-weight: 600;\r\n  line-height: 1;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next .dsm-share-state::before{\r\n  content: "";\r\n  width: 5px;\r\n  height: 5px;\r\n  border-radius: 50%;\r\n  background: currentColor;\r\n}\n.dsh-market-next .dsm-share-state--on{\r\n  background: var(--dshm-success-soft);\r\n  color: var(--dshm-success);\r\n}\n.dsh-market-next .dsm-share-state--off{\r\n  background: var(--dshm-warn-soft);\r\n  color: var(--dshm-warn);\r\n}\n.dsh-market-next .dsm-share-inputrow--multi{\r\n  align-items: flex-start;\r\n}\n.dsh-market-next .dsm-share-inputrow--multi .dsm-share-rename-count{\r\n  padding-top: 8px;\r\n}\n.dsh-market-next .dsm-share-input.dsm-share-manifesto{\r\n  height: auto;\r\n  min-height: 56px;\r\n  padding: 7px 10px;\r\n  line-height: 1.5;\r\n  resize: vertical;\r\n}\n.dsh-market-next .dsm-share-copy{\r\n  margin: 0 0 14px;\r\n  padding: 12px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 10px;\r\n  background: var(--dshm-surface);\r\n}\n.dsh-market-next .dsm-share-copy-head{\r\n  display: flex;\r\n  align-items: flex-start;\r\n  justify-content: space-between;\r\n  gap: 10px;\r\n}\n.dsh-market-next .dsm-share-copy-title{\r\n  font-size: 12px;\r\n  font-weight: 600;\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next .dsm-share-copy-hint{\r\n  margin: 3px 0 0;\r\n  font-size: 11px;\r\n  line-height: 1.55;\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next .dsm-share-copy-setup{\r\n  flex: 0 0 auto;\r\n}\n.dsh-market-next .dsm-share-copy-ai{\r\n  display: flex;\r\n  flex-wrap: wrap;\r\n  gap: 6px;\r\n  margin-top: 8px;\r\n}\n.dsh-market-next .dsm-share-copy-ai-state{\r\n  display: inline-flex;\r\n  align-items: center;\r\n  min-height: 22px;\r\n  padding: 2px 8px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 999px;\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text-3);\r\n  font-size: 10.5px;\r\n  line-height: 1.4;\r\n}\n.dsh-market-next .dsm-share-copy-ai-state.is-on{\r\n  border-color: transparent;\r\n  background: var(--dshm-success-soft);\r\n  color: var(--dshm-success);\r\n}\n.dsh-market-next .dsm-share-copy-ai-state.is-error{\r\n  border-color: transparent;\r\n  background: var(--dshm-danger-soft);\r\n  color: var(--dshm-danger);\r\n}\n.dsh-market-next .dsm-share-copy-aipanel{\r\n  margin-top: 10px;\r\n  padding: 11px;\r\n  border: 1px solid var(--dshm-line-hi);\r\n  border-radius: 8px;\r\n  background: var(--dshm-bg);\r\n}\n.dsh-market-next .dsm-share-copy-aipanel-head{\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 10px;\r\n  margin-bottom: 4px;\r\n}\n.dsh-market-next .dsm-share-copy-aipanel-title{\r\n  font-size: 11.5px;\r\n  font-weight: 600;\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next .dsm-share-copy-aiform{\r\n  margin-top: 10px;\r\n}\n.dsh-market-next .dsm-share-copy-aiform .dsm-share-field{\r\n  margin-bottom: 10px;\r\n}\n.dsh-market-next .dsm-share-copy-keynote{\r\n  display: flex;\r\n  align-items: flex-start;\r\n  gap: 6px;\r\n  margin: 0 0 10px;\r\n  color: var(--dshm-text-3);\r\n  font-size: 10.5px;\r\n  line-height: 1.55;\r\n}\n.dsh-market-next .dsm-share-copy-keynote svg{\r\n  flex: 0 0 auto;\r\n  margin-top: 2px;\r\n}\n.dsh-market-next .dsm-share-copy-consent{\r\n  align-items: flex-start;\r\n  gap: 8px;\r\n  margin-bottom: 10px;\r\n  font-size: 11px;\r\n  line-height: 1.55;\r\n  color: var(--dshm-text-2);\r\n}\n.dsh-market-next .dsm-share-copy-consent input{\r\n  margin-top: 1px;\r\n}\n.dsh-market-next .dsm-share-copy-aierror{\r\n  margin: 0 0 10px;\r\n  padding: 7px 9px;\r\n  border-radius: 7px;\r\n  background: var(--dshm-danger-soft);\r\n  color: var(--dshm-danger);\r\n  font-size: 11px;\r\n  line-height: 1.5;\r\n}\n.dsh-market-next .dsm-share-copy-aiactions{\r\n  display: flex;\r\n  flex-wrap: wrap;\r\n  justify-content: flex-end;\r\n  gap: 6px;\r\n}\n.dsh-market-next .dsm-share-copy-aidisable{\r\n  margin-right: auto;\r\n}\n.dsh-market-next .dsm-share-copy-loading{\r\n  margin: 12px 0 0;\r\n  color: var(--dshm-text-3);\r\n  font-size: 11.5px;\r\n}\n.dsh-market-next .dsm-share-copy-tabs{\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 6px;\r\n  margin-top: 10px;\r\n  padding-bottom: 3px;\r\n  overflow-x: auto;\r\n  scrollbar-width: thin;\r\n}\n.dsh-market-next .dsm-share-copy-tab{\r\n  display: inline-flex;\r\n  flex: 0 0 auto;\r\n  align-items: center;\r\n  gap: 6px;\r\n  max-width: 230px;\r\n  min-height: 28px;\r\n  padding: 3px 7px 3px 9px;\r\n  border: 1px solid var(--dshm-line);\r\n  border-radius: 8px;\r\n  background: var(--dshm-bg);\r\n  color: var(--dshm-text-2);\r\n  font: inherit;\r\n  font-size: 11.5px;\r\n  cursor: pointer;\r\n  transition: border-color 120ms ease, background-color 120ms ease;\r\n}\n.dsh-market-next .dsm-share-copy-tab:hover{\r\n  background: var(--dshm-surface-2);\r\n}\n.dsh-market-next .dsm-share-copy-tab.is-active{\r\n  border-color: var(--dshm-accent);\r\n  background: var(--dshm-accent-soft);\r\n  color: var(--dshm-text);\r\n}\n.dsh-market-next .dsm-share-copy-tab:focus-visible{\r\n  outline: 2px solid var(--dshm-focus);\r\n  outline-offset: 1px;\r\n}\n.dsh-market-next .dsm-share-copy-tabname{\r\n  min-width: 0;\r\n  overflow: hidden;\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next .dsm-share-copy-source{\r\n  display: inline-flex;\r\n  flex: 0 0 auto;\r\n  align-items: center;\r\n  padding: 2px 5px;\r\n  border-radius: 4px;\r\n  font-size: 9.5px;\r\n  font-weight: 600;\r\n  line-height: 1.25;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next .dsm-share-copy-source.is-template{\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text-3);\r\n}\n.dsh-market-next .dsm-share-copy-source.is-ai{\r\n  background: var(--dshm-success-soft);\r\n  color: var(--dshm-success);\r\n}\n.dsh-market-next .dsm-share-copy-source.is-manual{\r\n  background: var(--dshm-accent-soft);\r\n  color: var(--dshm-accent-text);\r\n}\n.dsh-market-next .dsm-share-copy-editor{\r\n  margin-top: 8px;\r\n  padding-top: 10px;\r\n  border-top: 1px dashed var(--dshm-line);\r\n}\n.dsh-market-next .dsm-share-copy-editor-head{\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 8px;\r\n  margin-bottom: 8px;\r\n}\n.dsh-market-next .dsm-share-copy-for{\r\n  min-width: 0;\r\n  overflow: hidden;\r\n  font-size: 11.5px;\r\n  font-weight: 600;\r\n  color: var(--dshm-text);\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n}\n.dsh-market-next .dsm-share-copy-editor .dsm-share-field{\r\n  margin-bottom: 9px;\r\n}\n.dsh-market-next .dsm-share-copy-reason{\r\n  min-height: 52px;\r\n}\n.dsh-market-next .dsm-share-copy-actions{\r\n  display: flex;\r\n  flex-wrap: wrap;\r\n  align-items: center;\r\n  gap: 6px;\r\n}\n.dsh-market-next .dsm-share-copy-ai-btn{\r\n  margin-left: auto;\r\n}\n.dsh-market-next .dsm-share-copy-status{\r\n  margin: 8px 0 0;\r\n  padding: 7px 9px;\r\n  border-radius: 7px;\r\n  background: var(--dshm-surface-2);\r\n  color: var(--dshm-text-2);\r\n  font-size: 11px;\r\n  line-height: 1.5;\r\n}\n.dsh-market-next .dsm-share-copy-status.is-ok{\r\n  background: var(--dshm-success-soft);\r\n  color: var(--dshm-success);\r\n}\n.dsh-market-next .dsm-share-copy-status.is-warn{\r\n  background: var(--dshm-warn-soft);\r\n  color: var(--dshm-warn);\r\n}\n@media (max-width: 520px){.dsh-market-next .dsm-share-copy{\r\n      padding: 10px;\r\n    }\n.dsh-market-next .dsm-share-copy-head{\r\n      flex-wrap: wrap;\r\n    }\n.dsh-market-next .dsm-share-copy-aiactions .dsm-acc-btn{\r\n      flex: 1 1 auto;\r\n    }\n.dsh-market-next .dsm-share-copy-aidisable{\r\n      flex-basis: 100%;\r\n      margin-right: 0;\r\n    }\n.dsh-market-next .dsm-share-copy-ai-btn{\r\n      margin-left: 0;\r\n    }}\n@media (prefers-reduced-motion: reduce){.dsh-market-next .dsm-share-copy-tab{\r\n      transition: none;\r\n    }}';
 
     // src/plugin/share-list.tsx
     var import_jsx_runtime15 = require("react/jsx-runtime");
@@ -12816,13 +12811,8 @@ window.__ModuleLoader__.load({
       const scoped = /^@([^/]+)\//.exec(bundle.name);
       return scoped === null ? null : scoped[1];
     }
-    function ownerOfInstalledBundle(bundle, avatars) {
-      const own = ownerOfBundle(bundle);
-      if (own !== null) return own;
-      return avatars?.get(bundle.name.toLowerCase()) ?? null;
-    }
-    function InstalledAvatar({ bundle, avatars }) {
-      const owner = ownerOfInstalledBundle(bundle, avatars);
+    function InstalledAvatar({ bundle }) {
+      const owner = ownerOfBundle(bundle);
       const [loaded, setLoaded] = (0, import_react23.useState)(false);
       const [failed, setFailed] = (0, import_react23.useState)(false);
       const tile = /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "dsh-market-next__bundle-tile", "aria-hidden": "true", children: tileText(bundle.name) });
@@ -12864,8 +12854,7 @@ window.__ModuleLoader__.load({
       onReload,
       needle,
       onBrowse,
-      working,
-      avatars
+      working
     }) {
       const [open, setOpen] = (0, import_react23.useState)(null);
       const [tab, setTab] = (0, import_react23.useState)("enabled");
@@ -12924,7 +12913,7 @@ window.__ModuleLoader__.load({
             className: `dsh-market-next__bundle${bundle.enabled ? "" : " dsh-market-next__bundle--off"}`,
             children: [
               /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "dsh-market-next__bundle-head", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(InstalledAvatar, { bundle, avatars }),
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(InstalledAvatar, { bundle }),
                 /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "dsh-market-next__bundle-identity", children: [
                   /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "dsh-market-next__bundle-title", children: [
                     /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "dsh-market-next__bundle-name", children: bundle.name }),
@@ -14574,19 +14563,6 @@ window.__ModuleLoader__.load({
         },
         [bundleForEntry, plainByName]
       );
-      const installedNames = (0, import_react29.useMemo)(
-        () => Array.from(new Set(bundles.map((bundle) => bundle.name.toLowerCase()))).sort(),
-        [bundles]
-      );
-      const installedEntries = useEntriesByNames(installedNames);
-      const installedAvatars = (0, import_react29.useMemo)(() => {
-        const map = /* @__PURE__ */ new Map();
-        for (const entry of installedEntries.entries) {
-          if (entry.avatarOwner === null) continue;
-          map.set(packageNameOfEntry(entry), entry.avatarOwner);
-        }
-        return map;
-      }, [installedEntries.entries]);
       const featuredState = useFeatured();
       const [rankBoard, setRankBoard] = (0, import_react29.useState)("all");
       const rankState = useRank(rankBoard, true);
@@ -14850,7 +14826,6 @@ window.__ModuleLoader__.load({
                     {
                       bundles,
                       plain: plainCatalogue,
-                      avatars: installedAvatars,
                       onOpenPlain: openEntry,
                       loading: bundlesLoading,
                       error: bundlesError,
