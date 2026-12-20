@@ -12,6 +12,7 @@ import { apiGet, apiRefresh, isAbort } from '../api/client'
 import { toSearchParams, type QueryState } from '../api/query-state'
 import type { MarketEntry, MarketPage, MarketStatus, RefreshOutcome } from '../api/types'
 import { getLang, subscribeLang, type Lang } from '../i18n'
+import { packageNameOfEntry } from './package-name'
 
 /** Page size the panel asks for. */
 export const PAGE_SIZE = 50
@@ -207,10 +208,102 @@ export function useEntries(ids: string[]): {
   loading: boolean
   error: string | null
 } {
+  return useEntryQuery(ids.join(','))
+}
+
+/** The owner map before any answer arrives; shared so an empty read never re-renders. */
+const EMPTY_OWNERS: ReadonlyMap<string, string> = new Map()
+
+/**
+ * Read installed owners, falling back to the catalogue when the Host lacks the route.
+ *
+ * `/avatars` is newer than the panel that calls it: a Host left running from an earlier
+ * release answers `unknown-route`. The catalogue still knows the publisher of most
+ * published packages, so a failed read there degrades to a name lookup instead of
+ * dropping every avatar until the Host is restarted.
+ *
+ * @param names - the joined package names.
+ * @param signal - aborts the request when the query changes.
+ * @returns owners by lowercase package name.
+ */
+async function readOwners(names: string, signal: AbortSignal): Promise<ReadonlyMap<string, string>> {
+  const next = new Map<string, string>()
+  try {
+    const data = await apiGet<{ owners?: Record<string, string | null> }>('/avatars', { names }, { signal })
+    for (const [name, owner] of Object.entries(data.owners || {})) {
+      if (typeof owner === 'string' && owner !== '') next.set(name.toLowerCase(), owner)
+    }
+    return next
+  } catch (failure: unknown) {
+    if (isAbort(failure)) throw failure
+  }
+  const data = await apiGet<{ entries?: MarketEntry[] }>('/entries', { names }, { signal })
+  for (const entry of Array.isArray(data.entries) ? data.entries : []) {
+    if (typeof entry.avatarOwner !== 'string' || entry.avatarOwner === '') continue
+    next.set(packageNameOfEntry(entry), entry.avatarOwner)
+  }
+  return next
+}
+
+/**
+ * Publisher avatars for a set of installed package names.
+ *
+ * The installed and updates views know package names, not catalogue entries: the plugin
+ * manager never carries a repository, and an installation that the index has dropped (or
+ * never listed) has no entry to borrow an owner from. The Host reads each installed copy's
+ * own manifest instead, so the answer covers registry, git and local installs alike.
+ *
+ * A failed read leaves the map empty rather than surfacing an error: an avatar is
+ * decoration, and the letter tile is the documented fallback.
+ *
+ * @param names - the package names to ask about.
+ * @returns owners by lowercase package name.
+ */
+export function useInstalledOwners(names: string[]): ReadonlyMap<string, string> {
+  const key = names.join(',')
+  const [owners, setOwners] = useState<ReadonlyMap<string, string>>(EMPTY_OWNERS)
+
+  useEffect(() => {
+    if (key === '') {
+      setOwners(EMPTY_OWNERS)
+      return undefined
+    }
+    let cancelled = false
+    const controller = new AbortController()
+    readOwners(key, controller.signal)
+      .then((next) => {
+        if (cancelled) return
+        setOwners(next)
+      })
+      .catch((failure: unknown) => {
+        if (cancelled || isAbort(failure)) return
+        setOwners(EMPTY_OWNERS)
+      })
+    return () => {
+      cancelled = true
+      controller.abort()
+    }
+  }, [key])
+
+  return owners
+}
+
+/**
+ * One `/entries` read, keyed by the joined ids.
+ *
+ * The request, the language refetch and the abort live here once.
+ *
+ * @param key - the joined keys; empty means there is nothing to ask for.
+ * @returns the entries, plus loading and error state.
+ */
+function useEntryQuery(key: string): {
+  entries: MarketEntry[]
+  loading: boolean
+  error: string | null
+} {
   const [entries, setEntries] = useState<MarketEntry[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const key = ids.join(',')
   const lang = useLang()
 
   useEffect(() => {

@@ -158,3 +158,37 @@ export function packageNameOfSpec(spec) {
   const name = at > 0 ? text.slice(0, at) : text
   return PACKAGE_NAME_RE.test(name) ? name : ''
 }
+
+/** How many packages one avatar read resolves; the panel lists one profile's bundles. */
+export const AVATAR_BATCH_LIMIT = 60
+
+/**
+ * Publishers of installed packages, read from each copy's own manifest.
+ *
+ * The panel can only ask the catalogue about packages the market published, and the
+ * plugin manager never reports a repository, so an installation the index has never seen
+ * (@deepseek-ai/… shipped with dsh, or a repository installed straight from git) had no
+ * avatar anywhere. The installed copy always knows its own scope or repository, which is
+ * the same identity the contract reports as the author.
+ *
+ * Answers are keyed by lowercase package name, because the panel matches them against
+ * bundle names case-insensitively; a package that is not on disk gets null rather than
+ * being omitted, so the caller can tell "unknown" from "not asked".
+ *
+ * @param {string[]} names - package names to resolve.
+ * @param {object} [options] - resolution anchors, as for installedPackage.
+ * @param {string | null} [options.profileDir] - active profile directory.
+ * @param {string | null} [options.installAnchor] - path inside the dsh installation.
+ * @returns {Promise<Record<string, string | null>>} owners by lowercase package name.
+ */
+export async function installedOwners(names, { profileDir = null, installAnchor = null } = {}) {
+  const owners = {}
+  const asked = Array.isArray(names) ? names.slice(0, AVATAR_BATCH_LIMIT) : []
+  for (const value of asked) {
+    const name = typeof value === 'string' ? value.trim() : ''
+    if (name === '' || !PACKAGE_NAME_RE.test(name)) continue
+    const facts = await installedPackage(name, { profileDir, installAnchor })
+    owners[name.toLowerCase()] = facts === null ? null : facts.author
+  }
+  return owners
+}

@@ -239,3 +239,40 @@ Validation            15/17 stages（source-health、static-cloud-contract 失�
 ```
 
 另做了端到端核对：直接拿本机缓存的两份真实 feed（`%USERPROFILE%\.dsh\dsh-market-next\{781c394e250003f3,95517d442e50c284}.index.json`，zh/en 各 25.2 MB）过一遍 `normalize()`，`@cheso-ai-platform/dsh-cheso-design` 的 `avatarOwner` 输出 `cheso-ai-platform`。缓存存的是原始条目、`buildIndex()` 每次重建时才 `normalize()`，所以**不需要清缓存**，重启 DSH 让 Host 侧加载新代码即可。
+## 9. 已安装页 / 更新页头像：包名 → Host 清单（2026-12-21）
+
+需求：已安装页的插件图标一直是首字母色块（用户报「已安装页面的插件图标没有成功加载头像」），接着补充「更新页也有同样的问题」。
+
+### 原因
+
+`BundleInfo` 没有 repository 字段：`installed.tsx` 的 `ownerOfBundle()` 只能从 `source`、`github:` 安装串或包名作用域里找 owner，而市场装的包是 `dsh-ego-browser@0.9.13` 这种非作用域串，三处都不命中，`InstalledAvatar` 直接渲染首字母块 —— 即使索引里明明白白写着 `avatarOwner`（同一台机器上，发现页的 dsh-ego-browser 卡片头像是 `omdsh-dev`，已安装行却没有 `<img>`）。更新页更彻底：`UpdatesView` 的行只用 `PluginTile`，从来没有 owner 通路。
+
+### 改动
+
+| 文件 | 改动 |
+| --- | --- |
+| `host/installed.js` | 新增 `AVATAR_BATCH_LIMIT = 60` 与 `installedOwners(names)`：逐个校验包名、复用既有的 `installedPackage()` 读安装副本，返回 `{ 小写包名: author }`（`authorOf`：npm 作用域优先，其次 manifest `repository` 的 owner） |
+| `host/api.js` | 新增 `GET /avatars?names=a,b,c`：先拿清单结果，再用索引的 `avatarOwner` 覆盖（索引里有这个包时以索引为准），空名单直接回 `{owners:{}}` |
+| `index.js` | deps 注入 `installedOwners`（带 `profileDir`） |
+| `src/plugin/data.ts` | `useEntriesByNames` 删除，换成 `useInstalledOwners(names)`：读 `/avatars`，返回小写包名 → owner 的 Map；`/avatars` 不可用（旧 Host 还在跑）时 `readOwners()` 退回 `/entries?names=`，只丢清单那一层；空/失败共用同一个空 Map，不触发重渲染 |
+| `src/plugin/installed.tsx` | 新增 `ownerOfPackage` / `ownerOfNpmScope` / `ownerOfName`；`ownerOfInstalledBundle` 变成「自己的 source 优先，其次 owner 表」 |
+| `src/plugin/panel.tsx` | 一份 owner 表同时喂给 `InstalledView` 和 `UpdatesView`（`installedNames` → `useInstalledOwners`） |
+| `src/plugin/market-ui.tsx` | 更新行从 `PluginTile` 换成 `PluginAvatar`，owner 取 `ownerOfName(item.name, avatars)`（行上只有包名，所以先解作用域再查表） |
+
+### 优先级
+
+安装源（`github:someone/fork`）> 索引 `avatarOwner` > 安装副本 manifest。理由：市场上一个包只有一个身份，清单里的 `repository` 可能写的是它 fork 自谁（本机实测 dsh-ego-browser 的清单是 `fisfzy`，索引与卡片都是 `omdsh-dev`）；清单那一层的价值在于覆盖索引没有的包 —— 官方 `@deepseek-ai/*`、git 装的、以及被索引删掉的（dsh-image-gen、dsh-media-desk）。
+
+### 自动化
+
+```
+node scripts/build.mjs
+Client checks         311 passed, 0 failed（含 ownerOfPackage 大小写、作用域行、UpdatesView 静态标记）
+Host checks           246 passed, 0 failed（含 /avatars 名单校验、清单 owner、索引覆盖、批量上限）
+```
+
+另用真实索引 + 真实 profile 跑了一遍 `/avatars`：16 个已安装包里 12 个有 owner（`dsh-ego-browser`→`omdsh-dev` 由索引覆盖清单的 `fisfzy`；`dsh-image-gen`→`shanliuling`、`dsh-media-desk`→`woniuniuniu` 来自清单）；剩下 3 个官方 `@deepseek-ai/*` 由作用域在客户端兜底，`rea` 本机没有目录、索引也没有，保持首字母块。
+
+浏览器实测（`http://127.0.0.1:3080`）：已安装页 16 行 13 个头像全部加载成功、0 破图（第 3 个无 owner 的是 `rea`）；更新页 11 行里 8 行出发头像请求，其余 3 行（`dsh-image-gen`、`@furongjun1999/dsh-memory`、`dsh-context`）保持首字母块 —— `dsh-image-gen` 要等 Host 重启后才会用清单里的 owner，另外两个如设计所述。
+
+注意：Host 侧是 node 常驻代码，改完必须重启 DSH 才生效；客户端在旧 Host 上会走 `/entries` 兜底，所以重启前后都不会退回「全无色块」。

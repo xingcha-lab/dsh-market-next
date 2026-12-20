@@ -26,6 +26,7 @@ import { DetailStore } from './host/detail.js'
 import { ensureDiscoverIndexes } from './host/discover.js'
 import { FeedStore, ensureStoreDir } from './host/feed.js'
 import { EditorialStore } from './host/editorial.js'
+import { installedOwners } from './host/installed.js'
 import { buildIndex, facets, featured, isLeaderboardEligible, npmBoard, packageNameOf, query } from './host/query.js'
 import { dshCopyRoute, generateDshCopy } from './host/dsh-copy.js'
 import { installTarget, resolveNpmFallback } from './host/npm.js'
@@ -376,6 +377,7 @@ export function apply(ctx, config) {
     preflight: (spec, options = {}) =>
       preflight(spec, { ...options, profileDir: profileContext?.dir ?? null }),
     probeInstall: (name) => probeInstall(name, { profileDir: profileContext?.dir ?? null }),
+    installedOwners: (names) => installedOwners(names, { profileDir: profileContext?.dir ?? null }),
     downloadsTotalFor,
     rankFactsFor,
     rankEligible: rankEligibleNames,

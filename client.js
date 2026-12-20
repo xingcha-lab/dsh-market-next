@@ -4981,6 +4981,804 @@ window.__ModuleLoader__.load({
       }
     }
 
+    // src/api/cloud-types.ts
+    var MAX_SHARE_LINKS = 10;
+    var MAX_SHARE_LABEL = 40;
+    var MAX_SHARE_DESCRIPTION = 200;
+    var MAX_SHARE_MANIFESTO = 48;
+    var MAX_SHARE_HOOK = 18;
+    var MAX_SHARE_REASON = 80;
+    var TOMBSTONE_DAYS = 30;
+    var MAX_MANIFEST_ITEMS = 500;
+    var MAX_MANIFEST_BYTES = 512 * 1024;
+    var SYNC_LIMITS = {
+      items: MAX_MANIFEST_ITEMS,
+      bytes: MAX_MANIFEST_BYTES,
+      tombstoneDays: TOMBSTONE_DAYS
+    };
+    var ORIGINS = ["registry", "git", "remote-tarball", "local"];
+    var LOCAL_PROTOCOL = /^(?:link|file|workspace):/i;
+    var LOCAL_PATH = /^(?:\.{1,2}(?:[\\/]|$)|~[\\/]|[\\/]|\\\\|[a-z]:[\\/])/i;
+    var ANY_PROTOCOL = /^[a-z][a-z0-9+.-]*:/i;
+    var ARCHIVE = /\.(?:tgz|tar\.gz|tar|zip)(?:$|[?#])/i;
+    var GIT_SPEC = /^(?:git(?:\+[a-z]+)?:|github:|git@)/i;
+    var GIT_URL = /^https?:\/\/[^\s]+\.git(?:$|[?#])/i;
+    function isLocalSpec(spec) {
+      const value = typeof spec === "string" ? spec.trim() : "";
+      if (value === "") return false;
+      if (LOCAL_PROTOCOL.test(value)) return true;
+      if (LOCAL_PATH.test(value)) return true;
+      if (ANY_PROTOCOL.test(value)) return false;
+      return ARCHIVE.test(value);
+    }
+    function entryKey(name) {
+      return typeof name === "string" ? name.trim().toLowerCase() : "";
+    }
+    function etagOf(revision) {
+      const value = typeof revision === "number" ? revision : Number(revision);
+      const safe = Number.isFinite(value) && value > 0 ? Math.trunc(value) : 0;
+      return `"m${safe}"`;
+    }
+    function isStrongEtag(etag) {
+      return typeof etag === "string" && /^"[^"]*"$/.test(etag);
+    }
+    function timestampOf(value, fallback) {
+      if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Date.parse(value))) {
+        return new Date(value).toISOString();
+      }
+      return fallback;
+    }
+    function originOf(claimed, spec) {
+      if (typeof claimed === "string" && ORIGINS.includes(claimed)) {
+        return claimed;
+      }
+      if (isLocalSpec(spec)) return "local";
+      if (GIT_SPEC.test(spec) || GIT_URL.test(spec)) return "git";
+      if (ARCHIVE.test(spec)) return "remote-tarball";
+      return "registry";
+    }
+    function normalizeEntry(input, now = (/* @__PURE__ */ new Date()).toISOString()) {
+      if (input === null || typeof input !== "object") return null;
+      const raw = input;
+      if (typeof raw.name !== "string") return null;
+      const name = raw.name.trim();
+      if (name === "") return null;
+      const spec = typeof raw.spec === "string" ? raw.spec.trim() : "";
+      const origin = originOf(raw.origin, spec);
+      return {
+        name,
+        version: typeof raw.version === "string" ? raw.version.trim() : "",
+        spec,
+        enabled: raw.enabled === true,
+        favorite: raw.favorite === true,
+        origin,
+        updatedAt: timestampOf(raw.updatedAt, now),
+        deleted: raw.deleted === true
+      };
+    }
+    function isSyncableEntry(entry) {
+      return entry.origin !== "local" && !isLocalSpec(entry.spec);
+    }
+    function normalizeItems(input, now = (/* @__PURE__ */ new Date()).toISOString()) {
+      if (!Array.isArray(input)) return [];
+      const seen = /* @__PURE__ */ new Set();
+      const items = [];
+      for (const candidate of input) {
+        const entry = normalizeEntry(candidate, now);
+        if (entry === null) continue;
+        const key = entryKey(entry.name);
+        if (key === "" || seen.has(key)) continue;
+        seen.add(key);
+        items.push(entry);
+      }
+      return items;
+    }
+    function normalizeManifest(input, now = (/* @__PURE__ */ new Date()).toISOString()) {
+      if (input === null || typeof input !== "object") return null;
+      const raw = input;
+      const revision = typeof raw.revision === "number" ? raw.revision : Number(raw.revision);
+      return {
+        etag: isStrongEtag(raw.etag) ? raw.etag : etagOf(Number.isFinite(revision) ? revision : 0),
+        revision: Number.isFinite(revision) && revision > 0 ? Math.trunc(revision) : 0,
+        items: normalizeItems(raw.items, now),
+        updatedAt: timestampOf(raw.updatedAt, now)
+      };
+    }
+    function textOf(value) {
+      return typeof value === "string" ? value.trim() : "";
+    }
+    function countOf(value) {
+      const number = typeof value === "number" ? value : Number(value);
+      return Number.isFinite(number) && number > 0 ? Math.trunc(number) : 0;
+    }
+    function shareManifestoLength(value) {
+      return Array.from(typeof value === "string" ? value : "").length;
+    }
+    function normalizeShareManifesto(value) {
+      if (typeof value !== "string") return null;
+      const manifesto = value.replace(/\r\n?/g, "\n").trim();
+      if (manifesto === "") return null;
+      const capped = Array.from(manifesto).slice(0, MAX_SHARE_MANIFESTO).join("").trim();
+      return capped === "" ? null : capped;
+    }
+    function normalizeShareLabel(value) {
+      const label = textOf(value);
+      return label === "" ? null : label;
+    }
+    function normalizeShareRow(input, now = (/* @__PURE__ */ new Date()).toISOString()) {
+      if (input === null || typeof input !== "object") return null;
+      const raw = input;
+      const id = textOf(raw.id);
+      const code = textOf(raw.code);
+      if (id === "" || code === "") return null;
+      const enabled = raw.enabled === true;
+      const createdAt = timestampOf(raw.createdAt, now);
+      return {
+        id,
+        code,
+        url: enabled ? textOf(raw.url) || null : null,
+        label: normalizeShareLabel(raw.label),
+        manifesto: normalizeShareManifesto(raw.manifesto),
+        enabled,
+        revision: countOf(raw.revision),
+        itemCount: countOf(raw.itemCount),
+        manifestCount: countOf(raw.manifestCount),
+        frozenAt: timestampOf(raw.frozenAt, createdAt),
+        dshVersion: textOf(raw.dshVersion) || null,
+        createdAt,
+        updatedAt: timestampOf(raw.updatedAt, createdAt),
+        views: countOf(raw.views),
+        installs: countOf(raw.installs)
+      };
+    }
+    function normalizeShareList(input, now = (/* @__PURE__ */ new Date()).toISOString()) {
+      if (input === null || typeof input !== "object") return null;
+      const raw = input;
+      const shares = Array.isArray(raw.shares) ? raw.shares : [];
+      const rows = [];
+      for (const candidate of shares) {
+        const row = normalizeShareRow(candidate, now);
+        if (row !== null) rows.push(row);
+      }
+      const newest = rows.find((row) => row.enabled) ?? null;
+      const enabled = typeof raw.enabled === "boolean" ? raw.enabled : newest !== null;
+      const url = textOf(raw.url) || (enabled ? newest?.url ?? null : null);
+      return { shares: rows, enabled, url };
+    }
+    function shareMetaOf(raw) {
+      const meta = {};
+      const description = textOf(raw.description);
+      if (description !== "") {
+        meta.description = Array.from(description).slice(0, MAX_SHARE_DESCRIPTION).join("");
+      }
+      const stars = countOf(raw.stars);
+      if (stars > 0) meta.stars = stars;
+      const downloads = countOf(raw.downloads);
+      if (downloads > 0) meta.downloads = downloads;
+      if (typeof raw.domain === "string") {
+        const domain = raw.domain.trim().toLowerCase();
+        if (/^[a-z][a-z0-9-]{0,31}$/.test(domain)) meta.domain = domain;
+      }
+      if (typeof raw.hook === "string") {
+        const hook = Array.from(raw.hook.trim()).slice(0, MAX_SHARE_HOOK).join("");
+        if (hook !== "") meta.hook = hook;
+      }
+      if (typeof raw.reason === "string") {
+        const reason = Array.from(raw.reason.trim()).slice(0, MAX_SHARE_REASON).join("");
+        if (reason !== "") meta.reason = reason;
+      }
+      if (meta.hook !== void 0 || meta.reason !== void 0) {
+        const source = typeof raw.copySource === "string" ? raw.copySource.trim() : "";
+        if (source === "template" || source === "ai" || source === "manual") meta.copySource = source;
+      }
+      return meta;
+    }
+    function normalizeShareResolution(input, now = (/* @__PURE__ */ new Date()).toISOString()) {
+      if (input === null || typeof input !== "object") return null;
+      const raw = input;
+      const code = textOf(raw.code);
+      if (code === "") return null;
+      const items = [];
+      if (Array.isArray(raw.items)) {
+        for (const candidate of raw.items) {
+          if (candidate === null || typeof candidate !== "object") continue;
+          const item = candidate;
+          const name = textOf(item.name);
+          if (name === "") continue;
+          items.push({ name, version: textOf(item.version), enabled: item.enabled === true, ...shareMetaOf(item) });
+        }
+      }
+      return {
+        code,
+        handle: textOf(raw.handle),
+        label: normalizeShareLabel(raw.label),
+        manifesto: normalizeShareManifesto(raw.manifesto),
+        frozenAt: timestampOf(raw.frozenAt, now),
+        dshVersion: textOf(raw.dshVersion) || null,
+        revision: countOf(raw.revision),
+        itemCount: Math.max(countOf(raw.itemCount), items.length),
+        manifestCount: countOf(raw.manifestCount),
+        views: countOf(raw.views),
+        items
+      };
+    }
+
+    // src/api/local-account.ts
+    var HostCallError = class extends Error {
+      code;
+      status;
+      constructor(message, code, status) {
+        super(message);
+        this.name = "HostCallError";
+        this.code = code;
+        this.status = status;
+      }
+    };
+    function hostErrorCode(error) {
+      return error instanceof HostCallError ? error.code : "";
+    }
+    async function call(route, init = {}) {
+      const response = await fetch(apiUrl(`/account${route}`), {
+        ...init,
+        headers: { accept: "application/json", ...init.body === void 0 ? {} : { "content-type": "application/json" }, ...init.headers ?? {} },
+        cache: "no-store"
+      });
+      if (response.status === 204) return void 0;
+      let payload = null;
+      try {
+        payload = await response.json();
+      } catch {
+        payload = null;
+      }
+      const body = payload;
+      if (!response.ok || body === null || body.ok !== true) {
+        const reason = body !== null && typeof body.error === "string" ? body.error : `host call ${route} failed with ${response.status}`;
+        const code = body !== null && typeof body.code === "string" ? body.code : "host-call-failed";
+        throw new HostCallError(reason, code, response.status);
+      }
+      return body.data;
+    }
+    function readHostSession() {
+      return call("/session");
+    }
+    function writeHostSession(session) {
+      return call("/session", { method: "PUT", body: JSON.stringify(session) }).then(() => void 0);
+    }
+    function clearHostSession() {
+      return call("/session", { method: "DELETE" }).then(() => void 0);
+    }
+    async function refreshHostSession(baseUrl) {
+      try {
+        const data = await call("/refresh", {
+          method: "POST",
+          ...baseUrl === void 0 || baseUrl === "" ? {} : { body: JSON.stringify({ baseUrl }) }
+        });
+        if (data === void 0 || typeof data.accessToken !== "string" || data.accessToken === "") return null;
+        return { accessToken: data.accessToken, accessExpiresAt: data.accessExpiresAt ?? null };
+      } catch {
+        return null;
+      }
+    }
+    function readInventory() {
+      return call("/inventory");
+    }
+    async function readHostBase() {
+      const data = await call("/base");
+      return data?.base ?? null;
+    }
+    function writeHostBase(base) {
+      return call("/base", { method: "PUT", body: JSON.stringify(base) }).then(() => void 0);
+    }
+    async function readHostSettings() {
+      const data = await call("/settings");
+      return { auto: data?.auto === true };
+    }
+    function writeHostSettings(settings) {
+      return call("/settings", { method: "PUT", body: JSON.stringify(settings) }).then(() => void 0);
+    }
+    function readHostAiStatus() {
+      return call("/ai");
+    }
+    function generateHostAiCopy(plugin, options = {}) {
+      const dsh = options.engine === "dsh";
+      const body = dsh ? { plugin, source: "dsh", consent: options.consent === true } : { plugin };
+      return call("/ai/generate", { method: "POST", body: JSON.stringify(body) });
+    }
+
+    // src/api/cloud-base.ts
+    var DEFAULT_CLOUD_BASE_URL = "https://www.dsh.so/api/v1";
+    var CLOUD_BASE_STORAGE_KEY = "dsh-market-next:cloud-base";
+    function storage() {
+      try {
+        if (typeof localStorage === "undefined") return null;
+        return localStorage;
+      } catch {
+        return null;
+      }
+    }
+    function normalizeCloudBaseUrl(raw) {
+      if (typeof raw !== "string") return { ok: false, reason: "unparsable" };
+      const text = raw.trim();
+      if (text === "") return { ok: true, url: DEFAULT_CLOUD_BASE_URL };
+      if (/\s/u.test(text)) return { ok: false, reason: "whitespace" };
+      if (text.startsWith("//") || !/^[a-z][a-z0-9+.-]*:/iu.test(text)) return { ok: false, reason: "relative" };
+      let parsed;
+      try {
+        parsed = new URL(text);
+      } catch {
+        return { ok: false, reason: "unparsable" };
+      }
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return { ok: false, reason: "not-http" };
+      if (parsed.username !== "" || parsed.password !== "") return { ok: false, reason: "credentials" };
+      if (parsed.search !== "") return { ok: false, reason: "query" };
+      if (parsed.hash !== "") return { ok: false, reason: "hash" };
+      const url = (parsed.origin + parsed.pathname).replace(/\/+$/u, "");
+      if (url === "") return { ok: false, reason: "unparsable" };
+      return { ok: true, url };
+    }
+    function resolveCloudBaseUrl(raw) {
+      if (raw === void 0 || raw === null) return { url: DEFAULT_CLOUD_BASE_URL, source: "default" };
+      const outcome = normalizeCloudBaseUrl(raw);
+      if (!outcome.ok) return { url: DEFAULT_CLOUD_BASE_URL, source: "invalid", reason: outcome.reason };
+      return { url: outcome.url, source: outcome.url === DEFAULT_CLOUD_BASE_URL ? "default" : "custom" };
+    }
+    function readStoredCloudBase() {
+      const store = storage();
+      if (store === null) return null;
+      try {
+        const raw = store.getItem(CLOUD_BASE_STORAGE_KEY);
+        if (typeof raw !== "string") return null;
+        const trimmed = raw.trim();
+        return trimmed === "" ? null : trimmed;
+      } catch {
+        return null;
+      }
+    }
+    function isLoopbackHost(hostname) {
+      const host = hostname.trim().toLowerCase().replace(/^\[|\]$/gu, "");
+      if (host === "") return false;
+      if (host === "localhost" || host.endsWith(".localhost")) return true;
+      if (host === "::1" || host === "0:0:0:0:0:0:0:1") return true;
+      return /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/u.test(host);
+    }
+    function isInsecureCloudBase(url) {
+      try {
+        const parsed = new URL(url);
+        return parsed.protocol === "http:" && !isLoopbackHost(parsed.hostname);
+      } catch {
+        return false;
+      }
+    }
+    function describeCloudBase(url) {
+      const outcome = normalizeCloudBaseUrl(url);
+      const effective = outcome.ok ? outcome.url : "";
+      if (effective === "") return { official: false, host: "", insecure: false };
+      let host = "";
+      try {
+        host = new URL(effective).host;
+      } catch {
+        host = "";
+      }
+      return {
+        official: effective === DEFAULT_CLOUD_BASE_URL,
+        host,
+        insecure: isInsecureCloudBase(effective)
+      };
+    }
+
+    // src/api/cloud.ts
+    var CLOUD_BASE_URL = "https://www.dsh.so/api/v1";
+    var CloudError = class extends Error {
+      code;
+      status;
+      /** The parsed error body, when the server sent one — 409 carries the latest manifest. */
+      body;
+      /** Seconds the server asked us to wait, from Retry-After, when it sent one. */
+      retryAfter;
+      constructor(code, message, status = 0, body = null, retryAfter = null) {
+        super(message);
+        this.name = "CloudError";
+        this.code = code;
+        this.status = status;
+        this.body = body;
+        this.retryAfter = retryAfter;
+      }
+      /** Whether a retry could reasonably succeed later. */
+      get retryable() {
+        return this.status === 0 || this.status === 429 || this.status >= 500;
+      }
+    };
+    function errorOf(payload, status) {
+      const body = payload;
+      const error = body !== null && typeof body === "object" ? body.error : null;
+      if (error !== null && typeof error === "object" && typeof error.code === "string") {
+        return { code: error.code, message: typeof error.message === "string" ? error.message : "request failed" };
+      }
+      return { code: status === 0 ? "network" : "internal_error", message: `request failed with ${status}` };
+    }
+    var CloudClient = class {
+      baseUrlValue;
+      fetchImpl;
+      onToken;
+      now;
+      refresh;
+      accessToken = null;
+      accessExpiresAt = null;
+      refreshing = null;
+      constructor(options = {}) {
+        this.baseUrlValue = (options.baseUrl ?? CLOUD_BASE_URL).trim().replace(/\/+$/, "");
+        if (this.baseUrlValue === "") this.baseUrlValue = CLOUD_BASE_URL;
+        this.fetchImpl = options.fetchImpl ?? ((input, init) => fetch(input, init));
+        this.onToken = options.onToken ?? (() => {
+        });
+        this.now = options.now ?? (() => Date.now());
+        this.refresh = options.refresh ?? refreshHostSession;
+      }
+      /**
+       * Install a token the Host returned.
+       *
+       * @param token - the access token, or null to forget it.
+       * @param expiresAt - its expiry, for the "about to expire" hint.
+       * @returns nothing.
+       */
+      setToken(token, expiresAt = null) {
+        this.accessToken = token;
+        this.accessExpiresAt = expiresAt;
+        this.onToken(token, expiresAt);
+      }
+      /** @returns the token expiry the store should display, or null. */
+      get expiresAt() {
+        return this.accessExpiresAt;
+      }
+      /** @returns whether a token is loaded. */
+      get signedIn() {
+        return this.accessToken !== null;
+      }
+      /** @returns the prefix every request is sent to. */
+      get baseUrl() {
+        return this.baseUrlValue;
+      }
+      /**
+       * Point every later request at another prefix.
+       *
+       * The settings sheet has already validated the value; an invalid one is refused here
+       * rather than falling back to production, because a silent redirect would send this
+       * session's traffic to the wrong environment. Clearing the token is part of the
+       * switch: the old token was minted by the old environment and must not travel.
+       *
+       * @param url - the new prefix.
+       * @returns whether the effective prefix changed.
+       */
+      setBaseUrl(url) {
+        const outcome = normalizeCloudBaseUrl(url);
+        if (!outcome.ok || outcome.url === this.baseUrlValue) return false;
+        this.baseUrlValue = outcome.url;
+        this.setToken(null, null);
+        return true;
+      }
+      /**
+       * Whether the access token is within a minute of expiry.
+       *
+       * Access tokens live one hour, so a panel left open across the boundary would otherwise
+       * spend a round trip on a 401 before every call. Refreshing first keeps that invisible.
+       *
+       * @returns true when a renewal is worth attempting now.
+       */
+      stale() {
+        if (this.accessToken === null || this.accessExpiresAt === null) return false;
+        const at = Date.parse(this.accessExpiresAt);
+        if (Number.isNaN(at)) return false;
+        return at - this.now() < 6e4;
+      }
+      /**
+       * One request, with Bearer, JSON, and a single silent refresh on 401.
+       *
+       * @param path - path below the API base, e.g. `/me`.
+       * @param init - fetch options; `json` is serialized here.
+       * @param retried - internal, prevents a refresh loop.
+       * @returns the raw response.
+       */
+      async request(path, init = {}) {
+        if (init.retried !== true && init.bearer === void 0 && this.stale()) await this.renew();
+        const headers = { accept: "application/json" };
+        if (init.json !== void 0) headers["content-type"] = "application/json";
+        const bearer = init.bearer !== void 0 ? init.bearer : this.accessToken;
+        if (bearer !== null && bearer !== void 0) headers.authorization = `Bearer ${bearer}`;
+        if (init.ifMatch !== void 0) headers["if-match"] = init.ifMatch;
+        let response;
+        try {
+          response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+            method: init.method ?? "GET",
+            headers,
+            body: init.json === void 0 ? void 0 : JSON.stringify(init.json),
+            credentials: "omit",
+            cache: "no-store"
+          });
+        } catch (error) {
+          throw new CloudError("network", error instanceof Error ? error.message : "network unavailable");
+        }
+        if (response.status === 401 && init.retried !== true && init.bearer === void 0) {
+          const renewed = await this.renew();
+          if (renewed !== null) {
+            return this.request(path, { ...init, retried: true });
+          }
+        }
+        return response;
+      }
+      /**
+       * Refresh once, sharing the in-flight promise between concurrent callers.
+       *
+       * @returns the new access token, or null when the session is gone.
+       */
+      async renew() {
+        if (this.refreshing !== null) return this.refreshing;
+        this.refreshing = (async () => {
+          try {
+            const next = await this.refresh(this.baseUrl);
+            if (next === null) {
+              this.setToken(null, null);
+              return null;
+            }
+            this.setToken(next.accessToken, next.accessExpiresAt);
+            return next;
+          } catch {
+            this.setToken(null, null);
+            return null;
+          } finally {
+            this.refreshing = null;
+          }
+        })();
+        return this.refreshing;
+      }
+      /**
+       * Parse a response into data, or throw the failure.
+       *
+       * @param response - the fetch response.
+       * @returns the parsed body.
+       */
+      async unwrap(response) {
+        if (response.status === 204) return void 0;
+        let payload = null;
+        const text = await response.text();
+        if (text !== "") {
+          try {
+            payload = JSON.parse(text);
+          } catch {
+            payload = null;
+          }
+        }
+        if (!response.ok) {
+          const failure = errorOf(payload, response.status);
+          const header = response.headers.get("retry-after");
+          const seconds = header === null ? Number.NaN : Number(header);
+          const retryAfter = Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : null;
+          throw new CloudError(failure.code, failure.message, response.status, payload, retryAfter);
+        }
+        return payload;
+      }
+      /**
+       * Start the GitHub login.
+       *
+       * @param device - the device label and whether it is a public computer.
+       * @returns the attempt and where to send the browser.
+       */
+      async startGithubLogin(device) {
+        const response = await this.request("/auth/github/start", { method: "POST", json: { device } });
+        return this.unwrap(response);
+      }
+      /**
+       * Start an email (magic link) login.
+       *
+       * @param email - the address to send the link to.
+       * @param device - the device label and whether it is a public computer.
+       * @returns the attempt.
+       */
+      async startEmailLogin(email, device) {
+        const response = await this.request("/auth/email/start", { method: "POST", json: { email, device } });
+        return this.unwrap(response);
+      }
+      /**
+       * Ask whether a login attempt has been approved yet.
+       *
+       * @param attemptId - the attempt.
+       * @param attemptSecret - its one-time bearer.
+       * @returns the attempt status, with tokens the first time it is ready.
+       */
+      async pollAttempt(attemptId, attemptSecret) {
+        const response = await this.request(`/auth/attempt/${encodeURIComponent(attemptId)}`, { bearer: attemptSecret });
+        return this.unwrap(response);
+      }
+      /**
+       * Confirm a magic link from the panel (not from the mail client).
+       *
+       * @param token - the `t` query value.
+       * @returns the attempt id that is now ready.
+       */
+      async confirmEmail(token) {
+        const response = await this.request("/auth/confirm", { method: "POST", json: { t: token } });
+        return this.unwrap(response);
+      }
+      /**
+       * Revoke this device's refresh token.
+       *
+       * @returns nothing.
+       */
+      async logout() {
+        const response = await this.request("/auth/logout", { method: "POST" });
+        await this.unwrap(response);
+        this.setToken(null, null);
+      }
+      /** @returns the signed-in account. */
+      async getMe() {
+        return this.unwrap(await this.request("/me"));
+      }
+      /** @returns every device on the account. */
+      async listDevices() {
+        const body = await this.unwrap(await this.request("/devices"));
+        return Array.isArray(body?.devices) ? body.devices : [];
+      }
+      /**
+       * Revoke one device.
+       *
+       * @param id - the device id.
+       * @returns nothing.
+       */
+      async removeDevice(id) {
+        await this.unwrap(await this.request(`/devices/${encodeURIComponent(id)}`, { method: "DELETE" }));
+      }
+      /** @returns the cloud manifest, ETag included in the body. */
+      async getManifest() {
+        const body = await this.unwrap(await this.request("/manifests"));
+        const manifest = normalizeManifest(body);
+        if (manifest === null) throw new CloudError("internal_error", "the server sent no manifest", 0);
+        return manifest;
+      }
+      /**
+       * Replace the cloud manifest.
+       *
+       * @param items - the entries to store.
+       * @param deviceId - the device making the change.
+       * @param ifMatch - the etag this write expects; `"*"` is never used (the server 412s it).
+       * @returns the new revision.
+       */
+      async putManifest(items, deviceId, ifMatch) {
+        const response = await this.request("/manifests", { method: "PUT", json: { items, deviceId }, ifMatch });
+        return this.unwrap(response);
+      }
+      /**
+       * Every share link this account keeps, newest first.
+       *
+       * The response also carries the legacy single-link `enabled`/`url` pair, normalized
+       * here, so the account store can show one list and one switch from one round trip.
+       *
+       * @returns the list and the legacy pair.
+       */
+      async listShares() {
+        const list = normalizeShareList(await this.unwrap(await this.request("/shares")));
+        if (list === null) throw new CloudError("internal_error", "the server sent no share list", 0);
+        return list;
+      }
+      /**
+       * Freeze a new share link.
+       *
+       * The server reads the account's manifest for an omitted `items`, validates every
+       * requested name, and answers 409 `conflict` once ten active links exist — all of which
+       * surfaces here as a `CloudError`, not as a thrown string.
+       *
+       * @param input - which items to freeze, an optional label, and the panel version.
+       * @returns the created row, including its short code and public URL.
+       */
+      async createShare(input = {}) {
+        const json = {};
+        if (input.items !== void 0) json.items = input.items;
+        if (input.label !== void 0) json.label = input.label;
+        if (input.manifesto !== void 0) json.manifesto = input.manifesto;
+        if (input.dshVersion !== void 0) json.dshVersion = input.dshVersion;
+        if (input.meta !== void 0 && Object.keys(input.meta).length > 0) json.meta = input.meta;
+        const body = await this.unwrap(await this.request("/shares", { method: "POST", json }));
+        const row = normalizeShareRow(body);
+        if (row === null) throw new CloudError("internal_error", "the server sent no share", 0);
+        return row;
+      }
+      /**
+       * Change one link in place.
+       *
+       * `{ items }` re-freezes and bumps `revision`; `{ label }` only renames and leaves every
+       * identity field alone; `{ enabled: true }` on a closed link mints a new code.
+       *
+       * @param id - the row id.
+       * @param patch - at least one field; an empty patch is a server 400.
+       * @returns the updated row.
+       */
+      async updateShare(id, patch) {
+        const body = await this.unwrap(
+          await this.request(`/shares/${encodeURIComponent(id)}`, { method: "PATCH", json: patch })
+        );
+        const row = normalizeShareRow(body);
+        if (row === null) throw new CloudError("internal_error", "the server sent no share", 0);
+        return row;
+      }
+      /**
+       * Remove one link (a soft delete: the row and its counters survive).
+       *
+       * @param id - the row id; a missing or foreign one is the same 404.
+       * @returns nothing.
+       */
+      async deleteShare(id) {
+        await this.unwrap(await this.request(`/shares/${encodeURIComponent(id)}`, { method: "DELETE" }));
+      }
+      /**
+       * Resolve a short code into its frozen snapshot. No account is involved.
+       *
+       * The request carries no Bearer on purpose: the endpoint is public, and sending this
+       * session's token would put a credential in a request that does not need one.
+       *
+       * @param code - the short code, any case or spacing (the server normalizes it).
+       * @returns the snapshot the share page renders.
+       */
+      async resolveShare(code) {
+        const key = typeof code === "string" ? code.trim() : "";
+        if (key === "") throw new CloudError("validation", "a share code is required", 400);
+        const body = await this.unwrap(
+          await this.request(`/shares/resolve?code=${encodeURIComponent(key)}`, { bearer: null })
+        );
+        const resolution = normalizeShareResolution(body);
+        if (resolution === null) throw new CloudError("internal_error", "the server sent no snapshot", 0);
+        const rawId = body?.id;
+        return { ...resolution, id: typeof rawId === "string" && rawId.trim() !== "" ? rawId.trim() : null };
+      }
+      /**
+       * Report that a link was installed from, so the sharer's counter moves.
+       *
+       * @param id - the row id, as `resolveShare` reports it; an empty one never reaches
+       *   the network (a request to `/shares//installs` could only 404).
+       * @param count - how many plugins were installed, clamped to the server's 1..500.
+       * @returns nothing.
+       */
+      async reportShareInstall(id, count = 1) {
+        const key = typeof id === "string" ? id.trim() : "";
+        if (key === "") throw new CloudError("validation", "a share id is required", 400);
+        const safe = Number.isFinite(count) ? Math.min(500, Math.max(1, Math.trunc(count))) : 1;
+        await this.unwrap(
+          await this.request(`/shares/${encodeURIComponent(key)}/installs`, { method: "POST", json: { count: safe } })
+        );
+      }
+      /**
+       * The legacy single-link view, still read by the pre-multi-link account page.
+       *
+       * @returns whether any link is on, and the newest URL.
+       * @deprecated use {@link listShares}; kept only until the account store moves its
+       *   consumers over, then deleted.
+       */
+      async getShare() {
+        const list = await this.listShares();
+        return { enabled: list.enabled, url: list.url };
+      }
+      /**
+       * Turn every enabled link off, for the pre-multi-link "关闭分享" button.
+       *
+       * @returns nothing.
+       * @deprecated the multi-link panel closes one link at a time via {@link updateShare};
+       *   this exists so the old button cannot sit broken in front of a user mid-rollout.
+       */
+      async revokeShare() {
+        const list = await this.listShares();
+        for (const row of list.shares) {
+          if (row.enabled) await this.updateShare(row.id, { enabled: false });
+        }
+      }
+      /** @returns the export bundle (five blocks, no secrets). */
+      async exportAccount() {
+        return this.unwrap(await this.request("/account/export"));
+      }
+      /** Delete the account and everything in it. */
+      async deleteAccount() {
+        await this.unwrap(await this.request("/account", { method: "DELETE", json: { confirm: "DELETE" } }));
+        this.setToken(null, null);
+      }
+    };
+    var cloud = new CloudClient({ baseUrl: resolveCloudBaseUrl(readStoredCloudBase()).url });
+
     // src/api/report.ts
     function reportInstall(input) {
       try {
@@ -7652,87 +8450,6 @@ window.__ModuleLoader__.load({
     // src/plugin/account-page.tsx
     var import_react21 = require("react");
 
-    // src/api/cloud-base.ts
-    var DEFAULT_CLOUD_BASE_URL = "https://www.dsh.so/api/v1";
-    var CLOUD_BASE_STORAGE_KEY = "dsh-market-next:cloud-base";
-    function storage() {
-      try {
-        if (typeof localStorage === "undefined") return null;
-        return localStorage;
-      } catch {
-        return null;
-      }
-    }
-    function normalizeCloudBaseUrl(raw) {
-      if (typeof raw !== "string") return { ok: false, reason: "unparsable" };
-      const text = raw.trim();
-      if (text === "") return { ok: true, url: DEFAULT_CLOUD_BASE_URL };
-      if (/\s/u.test(text)) return { ok: false, reason: "whitespace" };
-      if (text.startsWith("//") || !/^[a-z][a-z0-9+.-]*:/iu.test(text)) return { ok: false, reason: "relative" };
-      let parsed;
-      try {
-        parsed = new URL(text);
-      } catch {
-        return { ok: false, reason: "unparsable" };
-      }
-      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return { ok: false, reason: "not-http" };
-      if (parsed.username !== "" || parsed.password !== "") return { ok: false, reason: "credentials" };
-      if (parsed.search !== "") return { ok: false, reason: "query" };
-      if (parsed.hash !== "") return { ok: false, reason: "hash" };
-      const url = (parsed.origin + parsed.pathname).replace(/\/+$/u, "");
-      if (url === "") return { ok: false, reason: "unparsable" };
-      return { ok: true, url };
-    }
-    function resolveCloudBaseUrl(raw) {
-      if (raw === void 0 || raw === null) return { url: DEFAULT_CLOUD_BASE_URL, source: "default" };
-      const outcome = normalizeCloudBaseUrl(raw);
-      if (!outcome.ok) return { url: DEFAULT_CLOUD_BASE_URL, source: "invalid", reason: outcome.reason };
-      return { url: outcome.url, source: outcome.url === DEFAULT_CLOUD_BASE_URL ? "default" : "custom" };
-    }
-    function readStoredCloudBase() {
-      const store = storage();
-      if (store === null) return null;
-      try {
-        const raw = store.getItem(CLOUD_BASE_STORAGE_KEY);
-        if (typeof raw !== "string") return null;
-        const trimmed = raw.trim();
-        return trimmed === "" ? null : trimmed;
-      } catch {
-        return null;
-      }
-    }
-    function isLoopbackHost(hostname) {
-      const host = hostname.trim().toLowerCase().replace(/^\[|\]$/gu, "");
-      if (host === "") return false;
-      if (host === "localhost" || host.endsWith(".localhost")) return true;
-      if (host === "::1" || host === "0:0:0:0:0:0:0:1") return true;
-      return /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/u.test(host);
-    }
-    function isInsecureCloudBase(url) {
-      try {
-        const parsed = new URL(url);
-        return parsed.protocol === "http:" && !isLoopbackHost(parsed.hostname);
-      } catch {
-        return false;
-      }
-    }
-    function describeCloudBase(url) {
-      const outcome = normalizeCloudBaseUrl(url);
-      const effective = outcome.ok ? outcome.url : "";
-      if (effective === "") return { official: false, host: "", insecure: false };
-      let host = "";
-      try {
-        host = new URL(effective).host;
-      } catch {
-        host = "";
-      }
-      return {
-        official: effective === DEFAULT_CLOUD_BASE_URL,
-        host,
-        insecure: isInsecureCloudBase(effective)
-      };
-    }
-
     // src/plugin/cloud-i18n.ts
     var ACC = {
       nav: "navAccount",
@@ -8024,723 +8741,6 @@ window.__ModuleLoader__.load({
 
     // src/plugin/account-data.ts
     var import_react17 = require("react");
-
-    // src/api/cloud-types.ts
-    var MAX_SHARE_LINKS = 10;
-    var MAX_SHARE_LABEL = 40;
-    var MAX_SHARE_DESCRIPTION = 200;
-    var MAX_SHARE_MANIFESTO = 48;
-    var MAX_SHARE_HOOK = 18;
-    var MAX_SHARE_REASON = 80;
-    var TOMBSTONE_DAYS = 30;
-    var MAX_MANIFEST_ITEMS = 500;
-    var MAX_MANIFEST_BYTES = 512 * 1024;
-    var SYNC_LIMITS = {
-      items: MAX_MANIFEST_ITEMS,
-      bytes: MAX_MANIFEST_BYTES,
-      tombstoneDays: TOMBSTONE_DAYS
-    };
-    var ORIGINS = ["registry", "git", "remote-tarball", "local"];
-    var LOCAL_PROTOCOL = /^(?:link|file|workspace):/i;
-    var LOCAL_PATH = /^(?:\.{1,2}(?:[\\/]|$)|~[\\/]|[\\/]|\\\\|[a-z]:[\\/])/i;
-    var ANY_PROTOCOL = /^[a-z][a-z0-9+.-]*:/i;
-    var ARCHIVE = /\.(?:tgz|tar\.gz|tar|zip)(?:$|[?#])/i;
-    var GIT_SPEC = /^(?:git(?:\+[a-z]+)?:|github:|git@)/i;
-    var GIT_URL = /^https?:\/\/[^\s]+\.git(?:$|[?#])/i;
-    function isLocalSpec(spec) {
-      const value = typeof spec === "string" ? spec.trim() : "";
-      if (value === "") return false;
-      if (LOCAL_PROTOCOL.test(value)) return true;
-      if (LOCAL_PATH.test(value)) return true;
-      if (ANY_PROTOCOL.test(value)) return false;
-      return ARCHIVE.test(value);
-    }
-    function entryKey(name) {
-      return typeof name === "string" ? name.trim().toLowerCase() : "";
-    }
-    function etagOf(revision) {
-      const value = typeof revision === "number" ? revision : Number(revision);
-      const safe = Number.isFinite(value) && value > 0 ? Math.trunc(value) : 0;
-      return `"m${safe}"`;
-    }
-    function isStrongEtag(etag) {
-      return typeof etag === "string" && /^"[^"]*"$/.test(etag);
-    }
-    function timestampOf(value, fallback) {
-      if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Date.parse(value))) {
-        return new Date(value).toISOString();
-      }
-      return fallback;
-    }
-    function originOf(claimed, spec) {
-      if (typeof claimed === "string" && ORIGINS.includes(claimed)) {
-        return claimed;
-      }
-      if (isLocalSpec(spec)) return "local";
-      if (GIT_SPEC.test(spec) || GIT_URL.test(spec)) return "git";
-      if (ARCHIVE.test(spec)) return "remote-tarball";
-      return "registry";
-    }
-    function normalizeEntry(input, now = (/* @__PURE__ */ new Date()).toISOString()) {
-      if (input === null || typeof input !== "object") return null;
-      const raw = input;
-      if (typeof raw.name !== "string") return null;
-      const name = raw.name.trim();
-      if (name === "") return null;
-      const spec = typeof raw.spec === "string" ? raw.spec.trim() : "";
-      const origin = originOf(raw.origin, spec);
-      return {
-        name,
-        version: typeof raw.version === "string" ? raw.version.trim() : "",
-        spec,
-        enabled: raw.enabled === true,
-        favorite: raw.favorite === true,
-        origin,
-        updatedAt: timestampOf(raw.updatedAt, now),
-        deleted: raw.deleted === true
-      };
-    }
-    function isSyncableEntry(entry) {
-      return entry.origin !== "local" && !isLocalSpec(entry.spec);
-    }
-    function normalizeItems(input, now = (/* @__PURE__ */ new Date()).toISOString()) {
-      if (!Array.isArray(input)) return [];
-      const seen = /* @__PURE__ */ new Set();
-      const items = [];
-      for (const candidate of input) {
-        const entry = normalizeEntry(candidate, now);
-        if (entry === null) continue;
-        const key = entryKey(entry.name);
-        if (key === "" || seen.has(key)) continue;
-        seen.add(key);
-        items.push(entry);
-      }
-      return items;
-    }
-    function normalizeManifest(input, now = (/* @__PURE__ */ new Date()).toISOString()) {
-      if (input === null || typeof input !== "object") return null;
-      const raw = input;
-      const revision = typeof raw.revision === "number" ? raw.revision : Number(raw.revision);
-      return {
-        etag: isStrongEtag(raw.etag) ? raw.etag : etagOf(Number.isFinite(revision) ? revision : 0),
-        revision: Number.isFinite(revision) && revision > 0 ? Math.trunc(revision) : 0,
-        items: normalizeItems(raw.items, now),
-        updatedAt: timestampOf(raw.updatedAt, now)
-      };
-    }
-    function textOf(value) {
-      return typeof value === "string" ? value.trim() : "";
-    }
-    function countOf(value) {
-      const number = typeof value === "number" ? value : Number(value);
-      return Number.isFinite(number) && number > 0 ? Math.trunc(number) : 0;
-    }
-    function shareManifestoLength(value) {
-      return Array.from(typeof value === "string" ? value : "").length;
-    }
-    function normalizeShareManifesto(value) {
-      if (typeof value !== "string") return null;
-      const manifesto = value.replace(/\r\n?/g, "\n").trim();
-      if (manifesto === "") return null;
-      const capped = Array.from(manifesto).slice(0, MAX_SHARE_MANIFESTO).join("").trim();
-      return capped === "" ? null : capped;
-    }
-    function normalizeShareLabel(value) {
-      const label = textOf(value);
-      return label === "" ? null : label;
-    }
-    function normalizeShareRow(input, now = (/* @__PURE__ */ new Date()).toISOString()) {
-      if (input === null || typeof input !== "object") return null;
-      const raw = input;
-      const id = textOf(raw.id);
-      const code = textOf(raw.code);
-      if (id === "" || code === "") return null;
-      const enabled = raw.enabled === true;
-      const createdAt = timestampOf(raw.createdAt, now);
-      return {
-        id,
-        code,
-        url: enabled ? textOf(raw.url) || null : null,
-        label: normalizeShareLabel(raw.label),
-        manifesto: normalizeShareManifesto(raw.manifesto),
-        enabled,
-        revision: countOf(raw.revision),
-        itemCount: countOf(raw.itemCount),
-        manifestCount: countOf(raw.manifestCount),
-        frozenAt: timestampOf(raw.frozenAt, createdAt),
-        dshVersion: textOf(raw.dshVersion) || null,
-        createdAt,
-        updatedAt: timestampOf(raw.updatedAt, createdAt),
-        views: countOf(raw.views),
-        installs: countOf(raw.installs)
-      };
-    }
-    function normalizeShareList(input, now = (/* @__PURE__ */ new Date()).toISOString()) {
-      if (input === null || typeof input !== "object") return null;
-      const raw = input;
-      const shares = Array.isArray(raw.shares) ? raw.shares : [];
-      const rows = [];
-      for (const candidate of shares) {
-        const row = normalizeShareRow(candidate, now);
-        if (row !== null) rows.push(row);
-      }
-      const newest = rows.find((row) => row.enabled) ?? null;
-      const enabled = typeof raw.enabled === "boolean" ? raw.enabled : newest !== null;
-      const url = textOf(raw.url) || (enabled ? newest?.url ?? null : null);
-      return { shares: rows, enabled, url };
-    }
-    function shareMetaOf(raw) {
-      const meta = {};
-      const description = textOf(raw.description);
-      if (description !== "") {
-        meta.description = Array.from(description).slice(0, MAX_SHARE_DESCRIPTION).join("");
-      }
-      const stars = countOf(raw.stars);
-      if (stars > 0) meta.stars = stars;
-      const downloads = countOf(raw.downloads);
-      if (downloads > 0) meta.downloads = downloads;
-      if (typeof raw.domain === "string") {
-        const domain = raw.domain.trim().toLowerCase();
-        if (/^[a-z][a-z0-9-]{0,31}$/.test(domain)) meta.domain = domain;
-      }
-      if (typeof raw.hook === "string") {
-        const hook = Array.from(raw.hook.trim()).slice(0, MAX_SHARE_HOOK).join("");
-        if (hook !== "") meta.hook = hook;
-      }
-      if (typeof raw.reason === "string") {
-        const reason = Array.from(raw.reason.trim()).slice(0, MAX_SHARE_REASON).join("");
-        if (reason !== "") meta.reason = reason;
-      }
-      if (meta.hook !== void 0 || meta.reason !== void 0) {
-        const source = typeof raw.copySource === "string" ? raw.copySource.trim() : "";
-        if (source === "template" || source === "ai" || source === "manual") meta.copySource = source;
-      }
-      return meta;
-    }
-    function normalizeShareResolution(input, now = (/* @__PURE__ */ new Date()).toISOString()) {
-      if (input === null || typeof input !== "object") return null;
-      const raw = input;
-      const code = textOf(raw.code);
-      if (code === "") return null;
-      const items = [];
-      if (Array.isArray(raw.items)) {
-        for (const candidate of raw.items) {
-          if (candidate === null || typeof candidate !== "object") continue;
-          const item = candidate;
-          const name = textOf(item.name);
-          if (name === "") continue;
-          items.push({ name, version: textOf(item.version), enabled: item.enabled === true, ...shareMetaOf(item) });
-        }
-      }
-      return {
-        code,
-        handle: textOf(raw.handle),
-        label: normalizeShareLabel(raw.label),
-        manifesto: normalizeShareManifesto(raw.manifesto),
-        frozenAt: timestampOf(raw.frozenAt, now),
-        dshVersion: textOf(raw.dshVersion) || null,
-        revision: countOf(raw.revision),
-        itemCount: Math.max(countOf(raw.itemCount), items.length),
-        manifestCount: countOf(raw.manifestCount),
-        views: countOf(raw.views),
-        items
-      };
-    }
-
-    // src/api/local-account.ts
-    var HostCallError = class extends Error {
-      code;
-      status;
-      constructor(message, code, status) {
-        super(message);
-        this.name = "HostCallError";
-        this.code = code;
-        this.status = status;
-      }
-    };
-    function hostErrorCode(error) {
-      return error instanceof HostCallError ? error.code : "";
-    }
-    async function call(route, init = {}) {
-      const response = await fetch(apiUrl(`/account${route}`), {
-        ...init,
-        headers: { accept: "application/json", ...init.body === void 0 ? {} : { "content-type": "application/json" }, ...init.headers ?? {} },
-        cache: "no-store"
-      });
-      if (response.status === 204) return void 0;
-      let payload = null;
-      try {
-        payload = await response.json();
-      } catch {
-        payload = null;
-      }
-      const body = payload;
-      if (!response.ok || body === null || body.ok !== true) {
-        const reason = body !== null && typeof body.error === "string" ? body.error : `host call ${route} failed with ${response.status}`;
-        const code = body !== null && typeof body.code === "string" ? body.code : "host-call-failed";
-        throw new HostCallError(reason, code, response.status);
-      }
-      return body.data;
-    }
-    function readHostSession() {
-      return call("/session");
-    }
-    function writeHostSession(session) {
-      return call("/session", { method: "PUT", body: JSON.stringify(session) }).then(() => void 0);
-    }
-    function clearHostSession() {
-      return call("/session", { method: "DELETE" }).then(() => void 0);
-    }
-    async function refreshHostSession(baseUrl) {
-      try {
-        const data = await call("/refresh", {
-          method: "POST",
-          ...baseUrl === void 0 || baseUrl === "" ? {} : { body: JSON.stringify({ baseUrl }) }
-        });
-        if (data === void 0 || typeof data.accessToken !== "string" || data.accessToken === "") return null;
-        return { accessToken: data.accessToken, accessExpiresAt: data.accessExpiresAt ?? null };
-      } catch {
-        return null;
-      }
-    }
-    function readInventory() {
-      return call("/inventory");
-    }
-    async function readHostBase() {
-      const data = await call("/base");
-      return data?.base ?? null;
-    }
-    function writeHostBase(base) {
-      return call("/base", { method: "PUT", body: JSON.stringify(base) }).then(() => void 0);
-    }
-    async function readHostSettings() {
-      const data = await call("/settings");
-      return { auto: data?.auto === true };
-    }
-    function writeHostSettings(settings) {
-      return call("/settings", { method: "PUT", body: JSON.stringify(settings) }).then(() => void 0);
-    }
-    function readHostAiStatus() {
-      return call("/ai");
-    }
-    function generateHostAiCopy(plugin, options = {}) {
-      const dsh = options.engine === "dsh";
-      const body = dsh ? { plugin, source: "dsh", consent: options.consent === true } : { plugin };
-      return call("/ai/generate", { method: "POST", body: JSON.stringify(body) });
-    }
-
-    // src/api/cloud.ts
-    var CLOUD_BASE_URL = "https://www.dsh.so/api/v1";
-    var CloudError = class extends Error {
-      code;
-      status;
-      /** The parsed error body, when the server sent one — 409 carries the latest manifest. */
-      body;
-      /** Seconds the server asked us to wait, from Retry-After, when it sent one. */
-      retryAfter;
-      constructor(code, message, status = 0, body = null, retryAfter = null) {
-        super(message);
-        this.name = "CloudError";
-        this.code = code;
-        this.status = status;
-        this.body = body;
-        this.retryAfter = retryAfter;
-      }
-      /** Whether a retry could reasonably succeed later. */
-      get retryable() {
-        return this.status === 0 || this.status === 429 || this.status >= 500;
-      }
-    };
-    function errorOf(payload, status) {
-      const body = payload;
-      const error = body !== null && typeof body === "object" ? body.error : null;
-      if (error !== null && typeof error === "object" && typeof error.code === "string") {
-        return { code: error.code, message: typeof error.message === "string" ? error.message : "request failed" };
-      }
-      return { code: status === 0 ? "network" : "internal_error", message: `request failed with ${status}` };
-    }
-    var CloudClient = class {
-      baseUrlValue;
-      fetchImpl;
-      onToken;
-      now;
-      refresh;
-      accessToken = null;
-      accessExpiresAt = null;
-      refreshing = null;
-      constructor(options = {}) {
-        this.baseUrlValue = (options.baseUrl ?? CLOUD_BASE_URL).trim().replace(/\/+$/, "");
-        if (this.baseUrlValue === "") this.baseUrlValue = CLOUD_BASE_URL;
-        this.fetchImpl = options.fetchImpl ?? ((input, init) => fetch(input, init));
-        this.onToken = options.onToken ?? (() => {
-        });
-        this.now = options.now ?? (() => Date.now());
-        this.refresh = options.refresh ?? refreshHostSession;
-      }
-      /**
-       * Install a token the Host returned.
-       *
-       * @param token - the access token, or null to forget it.
-       * @param expiresAt - its expiry, for the "about to expire" hint.
-       * @returns nothing.
-       */
-      setToken(token, expiresAt = null) {
-        this.accessToken = token;
-        this.accessExpiresAt = expiresAt;
-        this.onToken(token, expiresAt);
-      }
-      /** @returns the token expiry the store should display, or null. */
-      get expiresAt() {
-        return this.accessExpiresAt;
-      }
-      /** @returns whether a token is loaded. */
-      get signedIn() {
-        return this.accessToken !== null;
-      }
-      /** @returns the prefix every request is sent to. */
-      get baseUrl() {
-        return this.baseUrlValue;
-      }
-      /**
-       * Point every later request at another prefix.
-       *
-       * The settings sheet has already validated the value; an invalid one is refused here
-       * rather than falling back to production, because a silent redirect would send this
-       * session's traffic to the wrong environment. Clearing the token is part of the
-       * switch: the old token was minted by the old environment and must not travel.
-       *
-       * @param url - the new prefix.
-       * @returns whether the effective prefix changed.
-       */
-      setBaseUrl(url) {
-        const outcome = normalizeCloudBaseUrl(url);
-        if (!outcome.ok || outcome.url === this.baseUrlValue) return false;
-        this.baseUrlValue = outcome.url;
-        this.setToken(null, null);
-        return true;
-      }
-      /**
-       * Whether the access token is within a minute of expiry.
-       *
-       * Access tokens live one hour, so a panel left open across the boundary would otherwise
-       * spend a round trip on a 401 before every call. Refreshing first keeps that invisible.
-       *
-       * @returns true when a renewal is worth attempting now.
-       */
-      stale() {
-        if (this.accessToken === null || this.accessExpiresAt === null) return false;
-        const at = Date.parse(this.accessExpiresAt);
-        if (Number.isNaN(at)) return false;
-        return at - this.now() < 6e4;
-      }
-      /**
-       * One request, with Bearer, JSON, and a single silent refresh on 401.
-       *
-       * @param path - path below the API base, e.g. `/me`.
-       * @param init - fetch options; `json` is serialized here.
-       * @param retried - internal, prevents a refresh loop.
-       * @returns the raw response.
-       */
-      async request(path, init = {}) {
-        if (init.retried !== true && init.bearer === void 0 && this.stale()) await this.renew();
-        const headers = { accept: "application/json" };
-        if (init.json !== void 0) headers["content-type"] = "application/json";
-        const bearer = init.bearer !== void 0 ? init.bearer : this.accessToken;
-        if (bearer !== null && bearer !== void 0) headers.authorization = `Bearer ${bearer}`;
-        if (init.ifMatch !== void 0) headers["if-match"] = init.ifMatch;
-        let response;
-        try {
-          response = await this.fetchImpl(`${this.baseUrl}${path}`, {
-            method: init.method ?? "GET",
-            headers,
-            body: init.json === void 0 ? void 0 : JSON.stringify(init.json),
-            credentials: "omit",
-            cache: "no-store"
-          });
-        } catch (error) {
-          throw new CloudError("network", error instanceof Error ? error.message : "network unavailable");
-        }
-        if (response.status === 401 && init.retried !== true && init.bearer === void 0) {
-          const renewed = await this.renew();
-          if (renewed !== null) {
-            return this.request(path, { ...init, retried: true });
-          }
-        }
-        return response;
-      }
-      /**
-       * Refresh once, sharing the in-flight promise between concurrent callers.
-       *
-       * @returns the new access token, or null when the session is gone.
-       */
-      async renew() {
-        if (this.refreshing !== null) return this.refreshing;
-        this.refreshing = (async () => {
-          try {
-            const next = await this.refresh(this.baseUrl);
-            if (next === null) {
-              this.setToken(null, null);
-              return null;
-            }
-            this.setToken(next.accessToken, next.accessExpiresAt);
-            return next;
-          } catch {
-            this.setToken(null, null);
-            return null;
-          } finally {
-            this.refreshing = null;
-          }
-        })();
-        return this.refreshing;
-      }
-      /**
-       * Parse a response into data, or throw the failure.
-       *
-       * @param response - the fetch response.
-       * @returns the parsed body.
-       */
-      async unwrap(response) {
-        if (response.status === 204) return void 0;
-        let payload = null;
-        const text = await response.text();
-        if (text !== "") {
-          try {
-            payload = JSON.parse(text);
-          } catch {
-            payload = null;
-          }
-        }
-        if (!response.ok) {
-          const failure = errorOf(payload, response.status);
-          const header = response.headers.get("retry-after");
-          const seconds = header === null ? Number.NaN : Number(header);
-          const retryAfter = Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : null;
-          throw new CloudError(failure.code, failure.message, response.status, payload, retryAfter);
-        }
-        return payload;
-      }
-      /**
-       * Start the GitHub login.
-       *
-       * @param device - the device label and whether it is a public computer.
-       * @returns the attempt and where to send the browser.
-       */
-      async startGithubLogin(device) {
-        const response = await this.request("/auth/github/start", { method: "POST", json: { device } });
-        return this.unwrap(response);
-      }
-      /**
-       * Start an email (magic link) login.
-       *
-       * @param email - the address to send the link to.
-       * @param device - the device label and whether it is a public computer.
-       * @returns the attempt.
-       */
-      async startEmailLogin(email, device) {
-        const response = await this.request("/auth/email/start", { method: "POST", json: { email, device } });
-        return this.unwrap(response);
-      }
-      /**
-       * Ask whether a login attempt has been approved yet.
-       *
-       * @param attemptId - the attempt.
-       * @param attemptSecret - its one-time bearer.
-       * @returns the attempt status, with tokens the first time it is ready.
-       */
-      async pollAttempt(attemptId, attemptSecret) {
-        const response = await this.request(`/auth/attempt/${encodeURIComponent(attemptId)}`, { bearer: attemptSecret });
-        return this.unwrap(response);
-      }
-      /**
-       * Confirm a magic link from the panel (not from the mail client).
-       *
-       * @param token - the `t` query value.
-       * @returns the attempt id that is now ready.
-       */
-      async confirmEmail(token) {
-        const response = await this.request("/auth/confirm", { method: "POST", json: { t: token } });
-        return this.unwrap(response);
-      }
-      /**
-       * Revoke this device's refresh token.
-       *
-       * @returns nothing.
-       */
-      async logout() {
-        const response = await this.request("/auth/logout", { method: "POST" });
-        await this.unwrap(response);
-        this.setToken(null, null);
-      }
-      /** @returns the signed-in account. */
-      async getMe() {
-        return this.unwrap(await this.request("/me"));
-      }
-      /** @returns every device on the account. */
-      async listDevices() {
-        const body = await this.unwrap(await this.request("/devices"));
-        return Array.isArray(body?.devices) ? body.devices : [];
-      }
-      /**
-       * Revoke one device.
-       *
-       * @param id - the device id.
-       * @returns nothing.
-       */
-      async removeDevice(id) {
-        await this.unwrap(await this.request(`/devices/${encodeURIComponent(id)}`, { method: "DELETE" }));
-      }
-      /** @returns the cloud manifest, ETag included in the body. */
-      async getManifest() {
-        const body = await this.unwrap(await this.request("/manifests"));
-        const manifest = normalizeManifest(body);
-        if (manifest === null) throw new CloudError("internal_error", "the server sent no manifest", 0);
-        return manifest;
-      }
-      /**
-       * Replace the cloud manifest.
-       *
-       * @param items - the entries to store.
-       * @param deviceId - the device making the change.
-       * @param ifMatch - the etag this write expects; `"*"` is never used (the server 412s it).
-       * @returns the new revision.
-       */
-      async putManifest(items, deviceId, ifMatch) {
-        const response = await this.request("/manifests", { method: "PUT", json: { items, deviceId }, ifMatch });
-        return this.unwrap(response);
-      }
-      /**
-       * Every share link this account keeps, newest first.
-       *
-       * The response also carries the legacy single-link `enabled`/`url` pair, normalized
-       * here, so the account store can show one list and one switch from one round trip.
-       *
-       * @returns the list and the legacy pair.
-       */
-      async listShares() {
-        const list = normalizeShareList(await this.unwrap(await this.request("/shares")));
-        if (list === null) throw new CloudError("internal_error", "the server sent no share list", 0);
-        return list;
-      }
-      /**
-       * Freeze a new share link.
-       *
-       * The server reads the account's manifest for an omitted `items`, validates every
-       * requested name, and answers 409 `conflict` once ten active links exist — all of which
-       * surfaces here as a `CloudError`, not as a thrown string.
-       *
-       * @param input - which items to freeze, an optional label, and the panel version.
-       * @returns the created row, including its short code and public URL.
-       */
-      async createShare(input = {}) {
-        const json = {};
-        if (input.items !== void 0) json.items = input.items;
-        if (input.label !== void 0) json.label = input.label;
-        if (input.manifesto !== void 0) json.manifesto = input.manifesto;
-        if (input.dshVersion !== void 0) json.dshVersion = input.dshVersion;
-        if (input.meta !== void 0 && Object.keys(input.meta).length > 0) json.meta = input.meta;
-        const body = await this.unwrap(await this.request("/shares", { method: "POST", json }));
-        const row = normalizeShareRow(body);
-        if (row === null) throw new CloudError("internal_error", "the server sent no share", 0);
-        return row;
-      }
-      /**
-       * Change one link in place.
-       *
-       * `{ items }` re-freezes and bumps `revision`; `{ label }` only renames and leaves every
-       * identity field alone; `{ enabled: true }` on a closed link mints a new code.
-       *
-       * @param id - the row id.
-       * @param patch - at least one field; an empty patch is a server 400.
-       * @returns the updated row.
-       */
-      async updateShare(id, patch) {
-        const body = await this.unwrap(
-          await this.request(`/shares/${encodeURIComponent(id)}`, { method: "PATCH", json: patch })
-        );
-        const row = normalizeShareRow(body);
-        if (row === null) throw new CloudError("internal_error", "the server sent no share", 0);
-        return row;
-      }
-      /**
-       * Remove one link (a soft delete: the row and its counters survive).
-       *
-       * @param id - the row id; a missing or foreign one is the same 404.
-       * @returns nothing.
-       */
-      async deleteShare(id) {
-        await this.unwrap(await this.request(`/shares/${encodeURIComponent(id)}`, { method: "DELETE" }));
-      }
-      /**
-       * Resolve a short code into its frozen snapshot. No account is involved.
-       *
-       * The request carries no Bearer on purpose: the endpoint is public, and sending this
-       * session's token would put a credential in a request that does not need one.
-       *
-       * @param code - the short code, any case or spacing (the server normalizes it).
-       * @returns the snapshot the share page renders.
-       */
-      async resolveShare(code) {
-        const key = typeof code === "string" ? code.trim() : "";
-        if (key === "") throw new CloudError("validation", "a share code is required", 400);
-        const body = await this.unwrap(
-          await this.request(`/shares/resolve?code=${encodeURIComponent(key)}`, { bearer: null })
-        );
-        const resolution = normalizeShareResolution(body);
-        if (resolution === null) throw new CloudError("internal_error", "the server sent no snapshot", 0);
-        const rawId = body?.id;
-        return { ...resolution, id: typeof rawId === "string" && rawId.trim() !== "" ? rawId.trim() : null };
-      }
-      /**
-       * Report that a link was installed from, so the sharer's counter moves.
-       *
-       * @param id - the row id, as `resolveShare` reports it; an empty one never reaches
-       *   the network (a request to `/shares//installs` could only 404).
-       * @param count - how many plugins were installed, clamped to the server's 1..500.
-       * @returns nothing.
-       */
-      async reportShareInstall(id, count = 1) {
-        const key = typeof id === "string" ? id.trim() : "";
-        if (key === "") throw new CloudError("validation", "a share id is required", 400);
-        const safe = Number.isFinite(count) ? Math.min(500, Math.max(1, Math.trunc(count))) : 1;
-        await this.unwrap(
-          await this.request(`/shares/${encodeURIComponent(key)}/installs`, { method: "POST", json: { count: safe } })
-        );
-      }
-      /**
-       * The legacy single-link view, still read by the pre-multi-link account page.
-       *
-       * @returns whether any link is on, and the newest URL.
-       * @deprecated use {@link listShares}; kept only until the account store moves its
-       *   consumers over, then deleted.
-       */
-      async getShare() {
-        const list = await this.listShares();
-        return { enabled: list.enabled, url: list.url };
-      }
-      /**
-       * Turn every enabled link off, for the pre-multi-link "关闭分享" button.
-       *
-       * @returns nothing.
-       * @deprecated the multi-link panel closes one link at a time via {@link updateShare};
-       *   this exists so the old button cannot sit broken in front of a user mid-rollout.
-       */
-      async revokeShare() {
-        const list = await this.listShares();
-        for (const row of list.shares) {
-          if (row.enabled) await this.updateShare(row.id, { enabled: false });
-        }
-      }
-      /** @returns the export bundle (five blocks, no secrets). */
-      async exportAccount() {
-        return this.unwrap(await this.request("/account/export"));
-      }
-      /** Delete the account and everything in it. */
-      async deleteAccount() {
-        await this.unwrap(await this.request("/account", { method: "DELETE", json: { confirm: "DELETE" } }));
-        this.setToken(null, null);
-      }
-    };
-    var cloud = new CloudClient({ baseUrl: resolveCloudBaseUrl(readStoredCloudBase()).url });
 
     // src/plugin/sync-diff.ts
     var KIND_ORDER = {
@@ -10563,7 +10563,20 @@ window.__ModuleLoader__.load({
       if (getLang() === "zh") return at.getFullYear() + "-" + pad(at.getMonth() + 1) + "-" + pad(at.getDate()) + " " + time;
       return at.getMonth() + 1 + "/" + at.getDate() + " " + time;
     }
-    async function openShareCode(raw) {
+    function shareCodeFromLocation() {
+      if (typeof window === "undefined") return null;
+      const fromSearch = new URLSearchParams(window.location.search).get("share");
+      const raw = fromSearch ?? fromHashQuery(window.location.hash, "share");
+      if (raw === null) return null;
+      const code = raw.trim().toUpperCase();
+      return isShareCode(code) ? code : null;
+    }
+    function fromHashQuery(hash, key) {
+      const at = hash.indexOf("?");
+      if (at < 0) return null;
+      return new URLSearchParams(hash.slice(at + 1)).get(key);
+    }
+    async function openShareCode(raw, preloaded) {
       const code = raw.trim().toUpperCase();
       if (!isShareCode(code)) return;
       if (state2.progress !== null) return;
@@ -10584,6 +10597,10 @@ window.__ModuleLoader__.load({
         result: null,
         barError: null
       });
+      if (preloaded !== void 0 && preloaded.code.trim().toUpperCase() === code) {
+        await applyResolution(preloaded);
+        return;
+      }
       try {
         const resolution = await cloud.resolveShare(code);
         await applyResolution(resolution);
@@ -11463,6 +11480,42 @@ window.__ModuleLoader__.load({
           ]
         }
       );
+    }
+
+    // src/plugin/share-own.ts
+    var STORAGE_KEY2 = "dsh-market.own-shares";
+    var MAX_CODES = 100;
+    function readCodes() {
+      if (typeof window === "undefined") return [];
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY2);
+        if (raw === null) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed.filter((value) => typeof value === "string" && value.trim() !== "").map((value) => value.trim().toUpperCase());
+      } catch {
+        return [];
+      }
+    }
+    function writeCodes(codes) {
+      if (typeof window === "undefined") return;
+      try {
+        window.localStorage.setItem(STORAGE_KEY2, JSON.stringify(codes));
+      } catch {
+      }
+    }
+    function isOwnShareCode(code) {
+      const normalized = code.trim().toUpperCase();
+      if (normalized === "") return false;
+      return readCodes().includes(normalized);
+    }
+    function rememberOwnShare(code) {
+      const normalized = code.trim().toUpperCase();
+      if (normalized === "") return;
+      const codes = readCodes();
+      if (codes.includes(normalized)) return;
+      codes.unshift(normalized);
+      writeCodes(codes.slice(0, MAX_CODES));
     }
 
     // src/styles/share.css
@@ -12348,13 +12401,17 @@ window.__ModuleLoader__.load({
             meta
           );
           setBusy(false);
-          if (ok) closeShareDialog();
+          if (ok) {
+            rememberOwnShare(row.code);
+            closeShareDialog();
+          }
           return;
         }
         const onlyEnabled = initial.length === enabledNames.length && initial.every((name) => enabledNames.includes(name));
         const created = await createShareLink(onlyEnabled ? null : initial.slice(), nextLabel, nextManifesto, meta);
         setBusy(false);
         if (created === null) return;
+        rememberOwnShare(created.code);
         closeShareDialog();
         onCreated(created);
       };
@@ -14950,6 +15007,40 @@ window.__ModuleLoader__.load({
       const favorites = useFavorites();
       const saved = useEntries(favorites.ids);
       const account = useAccount({ controller, favorites });
+      const shareLinkHandledRef = (0, import_react29.useRef)(false);
+      (0, import_react29.useEffect)(() => {
+        if (shareLinkHandledRef.current) return;
+        const code = shareCodeFromLocation();
+        if (code === null) {
+          shareLinkHandledRef.current = true;
+          return;
+        }
+        if (isOwnShareCode(code)) {
+          shareLinkHandledRef.current = true;
+          return;
+        }
+        if (account.phase === "loading") return;
+        shareLinkHandledRef.current = true;
+        if (account.phase !== "signed-in") {
+          void openShareCode(code);
+          return;
+        }
+        if (account.sharesLoaded && account.shares.some((row) => row.code === code)) return;
+        const ownHandle = account.user?.handle?.trim() ?? "";
+        if (ownHandle === "") {
+          void openShareCode(code);
+          return;
+        }
+        void (async () => {
+          try {
+            const resolution = await cloud.resolveShare(code);
+            if (resolution.handle.trim().toLowerCase() === ownHandle.toLowerCase()) return;
+            await openShareCode(code, resolution);
+          } catch {
+            await openShareCode(code);
+          }
+        })();
+      }, [account.phase, account.shares, account.sharesLoaded, account.user?.handle]);
       const [allowUpdateCheck, setAllowUpdateCheck] = (0, import_react29.useState)(false);
       const updates = useUpdates({
         controller,

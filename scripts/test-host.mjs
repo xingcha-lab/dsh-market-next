@@ -51,6 +51,7 @@ import { installTarget, proxyTarball, resolveNpmFallback } from '../host/npm.js'
 import { BUNDLE_REQUIRED_FROM, bundleRequiredFrom, evaluateCompatibility, parseNpmSpec, preflight } from '../host/preflight.js'
 import { migrateLegacyStoreSync, shortHash } from '../host/paths.js'
 import { probeInstall } from '../host/probe.js'
+import { AVATAR_BATCH_LIMIT, installedOwners } from '../host/installed.js'
 import { RankStore, normalizeRankEntry, rankPage } from '../host/rank.js'
 import {
   DEFAULT_SUBMIT_URL,
@@ -541,6 +542,74 @@ test('the update dates route answers for a whole grid in one call', async () => 
   assert.deepEqual(seen[1], [], 'nothing to ask about is an empty batch')
   assert.deepEqual(JSON.parse(empty.body).data.updatedAt, {})
 })
+
+test('the avatars route reads the installed copies by package name', async () => {
+  const seen = []
+  const deps = apiDeps([])
+  deps.installedOwners = async (names) => {
+    seen.push(names)
+    return { 'dsh-ego-browser': 'omdsh-dev', 'dsh-missing': null }
+  }
+
+  const response = fakeResponse()
+  const names = encodeURIComponent(' dsh-ego-browser , ,DSH-MISSING')
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/avatars?names=' + names, headers: { host: '127.0.0.1:3080' } },
+    response,
+    deps,
+  )
+  assert.equal(response.statusCode, 200)
+  assert.deepEqual(seen, [['dsh-ego-browser', 'DSH-MISSING']], 'blank entries never reach the disk read')
+  assert.deepEqual(JSON.parse(response.body).data.owners, { 'dsh-ego-browser': 'omdsh-dev', 'dsh-missing': null })
+
+  // Nothing to ask about is an empty answer, not a sweep of the whole profile.
+  const empty = fakeResponse()
+  await handle({ method: 'GET', url: API_PREFIX + '/avatars', headers: { host: '127.0.0.1:3080' } }, empty, deps)
+  assert.equal(empty.statusCode, 200)
+  assert.equal(seen.length, 1, 'an empty batch never touches the profile')
+  assert.deepEqual(JSON.parse(empty.body).data.owners, {})
+})
+
+console.log('installed avatars')
+test('an installed copy answers with its own publisher', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'dsh-market-avatars-'))
+  try {
+    const write = (segments, manifest) => {
+      const packageDir = path.join(dir, 'node_modules', ...segments)
+      mkdirSync(packageDir, { recursive: true })
+      writeFileSync(path.join(packageDir, 'package.json'), JSON.stringify(manifest))
+    }
+    writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'web', dependencies: {} }))
+    write(['dsh-ego-browser'], {
+      name: 'dsh-ego-browser',
+      version: '0.9.13',
+      repository: { type: 'git', url: 'git+https://github.com/omdsh-dev/dsh-ego-browser.git' },
+    })
+    write(['@acme', 'plugin'], { name: '@acme/plugin', version: '1.0.0' })
+
+    const owners = await installedOwners(['DSH-Ego-Browser', '@acme/plugin', 'missing-pkg', '..bad'], {
+      profileDir: dir,
+    })
+    assert.deepEqual(
+      owners,
+      { 'dsh-ego-browser': 'omdsh-dev', '@acme/plugin': 'acme', 'missing-pkg': null },
+      'the repository names the publisher, the scope answers for a scoped package, and a malformed name is dropped',
+    )
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('the avatar batch stops at the limit', async () => {
+  const names = Array.from({ length: AVATAR_BATCH_LIMIT + 5 }, (_, index) => 'pkg-' + index)
+  const owners = await installedOwners(names, { profileDir: path.join(tmpdir(), 'dsh-market-no-profile') })
+  assert.equal(
+    Object.keys(owners).length,
+    AVATAR_BATCH_LIMIT,
+    'one profile cannot be asked about more packages than the panel lists',
+  )
+})
+
 
 /**
  * A response object just real enough for sendJson.

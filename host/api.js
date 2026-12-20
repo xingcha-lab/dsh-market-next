@@ -285,6 +285,47 @@ async function handleGet(route, url, response, deps) {
     return
   }
 
+  if (route === '/avatars') {
+    /*
+     * Publisher avatars for the installed rows.
+     *
+     * A bundle's identity comes from the plugin manager, which never reports a
+     * repository, and the index only knows the packages the market published; an
+     * installation that never reached the catalogue therefore had no avatar anywhere. Each
+     * installed copy knows its own scope or repository, so this reads those manifests and
+     * answers by lowercase package name.
+     */
+    const names = (url.searchParams.get('names') || '')
+      .split(',')
+      .map((name) => name.trim())
+      .filter((name) => name !== '')
+    if (names.length === 0) {
+      sendJson(response, 200, { ok: true, data: { owners: {} } })
+      return
+    }
+    const owners = await deps.installedOwners(names)
+    /*
+     * The catalogue's answer wins over the copy's own repository field.
+     *
+     * A published plugin has one identity on this market — the one its card shows — while
+     * an installed manifest may name a stale repository, or the fork it was installed
+     * from. The manifest is what covers the packages the index never listed (an official
+     * bundle shipped with dsh, or a repository installed straight from git), so the two
+     * layers answer for different halves of the same list.
+     */
+    const ready = await deps.feed.load()
+    const byPackage = ready ? deps.ensureIndex().byPackage : undefined
+    if (byPackage !== undefined && byPackage !== null) {
+      for (const name of names) {
+        const entry = byPackage.get(name.toLowerCase())
+        const owner = entry === undefined ? null : entry.avatarOwner
+        if (typeof owner === 'string' && owner !== '') owners[name.toLowerCase()] = owner
+      }
+    }
+    sendJson(response, 200, { ok: true, data: { owners } })
+    return
+  }
+
   if (route === '/entries') {
     /*
      * Read several catalogue entries by id or npm package name, in the order asked.

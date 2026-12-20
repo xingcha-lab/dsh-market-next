@@ -243,6 +243,7 @@ These are hard constraints against false claims and misoperations, not decoratio
 | Uninstalling this plugin does nothing | Intentional: it points to Settings → Plugins first so the entry cannot disappear with no way back |
 | After uninstalling, the dsh.so sources remain in official Discover | Intentional: those two sources are written to **your** index list, not to this plugin's data, so uninstalling does not remove them |
 | Avatar shows as a coloured block | The index has no icon field, so avatars are derived from the GitHub owner in order: the `source` repository, then a `github:` install spec, then the scope of a scoped package name (`@scope/name`); when none of them yields an owner, or loading fails, it falls back to a coloured initial block |
+| Avatar shows as a coloured block | The index has no icon field, so avatars are derived from the GitHub owner in order: the `source` repository, then a `github:` install spec, then the scope of a scoped package name (`@scope/name`). The installed and updates views only know a package name, so the Host reads that copy's `package.json` (`/avatars`): a package the index lists keeps the index publisher, while a package the index never listed, dropped or installed from git / locally uses the manifest's npm scope or `repository` owner; only when neither side names one, or loading fails, does it fall back to a coloured initial block |
 
 ## 🗂 Where the data comes from
 
