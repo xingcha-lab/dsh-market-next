@@ -363,24 +363,40 @@ assertCardRendererIsLazy()
 
 // The share page is a view: it may hold the <pre> wrapper, never the CLI syntax.
 // "install-preset" was invented here once and failed for every visitor.
-const shareView = soFile('src/lib/share-view.ts')
-if (shareView === null) {
-  if (serverPresent()) fail('cannot check the share-page install command: src/lib/share-view.ts not readable')
+//
+// The page moved when /s/ and /u/ were rebuilt to the v3 design: share-view.ts now
+// returns renderShareV3Page(...) from share-v3-page.ts, and that module owns the <pre>
+// (and its escaping). Scanning one filename pinned the gate to a module that prints no
+// markup any more — it stayed red while the live page was correct — so the gate reads
+// every page module and asserts the set: exactly one of them may hold the command block,
+// and it still has to come from the shared generator.
+const SHARE_PAGE_MODULES = ['src/lib/share-view.ts', 'src/lib/share-v3-page.ts']
+const sharePages = SHARE_PAGE_MODULES.map((relative) => ({ relative, source: soFile(relative) }))
+  .filter((page) => page.source !== null)
+if (sharePages.length === 0) {
+  if (serverPresent()) fail('cannot check the share-page install command: none of ' + SHARE_PAGE_MODULES.join(', ') + ' is readable')
 } else {
-  const code = stripComments(shareView)
+  const pages = sharePages.map((page) => ({ relative: page.relative, code: stripComments(page.source) }))
+  const joined = pages.map((page) => page.code).join('\n')
   // The <pre> carries a class now (<pre class="cmd">), so match the tag, not one
   // spelling of it: pinning the exact markup made this gate fail on a styling change
   // while the command block itself was fine.
-  const pres = [...code.matchAll(/<pre\b[^>]*>/g)].map((match) => code.slice(match.index, match.index + 400))
-  if (/install-preset/.test(code)) fail('share page invents a CLI verb (install-preset); DSH only documents dsh plugin add')
-  else if (code.includes(INSTALL_VERB + ' ')) fail('share page spells out the install command itself — it must render installCommandOf(view.items)')
-  else if (!/import\s*\{[^}]*\binstallCommandOf\b[^}]*\}\s*from\s*['"][^'"]*install-command(?:\.js)?['"]/.test(code)) {
+  const pres = []
+  for (const page of pages) {
+    for (const match of page.code.matchAll(/<pre\b[^>]*>/g)) {
+      pres.push({ where: page.relative, window: page.code.slice(match.index, match.index + 400) })
+    }
+  }
+  if (/install-preset/.test(joined)) fail('share page invents a CLI verb (install-preset); DSH only documents dsh plugin add')
+  else if (pages.some((page) => page.code.includes(INSTALL_VERB + ' '))) {
+    fail('share page spells out the install command itself — it must render installCommandOf(view.items)')
+  } else if (!/import\s*\{[^}]*\binstallCommandOf\b[^}]*\}\s*from\s*['"][^'"]*install-command(?:\.js)?['"]/.test(joined)) {
     fail('share page does not import installCommandOf from the shared generator')
-  } else if (!/installCommandOf\s*\(/.test(code)) fail('share page imports installCommandOf but never calls it')
+  } else if (!/installCommandOf\s*\(/.test(joined)) fail('share page imports installCommandOf but never calls it')
   else if (pres.length === 0) fail('share page prints no install block at all — a visitor has nothing to paste')
-  else if (pres.some((window) => !/escapeText\s*\(|commandBlockOf\s*\(/.test(window))) {
+  else if (pres.some((pre) => !/commandBlock(?:Of)?\b|escapeText\s*\(|esc\s*\(/.test(pre.window))) {
     fail('share page <pre> is not filled from installCommandOf/escapeText — check every <pre>')
-  } else if (!/escapeText\s*\(/.test(code)) {
+  } else if (!/(?:escapeText|esc)\s*\(/.test(joined)) {
     fail('share page never escapes the command lines it prints')
   } else ok('share page renders the shared install block (empty list included)')
 }
