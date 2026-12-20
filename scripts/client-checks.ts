@@ -23,7 +23,7 @@ import { appendChunk } from '../src/plugin/install-progress'
 import { columnsFor } from '../src/plugin/measured'
 import { boardsAfter, orderRankEntries } from '../src/plugin/rank-data'
 import { FEATURED_SIZE } from '../src/plugin/featured'
-import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh } from '../src/plugin/data'
+import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh, knownUpdatedAt, rememberUpdatedAt } from '../src/plugin/data'
 import { DEFAULT_SETTINGS, loadSettings } from '../src/plugin/settings'
 import { THEME_STORAGE_KEY, getThemeMode, nextThemeMode, setThemeMode, subscribeThemeMode, themeModeKey } from '../src/plugin/theme'
 import { getLang, setLang, subscribeLang } from '../src/i18n'
@@ -1755,6 +1755,18 @@ test('the detail page and the cards read one date', () => {
   assert.equal(detailUpdatedAt({ registry: { updatedAt: older } } as never, null), null)
   assert.equal(detailUpdatedAt(null, iso), iso, 'a card date carries the page while it loads')
   assert.equal(detailUpdatedAt({ health: { lastCommitAt: 'garbage' } } as never, null), null)
+})
+
+test('a date is asked for once, then remembered by the next view', () => {
+  const alias = '@checks/remembered-date'
+  const other = '@checks/other-date'
+  const iso = '2026-12-17T08:00:00.000Z'
+
+  assert.deepEqual(knownUpdatedAt([alias, other]), {}, 'nothing is known before the Host answers')
+  rememberUpdatedAt({ [alias]: iso })
+  assert.deepEqual(knownUpdatedAt([alias, other]), { [alias]: iso }, 'only the answered alias is known')
+  rememberUpdatedAt({ [alias]: '2026-12-18T08:00:00.000Z' })
+  assert.equal(knownUpdatedAt([alias])[alias], '2026-12-18T08:00:00.000Z', 'a newer answer replaces the older one')
 })
 
 console.log('version scope')

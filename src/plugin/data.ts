@@ -247,64 +247,131 @@ export function useEntries(ids: string[]): {
 /** Most aliases one timestamp request carries; the Host caps a batch at 60. */
 export const UPDATED_AT_CHUNK_SIZE = 40
 
+/** How many answered dates this page keeps before it forgets the ones it saw first. */
+export const UPDATED_AT_CACHE_LIMIT = 4096
+
+/**
+ * Dates already answered in this page's lifetime, keyed by alias.
+ *
+ * A timestamp describes a commit, not the view that asked for it, so switching category,
+ * paging the catalogue, or closing the panel and coming back never changes it. Keeping
+ * the answers here is what lets a card be dated on its very first paint instead of blank
+ * for the seconds a cold Host batch takes.
+ */
+const updatedAtCache = new Map<string, string>()
+
+/**
+ * The dates already known for a set of aliases.
+ *
+ * @param aliases - aliases to look up.
+ * @returns the known dates, omitting every alias that has not been answered yet.
+ */
+export function knownUpdatedAt(aliases: string[]): Record<string, string> {
+  const known: Record<string, string> = {}
+  for (const alias of aliases) {
+    const date = updatedAtCache.get(alias)
+    if (date !== undefined) known[alias] = date
+  }
+  return known
+}
+
+/**
+ * Remember dates the Host has answered.
+ *
+ * Re-inserting a known alias moves it to the end of the map, so the limit below drops the
+ * dates this page has gone longest without asking for rather than the newest ones.
+ *
+ * @param found - map from alias to the ISO timestamp published for it.
+ */
+export function rememberUpdatedAt(found: Record<string, string>): void {
+  for (const [alias, date] of Object.entries(found)) {
+    updatedAtCache.delete(alias)
+    updatedAtCache.set(alias, date)
+  }
+  for (const alias of updatedAtCache.keys()) {
+    if (updatedAtCache.size <= UPDATED_AT_CACHE_LIMIT) break
+    updatedAtCache.delete(alias)
+  }
+}
+
+/** The timestamps worth reading out of one Host answer. */
+function datesOf(raw: unknown): [string, string][] {
+  if (raw === null || raw === undefined || typeof raw !== 'object') return []
+  return Object.entries(raw as Record<string, unknown>).filter(
+    (entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== '',
+  )
+}
+
+/** Fold freshly answered dates into the current map, keeping the object when nothing moved. */
+function withDates(current: Record<string, string>, dates: [string, string][]): Record<string, string> {
+  let changed = false
+  const next = { ...current }
+  for (const [alias, date] of dates) {
+    if (next[alias] === date) continue
+    next[alias] = date
+    changed = true
+  }
+  return changed ? next : current
+}
+
 /**
  * Read the last-updated timestamp for every alias currently on screen.
  *
  * The bulk index carries no timestamp per plugin, so cards ask the Host for the dates
  * behind the detail documents. The Host reads through the same 24 hour cache as the
  * detail page, so opening a card afterwards costs nothing extra there, and the answers
- * arrive in batches instead of one request per card. A failed batch is ignored: a card
- * that cannot be dated yet keeps its current look rather than inventing a date.
+ * arrive in batches instead of one request per card.
  *
- * @param aliases - the aliases of every visible card.
+ * Each batch is folded in the moment it lands, and every alias already answered in this
+ * page's lifetime is skipped: a reader who switches view or reopens the panel sees the
+ * dates straight away instead of waiting for the whole catalogue to be asked again. A
+ * failed batch is ignored: a card that cannot be dated yet keeps its current look rather
+ * than inventing a date.
+ *
+ * @param aliases - the aliases of every visible card, in the order they appear.
  * @returns map from alias to the ISO timestamp published for it.
  */
 export function useUpdatedAt(aliases: string[]): Record<string, string> {
-  const [timestamps, setTimestamps] = useState<Record<string, string>>({})
-  const aliasKey = [...new Set(aliases.filter((alias) => typeof alias === 'string' && alias !== ''))]
-    .sort()
-    .join('\n')
+  // The caller passes cards in the order they are laid out, and batches keep that order,
+  // so the row a reader is looking at is the one asked for first. The key only has to
+  // change when the set changes, which is what the effect watches.
+  const seen = new Set<string>()
+  const wanted: string[] = []
+  for (const alias of aliases) {
+    if (typeof alias !== 'string' || alias === '' || seen.has(alias)) continue
+    seen.add(alias)
+    wanted.push(alias)
+  }
+  const aliasKey = wanted.join('\n')
+  const [timestamps, setTimestamps] = useState<Record<string, string>>(() => knownUpdatedAt(wanted))
 
   useEffect(() => {
     if (aliasKey === '') return undefined
-    const all = aliasKey.split('\n')
-    const chunks: string[][] = []
-    for (let index = 0; index < all.length; index += UPDATED_AT_CHUNK_SIZE) {
-      chunks.push(all.slice(index, index + UPDATED_AT_CHUNK_SIZE))
-    }
+    const asked = aliasKey.split('\n')
+    const known = knownUpdatedAt(asked)
+    const knownDates = Object.entries(known)
+    if (knownDates.length > 0) setTimestamps((current) => withDates(current, knownDates))
+    const missing = asked.filter((alias) => known[alias] === undefined)
+    if (missing.length === 0) return undefined
+
     let cancelled = false
     const controller = new AbortController()
-    const merge = (found: Record<string, unknown>): void => {
-      const pairs = Object.entries(found).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
-      if (pairs.length === 0) return
-      setTimestamps((current) => {
-        let changed = false
-        const next = { ...current }
-        for (const [alias, value] of pairs) {
-          if (next[alias] === value) continue
-          next[alias] = value
-          changed = true
-        }
-        return changed ? next : current
-      })
+    for (let index = 0; index < missing.length; index += UPDATED_AT_CHUNK_SIZE) {
+      const chunk = missing.slice(index, index + UPDATED_AT_CHUNK_SIZE)
+      void apiGet<{ updatedAt?: Record<string, unknown> }>(
+        '/updated-at',
+        { aliases: chunk.join(',') },
+        { signal: controller.signal },
+      )
+        .then((data) => {
+          if (cancelled) return
+          const dates = datesOf(data.updatedAt)
+          if (dates.length === 0) return
+          rememberUpdatedAt(Object.fromEntries(dates))
+          setTimestamps((current) => withDates(current, dates))
+        })
+        .catch(() => undefined)
     }
-
-    void Promise.allSettled(
-      chunks.map((chunk) =>
-        apiGet<{ updatedAt?: Record<string, unknown> }>(
-          '/updated-at',
-          { aliases: chunk.join(',') },
-          { signal: controller.signal },
-        ),
-      ),
-    ).then((results) => {
-      if (cancelled) return
-      for (const result of results) {
-        if (result.status !== 'fulfilled') continue
-        const found = result.value.updatedAt
-        if (found !== undefined && found !== null && typeof found === 'object') merge(found)
-      }
-    })
 
     return () => {
       cancelled = true

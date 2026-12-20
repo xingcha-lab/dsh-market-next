@@ -4622,48 +4622,76 @@ window.__ModuleLoader__.load({
       return { entries, loading, error };
     }
     var UPDATED_AT_CHUNK_SIZE = 40;
+    var UPDATED_AT_CACHE_LIMIT = 4096;
+    var updatedAtCache = /* @__PURE__ */ new Map();
+    function knownUpdatedAt(aliases) {
+      const known = {};
+      for (const alias of aliases) {
+        const date = updatedAtCache.get(alias);
+        if (date !== void 0) known[alias] = date;
+      }
+      return known;
+    }
+    function rememberUpdatedAt(found) {
+      for (const [alias, date] of Object.entries(found)) {
+        updatedAtCache.delete(alias);
+        updatedAtCache.set(alias, date);
+      }
+      for (const alias of updatedAtCache.keys()) {
+        if (updatedAtCache.size <= UPDATED_AT_CACHE_LIMIT) break;
+        updatedAtCache.delete(alias);
+      }
+    }
+    function datesOf(raw) {
+      if (raw === null || raw === void 0 || typeof raw !== "object") return [];
+      return Object.entries(raw).filter(
+        (entry) => typeof entry[1] === "string" && entry[1] !== ""
+      );
+    }
+    function withDates(current3, dates) {
+      let changed = false;
+      const next = { ...current3 };
+      for (const [alias, date] of dates) {
+        if (next[alias] === date) continue;
+        next[alias] = date;
+        changed = true;
+      }
+      return changed ? next : current3;
+    }
     function useUpdatedAt(aliases) {
-      const [timestamps, setTimestamps] = (0, import_react4.useState)({});
-      const aliasKey = [...new Set(aliases.filter((alias) => typeof alias === "string" && alias !== ""))].sort().join("\n");
+      const seen = /* @__PURE__ */ new Set();
+      const wanted = [];
+      for (const alias of aliases) {
+        if (typeof alias !== "string" || alias === "" || seen.has(alias)) continue;
+        seen.add(alias);
+        wanted.push(alias);
+      }
+      const aliasKey = wanted.join("\n");
+      const [timestamps, setTimestamps] = (0, import_react4.useState)(() => knownUpdatedAt(wanted));
       (0, import_react4.useEffect)(() => {
         if (aliasKey === "") return void 0;
-        const all = aliasKey.split("\n");
-        const chunks = [];
-        for (let index = 0; index < all.length; index += UPDATED_AT_CHUNK_SIZE) {
-          chunks.push(all.slice(index, index + UPDATED_AT_CHUNK_SIZE));
-        }
+        const asked = aliasKey.split("\n");
+        const known = knownUpdatedAt(asked);
+        const knownDates = Object.entries(known);
+        if (knownDates.length > 0) setTimestamps((current3) => withDates(current3, knownDates));
+        const missing = asked.filter((alias) => known[alias] === void 0);
+        if (missing.length === 0) return void 0;
         let cancelled = false;
         const controller = new AbortController();
-        const merge = (found) => {
-          const pairs = Object.entries(found).filter((entry) => typeof entry[1] === "string");
-          if (pairs.length === 0) return;
-          setTimestamps((current3) => {
-            let changed = false;
-            const next = { ...current3 };
-            for (const [alias, value] of pairs) {
-              if (next[alias] === value) continue;
-              next[alias] = value;
-              changed = true;
-            }
-            return changed ? next : current3;
-          });
-        };
-        void Promise.allSettled(
-          chunks.map(
-            (chunk) => apiGet(
-              "/updated-at",
-              { aliases: chunk.join(",") },
-              { signal: controller.signal }
-            )
-          )
-        ).then((results) => {
-          if (cancelled) return;
-          for (const result of results) {
-            if (result.status !== "fulfilled") continue;
-            const found = result.value.updatedAt;
-            if (found !== void 0 && found !== null && typeof found === "object") merge(found);
-          }
-        });
+        for (let index = 0; index < missing.length; index += UPDATED_AT_CHUNK_SIZE) {
+          const chunk = missing.slice(index, index + UPDATED_AT_CHUNK_SIZE);
+          void apiGet(
+            "/updated-at",
+            { aliases: chunk.join(",") },
+            { signal: controller.signal }
+          ).then((data) => {
+            if (cancelled) return;
+            const dates = datesOf(data.updatedAt);
+            if (dates.length === 0) return;
+            rememberUpdatedAt(Object.fromEntries(dates));
+            setTimestamps((current3) => withDates(current3, dates));
+          }).catch(() => void 0);
+        }
         return () => {
           cancelled = true;
           controller.abort();
