@@ -859,6 +859,34 @@ export function Stats({
 }
 
 /**
+ * The standard "last updated" line every plugin card and the detail page share.
+ *
+ * @param updatedAt - the ISO timestamp from the plugin's detail document.
+ * @returns the localized label, or an empty string when there is no usable date.
+ */
+export function updatedOnLabel(updatedAt: string | null | undefined): string {
+  const date = formatDate(updatedAt)
+  return date === '—' ? '' : t('updatedOn', { date })
+}
+
+/**
+ * A small clock-and-date stamp, omitted until the Host knows a real timestamp.
+ *
+ * @param props - the timestamp and the layout class it belongs to.
+ * @returns the stamp, or null when the timestamp is missing or unreadable.
+ */
+function UpdatedStamp({ updatedAt, className }: { updatedAt?: string | null; className: string }) {
+  const label = updatedOnLabel(updatedAt)
+  if (label === '') return null
+  return (
+    <span className={`dsm-updated ${className}`} title={label}>
+      <IconClock size={11} strokeWidth={1.8} />
+      <span>{label}</span>
+    </span>
+  )
+}
+
+/**
  * The decorative graph on the featured card.
  *
  * Kept out of the text flow and hidden from assistive technology: it is artwork, not
@@ -897,6 +925,7 @@ export function FeatureHero({
   onOpen,
   onInstall,
   onUpdate,
+  updatedAt,
 }: {
   entry: MarketEntry
   state: InstallState
@@ -904,6 +933,8 @@ export function FeatureHero({
   onOpen: () => void
   onInstall: () => void
   onUpdate: () => void
+  /** The source repository's last commit date, when the Host knows it. */
+  updatedAt?: string | null
 }) {
   const installed = state.status !== 'not-installed'
   const pluginVersion = resolvePluginVersion({
@@ -962,6 +993,7 @@ export function FeatureHero({
                 {`L${entry.level} ${levelLabel(entry.level, entry.levelLabel)}`}
               </span>
             ))}
+          <UpdatedStamp updatedAt={updatedAt} className="dsm-hero-updated" />
         </div>
 
         <div className="dsm-hero-actions">
@@ -1003,6 +1035,7 @@ export function FeatureSpot({
   onInstall,
   onUpdate,
   runtimeVersion,
+  updatedAt,
 }: {
   entry: MarketEntry
   state: InstallState
@@ -1011,6 +1044,8 @@ export function FeatureSpot({
   onInstall: () => void
   onUpdate: () => void
   runtimeVersion?: string | null
+  /** The source repository's last commit date, when the Host knows it. */
+  updatedAt?: string | null
 }) {
   const installed = state.status !== 'not-installed'
   const pluginVersion = resolvePluginVersion({
@@ -1063,6 +1098,7 @@ export function FeatureSpot({
             {t('downloadsCount', { n: compact(entry.downloadsTotal) })}
           </span>
         )}
+        <UpdatedStamp updatedAt={updatedAt} className="dsm-spot-updated" />
         {update !== null ? (
           <button
             type="button"
@@ -1115,6 +1151,7 @@ export function MarketCard({
   onInstall,
   onUpdate,
   runtimeVersion,
+  updatedAt,
 }: {
   entry: MarketEntry
   state: InstallState
@@ -1126,6 +1163,8 @@ export function MarketCard({
   onUpdate: () => void
   /** The DSH release this Host runs; scopes the verification badge. */
   runtimeVersion?: string | null
+  /** The source repository's last commit date, when the Host knows it. */
+  updatedAt?: string | null
 }) {
   const name = nameOf(entry)
   const installed = state.status !== 'not-installed'
@@ -1208,6 +1247,7 @@ export function MarketCard({
         <RiskBadgeV2 risk={entry.riskLevel} status={entry.securityStatus} />
         {update !== null && <UpdateBadge version={update} />}
         {entry.healthStatus === 'deleted' && <span className="dsm-badge dsm-badge--danger">{t('healthDeleted')}</span>}
+        <UpdatedStamp updatedAt={updatedAt} className="dsm-card-updated" />
       </div>
 
       <div className="dsm-card-foot">

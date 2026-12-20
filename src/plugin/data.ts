@@ -244,6 +244,77 @@ export function useEntries(ids: string[]): {
   return { entries, loading, error }
 }
 
+/** Most aliases one timestamp request carries; the Host caps a batch at 60. */
+export const UPDATED_AT_CHUNK_SIZE = 40
+
+/**
+ * Read the last-updated timestamp for every alias currently on screen.
+ *
+ * The bulk index carries no timestamp per plugin, so cards ask the Host for the dates
+ * behind the detail documents. The Host reads through the same 24 hour cache as the
+ * detail page, so opening a card afterwards costs nothing extra there, and the answers
+ * arrive in batches instead of one request per card. A failed batch is ignored: a card
+ * that cannot be dated yet keeps its current look rather than inventing a date.
+ *
+ * @param aliases - the aliases of every visible card.
+ * @returns map from alias to the ISO timestamp published for it.
+ */
+export function useUpdatedAt(aliases: string[]): Record<string, string> {
+  const [timestamps, setTimestamps] = useState<Record<string, string>>({})
+  const aliasKey = [...new Set(aliases.filter((alias) => typeof alias === 'string' && alias !== ''))]
+    .sort()
+    .join('\n')
+
+  useEffect(() => {
+    if (aliasKey === '') return undefined
+    const all = aliasKey.split('\n')
+    const chunks: string[][] = []
+    for (let index = 0; index < all.length; index += UPDATED_AT_CHUNK_SIZE) {
+      chunks.push(all.slice(index, index + UPDATED_AT_CHUNK_SIZE))
+    }
+    let cancelled = false
+    const controller = new AbortController()
+    const merge = (found: Record<string, unknown>): void => {
+      const pairs = Object.entries(found).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+      if (pairs.length === 0) return
+      setTimestamps((current) => {
+        let changed = false
+        const next = { ...current }
+        for (const [alias, value] of pairs) {
+          if (next[alias] === value) continue
+          next[alias] = value
+          changed = true
+        }
+        return changed ? next : current
+      })
+    }
+
+    void Promise.allSettled(
+      chunks.map((chunk) =>
+        apiGet<{ updatedAt?: Record<string, unknown> }>(
+          '/updated-at',
+          { aliases: chunk.join(',') },
+          { signal: controller.signal },
+        ),
+      ),
+    ).then((results) => {
+      if (cancelled) return
+      for (const result of results) {
+        if (result.status !== 'fulfilled') continue
+        const found = result.value.updatedAt
+        if (found !== undefined && found !== null && typeof found === 'object') merge(found)
+      }
+    })
+
+    return () => {
+      cancelled = true
+      controller.abort()
+    }
+  }, [aliasKey])
+
+  return timestamps
+}
+
 /**
  * Ask the Host to refresh, reporting the branch it took.
  *

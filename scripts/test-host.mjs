@@ -32,7 +32,7 @@ import {
 import { handle } from '../host/api.js'
 import { hostCloudChecks } from './host-cloud.test.mjs'
 import { FeedStore, applyDelta, deltaMatches, identityDescribes, validateDelta, validateFullFeed } from '../host/feed.js'
-import { DetailStore } from '../host/detail.js'
+import { DetailStore, UPDATED_AT_BATCH_LIMIT } from '../host/detail.js'
 import { DISCOVER_INDEX_URLS, ensureDiscoverIndexes, indexSourceKey, mergeIndexSources } from '../host/discover.js'
 import { EditorialStore, parseEditorialFeed, snapshotPicks } from '../host/editorial.js'
 import { authorOf, buildIndex, facets, featured, normalize, normalizeSummary, npmBoard, query } from '../host/query.js'
@@ -496,6 +496,39 @@ test('a route that never reads the catalogue does not switch the feed', async ()
   )
   assert.deepEqual(asked, [], 'only catalogue routes name a feed language')
   assert.equal(response.statusCode, 404)
+})
+
+test('the update dates route answers for a whole grid in one call', async () => {
+  const seen = []
+  const deps = apiDeps([])
+  deps.details = {
+    updatedAt: async (aliases) => {
+      seen.push(aliases)
+      return aliases.length === 0 ? {} : { '@a/one': '2026-12-17T08:00:00.000Z' }
+    },
+  }
+
+  const response = fakeResponse()
+  const aliases = encodeURIComponent(' @a/one , @a/two ,,')
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/updated-at?aliases=' + aliases, headers: { host: '127.0.0.1:3080' } },
+    response,
+    deps,
+  )
+  assert.equal(response.statusCode, 200)
+  assert.deepEqual(seen, [['@a/one', '@a/two']], 'blank and repeated names never reach the cache')
+  assert.deepEqual(JSON.parse(response.body).data.updatedAt, { '@a/one': '2026-12-17T08:00:00.000Z' })
+
+  // A card with nothing to ask about is an empty answer, not an error.
+  const empty = fakeResponse()
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/updated-at', headers: { host: '127.0.0.1:3080' } },
+    empty,
+    deps,
+  )
+  assert.equal(empty.statusCode, 200)
+  assert.deepEqual(seen[1], [], 'nothing to ask about is an empty batch')
+  assert.deepEqual(JSON.parse(empty.body).data.updatedAt, {})
 })
 
 /**
@@ -2011,6 +2044,50 @@ test('refresh bypasses a fresh cache', async () => {
   assert.equal(outcome.cached, false)
   assert.equal(outcome.payload.id, 'forced')
   assert.equal(calls, 1)
+})
+
+test('a batch reports only the dates the source commit actually provides', async () => {
+  const asked = []
+  const documents = {
+    '@a/one': { health: { lastCommitAt: '2026-12-17T08:00:00.000Z' }, registry: { updatedAt: '2026-09-18T00:00:00.000Z' } },
+    '@a/two': { registry: { updatedAt: '2026-09-18T00:00:00.000Z' } },
+    '@a/three': { health: { lastCommitAt: 'not a date' } },
+  }
+  const store = new DetailStore({
+    pathFor: detailFile,
+    fetch: async (url) => {
+      const alias = decodeURIComponent(url.slice(DETAIL_BASE.length, -'.json'.length))
+      asked.push(alias)
+      const document = documents[alias]
+      return document === undefined
+        ? { ok: false, status: 404, json: async () => null }
+        : detailResponse(document)
+    },
+  })
+
+  const dates = await store.updatedAt(['@a/one', '@a/two', '@a/three', '@a/one'])
+  assert.deepEqual(dates, { '@a/one': '2026-12-17T08:00:00.000Z' })
+  assert.deepEqual([...asked].sort(), ['@a/one', '@a/three', '@a/two'], 'each name is asked for once')
+
+  // The next open joins the cache the batch just filled instead of asking again.
+  const cached = await store.read('@a/one')
+  assert.equal(cached.cached, true)
+  assert.equal(asked.length, 3)
+})
+
+test('one batch is capped so a long grid cannot flood the source', async () => {
+  let calls = 0
+  const store = new DetailStore({
+    pathFor: detailFile,
+    fetch: async () => {
+      calls += 1
+      return detailResponse({ health: { lastCommitAt: '2026-12-17T08:00:00.000Z' } })
+    },
+  })
+  const aliases = Array.from({ length: UPDATED_AT_BATCH_LIMIT + 10 }, (_, index) => `@a/bulk-${index}`)
+  const dates = await store.updatedAt(aliases)
+  assert.equal(Object.keys(dates).length, UPDATED_AT_BATCH_LIMIT)
+  assert.equal(calls, UPDATED_AT_BATCH_LIMIT)
 })
 
 rmSync(detailRoot, { recursive: true, force: true })

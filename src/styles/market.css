@@ -1533,6 +1533,33 @@
   min-height: 0;
 }
 
+/* Last-updated stamp shared by cards, the featured strip and the author grid. */
+.dsh-market-next--app .dsm-updated {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dshm-text-3);
+}
+
+.dsh-market-next--app .dsm-updated svg {
+  flex: none;
+}
+
+.dsh-market-next--app .dsm-card-updated {
+  margin-left: auto;
+}
+
+.dsh-market-next--app .dsm-hero-stats .dsm-hero-updated {
+  color: var(--dshm-hero-meta);
+}
+
+.dsh-market-next--app .dsm-hero-stats .dsm-hero-updated svg {
+  color: var(--dshm-hero-dim);
+}
+
 .dsh-market-next--app .dsm-card-foot {
   display: flex;
   align-items: center;

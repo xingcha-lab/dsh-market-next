@@ -26,7 +26,7 @@ import { PANEL_ID, PUBLISH_URL } from '../../constants.js'
 import { withDshUtm } from './links'
 import { activeFilterCount, DEFAULT_KINDS, DEFAULT_LEVELS, isWorkbench, type QueryState } from '../api/query-state'
 import { isSelfBundle, type MarketController } from './controller'
-import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh, useEntries, useListing, useRefresh, useStatus } from './data'
+import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh, useEntries, useListing, useRefresh, useStatus, useUpdatedAt } from './data'
 import { useFavorites } from './favorites'
 import { bootReleaseVersion } from './runtime'
 import { useInfiniteScroll } from './infinite'
@@ -1162,6 +1162,20 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   const heroEntry = featuredState.entries[0] ?? null
   const spotEntries = featuredState.entries.slice(1, 3)
 
+  /**
+   * Last-updated dates for every card on screen.
+   *
+   * The index carries no timestamp, so the dates come from one batched request per
+   * chunk of aliases; the Host answers from the detail cache, which means opening a
+   * card's page afterwards agrees with the card.
+   */
+  const updatedAtByAlias = useUpdatedAt([
+    ...listing.loaded.map((entry) => entry.alias),
+    ...saved.entries.map((entry) => entry.alias),
+    ...featuredState.entries.map((entry) => entry.alias),
+    ...plainEntries.map((entry) => entry.alias),
+  ])
+
   /** Newer versions keyed by bundle name, from the last update check. */
   const latestByBundle = useMemo(() => {
     const map = new Map<string, string>()
@@ -1608,6 +1622,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                           onInstall={() => askInstall(entry)}
                           onUpdate={() => askUpdateEntry(entry)}
                           runtimeVersion={runtimeVersion}
+                          updatedAt={updatedAtByAlias[entry.alias]}
                         />
                       )
                     })}
@@ -1748,6 +1763,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                           onOpen={() => openEntry(heroEntry)}
                           onInstall={() => askInstall(heroEntry)}
                           onUpdate={() => askUpdateEntry(heroEntry)}
+                          updatedAt={updatedAtByAlias[heroEntry.alias]}
                         />
                       )}
                       <div className="dsm-spots">
@@ -1761,6 +1777,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                             onInstall={() => askInstall(entry)}
                             onUpdate={() => askUpdateEntry(entry)}
                             runtimeVersion={runtimeVersion}
+                            updatedAt={updatedAtByAlias[entry.alias]}
                           />
                         ))}
                       </div>
@@ -1890,6 +1907,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                           onInstall={() => askInstall(entry)}
                           onUpdate={() => askUpdateEntry(entry)}
                           runtimeVersion={runtimeVersion}
+                          updatedAt={updatedAtByAlias[entry.alias]}
                         />
                       )
                     })}
@@ -1967,6 +1985,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
               }}
               working={working !== null}
               runtimeVersion={runtimeVersion}
+              updatedAt={updatedAtByAlias[detailEntry.alias]}
             />
           </div>
         </div>

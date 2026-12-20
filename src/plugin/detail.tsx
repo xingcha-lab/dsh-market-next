@@ -16,7 +16,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { apiGet, isAbort } from '../api/client'
-import type { DetailOutcome, MarketEntry } from '../api/types'
+import type { DetailOutcome, DetailPayload, MarketEntry } from '../api/types'
 import {
   compact,
   domainLabel,
@@ -107,6 +107,38 @@ export interface DetailProps {
   working: boolean
   /** The DSH release this Host runs; null when it cannot be resolved. */
   runtimeVersion: string | null
+  /** The date the card already knows, shown until the document arrives. */
+  updatedAt?: string | null
+}
+
+/**
+ * The first usable update timestamp.
+ *
+ * @param candidates - in priority order.
+ * @returns the timestamp, or null when none of them can be read.
+ */
+export function updateTimestamp(...candidates: Array<string | null | undefined>): string | null {
+  for (const candidate of candidates) {
+    if (typeof candidate !== 'string' || candidate.trim() === '') continue
+    if (Number.isNaN(Date.parse(candidate))) continue
+    return candidate
+  }
+  return null
+}
+
+/**
+ * The date the detail page shows: the source repository's last commit, falling back
+ * to the date the card already knows while the document is still loading.
+ *
+ * @param payload - the detail document, or null while it loads.
+ * @param fallback - the date the card knows.
+ * @returns the ISO timestamp, or null when neither knows one.
+ */
+export function detailUpdatedAt(
+  payload: DetailPayload | null | undefined,
+  fallback?: string | null,
+): string | null {
+  return updateTimestamp(payload?.health?.lastCommitAt, fallback)
 }
 
 /**
@@ -127,6 +159,7 @@ export function DetailView({
   onAuthor,
   working,
   runtimeVersion,
+  updatedAt: fallbackUpdatedAt,
 }: DetailProps) {
   const [outcome, setOutcome] = useState<DetailOutcome | null>(null)
   /** Removal is destructive, so it asks once before running. */
@@ -307,7 +340,12 @@ export function DetailView({
    * say the rung was earned elsewhere.
    */
   const overall = overallVerdict(entry, standing, runtimeVersion)
-  const updatedAt = payload?.registry?.updatedAt ?? payload?.health?.lastCommitAt
+  /*
+   * The source repository's last commit, not the registry's own publication timestamp:
+   * a plugin that keeps landing commits is exactly the case this date answers, and the
+   * registry's timestamp goes stale against it. The card's date covers the load gap.
+   */
+  const updatedAt = detailUpdatedAt(payload, fallbackUpdatedAt)
   const license = payload?.registry?.license ?? null
 
   /*
@@ -403,7 +441,7 @@ export function DetailView({
                 </span>
               </>
             )}
-            {updatedAt !== undefined && (
+            {updatedAt !== null && (
               <>
                 <span className="dsh-market-next__detail-dot" aria-hidden="true" />
                 <span>{t('updatedOn', { date: formatDate(updatedAt) })}</span>

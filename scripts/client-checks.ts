@@ -18,7 +18,7 @@ import {
 import { findBundleForSpec, installStateOf, isLinked, linkedTarget, type BundleInfo } from '../src/api/installation'
 import { describeResult, isInstallableSpec } from '../src/plugin/dialogs'
 import { createController, unwrap } from '../src/plugin/controller'
-import { formatTestedAt, levelCell, levelCellHint, overallVerdict, pluginVersionOf, securityVerdict, verificationOutcome, verificationResultText, versionOf } from '../src/plugin/detail'
+import { detailUpdatedAt, formatTestedAt, levelCell, levelCellHint, overallVerdict, pluginVersionOf, securityVerdict, verificationOutcome, verificationResultText, versionOf } from '../src/plugin/detail'
 import { appendChunk } from '../src/plugin/install-progress'
 import { columnsFor } from '../src/plugin/measured'
 import { boardsAfter, orderRankEntries } from '../src/plugin/rank-data'
@@ -47,7 +47,7 @@ import { shouldLoad } from '../src/plugin/infinite'
 import { blurbOf, descriptionLanguages, sentencesOf } from '../src/plugin/blurb'
 import { AiSummaryTag, HealthBadge, LevelBadge, PluginCard, RiskBadge } from '../src/plugin/badges'
 import { EditorialTag } from '../src/plugin/badges'
-import { FeatureHero, FeatureSpot, MarketCard, VerifiedBadge } from '../src/plugin/market-ui'
+import { FeatureHero, FeatureSpot, MarketCard, VerifiedBadge, updatedOnLabel } from '../src/plugin/market-ui'
 import { editorialReasonOf } from '../src/plugin/blurb'
 import { VersionTag } from '../src/plugin/badges'
 import { installedVersionOf, resolvePluginVersion, testedVersionOf, versionInSpec } from '../src/plugin/plugin-version'
@@ -55,7 +55,7 @@ import { bootReleaseVersion } from '../src/plugin/runtime'
 import { compareVersions, levelNumberOf, newestFirst, scopeOf, standingOf } from '../src/plugin/version-scope'
 import { isEcosystem } from '../src/plugin/market-ui'
 import { packageNameOfEntry } from '../src/plugin/package-name'
-import { DEFAULT_LANG, categoryLabel, compact, getLang, healthLabel, kindLabel, levelDetail, levelLabel, primaryCategory, resolveLang, riskLabel, setLang, t, formatRelative } from '../src/i18n'
+import { DEFAULT_LANG, categoryLabel, compact, formatDate, getLang, healthLabel, kindLabel, levelDetail, levelLabel, primaryCategory, resolveLang, riskLabel, setLang, t, formatRelative } from '../src/i18n'
 import { cloudChecks } from './client-checks-cloud'
 import { shareChecks } from './client-checks-share'
 
@@ -1689,6 +1689,72 @@ test('the strip shows the editors reason and labels it, not as an AI summary', (
   assert.equal(translatedChildren[1], 'AI 摘要')
   assert.equal(editorialReasonOf({ editorial: null }), '')
   assert.equal(editorialReasonOf({ editorial: { rank: 1, reason: '  ' } }), '')
+})
+
+test('a card dates itself from the source commit, and shows nothing when it cannot', () => {
+  setLang('zh')
+
+  /** Depth-first search for the element carrying one class name. */
+  const findByClass = (node: unknown, name: string): { props: Record<string, any> } | null => {
+    if (node === null || typeof node !== 'object') return null
+    const element = node as { props?: Record<string, any> }
+    const className = element.props?.className
+    if (typeof className === 'string' && className.split(' ').includes(name)) return element as { props: Record<string, any> }
+    const children = element.props?.children
+    for (const child of Array.isArray(children) ? children : [children]) {
+      const hit = findByClass(child, name)
+      if (hit !== null) return hit
+    }
+    return null
+  }
+
+  const iso = '2026-12-17T08:00:00.000Z'
+  const label = t('updatedOn', { date: formatDate(iso) })
+  assert.equal(updatedOnLabel(iso), label)
+  assert.equal(updatedOnLabel(null), '')
+  assert.equal(updatedOnLabel(undefined), '')
+  assert.equal(updatedOnLabel('not a date'), '', 'an unreadable date is not a stamp')
+
+  const entry = ({
+    id: 'modlens', alias: '@liustack/modlens', name: 'modlens', description: '作者原文', stars: 1,
+    topics: [], install: null, installProfile: null, installSpec: '@liustack/modlens', kind: 'plugin',
+    source: null, download: null, url: '', level: 5, levelRank: 5, levelLabel: 'L5 · Run tested',
+    securityStatus: 'audited', riskLevel: 'low', riskRank: 0, healthStatus: 'ok', renamedTo: null,
+    avatarOwner: 'liustack', summary: { text: 'AI 摘要' }, editorial: null,
+  }) as unknown as MarketEntry
+  const props = {
+    state: { status: 'not-installed' } as never,
+    latest: null,
+    onOpen: () => {},
+    onInstall: () => {},
+    onUpdate: () => {},
+  }
+  const gridProps = { ...props, favorite: false, onToggleFavorite: () => {}, runtimeVersion: null }
+
+  // The stamp is its own component, so what a card can be checked for here is the date it hands over.
+  const card = findByClass(MarketCard({ entry, ...gridProps, updatedAt: iso }), 'dsm-card-updated')
+  assert.ok(card !== null, 'a card with a date must show it')
+  assert.equal(card.props.updatedAt, iso)
+  // The stamp hides itself when it has nothing to say, so an absent date reads as undefined.
+  assert.equal(findByClass(MarketCard({ entry, ...gridProps }), 'dsm-card-updated')?.props.updatedAt, undefined, 'no date, no stamp')
+
+  const hero = findByClass(FeatureHero({ entry, ...props, updatedAt: iso }), 'dsm-hero-updated')
+  assert.equal(hero?.props.updatedAt, iso)
+  assert.equal(findByClass(FeatureHero({ entry, ...props }), 'dsm-hero-updated')?.props.updatedAt, undefined)
+
+  const spot = findByClass(FeatureSpot({ entry, runtimeVersion: null, ...props, updatedAt: iso }), 'dsm-spot-updated')
+  assert.equal(spot?.props.updatedAt, iso)
+  assert.equal(findByClass(FeatureSpot({ entry, runtimeVersion: null, ...props }), 'dsm-spot-updated')?.props.updatedAt, undefined)
+})
+
+test('the detail page and the cards read one date', () => {
+  const iso = '2026-12-17T08:00:00.000Z'
+  const older = '2026-09-18T00:00:00.000Z'
+  // The commit date describes the code; the registry date only describes when we indexed it.
+  assert.equal(detailUpdatedAt({ health: { lastCommitAt: iso }, registry: { updatedAt: older } } as never), iso)
+  assert.equal(detailUpdatedAt({ registry: { updatedAt: older } } as never, null), null)
+  assert.equal(detailUpdatedAt(null, iso), iso, 'a card date carries the page while it loads')
+  assert.equal(detailUpdatedAt({ health: { lastCommitAt: 'garbage' } } as never, null), null)
 })
 
 console.log('version scope')

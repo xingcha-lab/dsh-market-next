@@ -341,6 +341,22 @@ async function handleGet(route, url, response, deps) {
     return
   }
 
+  if (route === '/updated-at') {
+    /*
+     * Cards show the plugin source's last commit date, but the bulk index carries none.
+     * A card asks once for a batch of aliases; the Host reads the detail documents
+     * through their shared 24 hour cache, so opening the page afterwards agrees with the
+     * card and costs no extra request.
+     */
+    const list = url.searchParams.get('aliases') || ''
+    const aliases = list
+      .split(',')
+      .map((alias) => alias.trim())
+      .filter((alias) => alias !== '')
+    const updatedAt = await deps.details.updatedAt(aliases)
+    sendJson(response, 200, { ok: true, data: { updatedAt } })
+    return
+  }
 
   if (route === '/featured') {
     const ready = await deps.feed.load()

@@ -12,7 +12,7 @@ import { apiGet, isAbort } from '../api/client'
 import type { MarketEntry, MarketPage } from '../api/types'
 import type { InstallState } from '../api/installation'
 import { compact, t } from '../i18n'
-import { useLang } from './data'
+import { useLang, useUpdatedAt } from './data'
 import { IconChevronDown } from './icons'
 import { DataCredit, MarketCard, SkeletonMarketCard, isEcosystem } from './market-ui'
 
@@ -139,6 +139,9 @@ export function AuthorPage({
     }
     return list
   }, [entries, filter, order, sort])
+
+  /* One batched request for the dates of every card this page shows. */
+  const updatedAtByAlias = useUpdatedAt(visible.map((entry) => entry.alias))
 
   const handle = author.startsWith('@') ? author : `@${author}`
   const cover = (author.replace(/^@/, '').slice(0, 1) || '?').toUpperCase()
@@ -298,6 +301,7 @@ export function AuthorPage({
                   onToggleFavorite={() => onToggleFavorite(entry.id)}
                   onInstall={() => onInstall(entry)}
                   onUpdate={() => onUpdate(entry)}
+                  updatedAt={updatedAtByAlias[entry.alias]}
                 />
               ))}
             </div>
