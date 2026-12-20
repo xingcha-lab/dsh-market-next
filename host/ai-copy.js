@@ -147,7 +147,8 @@ export function sanitizePluginFacts(raw) {
   }
 }
 
-const SYSTEM_PROMPT = [
+/** Prompt shared by the custom endpoint path and DSH's own model. */
+export const AI_SYSTEM_PROMPT = [
   '你是 DSH 插件安利卡的文案编辑。根据用户提供的 JSON 插件资料，写一条中文安利卡文案。',
   '只输出一个 JSON 对象，格式为 {"hook":"...","reason":"..."}，不要 Markdown、注释或额外字段。',
   'hook 是卡片标题，4 到 18 个汉字，短促、有画面感，不要夸大，不要以句号结尾。',
@@ -237,7 +238,7 @@ export async function generateAiCopy(config, facts, options = {}) {
       body: JSON.stringify({
         model: config.model,
         messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'system', content: AI_SYSTEM_PROMPT },
           { role: 'user', content: JSON.stringify(facts) },
         ],
         temperature: 0.8,

@@ -26,6 +26,7 @@ import {
   type Manifest,
   type ShareInfo,
   type ShareItem,
+  type ShareMetaMap,
   type ShareRow,
   type SyncEntry,
 } from '../api/cloud-types.js'
@@ -1145,18 +1146,24 @@ export async function loadShareItems(code: string): Promise<void> {
  * @param names - the chosen plugin names, or null for the whole manifest.
  * @param label - the link's name, or null.
  * @param manifesto - the cover note, or null.
+ * @param meta - optional per-card hook/reason copy, keyed by plugin name.
  * @returns the created row, or null when the call failed.
  */
 export async function createShareLink(
   names: string[] | null,
   label: string | null,
   manifesto: string | null,
+  meta: ShareMetaMap | null = null,
 ): Promise<ShareRow | null> {
   if (state.sharesBusy) return null
   set({ sharesBusy: true, sharesError: null })
   try {
-    const input: { items?: string[]; label: string | null; manifesto: string | null } = { label, manifesto }
+    const input: { items?: string[]; label: string | null; manifesto: string | null; meta?: ShareMetaMap } = {
+      label,
+      manifesto,
+    }
     if (names !== null) input.items = names
+    if (meta !== null && Object.keys(meta).length > 0) input.meta = meta
     const row = await cloud.createShare(input)
     set({
       shares: [row, ...state.shares],
@@ -1253,6 +1260,7 @@ export async function deleteShare(id: string): Promise<void> {
  * @param names - the plugin names to freeze.
  * @param label - the new name, undefined to leave it alone.
  * @param manifesto - the new cover note, undefined to leave it, null to clear.
+ * @param meta - per-card hook/reason copy; null clears the stored copy, undefined leaves it.
  * @returns whether the server accepted it.
  */
 export async function updateShareItems(
@@ -1260,14 +1268,18 @@ export async function updateShareItems(
   names: string[],
   label?: string | null,
   manifesto?: string | null,
+  meta?: ShareMetaMap | null,
 ): Promise<boolean> {
   if (state.shareBusyId !== null) return false
   const previous = state.shares.find((candidate) => candidate.id === id)
   set({ shareBusyId: id, sharesError: null })
   try {
-    const patch: { items: string[]; label?: string | null; manifesto?: string | null } = { items: names }
+    const patch: { items: string[]; label?: string | null; manifesto?: string | null; meta?: ShareMetaMap } = {
+      items: names,
+    }
     if (label !== undefined) patch.label = label
     if (manifesto !== undefined) patch.manifesto = manifesto
+    if (meta !== undefined) patch.meta = meta ?? {}
     const row = await cloud.updateShare(id, patch)
     replaceShare(row)
     const shareItems = { ...state.shareItems }

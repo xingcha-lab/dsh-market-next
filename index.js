@@ -27,6 +27,7 @@ import { ensureDiscoverIndexes } from './host/discover.js'
 import { FeedStore, ensureStoreDir } from './host/feed.js'
 import { EditorialStore } from './host/editorial.js'
 import { buildIndex, facets, featured, isLeaderboardEligible, npmBoard, packageNameOf, query } from './host/query.js'
+import { dshCopyRoute, generateDshCopy } from './host/dsh-copy.js'
 import { installTarget, resolveNpmFallback } from './host/npm.js'
 import { preflight } from './host/preflight.js'
 import { probeInstall } from './host/probe.js'
@@ -401,6 +402,15 @@ export function apply(ctx, config) {
     ensureIndex,
     ensureFacets,
     clientRow: () => clientRow,
+    /*
+     * Card copy from DSH's own model. Both services are optional: a Host running without
+     * an LLM route simply reports the engine as unavailable and the panel keeps offering
+     * the deterministic template copy.
+     */
+    dshCopy: {
+      route: () => dshCopyRoute(() => ctx.get('llm'), () => ctx.get('agentDefaultModel')),
+      generate: (facts, route) => generateDshCopy(ctx.get('llm'), route, facts),
+    },
     invalidateIndex: () => {
       index = null
       facetCache = null

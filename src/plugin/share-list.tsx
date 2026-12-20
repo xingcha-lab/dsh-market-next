@@ -15,12 +15,27 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { getLang, t } from '../i18n'
 import { ACC } from './cloud-i18n'
 import {
+  MAX_SHARE_HOOK,
   MAX_SHARE_LABEL,
   MAX_SHARE_MANIFESTO,
+  MAX_SHARE_REASON,
   shareManifestoLength,
   type ShareItem,
+  type ShareMetaMap,
   type ShareRow,
 } from '../api/cloud-types.js'
+import { apiGet } from '../api/client.js'
+import { generateHostAiCopy, hostErrorCode, readHostAiStatus, type HostAiStatus } from '../api/local-account.js'
+import type { MarketEntry } from '../api/types.js'
+import {
+  capCopyText,
+  copyLengthOf,
+  factsFromEntry,
+  storedCopyOf,
+  templateCopyOf,
+  type ShareCopyDraft,
+  type ShareCopyFacts,
+} from './share-copy.js'
 import { AccountModal, ShareCreatedDialog } from './account-dialogs'
 import {
   closeShareDialog,
@@ -40,7 +55,7 @@ import {
   type ShareError,
 } from './account-data'
 import { openShareCard } from './share-import'
-import { IconCheck, IconCopy, IconExternalLink, IconPlus, IconRefreshCw, IconSpinner } from './icons'
+import { IconCheck, IconCopy, IconExternalLink, IconInfo, IconPlus, IconRefreshCw, IconSparkles, IconSpinner } from './icons'
 import shareCss from '../styles/share.css'
 
 /** How long a copied button keeps its confirmation, in ms. */
@@ -778,6 +793,45 @@ interface ShareSelectDialogProps {
   onCreated: (row: ShareRow) => void
 }
 
+/** A compact switch matching the account page's own control. */
+function CopySwitch({ label, on, disabled, onChange }: {
+  label: string
+  on: boolean
+  disabled: boolean
+  onChange: (next: boolean) => void
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
+      className={'dsm-acc-switch' + (on ? ' is-on' : '')}
+      onClick={() => onChange(!on)}
+    >
+      <span className="dsm-acc-switch-dot" aria-hidden="true" />
+    </button>
+  )
+}
+
+/** Human label for where one card's copy came from. */
+function copySourceText(source: ShareCopyDraft['source'] | undefined): string {
+  if (source === 'ai') return t(ACC.copySourceAi)
+  if (source === 'manual') return t(ACC.copySourceManual)
+  return t(ACC.copySourceTemplate)
+}
+
+/** Turn a Host failure into one line the dialog can show next to the button. */
+function aiErrorMessage(error: unknown): string {
+  const code = hostErrorCode(error)
+  if (code === 'ai-timeout') return t(ACC.copyAiTimeout)
+  if (code === 'dsh-model-unavailable') return t(ACC.copyAiUnavailable)
+  if (code === 'consent-required') return t(ACC.copyAiConsentFirst)
+  if (code === 'ai-bad-output' || code === 'ai-response-invalid') return t(ACC.copyAiBadOutput)
+  return error instanceof Error ? error.message : String(error)
+}
+
 /**
  * Choosing what a link holds.
  *
@@ -796,6 +850,23 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   const [label, setLabel] = useState(row === null ? '' : row.label ?? '')
   const [manifesto, setManifesto] = useState(row === null ? '' : row.manifesto ?? '')
   const [busy, setBusy] = useState(false)
+  /*
+   * Card copy and catalogue facts live together: a copy draft is only meaningful next to
+   * the plugin it describes, and the template placeholder needs the same facts the Host
+   * prompt would receive.
+   */
+  const [copy, setCopy] = useState<Record<string, ShareCopyDraft>>({})
+  const [facts, setFacts] = useState<Record<string, MarketEntry>>({})
+  const [activeCopy, setActiveCopy] = useState<string | null>(null)
+  const [aiOn, setAiOn] = useState(false)
+  const [aiStatus, setAiStatus] = useState<HostAiStatus | null>(null)
+  const [aiStatusBusy, setAiStatusBusy] = useState(false)
+  const [aiConsent, setAiConsent] = useState(false)
+  const [aiBusyName, setAiBusyName] = useState<string | null>(null)
+  const [aiProgress, setAiProgress] = useState(0)
+  const [aiError, setAiError] = useState<string | null>(null)
+  const [aiNote, setAiNote] = useState<string | null>(null)
+  const copyTitleId = useId()
   const allBox = useRef<HTMLInputElement | null>(null)
   const code = row === null ? null : row.code
 
@@ -803,6 +874,33 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     void (async () => {
       await ensureShareManifest()
       if (mode === 'update' && code !== null) await loadShareItems(code)
+      const frozen = mode === 'update' && code !== null ? frozenItemsOf(code) : undefined
+      if (frozen !== undefined) {
+        const seeded: Record<string, ShareCopyDraft> = {}
+        for (const item of frozen) {
+          const draft = storedCopyOf(item)
+          if (draft !== null) seeded[item.name] = draft
+        }
+        setCopy((previous) => (Object.keys(previous).length === 0 ? seeded : previous))
+      }
+      const names = new Set<string>()
+      for (const entry of shareableItems()) names.add(entry.name)
+      for (const item of frozen ?? []) names.add(item.name)
+      if (names.size === 0) return
+      try {
+        const result = await apiGet<{ entries: MarketEntry[] }>('/entries', {
+          names: [...names].slice(0, 200).join(','),
+        })
+        const loaded: Record<string, MarketEntry> = {}
+        for (const entry of result.entries ?? []) {
+          for (const key of [entry.packageName, entry.name, entry.alias, entry.id]) {
+            if (typeof key === 'string' && key !== '') loaded[key.toLowerCase()] = entry
+          }
+        }
+        setFacts(loaded)
+      } catch {
+        // Copy still works from the snapshot; only the template placeholder is missing.
+      }
     })()
   }, [mode, code])
 
@@ -827,6 +925,150 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   const tooLong = length > MAX_SHARE_LABEL
   const manifestoLength = shareManifestoLength(manifesto)
   const manifestoTooLong = manifestoLength > MAX_SHARE_MANIFESTO
+  const activeName = activeCopy !== null && initial.includes(activeCopy) ? activeCopy : initial[0] ?? null
+  const activeDraft = activeName === null ? undefined : copy[activeName]
+  const activeEntry = activeName === null ? undefined : facts[activeName.toLowerCase()]
+  const activeTemplate = activeEntry === undefined ? null : templateCopyOf(factsFromEntry(activeEntry))
+  const filledCopies = initial.filter((name) => {
+    const draft = copy[name]
+    return draft !== undefined && (draft.hook !== '' || draft.reason !== '')
+  }).length
+  const dsh = aiStatus?.dsh ?? null
+  const dshReady = dsh?.available === true
+  const customReady = aiStatus?.enabled === true
+  const aiEngine = dshReady ? 'dsh' : customReady ? 'custom' : null
+  const aiReady = aiEngine === 'custom' || (aiEngine === 'dsh' && aiConsent)
+
+  /** Bounded facts for one plugin, falling back to its name when the catalogue entry is absent. */
+  const factsOfName = (name: string): ShareCopyFacts => {
+    const entry = facts[name.toLowerCase()]
+    if (entry !== undefined) return factsFromEntry(entry)
+    return {
+      name,
+      displayName: name,
+      author: '',
+      description: '',
+      categories: [],
+      useCases: [],
+      domain: '',
+      kind: '',
+      stars: 0,
+      verification: '',
+      security: '',
+    }
+  }
+
+  const loadAiStatus = async (): Promise<void> => {
+    setAiStatusBusy(true)
+    setAiError(null)
+    try {
+      setAiStatus(await readHostAiStatus())
+    } catch (error) {
+      setAiStatus(null)
+      setAiError(aiErrorMessage(error))
+    } finally {
+      setAiStatusBusy(false)
+    }
+  }
+
+  const toggleAi = (next: boolean): void => {
+    setAiOn(next)
+    setAiError(null)
+    setAiNote(null)
+    if (!next) {
+      setAiConsent(false)
+      return
+    }
+    if (aiStatus === null && !aiStatusBusy) void loadAiStatus()
+  }
+
+  /** Edit one draft; any manual keystroke makes the copy the user's own. */
+  const patchCopy = (name: string, patch: Partial<Pick<ShareCopyDraft, 'hook' | 'reason'>>): void => {
+    setCopy((previous) => {
+      const base = previous[name] ?? { hook: '', reason: '', source: 'manual' }
+      const next: ShareCopyDraft = { ...base, ...patch, source: 'manual' }
+      if (next.hook === '' && next.reason === '') {
+        const without = { ...previous }
+        delete without[name]
+        return without
+      }
+      return { ...previous, [name]: next }
+    })
+    setAiNote(null)
+  }
+
+  const clearCopy = (name: string): void => {
+    setCopy((previous) => {
+      const next = { ...previous }
+      delete next[name]
+      return next
+    })
+    setAiNote(null)
+  }
+
+  /** One model request, shared by the per-card button and the batch run. */
+  const requestCopy = async (
+    name: string,
+  ): Promise<{ ok: true; model: string } | { ok: false; message: string }> => {
+    if (aiEngine === null) return { ok: false, message: t(ACC.copyAiNoKey) }
+    try {
+      const result = await generateHostAiCopy(
+        factsOfName(name),
+        aiEngine === 'dsh' ? { engine: 'dsh', consent: true } : { engine: 'custom' },
+      )
+      setCopy((previous) => ({
+        ...previous,
+        [name]: {
+          hook: capCopyText(result.hook, MAX_SHARE_HOOK),
+          reason: capCopyText(result.reason, MAX_SHARE_REASON),
+          source: 'ai',
+        },
+      }))
+      return { ok: true, model: result.model }
+    } catch (error) {
+      return { ok: false, message: aiErrorMessage(error) }
+    }
+  }
+
+  const generateOne = async (name: string): Promise<void> => {
+    if (aiBusyName !== null) return
+    if (aiEngine === 'dsh' && !aiConsent) {
+      setAiError(t(ACC.copyAiConsentFirst))
+      return
+    }
+    setAiBusyName(name)
+    setAiError(null)
+    setAiNote(null)
+    const outcome = await requestCopy(name)
+    setAiBusyName(null)
+    if (outcome.ok) setAiNote(t(ACC.copyAiDone, { name }))
+    else setAiError(t(ACC.copyAiFailed, { msg: outcome.message }))
+  }
+
+  const generateAll = async (): Promise<void> => {
+    if (aiBusyName !== null || initial.length === 0) return
+    if (aiEngine === 'dsh' && !aiConsent) {
+      setAiError(t(ACC.copyAiConsentFirst))
+      return
+    }
+    setAiBusyName('*')
+    setAiProgress(0)
+    setAiError(null)
+    setAiNote(null)
+    let done = 0
+    for (const name of initial) {
+      setAiProgress(done + 1)
+      const outcome = await requestCopy(name)
+      if (!outcome.ok) {
+        setAiError(t(ACC.copyAiFailed, { msg: outcome.message }))
+        break
+      }
+      done += 1
+    }
+    setAiBusyName(null)
+    setAiProgress(0)
+    if (done > 0) setAiNote(t(ACC.copyAiDoneAll, { n: String(done) }))
+  }
 
   useEffect(() => {
     const node = allBox.current
@@ -852,6 +1094,15 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     const nextLabel = clean === '' ? null : clean
     const cleanManifesto = manifesto.replace(/\r\n?/g, '\n').trim()
     const nextManifesto = cleanManifesto === '' ? null : cleanManifesto
+    const meta: ShareMetaMap = {}
+    for (const name of initial) {
+      const draft = copy[name]
+      if (draft === undefined) continue
+      const hook = capCopyText(draft.hook, MAX_SHARE_HOOK)
+      const reason = capCopyText(draft.reason, MAX_SHARE_REASON)
+      if (hook === '' && reason === '') continue
+      meta[name] = { hook, reason, copySource: draft.source === 'ai' ? 'ai' : 'manual' }
+    }
     if (mode === 'update' && row !== null) {
       const changed = nextLabel !== (row.label === '' ? null : row.label)
       const manifestoChanged = nextManifesto !== (row.manifesto ?? null)
@@ -860,13 +1111,14 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
         initial.slice(),
         changed ? nextLabel : undefined,
         manifestoChanged ? nextManifesto : undefined,
+        meta,
       )
       setBusy(false)
       if (ok) closeShareDialog()
       return
     }
     const onlyEnabled = initial.length === enabledNames.length && initial.every((name) => enabledNames.includes(name))
-    const created = await createShareLink(onlyEnabled ? null : initial.slice(), nextLabel, nextManifesto)
+    const created = await createShareLink(onlyEnabled ? null : initial.slice(), nextLabel, nextManifesto, meta)
     setBusy(false)
     if (created === null) return
     closeShareDialog()
@@ -1003,6 +1255,225 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
           </ul>
         )}
       </div>
+      <section className="dsm-share-copy" aria-labelledby={copyTitleId}>
+        <div className="dsm-share-copy-head">
+          <div>
+            <div className="dsm-share-copy-title" id={copyTitleId}>{t(ACC.copyTitle)}</div>
+            <p className="dsm-share-copy-hint">{t(ACC.copyHint)}</p>
+            {filledCopies > 0 && (
+              <span className="dsm-share-copy-ai-state is-on">
+                {t(ACC.copyFilled, { n: String(filledCopies) })}
+              </span>
+            )}
+          </div>
+          <div className="dsm-share-copy-toggle">
+            <span>{t(ACC.copyAiLabel)}</span>
+            <CopySwitch
+              label={t(ACC.copyAiLabel)}
+              on={aiOn}
+              disabled={busy}
+              onChange={toggleAi}
+            />
+          </div>
+        </div>
+        {aiOn && (
+          <div className="dsm-share-copy-aipanel">
+            <div className="dsm-share-copy-aipanel-head">
+              <span className="dsm-share-copy-aipanel-title">{t(ACC.copyAiTitle)}</span>
+              {aiStatusBusy ? (
+                <span className="dsm-share-copy-ai-state">{t(ACC.copyAiLoading)}</span>
+              ) : dshReady ? (
+                <span className="dsm-share-copy-ai-state is-on">{t(ACC.copyAiDsh)}</span>
+              ) : customReady ? (
+                <span className="dsm-share-copy-ai-state is-on">{t(ACC.copyAiCustom)}</span>
+              ) : (
+                <span className="dsm-share-copy-ai-state is-error">{t(ACC.copyAiUnavailable)}</span>
+              )}
+            </div>
+            {aiStatusBusy ? (
+              <p className="dsm-share-copy-loading">{t(ACC.copyAiLoading)}</p>
+            ) : dshReady ? (
+              <>
+                <div className="dsm-share-copy-for">
+                  {dsh?.providerName || dsh?.provider} · {dsh?.model}
+                </div>
+                <p className="dsm-share-copy-keynote">
+                  <IconInfo size={13} />
+                  <span>{t(ACC.copyAiDshHint)}</span>
+                </p>
+                <label className="dsm-share-check dsm-share-copy-consent">
+                  <input
+                    type="checkbox"
+                    checked={aiConsent}
+                    disabled={busy || aiBusyName !== null}
+                    onChange={(event) => {
+                      setAiConsent(event.target.checked)
+                    }}
+                  />
+                  <span>
+                    {t(ACC.copyAiConsent, { model: `${dsh?.providerName || dsh?.provider} · ${dsh?.model}` })}
+                  </span>
+                </label>
+              </>
+            ) : customReady ? (
+              <>
+                <div className="dsm-share-copy-for">
+                  {t(ACC.copyAiCustom)} · {aiStatus?.model}
+                </div>
+                <p className="dsm-share-copy-keynote">
+                  <IconInfo size={13} />
+                  <span>{t(ACC.copyAiCustomHint)}</span>
+                </p>
+              </>
+            ) : (
+              <p className="dsm-share-copy-keynote">
+                <IconInfo size={13} />
+                <span>{t(ACC.copyAiNoKey)}</span>
+              </p>
+            )}
+            {aiError !== null && (
+              <p className="dsm-share-copy-aierror" role="alert">{aiError}</p>
+            )}
+            {aiNote !== null && (
+              <p className="dsm-share-copy-status is-ok">{aiNote}</p>
+            )}
+            {aiEngine !== null && (
+              <div className="dsm-share-copy-aiactions">
+                <button
+                  type="button"
+                  className="dsm-acc-btn dsm-acc-btn--primary"
+                  disabled={!aiReady || aiBusyName !== null || initial.length === 0 || busy}
+                  onClick={() => {
+                    void generateAll()
+                  }}
+                >
+                  {aiBusyName === '*' ? (
+                    <>
+                      <IconSpinner size={13} />
+                      {t(ACC.copyAiProgress, { done: String(aiProgress), total: String(initial.length) })}
+                    </>
+                  ) : (
+                    <>
+                      <IconSparkles size={13} />
+                      {t(ACC.copyAiRewriteAll, { n: String(initial.length) })}
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+        {initial.length === 0 ? (
+          <p className="dsm-share-empty">{t(ACC.copyEmpty)}</p>
+        ) : (
+          <>
+            <div className="dsm-share-copy-tabs" role="tablist" aria-label={t(ACC.copyTitle)}>
+              {initial.map((name) => {
+                const draft = copy[name]
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    role="tab"
+                    aria-selected={name === activeName}
+                    className={'dsm-share-copy-tab' + (name === activeName ? ' is-active' : '')}
+                    title={name}
+                    onClick={() => {
+                      setActiveCopy(name)
+                    }}
+                  >
+                    <span className="dsm-share-copy-tabname">{name}</span>
+                    {draft !== undefined && (
+                      <span className={'dsm-share-copy-source is-' + draft.source}>
+                        {copySourceText(draft.source)}
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+            {activeName !== null && (
+              <div className="dsm-share-copy-editor" role="tabpanel">
+                <div className="dsm-share-copy-editor-head">
+                  <span className="dsm-share-copy-for" title={activeName}>{activeName}</span>
+                  <button
+                    type="button"
+                    className="dsm-share-link"
+                    disabled={busy || activeDraft === undefined}
+                    onClick={() => {
+                      clearCopy(activeName)
+                    }}
+                  >
+                    {t(ACC.copyClear)}
+                  </button>
+                </div>
+                <label className="dsm-share-field">
+                  <span className="dsm-share-field-label">{t(ACC.copyHookLabel)}</span>
+                  <span className="dsm-share-inputrow">
+                    <input
+                      className="dsm-share-input"
+                      value={activeDraft?.hook ?? ''}
+                      placeholder={activeTemplate?.hook ?? ''}
+                      disabled={busy}
+                      onChange={(event) => {
+                        patchCopy(activeName, { hook: capCopyText(event.target.value, MAX_SHARE_HOOK) })
+                      }}
+                    />
+                    <span className="dsm-share-rename-count">
+                      {copyLengthOf(activeDraft?.hook ?? '')}/{MAX_SHARE_HOOK}
+                    </span>
+                  </span>
+                </label>
+                <label className="dsm-share-field">
+                  <span className="dsm-share-field-label">{t(ACC.copyReasonLabel)}</span>
+                  <span className="dsm-share-inputrow dsm-share-inputrow--multi">
+                    <textarea
+                      className="dsm-share-input dsm-share-copy-reason"
+                      rows={3}
+                      value={activeDraft?.reason ?? ''}
+                      placeholder={activeTemplate?.reason ?? ''}
+                      disabled={busy}
+                      onChange={(event) => {
+                        patchCopy(activeName, { reason: capCopyText(event.target.value, MAX_SHARE_REASON) })
+                      }}
+                    />
+                    <span className="dsm-share-rename-count">
+                      {copyLengthOf(activeDraft?.reason ?? '')}/{MAX_SHARE_REASON}
+                    </span>
+                  </span>
+                </label>
+                <div className="dsm-share-copy-actions">
+                  <span className="dsm-share-copy-hint">
+                    {t(ACC.copySourceHere, { source: copySourceText(activeDraft?.source) })}
+                  </span>
+                  {aiOn && aiEngine !== null && (
+                    <button
+                      type="button"
+                      className="dsm-acc-btn dsm-share-copy-ai-btn"
+                      disabled={!aiReady || aiBusyName !== null || busy}
+                      onClick={() => {
+                        void generateOne(activeName)
+                      }}
+                    >
+                      {aiBusyName === activeName ? (
+                        <>
+                          <IconSpinner size={13} />
+                          {t(ACC.copyAiWorking)}
+                        </>
+                      ) : (
+                        <>
+                          <IconSparkles size={13} />
+                          {t(ACC.copyAiRewrite)}
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </section>
       {initial.length === 0 && (
         <p className="dsm-share-note is-error">{t(ACC.selectMin)}</p>
       )}

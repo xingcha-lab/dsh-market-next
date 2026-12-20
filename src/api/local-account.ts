@@ -43,6 +43,16 @@ export interface HostSettings {
   auto: boolean
 }
 
+/** The DSH model a Host would use for card copy; presence does not imply consent. */
+export interface HostDshModel {
+  available: boolean
+  provider: string
+  model: string
+  providerName: string
+  /** Machine-readable reason when unavailable: llm-unavailable, default-model-unavailable, provider-not-registered. */
+  reason: string
+}
+
 /** Sanitized AI copy configuration reported by the Host. The key is never returned. */
 export interface HostAiStatus {
   enabled: boolean
@@ -50,13 +60,17 @@ export interface HostAiStatus {
   model: string
   hasKey: boolean
   updatedAt: string | null
+  /** DSH's own configured model, offered as an alternative to the custom endpoint. */
+  dsh?: HostDshModel | null
 }
 
-/** AI copy suggested for one card by the user-configured endpoint. */
+/** AI copy suggested for one card, by DSH's model or by the user-configured endpoint. */
 export interface HostAiCopy {
   hook: string
   reason: string
   model: string
+  provider?: string
+  engine?: 'dsh' | 'custom'
   source: 'ai'
 }
 
@@ -257,7 +271,21 @@ export function clearHostAiConfig(): Promise<HostAiStatus> {
   return call<HostAiStatus>('/ai', { method: 'DELETE' })
 }
 
-/** Ask the Host to generate a hook and recommendation for one plugin. */
-export function generateHostAiCopy(plugin: ShareCopyFacts): Promise<HostAiCopy> {
-  return call<HostAiCopy>('/ai/generate', { method: 'POST', body: JSON.stringify({ plugin }) })
+/** Options for one generation: which engine, and explicit consent for DSH's model. */
+export interface HostAiGenerateOptions {
+  engine?: 'dsh' | 'custom'
+  /** Must be true for engine 'dsh'; the Host rejects the call otherwise. */
+  consent?: boolean
+}
+
+/**
+ * Ask the Host to generate a hook and recommendation for one plugin.
+ *
+ * Using DSH's own model requires `consent: true` on every call: the panel asks the user
+ * each time instead of treating a configured model as standing permission.
+ */
+export function generateHostAiCopy(plugin: ShareCopyFacts, options: HostAiGenerateOptions = {}): Promise<HostAiCopy> {
+  const dsh = options.engine === 'dsh'
+  const body = dsh ? { plugin, source: 'dsh', consent: options.consent === true } : { plugin }
+  return call<HostAiCopy>('/ai/generate', { method: 'POST', body: JSON.stringify(body) })
 }

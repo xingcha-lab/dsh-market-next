@@ -46,6 +46,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Sparkles,
   Star,
   Store,
   Sun,
@@ -162,6 +163,8 @@ export const IconClose = make(X)
 export const IconInfo = make(Info)
 /** Chevron: a disclosure. */
 export const IconChevronDown = make(ChevronDown)
+/** Sparkles: model-written copy. */
+export const IconSparkles = make(Sparkles)
 /** Chevron pointing left: a disclosure, not a rail control. */
 export const IconChevronLeft = make(ChevronLeft)
 /** Chevron pointing right: a disclosure, not a rail control. */

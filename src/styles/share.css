@@ -900,6 +900,20 @@
   gap: 10px;
 }
 
+.dsh-market-next .dsm-share-copy-toggle{
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  padding-top: 1px;
+}
+
+.dsh-market-next .dsm-share-copy-toggle span{
+  font-size: 11px;
+  color: var(--dshm-text-3);
+  white-space: nowrap;
+}
+
 .dsh-market-next .dsm-share-copy-title{
   font-size: 12px;
   font-weight: 600;

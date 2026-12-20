@@ -702,7 +702,8 @@ export async function handleAccount(request, response, route, deps) {
     }
     if (path_ === '/ai') {
       if (method === 'GET' || method === 'HEAD') {
-        send(response, 200, { ok: true, data: aiStatusOf(readAiConfig(dir)) })
+        const route = typeof deps.dshCopy?.route === 'function' ? deps.dshCopy.route() : null
+        send(response, 200, { ok: true, data: { ...aiStatusOf(readAiConfig(dir)), dsh: route } })
         return
       }
       if (method === 'PUT') {
@@ -730,6 +731,49 @@ export async function handleAccount(request, response, route, deps) {
         send(response, 400, { ok: false, code: 'invalid-facts', error: 'plugin facts are required' })
         return
       }
+      /*
+       * DSH's own model is a separate engine, chosen per request. The panel must send
+       * consent:true every time, because using the user's model is a deliberate decision
+       * that is never inferred from the model simply being configured.
+       */
+      if (body.source === 'dsh') {
+        if (body.consent !== true) {
+          send(response, 400, { ok: false, code: 'consent-required', error: 'using the DSH model needs explicit consent' })
+          return
+        }
+        if (typeof deps.dshCopy?.generate !== 'function' || typeof deps.dshCopy?.route !== 'function') {
+          send(response, 503, { ok: false, code: 'dsh-model-unavailable', error: 'DSH model service is not available' })
+          return
+        }
+        const route = deps.dshCopy.route()
+        if (!route?.available) {
+          send(response, 409, {
+            ok: false,
+            code: 'dsh-model-unavailable',
+            error: route?.reason === 'provider-not-registered'
+              ? 'the selected DSH provider is not available'
+              : 'no default DSH model is configured',
+          })
+          return
+        }
+        const dshOutcome = await deps.dshCopy.generate(facts, route)
+        if (!dshOutcome.ok) {
+          send(response, dshOutcome.status, { ok: false, code: dshOutcome.code, error: dshOutcome.error })
+          return
+        }
+        send(response, 200, {
+          ok: true,
+          data: {
+            hook: dshOutcome.hook,
+            reason: dshOutcome.reason,
+            model: route.model,
+            provider: route.provider,
+            engine: 'dsh',
+            source: 'ai',
+          },
+        })
+        return
+      }
       const stored = readAiConfig(dir)
       if (!aiStatusOf(stored).enabled) {
         send(response, 409, { ok: false, code: 'ai-not-configured', error: 'AI copy is not configured' })
@@ -740,7 +784,10 @@ export async function handleAccount(request, response, route, deps) {
         send(response, outcome.status, { ok: false, code: outcome.code, error: outcome.error })
         return
       }
-      send(response, 200, { ok: true, data: { hook: outcome.hook, reason: outcome.reason, model: stored.model, source: 'ai' } })
+      send(response, 200, {
+        ok: true,
+        data: { hook: outcome.hook, reason: outcome.reason, model: stored.model, engine: 'custom', source: 'ai' },
+      })
       return
     }
     send(response, 404, { ok: false, code: 'not-found', error: `unknown account route ${method} ${path_}` })
