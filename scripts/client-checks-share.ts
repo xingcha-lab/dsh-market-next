@@ -1,0 +1,476 @@
+/**
+ * Checks for the share features: what a pasted link means, how a frozen snapshot
+ * compares with this machine, what the card freezes into its view model, the row copy,
+ * and the six HTTP calls the panel makes.
+ *
+ * Everything is offline. The cloud client takes a fake `fetch`, so the request shapes
+ * are asserted against a recorder instead of a server, and the card is never painted
+ * (only its view model is read, which is the part with the fallbacks).
+ */
+
+import assert from 'node:assert/strict'
+
+import { CloudClient, CloudError } from '../src/api/cloud'
+import {
+  MAX_SHARE_LINKS,
+  MAX_SHARE_MANIFESTO,
+  normalizeShareManifesto,
+  normalizeShareResolution,
+  normalizeShareRow,
+  shareManifestoLength,
+} from '../src/api/cloud-types'
+import { ACC } from '../src/plugin/cloud-i18n'
+import { diffShare, shareInstallItems, shareInstallSpec } from '../src/plugin/share-diff'
+import {
+  SHARE_CODE_ALPHABET,
+  SHARE_ORIGIN,
+  isShareCode,
+  parseInstallCommands,
+  parseShareInput,
+  splitInstallSpec,
+} from '../src/plugin/share-parse'
+import { CARD_SIZE, cardViewOf } from '../src/shared/share-card-render'
+import { setLang, t } from '../src/i18n'
+
+/** The runner's `test` wrapper, awaited so failures are counted before the summary. */
+type Runner = (name: string, body: () => Promise<void>) => Promise<void>
+
+/** One recorded request. */
+interface Call {
+  url: string
+  method: string
+  headers: Record<string, string>
+  body: string | null
+}
+
+/**
+ * Build a client whose transport records every call.
+ *
+ * @param reply - status and body to answer with, per call.
+ * @returns the client and the calls it made.
+ */
+function clientOf(reply: { status?: number; body?: unknown; headers?: Record<string, string> } = {}): {
+  client: CloudClient
+  calls: Call[]
+} {
+  const calls: Call[] = []
+  const status = reply.status ?? 200
+  const fetchImpl = (async (input: unknown, init: RequestInit = {}) => {
+    calls.push({
+      url: String(input),
+      method: (init.method ?? 'GET').toUpperCase(),
+      headers: (init.headers ?? {}) as Record<string, string>,
+      body: typeof init.body === 'string' ? init.body : null,
+    })
+    const bodyless = status === 204 || status === 304
+    return new Response(bodyless ? null : JSON.stringify(reply.body ?? {}), { status, headers: reply.headers ?? {} })
+  }) as unknown as typeof fetch
+  const client = new CloudClient({ baseUrl: 'https://cloud.test/api/v1', fetchImpl, refresh: async () => null })
+  return { client, calls }
+}
+
+/** One share row as the server answers it. */
+function rowJson(patch: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: 'row-1',
+    code: 'ABCD2345',
+    url: 'https://dsh.so/s/ABCD2345',
+    label: '工作台',
+    enabled: true,
+    revision: 2,
+    itemCount: 2,
+    manifestCount: 5,
+    frozenAt: '2026-12-13T09:30:00.000Z',
+    dshVersion: '0.3.0',
+    createdAt: '2026-12-13T09:30:00.000Z',
+    updatedAt: '2026-12-13T09:30:00.000Z',
+    views: 7,
+    installs: 3,
+    ...patch,
+  }
+}
+
+/**
+ * Run every share check.
+ *
+ * @param test - the runner's awaited wrapper.
+ * @returns nothing, once every case has run.
+ */
+export async function shareChecks(test: Runner): Promise<void> {
+  await test('a pasted share code is recognised in any case', async () => {
+    assert.equal(SHARE_ORIGIN, 'https://dsh.so')
+    assert.equal(SHARE_CODE_ALPHABET, '23456789ABCDEFGHJKLMNPQRSTUVWXYZ')
+    assert.equal(isShareCode('ABCD2345'), true)
+    assert.equal(isShareCode(' abcd2345 '), true)
+    assert.equal(isShareCode('ABCD234'), false)
+    assert.equal(isShareCode('ABCD02345'), false)
+    assert.equal(isShareCode(''), false)
+    // AC-8: a bare code is the fast path — no server round trip to guess its shape.
+    assert.deepEqual(parseShareInput('  abcd2345\n'), {
+      kind: 'code',
+      code: 'ABCD2345',
+      url: 'https://dsh.so/s/ABCD2345',
+    })
+    assert.equal(parseShareInput('').kind, 'empty')
+    assert.equal(parseShareInput('  \u200b\ufeff ').kind, 'empty')
+  })
+
+  await test('a share link is read from the short form, the old form and prose', async () => {
+    assert.deepEqual(parseShareInput('https://dsh.so/s/abcd2345'), {
+      kind: 'code',
+      code: 'ABCD2345',
+      url: 'https://dsh.so/s/ABCD2345',
+    })
+    // Tracking parameters and a trailing punctuation mark must not defeat it.
+    assert.equal(parseShareInput('https://www.dsh.so/s/ABCD2345?utm=x。').kind, 'code')
+    // AC-3: old token links hand over to the browser, they are not resolved here.
+    const legacy = parseShareInput('https://dsh.so/u/alice?t=abcdefghijklmnop')
+    assert.equal(legacy.kind, 'token-link')
+    if (legacy.kind === 'token-link') {
+      assert.equal(legacy.handle, 'alice')
+      assert.equal(legacy.token, 'abcdefghijklmnop')
+    }
+    // A token that is too short to be one is not a link we can trust.
+    assert.equal(parseShareInput('https://dsh.so/u/alice?t=short').kind, 'invalid')
+    assert.equal(parseShareInput('https://dsh.so/u/alice').kind, 'invalid')
+    // Another host is not a share, however much it looks like one.
+    assert.equal(parseShareInput('https://evil.example/s/ABCD2345').kind, 'invalid')
+    assert.equal(parseShareInput('https://dsh.so.example/s/ABCD2345').kind, 'invalid')
+    // A link inside a sentence still counts.
+    const spoken = parseShareInput('看看这个 https://dsh.so/s/ABCD2345 挺不错的')
+    assert.equal(spoken.kind, 'code')
+    assert.equal(parseShareInput('hello there').kind, 'invalid')
+  })
+
+  await test('an install block is read back line by line', async () => {
+    const block = [
+      '$ dsh plugin add dsh-plugin-a@1.2.3',
+      'dsh plugin add @scope/b@2.0.0',
+      '',
+      '> dsh plugin add github:user/repo',
+      'not a command',
+    ].join('\n')
+    const items = parseInstallCommands(block)
+    assert.deepEqual(items, [
+      { name: 'dsh-plugin-a', version: '1.2.3' },
+      { name: '@scope/b', version: '2.0.0' },
+      { name: 'github:user/repo', version: '' },
+    ])
+    // AC-11: a paste that carries commands is a command list, link or not.
+    const mixed = parseShareInput('https://dsh.so/s/ABCD2345\ndsh plugin add dsh-plugin-a@1.2.3')
+    assert.equal(mixed.kind, 'commands')
+    if (mixed.kind === 'commands') assert.equal(mixed.items.length, 1)
+    assert.deepEqual(splitInstallSpec('@scope/name@1.2.3'), { name: '@scope/name', version: '1.2.3' })
+    assert.deepEqual(splitInstallSpec('@scope/name'), { name: '@scope/name', version: '' })
+    assert.deepEqual(splitInstallSpec('  plain  '), { name: 'plain', version: '' })
+  })
+
+  await test('a frozen snapshot diffs into three groups and nothing is uninstalled', async () => {
+    const frozen = [
+      { name: 'same', version: '1.0.0' },
+      { name: 'missing', version: '2.0.0' },
+      { name: 'different', version: '3.0.0' },
+      { name: 'bump', version: '1.10.0' },
+      { name: 'unversioned', version: '' },
+    ]
+    const local = [
+      { name: 'same', version: '1.0.0' },
+      { name: 'different', version: '3.1.0' },
+      { name: 'bump', version: '1.9.0' },
+      { name: 'unversioned', version: '0.0.1' },
+      { name: 'extra', version: '9.9.9' },
+    ]
+    const diff = diffShare(frozen, local)
+    // A frozen entry without a version is "different" when something else is installed:
+    // the snapshot could not name the release, so it cannot claim the local one is it.
+    assert.deepEqual(diff.counts, { same: 1, missing: 1, different: 3, total: 5 })
+    assert.deepEqual(
+      diff.rows.map((row) => [row.name, row.kind]),
+      [['same', 'same'], ['missing', 'missing'], ['different', 'different'], ['bump', 'different'], ['unversioned', 'different']],
+    )
+    // The groups are the same rows, so a row cannot be counted in one place and installed from another.
+    assert.deepEqual(diff.same.concat(diff.missing, diff.different), diff.rows)
+    assert.equal(diff.same.length + diff.missing.length + diff.different.length, diff.rows.length)
+    // AC-29: plugins this machine has but the snapshot does not are display-only.
+    assert.deepEqual(diff.extra, [{ name: 'extra', version: '9.9.9' }])
+    assert.equal(diff.extra.some((entry) => diff.rows.some((row) => row.name === entry.name)), false)
+    // "Install all" is the whole snapshot, including rows already at the frozen version.
+    assert.equal(shareInstallItems(diff, 'all').length, 5)
+    assert.deepEqual(shareInstallItems(diff, 'missing').map((row) => row.name), ['missing', 'different', 'bump', 'unversioned'])
+    assert.equal(shareInstallSpec({ name: 'a', frozen: '1.0.0' }), 'a@1.0.0')
+    assert.equal(shareInstallSpec({ name: 'a', frozen: '' }), 'a')
+  })
+
+  await test('a pre-release or a missing version is never treated as already installed', async () => {
+    const prerelease = diffShare([{ name: 'a', version: '1.0.0' }], [{ name: 'a', version: '1.0.0-beta.2' }])
+    assert.equal(prerelease.counts.different, 1)
+    const unversioned = diffShare([{ name: 'a', version: '' }], [{ name: 'a', version: null }])
+    assert.equal(unversioned.counts.same, 1)
+    const emptySnapshot = diffShare([], [{ name: 'a', version: '1.0.0' }])
+    assert.deepEqual(emptySnapshot.counts, { same: 0, missing: 0, different: 0, total: 0 })
+    assert.equal(emptySnapshot.extra.length, 1)
+    // A name listed twice (bundle + dependency) is read once.
+    const duplicated = diffShare([{ name: 'a', version: '1.0.0' }], [{ name: 'a', version: '1.0.0' }, { name: 'a', version: '0.1.0' }])
+    assert.equal(duplicated.counts.same, 1)
+  })
+
+  await test('the card title falls back from the label to the handle, never to empty', async () => {
+    assert.deepEqual(CARD_SIZE, { width: 1080, height: 1440 })
+    const base = {
+      label: null,
+      handle: 'alice',
+      frozenAt: '2026-12-13T09:30:00.000Z',
+      dshVersion: '0.3.0',
+      itemCount: 2,
+      items: [{ name: 'a', version: '1.0.0' }, { name: 'b', version: '2.0.0' }],
+      url: 'https://dsh.so/s/ABCD2345',
+      code: 'ABCD2345',
+    }
+    assert.equal(cardViewOf({ ...base, label: '我的工作台' }).title, '我的工作台')
+    assert.equal(cardViewOf({ ...base, label: '   ' }).title, '@alice')
+    assert.equal(cardViewOf({ ...base, label: null, handle: '@alice' }).title, '@alice')
+    assert.equal(cardViewOf({ ...base, label: null, handle: '  ' }).title, 'DSH setup')
+    assert.equal(cardViewOf({ ...base, label: ' 我的工作台 ' }).title, '我的工作台')
+    assert.equal(cardViewOf(base).count, 2)
+    // AC-20: a snapshot without a server count still prints a count.
+    assert.equal(cardViewOf({ ...base, itemCount: 0 }).count, 2)
+    assert.equal(cardViewOf({ ...base, itemCount: 0, items: [] }).count, 0)
+    assert.equal(cardViewOf({ ...base, code: '' }).code, null)
+    // The QR only carries a URL the reader can type, so the code has to survive intact.
+    assert.equal(cardViewOf(base).url, 'https://dsh.so/s/ABCD2345')
+  })
+
+  await test('a handwritten cover manifesto is trimmed, folded and capped by code point', async () => {
+    assert.equal(MAX_SHARE_MANIFESTO, 48)
+    assert.equal(shareManifestoLength(' 两个😀'), 4)
+    assert.equal(normalizeShareManifesto('  这不是一堆插件\r\n是一套工作台  '), '这不是一堆插件\n是一套工作台')
+    assert.equal(normalizeShareManifesto('\r\n  '), null)
+    assert.equal(normalizeShareManifesto(null), null)
+    assert.equal(normalizeShareManifesto(42), null)
+    const capped = normalizeShareManifesto('😀'.repeat(MAX_SHARE_MANIFESTO + 5)) ?? ''
+    assert.equal(shareManifestoLength(capped), MAX_SHARE_MANIFESTO)
+  })
+
+  await test('the cover aggregates up to nine abilities and keeps the fallback manifesto', async () => {
+    const items = [
+      { name: 'a', version: '1.0.0', domain: 'knowledge' },
+      { name: 'b', version: '1.0.0', domain: 'dev' },
+      { name: 'c', version: '1.0.0', domain: 'knowledge' },
+      { name: 'd', version: '1.0.0', domain: 'dev' },
+      { name: 'e', version: '1.0.0', domain: 'creator' },
+      { name: 'f', version: '1.0.0', domain: 'creator' },
+      { name: 'g', version: '1.0.0', domain: 'security' },
+      { name: 'h', version: '1.0.0', domain: 'ai' },
+      { name: 'i', version: '1.0.0', domain: 'connect' },
+      { name: 'j', version: '1.0.0', domain: 'client' },
+      { name: 'k', version: '1.0.0', domain: 'unknown-domain' },
+      { name: 'l', version: '1.0.0' },
+    ]
+    const base = {
+      label: '我的工作台',
+      handle: 'alice',
+      frozenAt: '2026-12-13T09:30:00.000Z',
+      dshVersion: '0.3.0',
+      itemCount: items.length,
+      items,
+      url: 'https://dsh.so/s/ABCD2345',
+      code: 'ABCD2345',
+    }
+    const auto = cardViewOf(base)
+    assert.equal(auto.manifestoAuto, true)
+    assert.equal(auto.manifesto, '这不是一堆插件，\n是一套能直接开工的 DSH\n工作台。')
+    assert.deepEqual(auto.abilities, ['记忆与知识', '开发工作流', '创作与媒体', '安全与审计', '模型与智能体', '连接与集成', '工作台'])
+    const hand = cardViewOf({ ...base, items: items.slice(0, 1), manifesto: '  这不是一堆插件\r\n是一套工作台  ' })
+    assert.equal(hand.manifestoAuto, false)
+    assert.equal(hand.manifesto, '这不是一堆插件\n是一套工作台')
+    const domains = ['knowledge', 'dev', 'creator', 'security', 'ai', 'connect', 'client', 'office', 'files', 'web']
+    const nine = cardViewOf({
+      ...base,
+      items: domains.map((domain, index) => ({ name: 'p' + index, version: '1.0.0', domain })),
+    })
+    assert.equal(nine.abilities.length, 9)
+    assert.equal(nine.abilities[7], '办公与文档')
+    assert.equal(nine.abilities[8], '文件与数据')
+    assert.deepEqual(cardViewOf({ ...base, items: [{ name: 'a', version: '1.0.0' }] }).abilities, ['一键装回', '版本冻结', '换机可用'])
+  })
+
+  await test('the row copy count boundaries read as words, in both languages', async () => {
+    setLang('zh')
+    assert.equal(t(ACC.rowCount, { n: '1' }), '1 个插件')
+    assert.equal(t(ACC.rowCount, { n: '12' }), '12 个插件')
+    assert.equal(t(ACC.rowFallback, { time: '2026-12-13 17:30', n: '9', total: '19' }), '创建于 2026-12-13 17:30 · 已选 9 / 19')
+    // AC-21: a zero counter says so instead of hiding.
+    assert.equal(t(ACC.noViews), '还没有人浏览')
+    assert.equal(t(ACC.browse, { n: '0' }), '浏览 0 次')
+    setLang('en')
+    assert.equal(t(ACC.rowCount, { n: '1' }), '1 plugins')
+    assert.equal(t(ACC.rowFallback, { time: '2026-12-13 17:30', n: '9', total: '19' }), 'Created 2026-12-13 17:30 · 9 of 19')
+    assert.equal(t(ACC.browse, { n: '7' }), '7 views')
+    for (const value of [t(ACC.rowCount, { n: '3' }), t(ACC.rowFallback, { time: 'x', n: '1', total: '2' })]) {
+      assert.equal(/[{}]/.test(value), false, 'no placeholder survives: ' + value)
+    }
+    setLang('zh')
+    assert.equal(MAX_SHARE_LINKS, 10)
+  })
+
+  await test('the list call is a plain authorized GET', async () => {
+    const { client, calls } = clientOf({ body: { shares: [rowJson()], enabled: true, url: 'https://dsh.so/s/ABCD2345' } })
+    const list = await client.listShares()
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0].url, 'https://cloud.test/api/v1/shares')
+    assert.equal(calls[0].method, 'GET')
+    assert.equal(calls[0].body, null)
+    assert.equal(calls[0].headers.accept, 'application/json')
+    assert.equal(list.shares.length, 1)
+    assert.equal(list.shares[0].code, 'ABCD2345')
+    assert.equal(list.shares[0].views, 7)
+    assert.equal(list.enabled, true)
+  })
+
+  await test('creating a share sends only the fields it was given', async () => {
+    const first = clientOf({ status: 201, body: rowJson() })
+    const row = await first.client.createShare({ items: ['a', 'b'], label: '工作台', dshVersion: '0.3.0' })
+    assert.equal(first.calls[0].method, 'POST')
+    assert.equal(first.calls[0].url, 'https://cloud.test/api/v1/shares')
+    assert.equal(first.calls[0].headers['content-type'], 'application/json')
+    assert.deepEqual(JSON.parse(first.calls[0].body ?? '{}'), { items: ['a', 'b'], label: '工作台', dshVersion: '0.3.0' })
+    assert.equal(row.id, 'row-1')
+    // AC-12: an omitted selection means "the whole manifest", so it must not be sent as null.
+    const second = clientOf({ status: 201, body: rowJson() })
+    await second.client.createShare()
+    assert.deepEqual(JSON.parse(second.calls[0].body ?? '{}'), {})
+    const third = clientOf({ status: 201, body: rowJson() })
+    await third.client.createShare({ items: null, label: null })
+    assert.deepEqual(JSON.parse(third.calls[0].body ?? '{}'), { items: null, label: null })
+    // Card metadata travels with the freeze only when the panel found some; an empty map is omitted.
+    const fourth = clientOf({ status: 201, body: rowJson() })
+    const meta = { a: { description: '甲', stars: 12, downloads: 340 } }
+    await fourth.client.createShare({ items: ['a'], meta })
+    assert.deepEqual(JSON.parse(fourth.calls[0].body ?? '{}'), { items: ['a'], meta })
+    const fifth = clientOf({ status: 201, body: rowJson() })
+    await fifth.client.createShare({ items: ['a'], meta: {} })
+    assert.deepEqual(JSON.parse(fifth.calls[0].body ?? '{}'), { items: ['a'] })
+    const sixth = clientOf({ body: rowJson() })
+    await sixth.client.updateShare('row-1', { items: ['a'], meta })
+    assert.deepEqual(JSON.parse(sixth.calls[0].body ?? '{}'), { items: ['a'], meta })
+  })
+
+  await test('updating and deleting one row address it by id', async () => {
+    const patched = clientOf({ body: rowJson({ label: '新名字' }) })
+    await patched.client.updateShare('a b/c', { label: '新名字' })
+    assert.equal(patched.calls[0].method, 'PATCH')
+    assert.equal(patched.calls[0].url, 'https://cloud.test/api/v1/shares/a%20b%2Fc')
+    assert.deepEqual(JSON.parse(patched.calls[0].body ?? '{}'), { label: '新名字' })
+    const removed = clientOf({ status: 204 })
+    await removed.client.deleteShare('row-1')
+    assert.equal(removed.calls[0].method, 'DELETE')
+    assert.equal(removed.calls[0].url, 'https://cloud.test/api/v1/shares/row-1')
+    assert.equal(removed.calls[0].body, null)
+  })
+
+  await test('resolving a code is public: no bearer, trimmed, and a shape check', async () => {
+    const { client, calls } = clientOf({
+      body: {
+        code: 'ABCD2345',
+        handle: 'alice',
+        label: '工作台',
+        frozenAt: '2026-12-13T09:30:00.000Z',
+        dshVersion: '0.3.0',
+        revision: 2,
+        itemCount: 2,
+        manifestCount: 5,
+        views: 7,
+        items: [
+          { name: 'a', version: '1.0.0', enabled: true, description: ' 甲 ', stars: 12, downloads: 340 },
+          { name: 'b', version: '2.0.0', enabled: true, stars: -1, downloads: 'lots' },
+        ],
+      },
+    })
+    const resolution = await client.resolveShare('  abcd2345 ')
+    assert.equal(calls[0].method, 'GET')
+    assert.equal(calls[0].url, 'https://cloud.test/api/v1/shares/resolve?code=abcd2345')
+    assert.equal(calls[0].headers.authorization, undefined, 'the public endpoint must not receive a token')
+    assert.equal(resolution.code, 'ABCD2345')
+    assert.equal(resolution.items.length, 2)
+    assert.deepEqual(resolution.items[0], {
+      name: 'a',
+      version: '1.0.0',
+      enabled: true,
+      description: '甲',
+      stars: 12,
+      downloads: 340,
+    })
+    assert.deepEqual(resolution.items[1], { name: 'b', version: '2.0.0', enabled: true })
+    assert.equal('description' in resolution.items[1], false, 'absent metadata stays absent')
+    const empty = clientOf()
+    await assert.rejects(() => empty.client.resolveShare('   '), (error: unknown) => {
+      assert.ok(error instanceof CloudError)
+      assert.equal(error.code, 'validation')
+      assert.equal(error.status, 400)
+      return true
+    })
+    assert.equal(empty.calls.length, 0, 'a blank code is rejected before any request')
+  })
+
+  await test('reporting an install clamps the count to the server range', async () => {
+    const plain = clientOf({ status: 204 })
+    await plain.client.reportShareInstall('row-1')
+    assert.equal(plain.calls[0].method, 'POST')
+    assert.equal(plain.calls[0].url, 'https://cloud.test/api/v1/shares/row-1/installs')
+    assert.deepEqual(JSON.parse(plain.calls[0].body ?? '{}'), { count: 1 })
+    for (const [given, sent] of [[0, 1], [-4, 1], [2.9, 2], [999, 500], [Number.NaN, 1], [Number.POSITIVE_INFINITY, 1]] as Array<[number, number]>) {
+      const run = clientOf({ status: 204 })
+      await run.client.reportShareInstall('row-1', given)
+      assert.deepEqual(JSON.parse(run.calls[0].body ?? '{}'), { count: sent }, 'count ' + given)
+    }
+  })
+
+  await test('a failed call surfaces as a typed error, including Retry-After', async () => {
+    const conflict = clientOf({ status: 409, body: { error: { code: 'conflict', message: 'ten shares already' } } })
+    await assert.rejects(() => conflict.client.createShare({}), (error: unknown) => {
+      assert.ok(error instanceof CloudError)
+      assert.equal(error.code, 'conflict')
+      assert.equal(error.status, 409)
+      assert.equal(error.message, 'ten shares already')
+      return true
+    })
+    const limited = clientOf({ status: 429, body: { error: { code: 'rate_limited', message: 'slow down' } }, headers: { 'retry-after': '7' } })
+    await assert.rejects(() => limited.client.createShare({}), (error: unknown) => {
+      assert.ok(error instanceof CloudError)
+      assert.equal(error.code, 'rate_limited')
+      assert.equal(error.retryAfter, 7)
+      return true
+    })
+    const broken = clientOf({ status: 200, body: { shares: [] } })
+    await assert.rejects(() => broken.client.createShare({}), (error: unknown) => {
+      assert.ok(error instanceof CloudError)
+      assert.equal(error.code, 'internal_error')
+      return true
+    })
+  })
+
+  await test('a share row without an id or code is not a row', async () => {
+    assert.equal(normalizeShareRow(null), null)
+    assert.equal(normalizeShareRow('ABCD2345'), null)
+    assert.equal(normalizeShareRow({ code: 'ABCD2345' }), null)
+    assert.equal(normalizeShareRow({ id: 'row-1' }), null)
+    const closed = normalizeShareRow(rowJson({ enabled: false, url: 'https://dsh.so/s/ABCD2345' }))
+    assert.equal(closed?.enabled, false)
+    assert.equal(closed?.url, null, 'a closed row never advertises a URL')
+    const blank = normalizeShareRow(rowJson({ label: '   ', views: -3, itemCount: '2' }))
+    assert.equal(blank?.label, null)
+    assert.equal(blank?.manifesto, null)
+    assert.equal(blank?.views, 0)
+    assert.equal(blank?.itemCount, 2)
+    const withManifesto = normalizeShareRow(rowJson({ manifesto: '  主编宣言\r\n第二行  ' }))
+    assert.equal(withManifesto?.manifesto, '主编宣言\n第二行')
+    const resolved = normalizeShareResolution({
+      code: 'ABCD2345',
+      handle: 'alice',
+      manifesto: '  这不是一堆插件\r\n是一套工作台  ',
+      items: [{ name: 'a', version: '1.0.0', enabled: true, domain: 'DEV' }],
+    })
+    assert.equal(resolved?.manifesto, '这不是一堆插件\n是一套工作台')
+    assert.equal(resolved?.items[0].domain, 'dev')
+  })
+}

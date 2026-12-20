@@ -36,6 +36,7 @@ const commands = {
   build: [node, ['scripts/build.mjs']],
   'unit-client': [node, ['scripts/test-client.mjs']],
   'unit-host': [node, ['scripts/test-host.mjs']],
+  'bundle-smoke': [node, ['scripts/smoke-load.mjs']],
   'static-css': [node, ['scripts/check-css.mjs']],
   'static-design': [node, ['scripts/check-design.mjs']],
   'bundle-badges': [node, ['scripts/check-badges.mjs']],
@@ -47,6 +48,7 @@ const commands = {
   'source-sort': [node, ['scripts/check-sort-placement.mjs']],
   'source-toolbar': [node, ['scripts/check-toolbar-actions.mjs']],
   'source-topic': [node, ['scripts/check-topic-removed.mjs']],
+  'static-cloud-contract': [node, ['scripts/check-cloud-contract.mjs']],
 }
 
 const stages = [
@@ -54,6 +56,7 @@ const stages = [
   ...(skipBuild ? [] : [{ id: 'build', label: 'Build the browser bundle', timeoutMs: 180000 }]),
   { id: 'unit-client', label: 'Client unit checks', timeoutMs: 120000 },
   { id: 'unit-host', label: 'Host unit checks', timeoutMs: 120000 },
+  { id: 'bundle-smoke', label: 'Built bundle load smoke test', timeoutMs: 90000 },
   { id: 'static-css', label: 'CSS palette and layout checks', timeoutMs: 60000 },
   { id: 'static-design', label: 'Design conformance checks', timeoutMs: 60000 },
   { id: 'bundle-badges', label: 'Bundle badge checks', timeoutMs: 60000 },
@@ -65,6 +68,7 @@ const stages = [
   { id: 'source-sort', label: 'Sort placement checks', timeoutMs: 60000 },
   { id: 'source-toolbar', label: 'Toolbar action checks', timeoutMs: 60000 },
   { id: 'source-topic', label: 'Removed topic checks', timeoutMs: 60000 },
+  { id: 'static-cloud-contract', label: 'Cloud sync client<->server contract', timeoutMs: 60000 },
   ...(live ? [{ id: 'live-api', label: 'Live Host API contract probes', timeoutMs: 90000 }] : []),
 ]
 

@@ -2,6 +2,9 @@
 /**
  * Check the topic-removed default against the real feed.
  *
+ * The default listing is the healthy repositories minus the markets, so a question
+ * about one health state asks with `market=1` to see every entry in that state.
+ *
  * Usage: node scripts/check-topic-removed.mjs
  */
 
@@ -20,19 +23,19 @@ const problems = []
 const total = index.entries.length
 const removed = index.entries.filter((entry) => entry.healthStatus === 'topic-removed').length
 // The default listing is the healthy repositories: deleted, renamed, merged and
-// topic-removed all stay out. The earlier expectation only subtracted topic-removed,
-// which stopped being true when the list moved to the healthy-only default.
+// topic-removed all stay out, and so do the markets, which list this same catalogue.
 const healthy = index.entries.filter((entry) => entry.healthStatus === 'ok').length
+const listed = index.entries.filter((entry) => entry.healthStatus === 'ok' && entry.isMarket !== true).length
 
 const plain = query(index, new URLSearchParams({ limit: '1' }))
 console.log(`entries: ${total}  healthy: ${healthy}  topic-removed: ${removed}`)
-console.log(`default listing total: ${plain.total}`)
+console.log(`default listing total: ${plain.total}  (healthy without the markets: ${listed})`)
 
-if (plain.total !== healthy) {
-  problems.push(`the default listing should be ${healthy}, got ${plain.total}`)
+if (plain.total !== listed) {
+  problems.push(`the default listing should be ${listed}, got ${plain.total}`)
 }
 
-const asked = query(index, new URLSearchParams({ health: 'topic-removed', limit: '1' }))
+const asked = query(index, new URLSearchParams({ health: 'topic-removed', market: '1', limit: '1' }))
 console.log(`explicit topic-removed total: ${asked.total}`)
 if (asked.total !== removed) {
   problems.push(`asking for topic-removed should return ${removed}, got ${asked.total}`)
@@ -40,7 +43,7 @@ if (asked.total !== removed) {
 
 // Filtering on another health state must not let them back in.
 for (const other of ['ok', 'deleted', 'renamed', 'merged']) {
-  const page = query(index, new URLSearchParams({ health: other, limit: '200' }))
+  const page = query(index, new URLSearchParams({ health: other, market: '1', limit: '200' }))
   const leaked = page.entries.filter((entry) => entry.healthStatus === 'topic-removed').length
   if (leaked > 0) problems.push(`filtering on "${other}" leaked ${leaked} topic-removed entries`)
 }

@@ -30,6 +30,7 @@ import {
   feedUrlFor,
 } from '../constants.js'
 import { handle } from '../host/api.js'
+import { hostCloudChecks } from './host-cloud.test.mjs'
 import { FeedStore, applyDelta, deltaMatches, identityDescribes, validateDelta, validateFullFeed } from '../host/feed.js'
 import { DetailStore } from '../host/detail.js'
 import { DISCOVER_INDEX_URLS, ensureDiscoverIndexes, indexSourceKey, mergeIndexSources } from '../host/discover.js'
@@ -467,6 +468,24 @@ test('the status names the DSH release the Host runs', async () => {
   assert.ok(data.dshVersion === null || typeof data.dshVersion === 'string')
 })
 
+test('entries are looked up by npm package name in the order asked', async () => {
+  const built = buildIndex(fullFeed.plugins)
+  const withPkg = built.entries.find((record) => record.packageName !== '')
+  assert.ok(withPkg !== undefined)
+  const response = fakeResponse()
+  const deps = apiDeps([])
+  deps.ensureIndex = () => built
+  const names = encodeURIComponent('missing-plugin,' + withPkg.packageName.toUpperCase())
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/entries?names=' + names, headers: { host: '127.0.0.1:3080' } },
+    response,
+    deps,
+  )
+  assert.equal(response.statusCode, 200)
+  const data = JSON.parse(response.body).data
+  assert.deepEqual(data.entries.map((entry) => entry.id), [withPkg.id])
+})
+
 test('a route that never reads the catalogue does not switch the feed', async () => {
   const asked = []
   const response = fakeResponse()
@@ -622,7 +641,21 @@ test('owner derivation covers the real feed', () => {
  * @returns the hidden count.
  */
 function hiddenByDefault() {
-  return built.entries.filter((entry) => entry.healthStatus !== 'ok').length
+  return built.entries.filter((entry) => entry.healthStatus !== 'ok' || entry.isMarket === true).length
+}
+
+/**
+ * Whether an entry is listed on a page that asks for the markets.
+ *
+ * A search includes them and so does an explicit market=1, which is what the tests
+ * below ask for when they mean the whole catalogue; the default page uses
+ * hiddenByDefault instead.
+ *
+ * @param {any} entry - one index entry.
+ * @returns whether the entry may appear on a page that asks for the markets.
+ */
+function listed(entry) {
+  return entry.healthStatus === 'ok' && entry.isMarket !== true
 }
 
 console.log('topic-removed entries')
@@ -631,11 +664,24 @@ test('they are kept out of the default listing', () => {
   assert.equal(page.total, built.entries.length - hiddenByDefault())
 })
 
+test('the markets are the only entries the default listing holds back', () => {
+  const plain = run({ limit: '1' })
+  const all = run({ limit: '1', market: '1' })
+  const markets = built.entries.filter((entry) => entry.healthStatus === 'ok' && entry.isMarket === true).length
+  assert.ok(markets > 0, 'the catalogue has markets to hide')
+  assert.equal(all.total - plain.total, markets)
+})
+
+test('market=0 hides them even inside a search', () => {
+  const page = run({ q: 'marketplace', market: '0', limit: '50' })
+  assert.ok(page.entries.every((entry) => entry.isMarket !== true))
+})
+
 test('every health state stays queryable by name', () => {
   // There is no switch any more, but the states must not become unreachable: a link
   // that names one gets exactly those entries.
   for (const state of ['deleted', 'renamed', 'merged', 'topic-removed']) {
-    const page = query(built, new URLSearchParams({ health: state, limit: '200' }))
+    const page = query(built, new URLSearchParams({ health: state, limit: '200', market: '1' }))
     assert.equal(
       page.total,
       built.entries.filter((entry) => entry.healthStatus === state).length,
@@ -1165,7 +1211,7 @@ test('topic facets come from the index and are sorted by count', () => {
 test('a topic facet count matches a filtered query', () => {
   const lists = facets(built)
   const top = lists.topics[0]
-  const page = query(built, new URLSearchParams({ topic: String(top.id), limit: '1' }))
+  const page = query(built, new URLSearchParams({ topic: String(top.id), limit: '1', market: '1' }))
   assert.equal(page.total, top.count, 'the facet count must equal the filtered total')
 })
 
@@ -1319,7 +1365,9 @@ test('a kind selection returns exactly those kinds', () => {
   assert.ok(page.total > 0)
   assert.ok(page.entries.every((entry) => entry.kind === 'plugin' || entry.kind === 'ecosystem-plugin'))
 
-  const manual = built.visible.filter((entry) => entry.kind === 'plugin' || entry.kind === 'ecosystem-plugin').length
+  const manual = built.visible.filter(
+    (entry) => (entry.kind === 'plugin' || entry.kind === 'ecosystem-plugin') && listed(entry),
+  ).length
   assert.equal(page.total, manual)
 })
 
@@ -1760,7 +1808,7 @@ test('a level floor returns only that rung and above', () => {
   assert.ok(page.entries.every((entry) => entry.level >= 4))
 
   const manual = built.visible.filter(
-    (entry) => (entry.kind === 'plugin' || entry.kind === 'ecosystem-plugin') && entry.level >= 4,
+    (entry) => (entry.kind === 'plugin' || entry.kind === 'ecosystem-plugin') && entry.level >= 4 && listed(entry),
   ).length
   assert.equal(page.total, manual)
 })
@@ -2122,8 +2170,8 @@ function run(params) {
 
 test('a plain listing is sorted by stars', () => {
   const page = run({ limit: '5' })
-  // `deleted` and `topic-removed` entries are hidden from listings, so the browsing
-  // total is lower than the index size.
+  // `deleted` and `topic-removed` entries are hidden from listings, and so are the
+  // plugin markets, so the browsing total is lower than the index size.
   assert.equal(page.total, built.entries.length - hiddenByDefault())
   assert.equal(page.entries.length, 5)
   for (let index = 1; index < page.entries.length; index += 1) {
@@ -2163,15 +2211,15 @@ test('installable filter drops ecosystem apps', () => {
 })
 
 test('the default listing is exactly the healthy repositories', () => {
-  const page = run({ limit: '1' })
-  const healthy = run({ health: 'ok', limit: '1' })
+  const page = run({ limit: '1', market: '1' })
+  const healthy = run({ health: 'ok', limit: '1', market: '1' })
   // Asking for `ok` now matches the default, because nothing else is listed.
   assert.equal(page.total, healthy.total)
   assert.equal(page.total, built.entries.filter((entry) => entry.healthStatus === 'ok').length)
 })
 
 test('naming a moved state still reaches it', () => {
-  const renamed = run({ health: 'renamed', limit: '1' })
+  const renamed = run({ health: 'renamed', limit: '1', market: '1' })
   assert.ok(renamed.total > 0, 'a renamed repository must stay reachable')
   assert.equal(
     renamed.total,
@@ -2180,7 +2228,7 @@ test('naming a moved state still reaches it', () => {
 })
 
 test('health filter isolates deleted repositories', () => {
-  const page = run({ health: 'deleted', limit: '50' })
+  const page = run({ health: 'deleted', limit: '50', market: '1' })
   // Derived from the fixture: the registry's counts move as it publishes.
   const expected = built.entries.filter((entry) => entry.healthStatus === 'deleted').length
   assert.equal(page.total, expected)
@@ -2331,7 +2379,7 @@ await testAsync('one queued report is a v2 report field for field', async () => 
     assert.equal(report.schemaVersion, 2)
     assert.equal(report.action, 'plugin-add')
     // The generator is this package's identity; the server's allowlist must carry it.
-    assert.equal(report.generator, 'dsh-market-next')
+    assert.equal(report.generator, '@xingcha-lab/dsh-market-next')
     assert.equal(report.generatorVersion, '9.9.9')
     assert.equal(report.context, 'user-install')
     assert.equal(report.installKind, 'git')
@@ -2550,7 +2598,7 @@ await testAsync('a batch never exceeds 100 reports and the backlog drains in ord
         eventId: 'batch-' + index,
         at: '2026-11-22T10:00:00.000Z',
         action: 'plugin-add',
-        generator: 'dsh-market-next',
+        generator: '@xingcha-lab/dsh-market-next',
         generatorVersion: '9.9.9',
         source: { id: '8f3c2f0e-7f5a-4d2e-9c1b-2a6d4e8f0b13', channel: 'market', kind: 'device' },
         context: 'user-install',
@@ -2583,7 +2631,7 @@ await testAsync('a report larger than the body cap is dropped instead of retried
       schemaVersion: 2,
       at: '2026-11-22T10:00:00.000Z',
       action: 'plugin-add',
-      generator: 'dsh-market-next',
+      generator: '@xingcha-lab/dsh-market-next',
       generatorVersion: '9.9.9',
       source: { id: '8f3c2f0e-7f5a-4d2e-9c1b-2a6d4e8f0b13', channel: 'market', kind: 'device' },
       context: 'user-install',
@@ -2770,6 +2818,10 @@ test('a rejected settings write surfaces instead of being swallowed', async () =
   }
   await assert.rejects(ensureDiscoverIndexes(service), /settings-unavailable/u)
 })
+
+console.log('')
+console.log('the account surface')
+await hostCloudChecks(test)
 
 await Promise.all(pending)
 
