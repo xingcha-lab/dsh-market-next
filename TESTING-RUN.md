@@ -177,3 +177,37 @@ zh 首次拉取     200  37,068 条  27,726,389 B  4.4 s  35,401 条摘要  serv
 
 - 15:49 落盘的回退缓存还指向主索引，需要一次刷新才会换成语言 feed。为此客户端补了一条：面板打开时若 `status.language.fallback === true`，静默补一次 `/refresh`（每个面板生命周期一次）。客户端是热加载的，**刷新页面后打开插件市场**即可看到摘要与 `AI` 标。
 - Live 契约（含 LIV-08：`/status?lang=en`）仍未在真实 Host 上跑过：`/dsh-market-next/api` 需要登录 Cookie，agent 浏览器未登录该 Host（会停在「连接到此 Host」页），因此无法从测试侧直接请求；由 Host 侧日志/端到端 FeedStore 运行代替。
+## 7. 作者原文优先的描述策略补回（2026-12-21）
+
+需求：卡片 / 列表 / 作者页 / 详情显示「读者能读的那一份」——作者的 `description` 若正是面板当前语言就直接用原文，只有作者没写这门语言时才用该语言 feed 的 `summary` 补位，补位才挂 `AI` 标。
+
+### 改动
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/plugin/blurb.ts` | `blurbOf(entry, lang = getLang())`：`descriptionLanguages(description)[lang]` 为真时返回作者原文（`ai: false`）；否则摘要补位（`ai: true`）；两者都没有时回退 `description`；原文与摘要都做 trim |
+| `src/plugin/detail.tsx` | 只显示原文时不再渲染空的「作者原文」段：`entry.description.trim() !== ''` 才渲染，且输出 trim 后的文本 |
+| `scripts/client-checks.ts` | 新增 6 条取文测试：同语言用原文、跨语言用摘要、双语原文不被替换、默认跟随 `getLang()`、描述语言识别（含 URL 中立）、无摘要与空摘要回退 |
+| `design.md`、`REQUIREMENTS.md`(FR-51)、`TESTING.md`(FEED-03 / 04 / 04b / 09)、`README.md` / `README.en.md` / `README.ja.md`、`RECOVERY.md`、`src/styles/market.css` 注释 | 把「摘要优先」的旧表述统一改成「作者原文优先 + 摘要只补缺失语言」 |
+
+### 自动化
+
+```
+node scripts/validate.mjs
+typecheck / build     通过（client.js 976.2 KiB）
+Client checks         299 passed, 0 failed
+Host checks           232 passed, 0 failed
+static-css / design / bundle / source  通过
+Validation            15/17 stages（source-health、static-cloud-contract 失败见下）
+```
+
+两个失败与本次改动无关：`source-health` 断言的是 CDN 当日条目计数（33258 条 vs 断言里的 30161 条健康条目），属线上数据漂移；`static-cloud-contract` 是 dsh-market 与 dsh.so 站点两份 `src/shared/*` 副本已漂移（install-command / share-card-render / 分享页缺安装块），属既有问题。
+
+### 行为对照
+
+| 条目 | zh 面板 | en 面板 |
+| --- | --- | --- |
+| 中文原文 + 中文摘要 | 作者原文，无 `AI` 标 | 英文摘要补位，带 `AI` 标，详情页下方保留「作者原文」 |
+| 英文原文 + 英文摘要 | 中文摘要补位，带 `AI` 标 | 作者原文，无 `AI` 标 |
+| 中英双语原文 + 任意摘要 | 作者原文 | 作者原文 |
+| 只有原文、没有摘要 | 原文（有该语言时）/ 原文兜底 | 同左 |

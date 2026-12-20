@@ -2417,10 +2417,9 @@
 /*
  * The author's own text under a summary.
  *
- * The detail page shows the language feed's summary first because it is the display copy
- * for this language, then the author's original underneath: a summary is written by the
- * registry, and hiding the words it summarises would make the sheet less honest than the
- * feed it reads.
+ * The detail page shows the author's original underneath a summary only when the summary
+ * stood in for copy written in the other language: the registry's summary is a fill-in, and
+ * hiding the words it summarises would make the sheet less honest than the feed it reads.
  */
 .dsh-market-next--app .dsh-market-next__detail-raw {
   margin: 12px 0 0;

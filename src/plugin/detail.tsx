@@ -349,9 +349,9 @@ export function DetailView({
   const license = payload?.registry?.license ?? null
 
   /*
-   * "What it does" is written from the entry's copy, sentence by sentence: the reference
-   * fills this block with authored copy, and the only authored copy we hold is the language
-   * feed's summary (or, without one, the author's own description).
+   * "What it does" is written from the entry's copy, sentence by sentence: that copy is the
+   * author's own words whenever they are written in the reader's language, and the language
+   * feed's summary only when the author wrote in the other one.
    */
   const blurb = blurbOf(entry)
   const sentences = sentencesOf(blurb.text)
@@ -469,11 +469,11 @@ export function DetailView({
           {blurb.text === '' ? t('noDescription') : blurb.text}
         </p>
 
-        {/* The summary is the registry's copy, so the author's own text stays readable. */}
-        {blurb.ai && entry.description !== '' && (
+        {/* A summary stood in for the other language, so the author's original stays readable. */}
+        {blurb.ai && entry.description.trim() !== '' && (
           <p className="dsh-market-next__detail-raw">
             <span className="dsh-market-next__detail-raw-label">{t('authorOriginal')}</span>
-            {entry.description}
+            {entry.description.trim()}
           </p>
         )}
 

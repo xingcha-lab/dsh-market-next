@@ -301,14 +301,15 @@ npm 快捷入口：
 | --- | --- | --- | --- | --- |
 | FEED-01 | 按语言取数 | zh 面板打开目录 | 请求带 `lang=zh`，Host 读 `plugins-index.zh.json` | host |
 | FEED-02 | 切换语言 | 顶栏语言按钮 → English | 列表/精选/详情换成英文摘要，请求带 `lang=en` | client/manual |
-| FEED-03 | 摘要优先 | 条目带 `summary` | 卡片与详情显示摘要，行首有 `AI` 标 | client/manual |
-| FEED-04 | 无摘要回退 | 条目无 `summary` | 显示作者原文，没有 `AI` 标 | client |
+| FEED-03 | 作者原文优先 | 条目的 `description` 是当前语言，同时带 `summary` | 卡片与详情显示作者原文，没有 `AI` 标，也不出现摘要 | client |
+| FEED-04 | 摘要补位 | 条目的 `description` 不是当前语言，带 `summary` | 显示该语言摘要，行首有 `AI` 标；详情页下方保留「作者原文」一段 | client/manual |
+| FEED-04b | 无摘要回退 | 条目无 `summary` | 显示作者原文，没有 `AI` 标 | client |
 | FEED-05 | 语言 feed 不可用 | CDN 404 | 回退主索引，`status.language.fallback=true`，页面不报错，显示作者原文并在下次打开时自动补刷 | host/manual |
 | FEED-06 | 自动切回 | 语言 feed 上线后再刷新 / 再打开面板 | 下一次刷新（或面板打开时的补刷）切到语言 feed，无需重启或升级 | host/manual |
 | FEED-07 | delta 隔离 | 语言 feed 已缓存 | 刷新不请求 delta | host |
 | FEED-08 | 缓存隔离 | 切语言再切回 | 第二次读本地缓存，不重复下载 | host |
 | FEED-11 | 缓存清理 | 回退后语言 feed 上线并刷新 | 主索引缓存被删除，只留语言 feed | host |
-| FEED-09 | 详情原文 | 打开带摘要的详情 | 摘要 + 「作者原文」两段都在 | manual |
+| FEED-09 | 详情原文 | 打开摘要补位的详情 / 打开原文即当前语言的详情 | 前者摘要 + 「作者原文」两段都在；后者只有原文一段，不重复 | manual |
 | FEED-10 | 搜索 | 搜只有摘要里出现的词 | 命中该条目 | host |
 
 ### 7.13 Live 契约（LIV，--live）

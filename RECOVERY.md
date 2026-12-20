@@ -27,7 +27,7 @@
 | `src/plugin/panel.tsx` | **回退到 Gitee 基线**（2038 行） | 还原版 1074/2118 行，尾部 JSX 整段缺失，无法编译；新版头部已存 `.recovered/` |
 | `src/plugin/detail.tsx` | 回退到基线（1058 行） | 还原版 1046/1058 行，548 行处结构损坏 |
 | `scripts/client-checks.ts` | 回退到基线（2453 行） | 还原版 1175/2479 行，628 行处把一个测试体拼进了数组字面量 |
-| `src/plugin/blurb.ts` | 保留新版（`sentencesOf` / `editorialReasonOf` / `descriptionLanguages` 都在），但把 `blurbOf` 恢复成**摘要优先** | 基线测试断言「有摘要就用摘要」，与新版「作者原文优先」冲突；新版测试文件恰好是损坏的那一个，无法验证新语义 |
+| `src/plugin/blurb.ts` | 本轮先按基线恢复成**摘要优先**，随后在 `3f6976f` 改回**作者原文优先**（同语言用原文、摘要只补缺失语言），并补齐对应 client 测试 | 恢复当时基线测试断言「有摘要就用摘要」，与新版语义冲突且新版测试文件损坏；语义与测试后来已一并补回并通过（299 client + 232 host） |
 | `src/api/cloud-types.ts`、`src/plugin/account-data.ts` | 去掉尾部多余的 `}` | 拼接尾巴 |
 | `src/plugin/install-batch.ts:79` | `ok médio? no: 0` → `ok: 0` | 损坏行 |
 | `host/npm.js` | 删除末尾多余的 `}` | 动态 `import()` 才能加载 |
