@@ -201,6 +201,17 @@ const DICT: Record<string, Entry> = {
   verdictCautionInstall: { zh: '建议谨慎安装', en: 'Install with care' },
   verdictRiskUnknown: { zh: '安全等级待定', en: 'Security level pending' },
   verdictRepoGone: { zh: '仓库已删除', en: 'Repository deleted' },
+  /*
+   * A ranked row the catalogue does not list.
+   *
+   * The page shows what the board publishes, and a board is not a verification: claiming
+   * "safe" would assert a check that never ran, so the band names the source instead.
+   */
+  verdictRankOnly: { zh: '榜单收录，未经安装验证', en: 'On the leaderboard, not install-verified' },
+  verdictRankOnlyNote: {
+    zh: 'dsh.so 索引里没有这个包，本页数据来自榜单（标题、Star、下载与风险标签），没有安装命令与验证记录。',
+    en: 'The dsh.so index does not list this package, so this page shows the leaderboard figures (title, stars, downloads, risk labels) and no install command or verification record.',
+  },
   timesUnit: { zh: '次', en: '' },
   securityCheck: { zh: '安全检查', en: 'Security' },
   updatedAgo: { zh: '{when}有更新', en: 'Updated {when}' },
@@ -313,6 +324,7 @@ const DICT: Record<string, Entry> = {
   popular: { zh: '最热门', en: 'Popular' },
   az: { zh: '名称 A–Z', en: 'A–Z' },
   verified: { zh: '验证最高', en: 'Verified' },
+  riskSort: { zh: '风险低→高', en: 'Lowest risk first' },
 
   // toolbar
   searchPlaceholder: { zh: '搜索插件、作者、标签…', en: 'Search plugins, authors, topics…' },
@@ -336,6 +348,13 @@ const DICT: Record<string, Entry> = {
   dataUpdatedAt: { zh: '更新于 {time}', en: 'Updated {time}' },
   refreshing: { zh: '刷新中…', en: 'Refreshing…' },
   refreshList: { zh: '重新读取已安装列表', en: 'Reload the installed list' },
+  /** A refresh that failed after a cached catalogue was already on screen. */
+  refreshFailed: {
+    zh: '刷新失败：{msg}。正在显示上次缓存的数据。',
+    en: 'Refresh failed: {msg}. Showing the last cached data.',
+  },
+  /** The 24-hour staleness marker, carrying how old the cache is. */
+  dataMayBeStale: { zh: '数据可能过期（{when}）', en: 'Data may be stale ({when})' },
 
   // facet groups
   /** The ladder measures installability; naming it "verification" read as a trust score. */
@@ -394,6 +413,17 @@ const DICT: Record<string, Entry> = {
   builtInBadge: { zh: '内置', en: 'Built in' },
   localLink: { zh: '本地链接', en: 'Local link' },
   unmanaged: { zh: '不受管理', en: 'Unmanaged' },
+  /** Why a bundle cannot be managed from this panel; the reason is the whole explanation. */
+  unmanagedExternal: {
+    zh: '该插件由 profile 之外管理，面板无法启用或停用它。',
+    en: 'Managed outside the profile; this panel cannot enable or disable it.',
+  },
+  unmanagedUnaddressable: {
+    zh: 'profile 补丁无法定位该插件，面板无法启用或停用它。',
+    en: 'The profile patch cannot address it; this panel cannot enable or disable it.',
+  },
+  /** A bundle row whose Loader entry failed to start. */
+  fiberFailed: { zh: '启动失败', en: 'Failed to start' },
 
   // installed view
   installedUnavailable: { zh: '已安装列表暂时不可用', en: 'The installed list is unavailable' },
@@ -440,6 +470,8 @@ const DICT: Record<string, Entry> = {
   securityStatus: { zh: '安全状态', en: 'Security scan' },
   noInstallCommand: { zh: '无安装命令（生态应用）', en: 'No install command (ecosystem app)' },
   installCommand: { zh: '安装命令', en: 'Install command' },
+  /** The label over a leaderboard-only entry's install target, which is not a command. */
+  installPackage: { zh: '安装包', en: 'Install package' },
   installCommandHint: {
     zh: '终端里直接运行；与下面的安装按钮是同一份 spec。',
     en: 'Run it in a terminal; it is the same spec the Install button uses.',
@@ -687,6 +719,14 @@ const DICT: Record<string, Entry> = {
   riskUnknown: { zh: '尚未扫描', en: 'Not scanned yet' },
   installedVersion: { zh: '已安装 {v}', en: 'Installed {v}' },
   detailFailed: { zh: '无法读取 dsh.so 记录：{msg}', en: 'Could not read the dsh.so record: {msg}' },
+  detailReading: { zh: '正在读取 dsh.so 记录…', en: 'Reading the dsh.so record…' },
+  detailNoRecord: { zh: '该插件在 dsh.so 无详情记录。', en: 'dsh.so has no detail record for this plugin.' },
+  detailRetry: { zh: '重试', en: 'Retry' },
+  /* The three notes dsh.so publishes about its own data, reproduced verbatim. */
+  disclaimerScan: { zh: '自动扫描，非人工审计', en: 'Automated scanning, not a manual audit' },
+  disclaimerCommunity: { zh: '独立社区注册表，不代表官方背书', en: 'An independent community registry, not an official endorsement' },
+  disclaimerStatic: { zh: '静态扫描可能遗漏', en: 'Static scanning can miss things' },
+  disclaimerHow: { zh: '查看验证方法', en: 'How verification works' },
   installVerification: { zh: '安装验证', en: 'Install verification' },
   installLevel: { zh: '安装级别', en: 'Install level' },
   githubStar: { zh: 'GitHub Star', en: 'GitHub stars' },
@@ -749,6 +789,8 @@ const DICT: Record<string, Entry> = {
     en: 'declares no dsh.bundle, so the official manager cannot install it; dsh.so blocks it at the L3 install spec and it never reaches L5 runtime testing',
   },
   levelUnrated: { zh: '未评级', en: 'Unrated' },
+  /** The rung cell for a leaderboard-only entry: the index never rated it. */
+  levelNotInIndex: { zh: '索引未收录', en: 'Not in the index' },
 
   // confirmation dialogs
   confirmInstallTitle: { zh: '安装 {name}？', en: 'Install {name}?' },
@@ -1222,6 +1264,37 @@ const DICT: Record<string, Entry> = {
   shareSelectManifestoHint: { zh: '写一句推荐理由（可选，48 字以内）', en: 'One line on why you recommend it (optional, up to 48 chars)' },
   shareManifestoTooLong: { zh: '推荐语最多 48 个字。', en: 'The recommendation is limited to 48 characters.' },
   shareNameTooLong: { zh: '名称最多 40 个字。', en: 'The name is limited to 40 characters.' },
+  shareCopyTitle: { zh: '推荐文案', en: 'Card copy' },
+  shareCopyHint: { zh: '每张卡可写一句钩子和一段推荐理由，分享页会原样展示。', en: 'Give each card a hook and a recommendation; the share page shows them as written.' },
+  shareCopyFilled: { zh: '已写 {n} 张', en: '{n} written' },
+  shareCopyAiLabel: { zh: 'AI 生成文案', en: 'AI copy' },
+  shareCopyAiTitle: { zh: '文案助手', en: 'Copy assistant' },
+  shareCopyAiDsh: { zh: 'DSH 当前模型', en: 'DSH model' },
+  shareCopyAiCustom: { zh: '自定义接口', en: 'Custom endpoint' },
+  shareCopyAiCustomHint: { zh: '使用账号页配置的 OpenAI 兼容接口生成。', en: 'Generates through the OpenAI-compatible endpoint configured in Account.' },
+  shareCopyAiDshHint: { zh: '推荐使用你正在用的 DSH 模型，授权后只把插件资料发出去。', en: 'Recommended: your current DSH model. Only the plugin facts are sent.' },
+  shareCopyAiConsent: { zh: '我授权本次调用 DSH 当前模型（{model}）', en: 'I authorize this one call to the current DSH model ({model})' },
+  shareCopyAiConsentFirst: { zh: '先勾选授权，再生成文案。', en: 'Authorize the model before generating.' },
+  shareCopyAiNoKey: { zh: '还没有可用的文案模型。可在账号页配置自定义接口，或使用 DSH 当前模型。', en: 'No copy model yet. Configure a custom endpoint in Account, or use the current DSH model.' },
+  shareCopyAiUnavailable: { zh: '暂不可用', en: 'Unavailable' },
+  shareCopyAiLoading: { zh: '正在读取模型配置…', en: 'Reading model settings…' },
+  shareCopyAiTimeout: { zh: '生成超时，稍后再试。', en: 'Generation timed out. Try again.' },
+  shareCopyAiBadOutput: { zh: '模型返回的文案不合规，请重试。', en: 'The model returned copy that did not fit. Try again.' },
+  shareCopyAiFailed: { zh: '生成失败：{msg}', en: 'Generation failed: {msg}' },
+  shareCopyAiDone: { zh: '已生成「{name}」的文案', en: 'Copy ready for {name}' },
+  shareCopyAiDoneAll: { zh: '已生成 {n} 张卡的文案', en: 'Copy ready for {n} cards' },
+  shareCopyAiRewrite: { zh: 'AI 写这一张', en: 'Write this card' },
+  shareCopyAiRewriteAll: { zh: 'AI 写全部 {n} 张', en: 'Write all {n} cards' },
+  shareCopyAiWorking: { zh: '正在生成…', en: 'Writing…' },
+  shareCopyAiProgress: { zh: '正在生成 {done}/{total}', en: 'Writing {done}/{total}' },
+  shareCopySourceAi: { zh: 'AI 生成', en: 'AI' },
+  shareCopySourceManual: { zh: '手动修改', en: 'Edited' },
+  shareCopySourceTemplate: { zh: '模板自动', en: 'Template' },
+  shareCopySourceHere: { zh: '当前：{source}', en: 'Source: {source}' },
+  shareCopyEmpty: { zh: '先选择插件，再写推荐文案。', en: 'Pick plugins first, then write their copy.' },
+  shareCopyClear: { zh: '清空', en: 'Clear' },
+  shareCopyHookLabel: { zh: '钩子（卡片标题）', en: 'Hook (card title)' },
+  shareCopyReasonLabel: { zh: '推荐理由', en: 'Why recommend it' },
   shareMenu: { zh: '更多操作', en: 'More actions' },
   shareCopyCommand: { zh: '复制安装命令', en: 'Copy install command' },
   shareCopied: { zh: '已复制', en: 'Copied' },

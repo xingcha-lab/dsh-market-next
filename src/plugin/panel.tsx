@@ -25,8 +25,8 @@ import {
 import { PANEL_ID, PUBLISH_URL } from '../../constants.js'
 import { withDshUtm } from './links'
 import { activeFilterCount, DEFAULT_KINDS, DEFAULT_LEVELS, isWorkbench, type QueryState } from '../api/query-state'
-import { isSelfBundle, type MarketController } from './controller'
-import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh, useEntries, useListing, useRefresh, useStatus, useUpdatedAt } from './data'
+import { isSelfBundle, type MarketController, type PluginInventoryEntry } from './controller'
+import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh, useEntries, useInstalledOwners, useListing, useRefresh, useStatus, useUpdatedAt } from './data'
 import { useFavorites } from './favorites'
 import { bootReleaseVersion } from './runtime'
 import { useInfiniteScroll } from './infinite'
@@ -84,7 +84,7 @@ import { readHash, setPanelActive, subscribeHash, writeHash } from './hash'
 import { DEFAULT_SETTINGS, loadSettings, registryOption, saveSettings, type InstallSettings } from './settings'
 import { SettingsSheet } from './settings-sheet'
 import { titleFromSpec } from './spec-title'
-import { domainLabel, getLang, saveLang, setLang, t, type Lang } from '../i18n'
+import { domainLabel, formatRelative, getLang, saveLang, setLang, t, type Lang } from '../i18n'
 
 /** How long a bundle list stays reusable across panel mounts. */
 const BUNDLE_CACHE_TTL_MS = 30_000
@@ -259,6 +259,13 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   const [bundles, setBundles] = useState<BundleInfo[]>([])
   const [bundlesLoading, setBundlesLoading] = useState(true)
   const [bundlesError, setBundlesError] = useState<string | null>(null)
+  /**
+   * The live Loader entries behind those bundles, keyed by entry id.
+   *
+   * `undefined` means this Host did not report them; the installed page then keeps row
+   * switches read-only rather than guessing an enablement it cannot address.
+   */
+  const [plugins, setPlugins] = useState<ReadonlyMap<string, PluginInventoryEntry> | undefined>(undefined)
   /** Direct profile dependencies that are not profile layers (ecosystem installs). */
   const [plainDeps, setPlainDeps] = useState<PlainDependency[]>([])
   /** Catalogue entries matched to those dependencies, for cards and the installed view. */
@@ -326,7 +333,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
    */
   const runtimeVersion = status?.dshVersion ?? bootReleaseVersion()
   const { state: listing, showMore, retry } = useListing(query, listToken)
-  const { refreshing, refresh } = useRefresh()
+  const { refreshing, refresh, error: refreshError } = useRefresh()
   /** Local bookmarks; the saved view reads their entries from the Host by id. */
   const favorites = useFavorites()
   const saved = useEntries(favorites.ids)
@@ -451,6 +458,34 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     }
   }, [controller, loadPlainDependencies])
 
+  /**
+   * Read the live Loader entries.
+   *
+   * The inventory answers a different question from the bundle list — which plugin rows
+   * are running, and which failed to start — so it is read separately and a Host without
+   * the endpoint simply leaves the rows read-only.
+   */
+  const refreshPlugins = useCallback(async () => {
+    if (!controller.available) return
+    try {
+      const entries = await controller.listPlugins()
+      setPlugins(new Map(entries.map((entry) => [entry.entryId, entry])))
+    } catch {
+      setPlugins(undefined)
+    }
+  }, [controller])
+
+  /** Patch one row's switch without rebuilding the whole map on every render. */
+  const setPluginState = useCallback((entryId: string, enabled: boolean) => {
+    setPlugins((current) => {
+      const existing = current?.get(entryId)
+      if (current === undefined || existing === undefined) return current
+      const next = new Map(current)
+      next.set(entryId, { ...existing, enabled })
+      return next
+    })
+  }, [])
+
   const loadBundles = useCallback(async (options: { force?: boolean } = {}) => {
     /*
      * The bundle list costs the Host about 2.5 seconds: it scans every package in the
@@ -465,6 +500,9 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
       setBundles(cached)
       setBundlesError(null)
       setBundlesLoading(false)
+      // The cached package list skips the slow scan, but the inventory is cheap and
+      // decides whether each row can be switched, so it is re-read in the background.
+      void refreshPlugins()
       return
     }
     if (!controller.available) {
@@ -476,7 +514,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     }
     setBundlesLoading(true)
     try {
-      const list = await controller.listBundles()
+      const [list] = await Promise.all([controller.listBundles(), refreshPlugins()])
       bundleCache.set(list)
       setBundles(list)
       setBundlesError(null)
@@ -485,7 +523,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     } finally {
       setBundlesLoading(false)
     }
-  }, [controller])
+  }, [controller, refreshPlugins])
 
   // The change listener calls through this ref, so it never needs the loader in its deps.
   useEffect(() => {
@@ -973,11 +1011,20 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         return
       }
       setWorking(bundle.name)
-      setBundles((current) => current.map((item) => (item.name === bundle.name ? { ...item, enabled } : item)))
+      const applyEnabled = (next: boolean) =>
+        setBundles((current) => current.map((item) => (item.name === bundle.name ? { ...item, enabled: next } : item)))
+      applyEnabled(enabled)
       try {
-        report(await controller.setEnabled(bundle.name, enabled), `${enabled ? 'Enable' : 'Disable'} ${bundle.name}`)
+        const result = await controller.setEnabled(bundle.name, enabled)
+        report(result, `${enabled ? 'Enable' : 'Disable'} ${bundle.name}`)
+        /*
+         * A refused switch is not a thrown error: the Host answers `overridden` or
+         * `failed` and reports the state it kept. The switch follows the Host, never the
+         * click — a switch that stays on after a refused disable is a lie about the profile.
+         */
+        if (result.application === 'overridden' || result.application === 'failed') applyEnabled(!enabled)
       } catch (error: unknown) {
-        setBundles((current) => current.map((item) => (item.name === bundle.name ? { ...item, enabled: !enabled } : item)))
+        applyEnabled(!enabled)
         setToast({ text: t('changeFailed', { msg: reasonOf(error) }), tone: 'danger' })
       } finally {
         setWorking(null)
@@ -985,6 +1032,30 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
       }
     },
     [controller, loadBundles, report],
+  )
+
+  /**
+   * Switch one Loader entry.
+   *
+   * Rows share a package but not a fate: switching off `my-plugin/http` leaves
+   * `my-plugin/ui` running. The optimistic flip is the same one the bundle switch uses,
+   * including its rollback, so a refused change never leaves the panel claiming success.
+   */
+  const runTogglePlugin = useCallback(
+    async (entryId: string, label: string, enabled: boolean) => {
+      setPluginState(entryId, enabled)
+      try {
+        const result = await controller.setPluginEnabled(entryId, enabled)
+        report(result, `${enabled ? 'Enable' : 'Disable'} ${label}`)
+        if (result.application === 'overridden' || result.application === 'failed') setPluginState(entryId, !enabled)
+      } catch (error: unknown) {
+        setPluginState(entryId, !enabled)
+        setToast({ text: t('changeFailed', { msg: reasonOf(error) }), tone: 'danger' })
+      } finally {
+        await refreshPlugins()
+      }
+    },
+    [controller, refreshPlugins, report, setPluginState],
   )
 
   const confirmNow = useCallback(
@@ -1132,6 +1203,21 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     },
     [bundleForEntry, plainByName],
   )
+
+  /**
+   * Publisher avatars for every installed row, keyed by package name.
+   *
+   * `BundleInfo` carries no repository, so a registry install (`pkg@1.2.3`) whose name
+   * is unscoped showed only its initial tile even though the very same plugin has an
+   * avatar on the discovery cards. The Host reads each installed copy's own manifest
+   * (scope, then repository), which also covers plugins the index has no entry for —
+   * the installed and updates views share the one map.
+   */
+  const installedNames = useMemo(
+    () => Array.from(new Set(bundles.map((bundle) => bundle.name.toLowerCase()))).sort(),
+    [bundles],
+  )
+  const installedAvatars = useInstalledOwners(installedNames)
 
   /*
    * The featured strip is dsh.so's editorial list, not a recommendation of our own.
@@ -1398,12 +1484,22 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   // The Workbench entry is the only destination whose list needs a sentence of context:
   // a category row is self-explanatory, a shortcut into one less so.
   const workbenchHint = isWorkbench(query) ? t('navWorkbenchHint') + ' · ' : ''
+  /*
+   * A cache past its age floor is still good data, so it stays on screen — but the line
+   * has to say how old it is, or yesterday's index reads as today's (FR-27). A bare
+   * 「已过期」 used to sit in a place nobody read; the age goes with the count.
+   */
+  const staleNote =
+    status !== null && status.stale && status.savedAt > 0
+      ? ' · ' + t('dataMayBeStale', { when: formatRelative(status.savedAt) })
+      : ''
   const sectionMeta =
     workbenchHint +
     t('pluginCount', { n: total.toLocaleString() }) +
     ' · ' +
     (generatedAt === null ? t('noDataYet') : t('indexOf', { date: generatedAt.slice(0, 10) })) +
-    (savedClock === null ? '' : ' · ' + t('dataUpdatedAt', { time: savedClock }))
+    (savedClock === null ? '' : ' · ' + t('dataUpdatedAt', { time: savedClock })) +
+    staleNote
   const sortValue = SORT_CHOICES.some((choice) => choice.id === query.sort) ? query.sort : 'quality'
 
   return (
@@ -1520,6 +1616,25 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
               </div>
             )}
 
+            {/*
+             * A revalidation that failed must not read as a successful one: the cached
+             * numbers stay on screen, and this bar says they are the old ones and offers
+             * the same request again (FR-26).
+             */}
+            {refreshError !== null && (
+              <div className="dsh-market-next__notice dsh-market-next__notice--danger" role="alert">
+                <span>{t('refreshFailed', { msg: refreshError })}</span>
+                <button
+                  type="button"
+                  className="dsh-market-next__button"
+                  disabled={refreshing}
+                  onClick={() => void doRefresh(true, false)}
+                >
+                  {refreshing ? t('loading') : t('retry')}
+                </button>
+              </div>
+            )}
+
             {statusError !== null && (
               <div className="dsh-market-next__notice dsh-market-next__notice--danger" role="alert">
                 {t('apiUnreachable', { msg: statusError })}
@@ -1553,6 +1668,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                 <InstalledView
                   bundles={bundles}
                   plain={plainCatalogue}
+                  avatars={installedAvatars}
                   onOpenPlain={openEntry}
                   loading={bundlesLoading}
                   error={bundlesError}
@@ -1572,6 +1688,8 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                   onBrowse={() => navigate('discover')}
                   needle={installedNeedle}
                   working={working}
+                  plugins={plugins}
+                  onTogglePlugin={(entryId, label, enabled) => void runTogglePlugin(entryId, label, enabled)}
                 />
               </>
             )}
@@ -1580,6 +1698,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
               <>
                 <UpdatesView
                   items={updatesVisible}
+                  avatars={installedAvatars}
                   checking={updates.checking}
                   checked={updates.checked}
                   error={updates.error}

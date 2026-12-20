@@ -29,6 +29,27 @@ export interface PluginVersion {
 /** A version-looking token, `v` optional: `1.4.2`, `0.1.0-rc.10`, `2.9.0+build.7`. */
 const SEMVER = /v?(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)/
 
+/**
+ * Whether the text after an `@` names a set of versions rather than one version.
+ *
+ * `^1.0.0`, `~1.2.3`, `>=2.0.0`, `1.0.0 - 2.0.0` and `1.0.0 || 2.0.0` all contain a
+ * version-shaped token, so the plain pattern above would report the first member as a
+ * pin the spec never made. A range means "whatever resolves", which is what this
+ * module already says for a dist-tag.
+ *
+ * @param tail - the text after the last `@` of a spec.
+ * @returns whether it names a range (or a dist-tag, which matches nothing).
+ */
+export function isRangeSpec(tail: string): boolean {
+  if (tail === '') return true
+  // An operator prefix is the common shape: ^, ~, >, <, =, * .
+  if (/^[\^~><=*]/.test(tail)) return true
+  // A union, or one of the two space-separated window spellings.
+  if (tail.includes('||') || tail.includes(' - ')) return true
+  // A version never contains whitespace.
+  return /\s/.test(tail)
+}
+
 const UNKNOWN: PluginVersion = { kind: 'unknown', value: null, ref: null }
 const FLOATING: PluginVersion = { kind: 'floating', value: null, ref: null }
 
@@ -69,6 +90,11 @@ export function versionInSpec(spec: string | null | undefined): PluginVersion | 
   if (at <= 0) return FLOATING
 
   const tail = text.slice(at + 1).trim()
+  /*
+   * A range is not a version: rendering `^1.0.0` as `v1.0.0` claims a pin the publisher
+   * never made, and the copy on disk can be any member of that set.
+   */
+  if (isRangeSpec(tail)) return FLOATING
   const match = SEMVER.exec(tail)
   if (match !== null) return { kind: 'pinned', value: match[1], ref: null }
   // A dist-tag (`@next`) or a bare range still means "whatever that resolves to".

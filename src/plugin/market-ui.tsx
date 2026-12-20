@@ -14,7 +14,8 @@ import { WORKBENCH_DOMAIN, type FacetValue, type MarketEntry } from '../api/type
 import { compact, domainLabel, formatDate, levelLabel, riskLabel, scopeDetail, t, type Lang } from '../i18n'
 import { installedVersionOf, resolvePluginVersion } from './plugin-version'
 import { scopeOf } from './version-scope'
-import { AiSummaryTag, EditorialTag, PluginAvatar, PluginTile, VersionTag } from './badges'
+import { AiSummaryTag, EditorialTag, PluginAvatar, VersionTag } from './badges'
+import { ownerOfName } from './installed'
 import { blurbOf, editorialReasonOf } from './blurb'
 import { FeedbackMenu } from './feedback-menu'
 import { licenceIdOf, licenceNameOf, licenceUrlOf } from './links'
@@ -68,6 +69,9 @@ export const SORT_CHOICES: SortChoice[] = [
   { id: 'relevance', key: 'bestMatch' },
   { id: 'name', key: 'az' },
   { id: 'level', key: 'verified' },
+  // The Host already orders by `risk` (lowest risk first, then stars); the control was
+  // the only thing missing, so the option is a label rather than new machinery.
+  { id: 'risk', key: 'riskSort' },
 ]
 
 /**
@@ -1343,6 +1347,7 @@ export function SkeletonMarketCard() {
  */
 export function UpdatesView({
   items,
+  avatars,
   checking,
   checked,
   error,
@@ -1351,6 +1356,15 @@ export function UpdatesView({
   working,
 }: {
   items: UpdateCheck[]
+  /**
+   * Publisher owners by lowercase package name.
+   *
+   * A row used to show only its initial tile: unlike a card, it has no catalogue entry
+   * behind it, since an update can exist for a package the index never listed. The panel
+   * hands down the same owner map the installed view uses, and an unknown name keeps the
+   * tile.
+   */
+  avatars?: ReadonlyMap<string, string>
   checking: boolean
   checked: boolean
   error: string | null
@@ -1400,7 +1414,13 @@ export function UpdatesView({
         <div className="dsm-updates">
           {items.map((item) => (
             <div key={item.name} className="dsm-update-row">
-              <PluginTile id={item.name} name={item.name} alias={item.name} size={36} />
+              <PluginAvatar
+                id={item.name}
+                name={item.name}
+                alias={item.name}
+                owner={ownerOfName(item.name, avatars)}
+                size={36}
+              />
               <div className="dsm-update-body">
                 <div className="dsm-update-name" title={item.name}>{item.name}</div>
                 <div className="dsm-update-versions">

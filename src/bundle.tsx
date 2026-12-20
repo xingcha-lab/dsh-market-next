@@ -168,6 +168,8 @@ export function apply(ctx: ClientContext): void {
     cancelInstall: (requestId) => live.cancelInstall(requestId),
     remove: (name) => live.remove(name),
     setEnabled: (name, enabled) => live.setEnabled(name, enabled),
+    listPlugins: () => live.listPlugins(),
+    setPluginEnabled: (entryId, enabled) => live.setPluginEnabled(entryId, enabled),
     listVersions: (name) => live.listVersions(name),
     updateBundle: (name, version) => live.updateBundle(name, version),
   }

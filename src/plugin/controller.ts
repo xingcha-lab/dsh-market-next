@@ -40,6 +40,24 @@ export interface InstallLogChunk {
   readonly exitCode?: number | null
 }
 
+/**
+ * One Loader entry the profile runs.
+ *
+ * A bundle is a package; an entry is one switchable plugin row inside it, which is why
+ * the installed page needs both: the bundle list says what is installed, this says what
+ * is running and whether it started.
+ */
+export interface PluginInventoryEntry {
+  entryId: string
+  moduleName: string
+  /** Effective enablement, including disabled ancestor groups. */
+  enabled: boolean
+  /** `pending`, `loading`, `active`, `failed` or `unloading`; null with no live fiber. */
+  fiberPhase: string | null
+  /** The startup failure message, when this entry's fiber failed. */
+  diagnostic?: string
+}
+
 /** The shipped Remote namespace this plugin drives. */
 export interface PluginManagerRemote {
   /**
@@ -54,6 +72,8 @@ export interface PluginManagerRemote {
   removeBundle(name: string): Promise<RemoteResult<ChangeResult>>
   setBundleEnabled(name: string, enabled: boolean): Promise<RemoteResult<ChangeResult>>
   setPluginEnabled(entryId: string, enabled: boolean): Promise<RemoteResult<ChangeResult>>
+  /** The live Loader entries of the profile: one per plugin row, with its phase. */
+  listPlugins(): Promise<RemoteResult<PluginInventoryEntry[]>>
   cancelInstall(
     requestId: string,
   ): Promise<RemoteResult<{ status: 'cancelled' | 'too-late' | 'not-running' }>>
@@ -127,6 +147,17 @@ export interface MarketController {
   registries(): Promise<{ registry: string | null; resolved: string | null }>
   remove(name: string): Promise<ChangeResult>
   setEnabled(name: string, enabled: boolean): Promise<ChangeResult>
+  /**
+   * The profile's live plugin entries.
+   *
+   * Separate from `listBundles()` because they answer different questions: a bundle is
+   * one package with a switch, an entry is one running plugin row with its own switch
+   * and its own startup state. Older Hosts expose only the first, so a failure here
+   * degrades the rows to read-only chips instead of breaking the page.
+   */
+  listPlugins(): Promise<PluginInventoryEntry[]>
+  /** Switch one Loader entry on or off, leaving the rest of its bundle alone. */
+  setPluginEnabled(entryId: string, enabled: boolean): Promise<ChangeResult>
   /** Newer published versions for an installed registry bundle. */
   listVersions(name: string): Promise<PluginVersionList>
   /** Replace an installed bundle with a published version. */
@@ -263,6 +294,22 @@ export function createController(ctx: unknown): MarketController {
     },
     remove: async (name) => unwrap(await required().removeBundle(name)),
     setEnabled: async (name, enabled) => unwrap(await required().setBundleEnabled(name, enabled)),
+    listPlugins: async () => {
+      const remote = required()
+      if (typeof remote.listPlugins !== 'function') {
+        // A Host that predates the inventory endpoint: the rows stay read-only chips.
+        throw new Error('this build cannot list plugin entries')
+      }
+      const entries = unwrap(await remote.listPlugins())
+      return entries.map((entry) => ({
+        entryId: String(entry.entryId),
+        moduleName: entry.moduleName,
+        enabled: entry.enabled === true,
+        fiberPhase: entry.fiberPhase ?? null,
+        ...(entry.diagnostic === undefined ? {} : { diagnostic: entry.diagnostic }),
+      }))
+    },
+    setPluginEnabled: async (entryId, enabled) => unwrap(await required().setPluginEnabled(entryId, enabled)),
     listVersions: async (name) => {
       const remote = required()
       if (typeof remote.listVersions !== 'function') {

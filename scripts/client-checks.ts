@@ -34,7 +34,7 @@ import { reportInstall } from '../src/api/report'
 import { DATA_LICENSE_ATTRIBUTION, DATA_LICENSE_NAME, DATA_LICENSE_SPDX, DATA_LICENSE_URL, NPMMIRROR_REGISTRY, REPORT_API_PREFIX } from '../constants.js'
 import { licenceIdOf, licenceNameOf, licenceUrlOf } from '../src/plugin/links'
 import { isOfficialBundle } from '../src/api/installation'
-import { ownerOfBundle, ownerOfInstalledBundle } from '../src/plugin/installed'
+import { ownerOfBundle, ownerOfInstalledBundle, ownerOfName, ownerOfNpmScope, ownerOfPackage, sourceKey } from '../src/plugin/installed'
 import { ownerOfRank } from '../src/plugin/rank-view'
 import { orderBoards } from '../src/plugin/rank-data'
 import {
@@ -50,8 +50,9 @@ import { shouldLoad } from '../src/plugin/infinite'
 import { blurbOf, descriptionLanguages, sentencesOf } from '../src/plugin/blurb'
 import { AiSummaryTag, HealthBadge, LevelBadge, PluginCard, RiskBadge } from '../src/plugin/badges'
 import { EditorialTag } from '../src/plugin/badges'
-import { FeatureHero, FeatureSpot, MarketCard, MarketTopBar, UpdateReminder, VerifiedBadge, updatedOnLabel } from '../src/plugin/market-ui'
+import { FeatureHero, FeatureSpot, MarketCard, MarketTopBar, SORT_CHOICES, UpdateReminder, UpdatesView, VerifiedBadge, updatedOnLabel } from '../src/plugin/market-ui'
 import { offeredUpdates } from '../src/plugin/updates'
+import type { UpdateCheck } from '../src/plugin/updates'
 import { editorialReasonOf } from '../src/plugin/blurb'
 import { VersionTag } from '../src/plugin/badges'
 import { installedVersionOf, resolvePluginVersion, testedVersionOf, versionInSpec } from '../src/plugin/plugin-version'
@@ -1509,6 +1510,33 @@ test('a floating spec says so instead of pretending to have a number', () => {
   assert.equal(commit?.ref, 'b8c029b85503e5de')
 })
 
+test('a range names a set of versions, so it is not a pin', () => {
+  // Rendering `^1.0.0` as v1.0.0 claims a pin the publisher never made: the copy on
+  // disk can be any member of the range, and the panel must not pretend otherwise.
+  for (const spec of ['pkg@^1.0.0', 'pkg@~1.2.3', 'pkg@>=2.0.0', 'pkg@1.0.0 || 2.0.0', 'pkg@>=1.0.0 <2.0.0', 'pkg@1.0.0 - 2.0.0', 'pkg@1.x']) {
+    assert.equal(versionInSpec(spec)?.kind, 'floating', spec)
+    assert.equal(versionInSpec(spec)?.value, null, spec)
+  }
+  // The boundary: an exact version is still a pin.
+  assert.deepEqual(versionInSpec('pkg@1.0.0'), { kind: 'pinned', value: '1.0.0', ref: null })
+})
+
+console.log('installed rows')
+test('a linked bundle reads as a local link, not a local directory', () => {
+  // `link:` is a live directory: saying 「本地目录」 hides that a rebuild there is what
+  // the running copy is, which is the one thing a linked row has to convey.
+  assert.equal(sourceKey(bundle({ source: 'link:C:/work/plugin' })), 'localLink')
+  assert.equal(sourceKey(bundle({ availability: 'installation', source: 'link:C:/work/plugin' })), 'localLink')
+  assert.equal(sourceKey(bundle({ source: 'file:./pkg.tgz' })), 'sourceLocal')
+  assert.equal(sourceKey(bundle({ source: 'github:owner/repo' })), 'sourceGit')
+  assert.equal(sourceKey(bundle({ source: 'pkg@1.0.0' })), 'sourceRegistry')
+})
+
+test('the sort control offers every order the Host implements', () => {
+  assert.deepEqual([...SORT_CHOICES.map((choice) => choice.id)].sort(), [...SORTS].sort())
+  assert.equal(SORT_CHOICES.find((choice) => choice.id === 'risk')?.key, 'riskSort')
+})
+
 test('a local path or link names no version at all', () => {
   assert.equal(versionInSpec('link:C:/work/plugin'), null)
   assert.equal(versionInSpec('file:./pkg.tgz'), null)
@@ -1938,6 +1966,31 @@ test('an unknown risk waits instead of claiming safe', () => {
   )
 })
 
+ test('a leaderboard-only row does not claim a verification it never had', () => {
+   // The board publishes risk labels but no release record and no rung, so the page must say
+   // where it read the row instead of reporting a missing level as a failed check.
+   setLang('zh')
+   const row = {
+     riskLevel: 'low' as const,
+     level: 0,
+     levelLabel: '',
+     healthStatus: 'ok' as const,
+     rankOnly: true,
+   }
+   const verdict = overallVerdict(row)
+   assert.equal(verdict.tone, 'info')
+   assert.equal(verdict.title, t('verdictRankOnly'))
+   assert.ok(verdict.detail !== undefined, 'the page must say where the facts came from')
+ 
+   const cell = levelCell(row, standingOf(0, [], null))
+   assert.deepEqual(cell, { level: 0, label: t('levelNotInIndex'), tone: 'plain' })
+   assert.equal(levelCellHint(row, standingOf(0, [], null), null), undefined)
+ 
+   // Risk still decides first: a high-risk row is not made excusable by its source.
+   assert.equal(overallVerdict({ ...row, riskLevel: 'high' }).tone, 'danger')
+   assert.equal(overallVerdict({ ...row, riskLevel: 'unknown' }).tone, 'pending')
+ })
+ 
 test('a pass on another release stays installable, without a scare', () => {
   // Just after a DSH upgrade this is the *normal* state: the plugin has never failed, it
   // simply has not been run on the new release. Warning copy here would deter installs.
@@ -2218,6 +2271,27 @@ test('an installed row borrows the catalogue owner when its own source names non
   // Nothing on either side keeps the initial tile.
   assert.equal(ownerOfInstalledBundle({ name: 'dsh-pocket', source: '' }, avatars), null)
   assert.equal(ownerOfInstalledBundle({ name: 'dsh-ego-browser', source: '' }), null)
+})
+
+test('a package name resolves its publisher regardless of case', () => {
+  const avatars = new Map([['dsh-ego-browser', 'omdsh-dev']])
+  // The installed rows and the update rows share this lookup; npm names are matched
+  // case-insensitively because the Host answers by lowercase name.
+  assert.equal(ownerOfPackage('DSH-Ego-Browser', avatars), 'omdsh-dev')
+  assert.equal(ownerOfPackage('dsh-image-gen', avatars), null)
+  assert.equal(ownerOfPackage('dsh-image-gen'), null)
+})
+
+test('an update row reads a scoped name as its publisher', () => {
+  // An update row has no install source, so the scope is its only own hint: the same
+  // package shown as installed already gets that owner from ownerOfBundle, and the two
+  // must not disagree about the same row.
+  assert.equal(ownerOfNpmScope('@furongjun1999/dsh-memory'), 'furongjun1999')
+  assert.equal(ownerOfNpmScope('dsh-pocket'), null)
+  assert.equal(ownerOfName('@furongjun1999/dsh-memory'), 'furongjun1999')
+  // The map answers for an unscoped name, and an empty answer keeps the tile.
+  assert.equal(ownerOfName('dsh-pocket', new Map([['dsh-pocket', 'shaobeichen']])), 'shaobeichen')
+  assert.equal(ownerOfName('dsh-pocket'), null)
 })
 
 test('every finished attempt posts one fire-and-forget report', async () => {
@@ -2701,6 +2775,40 @@ test('a published version equal to the installed one is not an update', () => {
   )
 })
 
+
+test('an update row shows the publisher avatar its package name resolves to', () => {
+  // The update rows used to render a bare initial tile: unlike a card they have no
+  // catalogue entry behind them, so the owner map is the only way in. Render the real
+  // view and read the markup instead of trusting the tree by eye.
+  setLang('zh')
+  const row = (name: string): UpdateCheck => ({ name, installed: '0.2.0', latest: '0.3.0', registry: null, failure: null })
+  const html = (
+    avatars?: ReadonlyMap<string, string>,
+    items: UpdateCheck[] = [row('dsh-ego-browser'), row('dsh-image-gen')],
+  ): string =>
+    renderToStaticMarkup(
+      createElement(UpdatesView, {
+        items,
+        avatars,
+        checking: false,
+        checked: true,
+        error: null,
+        onCheck: () => {},
+        onUpdate: () => {},
+        working: null,
+      }),
+    )
+
+  const known = html(new Map([['dsh-ego-browser', 'omdsh-dev']]))
+  assert.ok(known.includes('https://github.com/omdsh-dev.png'), 'a known publisher is drawn from GitHub')
+  assert.ok(known.includes('dsh-image-gen'), 'the row itself still renders')
+  assert.ok(!html(new Map()).includes('github.com/'), 'an unknown publisher keeps the initial tile')
+  // A scoped name needs no map at all: the row derives the scope on its own.
+  assert.ok(
+    html(new Map(), [row('@furongjun1999/dsh-memory')]).includes('https://github.com/furongjun1999.png'),
+    'a scoped row shows its scope',
+  )
+})
 
 test('the reminder reaches the real header, before the language button', () => {
   // The pill is its own component now, so the remaining risk is where it is mounted:
