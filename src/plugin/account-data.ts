@@ -1,0 +1,1088 @@
+/**
+ * The account page's state.
+ *
+ * One module store rather than component state, for three reasons the page cannot work
+ * around: an installation run outlives the component, the access token must live in
+ * exactly one place, and the sidebar entry has to show a signed-in state while the page
+ * is closed.
+ */
+
+import { useEffect, useSyncExternalStore } from 'react'
+
+import { cloud, CloudError } from '../api/cloud.js'
+import {
+  DEFAULT_CLOUD_BASE_URL,
+  normalizeCloudBaseUrl,
+  readStoredCloudBase,
+  resolveCloudBaseUrl,
+  writeStoredCloudBase,
+  type CloudBaseResolution,
+} from '../api/cloud-base.js'
+import {
+  SYNC_LIMITS,
+  type AccountUser,
+  type DeviceInfo,
+  type Manifest,
+  type ShareInfo,
+  type SyncEntry,
+} from '../api/cloud-types.js'
+import type { BundleInfo } from '../api/installation.js'
+import * as host from '../api/local-account.js'
+import type { MarketController } from './controller.js'
+import type { Favorites } from './favorites.js'
+import {
+  applyOrder,
+  diffManifests,
+  mergeApplied,
+  trimForUpload,
+  type DiffResult,
+  type DiffRow,
+} from './sync-diff.js'
+import { runSync, type SyncProgress, type SyncRunResult } from './sync-runner.js'
+
+/** How long a bundle listing is reused; an install changes it, so it cannot be long. */
+export const BUNDLE_CACHE_TTL_MS = 30_000
+
+/** The login steps the page renders. */
+export type LoginStep = 'idle' | 'github' | 'email' | 'waiting'
+
+/** Where a login stands. */
+export interface LoginState {
+  step: LoginStep
+  /** Which provider the waiting step belongs to. */
+  provider: 'github' | 'email' | null
+  attemptId: string | null
+  /** Where the browser must go for GitHub; null for email. */
+  authorizeUrl: string | null
+  expiresAt: string | null
+  /** The address the link went to, shown back to the reader. */
+  email: string | null
+  /** A short code or message; never a token. */
+  error: string | null
+}
+
+/** Everything the sync section renders. */
+export interface SyncState {
+  /** The remote etag the next write expects. */
+  etag: string
+  remote: SyncEntry[]
+  local: SyncEntry[]
+  base: SyncEntry[] | null
+  /** The Host-side preference: upload after an install without being asked. */
+  auto: boolean
+  running: boolean
+  lastSyncedAt: string | null
+  diff: DiffResult | null
+  /** The merge has no usable base and needs a decision per row. */
+  conflict: boolean
+  /** The last run's counters, kept until the next run replaces them. */
+  result: SyncRunResult | null
+  progress: SyncProgress | null
+  /** Rows the size budget dropped from the upload. */
+  trimmed: number
+  /** Set when the local side applied but the upload did not. */
+  uploadError: string | null
+  /** Whether a check has run at least once, so "in sync" is not claimed blindly. */
+  checked: boolean
+  error: string | null
+}
+
+/** Which of the four states the page is in. */
+export type AccountPhase = 'loading' | 'signed-out' | 'signed-in' | 'error'
+
+/** The store's whole state. */
+export interface AccountState {
+  phase: AccountPhase
+  user: AccountUser | null
+  deviceId: string | null
+  /** This computer's label, used as its device name on login. */
+  deviceName: string
+  accessExpiresAt: string | null
+  publicComputer: boolean
+  /** A short code or message the page turns into copy; never a raw token. */
+  error: string | null
+  login: LoginState
+  sync: SyncState
+  devices: DeviceInfo[]
+  devicesError: string | null
+  share: ShareInfo
+  /** True while the share create/revoke call is in flight. */
+  shareBusy: boolean
+  /** Set when a device change was refused for the five-device cap. */
+  deviceLimit: boolean
+  /**
+   * The prefix every cloud call goes through, and where it came from.
+   *
+   * Kept in the store rather than read per render so the address the page shows is by
+   * construction the address the requests use — there is no second guess to drift.
+   */
+  cloudBase: CloudBaseResolution
+  /**
+   * The prefix the stored session was minted on, or null when there is no session.
+   *
+   * When it differs from {@link AccountState.cloudBase} the reader signed in somewhere
+   * else: the token must not travel to this address, so the page says so and stays
+   * signed out until they sign in here or switch back.
+   */
+  sessionBaseUrl: string | null
+}
+
+/** What the store needs from the panel. */
+export interface AccountDeps {
+  controller: Pick<MarketController, 'listBundles' | 'install' | 'remove' | 'setEnabled'>
+  favorites: Favorites
+}
+
+const EMPTY_SYNC: SyncState = {
+  etag: '',
+  remote: [],
+  local: [],
+  base: null,
+  auto: false,
+  running: false,
+  lastSyncedAt: null,
+  diff: null,
+  conflict: false,
+  result: null,
+  progress: null,
+  trimmed: 0,
+  uploadError: null,
+  checked: false,
+  error: null,
+}
+
+const EMPTY_LOGIN: LoginState = {
+  step: 'idle',
+  provider: null,
+  attemptId: null,
+  authorizeUrl: null,
+  expiresAt: null,
+  email: null,
+  error: null,
+}
+
+const INITIAL: AccountState = {
+  phase: 'loading',
+  user: null,
+  deviceId: null,
+  deviceName: '',
+  accessExpiresAt: null,
+  publicComputer: false,
+  error: null,
+  login: EMPTY_LOGIN,
+  sync: EMPTY_SYNC,
+  devices: [],
+  devicesError: null,
+  share: { enabled: false, url: null },
+  shareBusy: false,
+  deviceLimit: false,
+  cloudBase: resolveCloudBaseUrl(readStoredCloudBase()),
+  sessionBaseUrl: null,
+}
+
+let state: AccountState = INITIAL
+let deps: AccountDeps | null = null
+let attached = false
+let bootstrapped = false
+const listeners = new Set<() => void>()
+let bundleCache: { at: number; bundles: BundleInfo[] } | null = null
+let pollTimer: ReturnType<typeof setTimeout> | null = null
+
+/**
+ * Subscribe to the store.
+ *
+ * @param listener - called after every state change.
+ * @returns the unsubscribe.
+ */
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+/**
+ * Read the state.
+ *
+ * @returns the current state by identity, which is what the hook compares.
+ */
+function snapshot(): AccountState {
+  return state
+}
+
+/**
+ * Replace part of the state and notify.
+ *
+ * @param patch - the fields that changed.
+ * @returns nothing.
+ */
+function set(patch: Partial<AccountState>): void {
+  state = { ...state, ...patch }
+  for (const listener of listeners) listener()
+}
+
+/**
+ * Replace part of the sync slice.
+ *
+ * @param patch - the fields that changed.
+ * @returns nothing.
+ */
+function setSync(patch: Partial<SyncState>): void {
+  set({ sync: { ...state.sync, ...patch } })
+}
+
+/**
+ * Replace part of the login slice.
+ *
+ * @param patch - the fields that changed.
+ * @returns nothing.
+ */
+function setLogin(patch: Partial<LoginState>): void {
+  set({ login: { ...state.login, ...patch } })
+}
+
+/**
+ * Turn an unexpected value into copy the page can show.
+ *
+ * @param error - the thrown value.
+ * @returns a message.
+ */
+export function describe(error: unknown): string {
+  if (error instanceof CloudError) return error.message
+  return error instanceof Error ? error.message : String(error)
+}
+
+/**
+ * Read the bundle list, reusing one answer for {@link BUNDLE_CACHE_TTL_MS}.
+ *
+ * @param force - ignore the cache.
+ * @returns the bundles, or an empty list when the manager is unavailable.
+ */
+export async function loadBundles(force = false): Promise<BundleInfo[]> {
+  if (deps === null) return []
+  if (!force && bundleCache !== null && Date.now() - bundleCache.at < BUNDLE_CACHE_TTL_MS) {
+    return bundleCache.bundles
+  }
+  try {
+    const bundles = await deps.controller.listBundles()
+    bundleCache = { at: Date.now(), bundles }
+    return bundles
+  } catch {
+    return bundleCache?.bundles ?? []
+  }
+}
+
+/**
+ * Turn this machine into the entries the merge compares.
+ *
+ * Enabled state and favourites come from the panel's own sources; the Host supplies the
+ * install spec, the version and the origin. A package the manager does not know is still
+ * included, with `enabled` defaulting to true: it is installed, which is the fact the
+ * merge cares about.
+ *
+ * @param rows - the Host's inventory.
+ * @param bundles - the manager's bundle list.
+ * @param favorites - the reader's favourites.
+ * @returns normalized local entries.
+ */
+export function buildLocalEntries(
+  rows: host.InventoryItem[],
+  bundles: BundleInfo[],
+  favorites: Favorites,
+): SyncEntry[] {
+  const byName = new Map<string, BundleInfo>()
+  for (const bundle of bundles) byName.set(bundle.name, bundle)
+  const now = new Date().toISOString()
+  const entries: SyncEntry[] = []
+  for (const row of rows) {
+    const bundle = byName.get(row.name)
+    entries.push({
+      name: row.name,
+      version: row.version !== '' ? row.version : (bundle?.version ?? ''),
+      spec: row.spec,
+      enabled: bundle?.enabled !== false,
+      favorite: favorites.has(row.name),
+      origin: row.origin,
+      updatedAt: now,
+      deleted: false,
+    })
+  }
+  return entries
+}
+
+/**
+ * Recompute the selection after a row was toggled.
+ *
+ * The summary counts kinds, not ticks, so only the selected set moves here.
+ *
+ * @param diff - the current merge.
+ * @param id - the row's id.
+ * @param selected - its new state.
+ * @returns a copy of the merge.
+ */
+function withSelection(diff: DiffResult, id: string, selected: boolean): DiffResult {
+  const rows = diff.rows.map((row) => (row.id === id && row.actionable ? { ...row, selected } : row))
+  return { ...diff, rows, selected: new Set(rows.filter((row) => row.selected && row.actionable).map((row) => row.id)) }
+}
+
+/**
+ * Load the session and, when signed in, the account's state.
+ *
+ * The stored session belongs to the address it was minted on. When the panel now points
+ * somewhere else the token is not attached and nothing is fetched: sending an official
+ * token to a development server (or the reverse) is exactly the mix-up the source check
+ * exists to prevent. The session is left on disk, so switching back restores it.
+ *
+ * @returns nothing.
+ */
+async function bootstrap(): Promise<void> {
+  try {
+    const [session, inventory] = await Promise.all([host.readHostSession(), host.readInventory()])
+    const deviceName = inventory.device.name
+    const effective = resolveCloudBaseUrl(readStoredCloudBase())
+    const sessionBase = resolveCloudBaseUrl(session.cloudBase ?? DEFAULT_CLOUD_BASE_URL).url
+    if (session.signedIn !== true || typeof session.accessToken !== 'string' || session.accessToken === '') {
+      set({
+        phase: 'signed-out',
+        user: null,
+        deviceId: inventory.device.id,
+        deviceName,
+        error: null,
+        cloudBase: effective,
+        sessionBaseUrl: null,
+      })
+      await loadSyncSettings()
+      return
+    }
+    if (sessionBase !== effective.url) {
+      set({
+        phase: 'signed-out',
+        user: null,
+        deviceId: inventory.device.id ?? session.deviceId ?? null,
+        deviceName,
+        accessExpiresAt: null,
+        publicComputer: session.publicComputer === true,
+        error: null,
+        cloudBase: effective,
+        sessionBaseUrl: sessionBase,
+      })
+      await loadSyncSettings()
+      return
+    }
+    cloud.setToken(session.accessToken, session.accessExpiresAt ?? null)
+    set({
+      phase: 'signed-in',
+      user: session.user
+        ? {
+            handle: session.user.handle,
+            email: session.user.email ?? null,
+            avatarUrl: session.user.avatarUrl ?? null,
+            createdAt: session.user.createdAt ?? '',
+          }
+        : null,
+      deviceId: inventory.device.id ?? session.deviceId ?? null,
+      deviceName,
+      accessExpiresAt: session.accessExpiresAt ?? null,
+      publicComputer: session.publicComputer === true,
+      error: null,
+      cloudBase: effective,
+      sessionBaseUrl: sessionBase,
+    })
+    await Promise.all([loadAccount(), loadDevices(), loadShare(), loadSyncSettings()])
+  } catch (error) {
+    set({ phase: 'error', error: describe(error) })
+  }
+}
+
+/**
+ * Attach the panel's singletons and start the first load.
+ *
+ * Called from an effect so a render never performs the fetch.
+ *
+ * @param next - the controller and favourites.
+ * @returns nothing.
+ */
+export function attachAccountDeps(next: AccountDeps): void {
+  deps = next
+  if (attached) return
+  attached = true
+  if (!bootstrapped) {
+    bootstrapped = true
+    void bootstrap()
+  }
+}
+
+/**
+ * Re-read the account identity.
+ *
+ * @returns nothing.
+ */
+async function loadAccount(): Promise<void> {
+  try {
+    const me = await cloud.getMe()
+    set({ user: me, phase: 'signed-in', error: null })
+  } catch (error) {
+    if (error instanceof CloudError && (error.status === 401 || error.code === 'unauthorized')) {
+      cloud.setToken(null, null)
+      set({ phase: 'signed-out', user: null, error: null })
+      return
+    }
+    set({ error: describe(error) })
+  }
+}
+
+/**
+ * Read the Host-side preference and the stored base.
+ *
+ * @returns nothing.
+ */
+async function loadSyncSettings(): Promise<void> {
+  try {
+    const [settings, base] = await Promise.all([host.readHostSettings(), host.readHostBase()])
+    setSync({ auto: settings.auto, base: base === null ? null : base.items, lastSyncedAt: base?.syncedAt ?? null })
+  } catch {
+    /* the sync section reports its own failures */
+  }
+}
+
+/**
+ * Read the device list.
+ *
+ * @returns nothing.
+ */
+async function loadDevices(): Promise<void> {
+  try {
+    const devices = await cloud.listDevices()
+    set({ devices, devicesError: null })
+  } catch (error) {
+    set({ devicesError: describe(error) })
+  }
+}
+
+/**
+ * Read the share switch.
+ *
+ * @returns nothing.
+ */
+async function loadShare(): Promise<void> {
+  try {
+    const share = await cloud.getShare()
+    set({ share })
+  } catch {
+    set({ share: { enabled: false, url: null } })
+  }
+}
+
+/**
+ * Stop a running login poll.
+ *
+ * @returns nothing.
+ */
+function stopPolling(): void {
+  if (pollTimer !== null) {
+    clearTimeout(pollTimer)
+    pollTimer = null
+  }
+}
+
+/**
+ * Poll one attempt until it is ready, expired, or abandoned.
+ *
+ * @param attemptId - the attempt.
+ * @param secret - its one-time bearer.
+ * @param expiresAt - when to give up.
+ * @returns nothing.
+ */
+async function poll(attemptId: string, secret: string, expiresAt: string): Promise<void> {
+  stopPolling()
+  const deadline = Date.parse(expiresAt)
+  const tick = async (): Promise<void> => {
+    if (state.login.step !== 'waiting' || state.login.attemptId !== attemptId) return
+    try {
+      const outcome = await cloud.pollAttempt(attemptId, secret)
+      if (outcome.status === 'ready' && outcome.tokens !== undefined) {
+        const tokens = outcome.tokens
+        const accessExpiresAt = new Date(Date.now() + tokens.expiresIn * 1000).toISOString()
+        await host.writeHostSession({
+          accessToken: tokens.accessToken,
+          accessExpiresAt,
+          refreshToken: tokens.refreshToken,
+          refreshExpiresAt: null,
+          user: tokens.user,
+          deviceId: tokens.deviceId ?? state.deviceName,
+          publicComputer: state.publicComputer,
+          cloudBase: cloud.baseUrl,
+        })
+        cloud.setToken(tokens.accessToken, accessExpiresAt)
+        set({
+          phase: 'signed-in',
+          user: tokens.user,
+          deviceId: tokens.deviceId ?? state.deviceId,
+          accessExpiresAt,
+          login: EMPTY_LOGIN,
+          sessionBaseUrl: cloud.baseUrl,
+          error: null,
+        })
+        await Promise.all([loadDevices(), loadShare(), loadSyncSettings()])
+        return
+      }
+      if (outcome.status === 'expired') {
+        setLogin({ step: 'idle', attemptId: null, expiresAt: null, error: 'expired' })
+        return
+      }
+    } catch (error) {
+      const fatal = error instanceof CloudError && error.status >= 400 && error.status < 500 && error.status !== 429
+      if (fatal) {
+        setLogin({ step: 'idle', attemptId: null, expiresAt: null, error: describe(error) })
+        return
+      }
+    }
+    if (Number.isFinite(deadline) && Date.now() > deadline) {
+      setLogin({ step: 'idle', attemptId: null, expiresAt: null, error: 'expired' })
+      return
+    }
+    pollTimer = setTimeout(() => void tick(), 2000)
+  }
+  pollTimer = setTimeout(() => void tick(), 800)
+}
+
+/**
+ * Start a GitHub login.
+ *
+ * @returns nothing.
+ */
+export async function startGithubLogin(): Promise<void> {
+  setLogin({ step: 'github', provider: 'github', error: null })
+  try {
+    const start = await cloud.startGithubLogin({ name: state.deviceName, publicComputer: state.publicComputer })
+    setLogin({
+      step: 'waiting',
+      provider: 'github',
+      attemptId: start.attemptId,
+      authorizeUrl: start.authorizeUrl,
+      expiresAt: start.expiresAt,
+      error: null,
+    })
+    window.open(start.authorizeUrl, '_blank', 'noopener,noreferrer')
+    void poll(start.attemptId, start.attemptSecret, start.expiresAt)
+  } catch (error) {
+    setLogin({ step: 'idle', provider: null, error: describe(error) })
+  }
+}
+
+/**
+ * Start an email login.
+ *
+ * @param email - the address to send the link to.
+ * @returns nothing.
+ */
+export async function startEmailLogin(email: string): Promise<void> {
+  const address = email.trim()
+  if (address === '' || !address.includes('@')) {
+    setLogin({ step: 'email', provider: 'email', email: address, error: 'email-invalid' })
+    return
+  }
+  setLogin({ step: 'email', provider: 'email', email: address, error: null })
+  try {
+    const start = await cloud.startEmailLogin(address, { name: state.deviceName, publicComputer: state.publicComputer })
+    setLogin({
+      step: 'waiting',
+      provider: 'email',
+      attemptId: start.attemptId,
+      authorizeUrl: null,
+      expiresAt: start.expiresAt,
+      email: address,
+      error: null,
+    })
+    void poll(start.attemptId, start.attemptSecret, start.expiresAt)
+  } catch (error) {
+    setLogin({ step: 'email', provider: 'email', email: address, error: describe(error) })
+  }
+}
+
+/**
+ * Abandon the login in progress.
+ *
+ * @returns nothing.
+ */
+export function cancelLogin(): void {
+  stopPolling()
+  setLogin(EMPTY_LOGIN)
+}
+
+/**
+ * Toggle the "this is a shared computer" note, which shortens the session server-side.
+ *
+ * @param value - the new state.
+ * @returns nothing.
+ */
+export function setPublicComputer(value: boolean): void {
+  set({ publicComputer: value })
+}
+
+/**
+ * Point the panel at another cloud prefix and forget everything the old one owned.
+ *
+ * The store is the only writer of this transition: the token in memory, the sync base
+ * (etag plus last manifest) and every cloud-derived slice belong to one environment, so a
+ * switch that left any of them in place would turn the first sync into a spurious 409.
+ * The stored session is deliberately *not* deleted — it records its own source, so
+ * bootstrap restores it when the reader switches back (AC-15).
+ *
+ * @param raw - the value from the settings field; '' means "restore the official address".
+ * @returns ok, or the rejection reason when the value is not a usable prefix.
+ */
+export async function switchCloudBase(raw: string): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const outcome = normalizeCloudBaseUrl(raw)
+  if (!outcome.ok) return { ok: false, reason: outcome.reason }
+  writeStoredCloudBase(outcome.url)
+  const effective = resolveCloudBaseUrl(readStoredCloudBase())
+  const changed = cloud.setBaseUrl(effective.url)
+  if (!changed) {
+    // Same address as before: only the provenance can differ (a stored value that had
+    // been corrupted and was just re-saved correctly), so report it without a reset.
+    set({ cloudBase: effective })
+    return { ok: true }
+  }
+  stopPolling()
+  cloud.setToken(null, null)
+  bundleCache = null
+  set({
+    phase: 'loading',
+    user: null,
+    deviceId: null,
+    deviceName: state.deviceName,
+    accessExpiresAt: null,
+    publicComputer: false,
+    error: null,
+    login: EMPTY_LOGIN,
+    sync: EMPTY_SYNC,
+    devices: [],
+    devicesError: null,
+    share: { enabled: false, url: null },
+    shareBusy: false,
+    deviceLimit: false,
+    cloudBase: effective,
+    sessionBaseUrl: null,
+  })
+  try {
+    await host.clearHostBase()
+  } catch {
+    /* a base that never existed is the state we wanted */
+  }
+  await bootstrap()
+  return { ok: true }
+}
+
+/**
+ * Sign out on both sides: the cloud revokes the refresh token, the Host forgets it.
+ *
+ * @returns nothing.
+ */
+export async function signOut(): Promise<void> {
+  stopPolling()
+  try {
+    await cloud.logout()
+  } catch {
+    /* an unreachable cloud must not trap the reader in a session */
+  }
+  try {
+    await host.clearHostSession()
+  } catch {
+    /* the local file may already be gone */
+  }
+  cloud.setToken(null, null)
+  bundleCache = null
+  set({
+    phase: 'signed-out',
+    user: null,
+    deviceId: null,
+    accessExpiresAt: null,
+    login: EMPTY_LOGIN,
+    sync: EMPTY_SYNC,
+    devices: [],
+    share: { enabled: false, url: null },
+    error: null,
+    sessionBaseUrl: null,
+  })
+  await loadSyncSettings()
+}
+
+/**
+ * Compare this machine, the cloud, and the last base.
+ *
+ * @param options - silent keeps the spinner off and leaves the current error alone for the
+ * auto-sync path.
+ * @returns the merge, or null when a read failed.
+ */
+export async function check(options: { silent?: boolean } = {}): Promise<DiffResult | null> {
+  if (state.phase !== 'signed-in' || deps === null) return null
+  if (options.silent !== true) setSync({ error: null })
+  try {
+    const [inventory, bundles, manifest, base] = await Promise.all([
+      host.readInventory(),
+      loadBundles(true),
+      cloud.getManifest(),
+      host.readHostBase(),
+    ])
+    if (state.phase !== 'signed-in') return null
+    const local = buildLocalEntries(inventory.items, bundles, deps.favorites)
+    const previous = base === null ? null : base.items
+    const remote: Manifest = manifest
+    const diff = diffManifests(previous, local, remote.items)
+    setSync({
+      etag: remote.etag,
+      remote: remote.items,
+      local,
+      base: previous,
+      diff,
+      conflict: diff.conflict,
+      checked: true,
+      error: null,
+      lastSyncedAt: base?.syncedAt ?? null,
+    })
+    return diff
+  } catch (error) {
+    if (options.silent !== true) setSync({ error: describe(error) })
+    return null
+  }
+}
+
+/**
+ * Tick or untick one row.
+ *
+ * @param id - the row's id.
+ * @param selected - its new state.
+ * @returns nothing.
+ */
+export function toggleRow(id: string, selected: boolean): void {
+  const diff = state.sync.diff
+  if (diff === null) return
+  setSync({ diff: withSelection(diff, id, selected) })
+}
+
+/**
+ * Set every actionable row at once.
+ *
+ * @param mode - 'default' restores the merge's own recommendation, 'none' clears, 'all'
+ * ticks everything actionable.
+ * @returns nothing.
+ */
+export function selectRows(mode: 'default' | 'none' | 'all'): void {
+  const diff = state.sync.diff
+  if (diff === null) return
+  const rows = diff.rows.map((row) => {
+    if (!row.actionable) return row
+    if (mode === 'none') return { ...row, selected: false }
+    if (mode === 'all') return { ...row, selected: true }
+    return row
+  })
+  if (mode === 'default') {
+    setSync({ diff: diffManifests(state.sync.base, state.sync.local, state.sync.remote) })
+    return
+  }
+  setSync({ diff: { ...diff, rows, selected: new Set(rows.filter((row) => row.selected).map((row) => row.id)) } })
+}
+
+/** An empty run result, used when only the upload runs. */
+function noRun(): SyncRunResult {
+  return { total: 0, succeeded: 0, failed: 0, restartRequired: false, failures: [] }
+}
+
+/**
+ * Apply the ticked rows and upload the result.
+ *
+ * Order matters: this machine first (installs change what the upload should say), then the
+ * cloud, then the stored base — a base written before the upload would claim a sync that
+ * did not happen.
+ *
+ * @param force - upload even with nothing ticked (used after a conflict is resolved).
+ * @returns the run's counters, or null when there was nothing to do.
+ */
+export async function apply(force = false): Promise<SyncRunResult | null> {
+  const diff = state.sync.diff
+  if (diff === null || state.sync.running || state.phase !== 'signed-in' || deps === null) return null
+  const rows = applyOrder(diff.rows)
+  if (rows.length === 0 && !force) return null
+  const controller = deps.controller
+  const favorites = deps.favorites
+  setSync({ running: true, result: null, progress: null, uploadError: null, trimmed: 0, error: null })
+  let result = noRun()
+  if (rows.length > 0) {
+    result = await runSync(rows, {
+      controller,
+      setFavorite: (name, favorite) => {
+        if (favorites.has(name) !== favorite) favorites.toggle(name)
+      },
+      onProgress: (progress) => setSync({ progress }),
+    })
+    bundleCache = null
+  }
+  const applied = diff
+  try {
+    const [inventory, bundles] = await Promise.all([host.readInventory(), loadBundles(true)])
+    const local = buildLocalEntries(inventory.items, bundles, favorites)
+    const merged = mergeApplied(local, applied.rows, undefined, state.sync.remote)
+    const trimmed = trimForUpload(merged, SYNC_LIMITS)
+    const deviceId = inventory.device.id ?? state.deviceId ?? ''
+    const put = await cloud.putManifest(trimmed.items, deviceId, state.sync.etag === '' ? '"m0"' : state.sync.etag)
+    const syncedAt = new Date().toISOString()
+    await host.writeHostBase({ etag: put.etag, syncedAt, items: trimmed.items })
+    setSync({
+      etag: put.etag,
+      base: trimmed.items,
+      local,
+      lastSyncedAt: syncedAt,
+      result,
+      running: false,
+      progress: null,
+      trimmed: trimmed.trimmed,
+      conflict: false,
+      checked: true,
+      uploadError: null,
+      error: null,
+    })
+    await check({ silent: true })
+    return result
+  } catch (error) {
+    const conflict = error instanceof CloudError && error.code === 'conflict'
+    setSync({ running: false, progress: null, result, conflict, error: conflict ? 'conflict' : null })
+    if (conflict) {
+      const fresh = await check({ silent: true })
+      setSync({ conflict: fresh !== null ? fresh.conflict : true, error: 'conflict' })
+      return result
+    }
+    setSync({ uploadError: describe(error) })
+    return result
+  }
+}
+
+/**
+ * Resolve a base-less merge with the reader's per-row picks.
+ *
+ * @param picks - one entry per conflicting row: keep this machine's side or the cloud's.
+ * @returns nothing.
+ */
+export async function resolveConflict(picks: readonly { id: string; side: 'local' | 'remote' }[]): Promise<void> {
+  const diff = state.sync.diff
+  if (diff === null) return
+  const chosen = new Map<string, 'local' | 'remote'>()
+  for (const pick of picks) chosen.set(pick.id, pick.side)
+  const rows: DiffRow[] = diff.rows.map((row) => {
+    const side = chosen.get(row.id)
+    if (side === undefined) return { ...row, conflict: false, selected: row.conflict ? false : row.selected }
+    return { ...row, conflict: false, selected: side === 'remote' && row.actionable }
+  })
+  const next: DiffResult = {
+    ...diff,
+    rows,
+    conflict: false,
+    selected: new Set(rows.filter((row) => row.selected && row.actionable).map((row) => row.id)),
+  }
+  setSync({ diff: next, conflict: false, error: null })
+  await apply(true)
+}
+
+/**
+ * Store the auto-sync preference on the Host.
+ *
+ * @param value - the new state.
+ * @returns nothing.
+ */
+export async function setAutoSync(value: boolean): Promise<void> {
+  setSync({ auto: value })
+  try {
+    await host.writeHostSettings({ auto: value })
+  } catch (error) {
+    setSync({ auto: !value, error: describe(error) })
+  }
+}
+
+/**
+ * Run a silent sync after an installation finished, when the reader asked for that.
+ *
+ * Never touches a conflicting merge: that one needs a person.
+ *
+ * @returns the run's counters, or null when nothing ran.
+ */
+export async function autoSyncAfterInstall(): Promise<SyncRunResult | null> {
+  if (state.phase !== 'signed-in' || !state.sync.auto || state.sync.running) return null
+  const diff = await check({ silent: true })
+  if (diff === null || diff.conflict) return null
+  if (applyOrder(diff.rows).length === 0) return null
+  return apply()
+}
+
+/**
+ * Remove one device from the account.
+ *
+ * @param id - the device.
+ * @returns nothing.
+ */
+export async function removeDevice(id: string): Promise<void> {
+  set({ devicesError: null })
+  try {
+    await cloud.removeDevice(id)
+  } catch (error) {
+    if (error instanceof CloudError && error.code === 'device_limit') set({ deviceLimit: true })
+    else set({ devicesError: describe(error) })
+    return
+  }
+  set({ deviceLimit: false })
+  await loadDevices()
+}
+
+/**
+ * Read the devices again.
+ *
+ * @returns nothing.
+ */
+export async function refreshDevices(): Promise<void> {
+  set({ devicesError: null })
+  await loadDevices()
+}
+
+/**
+ * Turn the public share page on.
+ *
+ * @returns the URL, or null when the call failed.
+ */
+export async function createShare(): Promise<string | null> {
+  if (state.shareBusy) return null
+  set({ shareBusy: true })
+  try {
+    const share = await cloud.createShare()
+    set({ share: { enabled: true, url: share.url }, shareBusy: false })
+    return share.url
+  } catch (error) {
+    set({ shareBusy: false, error: describe(error) })
+    return null
+  }
+}
+
+/**
+ * Turn the public share page off.
+ *
+ * @returns nothing.
+ */
+export async function revokeShare(): Promise<void> {
+  if (state.shareBusy) return
+  set({ shareBusy: true })
+  try {
+    await cloud.revokeShare()
+    set({ share: { enabled: false, url: null }, shareBusy: false })
+  } catch (error) {
+    set({ shareBusy: false, error: describe(error) })
+  }
+}
+
+/**
+ * Download the account export as a JSON file.
+ *
+ * @returns the file name that was offered, or null when the call failed.
+ */
+export async function exportAccount(): Promise<string | null> {
+  try {
+    const payload = await cloud.exportAccount()
+    const name = `dsh-so-export-${new Date().toISOString().slice(0, 10)}.json`
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = name
+    anchor.rel = 'noopener'
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    return name
+  } catch (error) {
+    set({ error: describe(error) })
+    return null
+  }
+}
+
+/**
+ * Delete the account, then forget it locally.
+ *
+ * @returns nothing.
+ */
+export async function deleteAccount(): Promise<void> {
+  await cloud.deleteAccount()
+  try {
+    await host.clearHostSession()
+  } catch {
+    /* already gone is the outcome we wanted */
+  }
+  cloud.setToken(null, null)
+  bundleCache = null
+  set({
+    phase: 'signed-out',
+    user: null,
+    deviceId: null,
+    accessExpiresAt: null,
+    login: EMPTY_LOGIN,
+    sync: EMPTY_SYNC,
+    devices: [],
+    share: { enabled: false, url: null },
+    error: null,
+    sessionBaseUrl: null,
+  })
+}
+
+/**
+ * Read the account state in a component.
+ *
+ * @param next - the panel's controller and favourites, attached on first use.
+ * @returns the state.
+ */
+export function useAccount(next?: AccountDeps): AccountState {
+  const controller = next?.controller
+  const favorites = next?.favorites
+  useEffect(() => {
+    if (next !== undefined) attachAccountDeps(next)
+  }, [controller, favorites, next])
+  return useSyncExternalStore(subscribe, snapshot, snapshot)
+}
+
+/**
+ * Read only the sync slice, for the panel's condensed status line.
+ *
+ * @returns the sync state.
+ */
+export function useSyncState(): SyncState {
+  return useAccount().sync
+}
+
+/**
+ * Read only the device list.
+ *
+ * @returns the devices.
+ */
+export function useDevices(): DeviceInfo[] {
+  return useAccount().devices
+}
+
+/**
+ * Read only the share switch.
+ *
+ * @returns the share state.
+ */
+export function useShare(): ShareInfo {
+  return useAccount().share
+}
+
+/**
+ * Forget everything, for a check that runs several scenarios in one process.
+ *
+ * @returns nothing.
+ */
+export function resetAccountStore(): void {
+  stopPolling()
+  state = { ...INITIAL, cloudBase: resolveCloudBaseUrl(readStoredCloudBase()) }
+  deps = null
+  attached = false
+  bootstrapped = false
+  bundleCache = null
+  for (const listener of listeners) listener()
+}

@@ -29,12 +29,6 @@ interface Entry {
 /** Every visible string, keyed by a stable id. */
 const DICT: Record<string, Entry> = {
   // the sidebar entry itself
-  /**
-   * The sidebar entry and the Plugins-page tab.
-   *
-   * The brand is what distinguishes this entry from any other installed plugin list:
-   * DSH.SO is the registry, 插件市场 is this panel's name.
-   */
   panelLabel: { zh: 'DSH.SO 插件市场', en: 'DSH.SO Plugin Market' },
   sidebarMarket: { zh: '插件市场', en: 'Plugin market' },
 
@@ -272,6 +266,13 @@ const DICT: Record<string, Entry> = {
   /** Shown while the shipped selection is in force, so the narrowing is not invisible. */
   defaultFilterHint: { zh: '默认：仅 L5 运行通过', en: 'Default: L5 run-tested only' },
   pluginCount: { zh: '{n} 个插件', en: '{n} plugins' },
+  /**
+   * The plugin markets, kept out of the directory grid.
+   *
+   * A market lists this same catalogue, so it would sit on top of the plugins it lists;
+   * the link and its explanation are the whole control, and a search or a filter brings
+   * them back on its own.
+   */
   indexOf: { zh: '索引日期 {date}', en: 'Index of {date}' },
   noDataYet: { zh: '暂无数据', en: 'No data yet' },
   stale: { zh: '已过期', en: 'stale' },
@@ -463,8 +464,8 @@ const DICT: Record<string, Entry> = {
   /** The label that introduces the author's own text under a summary. */
   authorOriginal: { zh: '作者原文', en: "Author's original" },
   aboutDescription: {
-    zh: 'DSH.SO 插件市场：从 dsh.so 收录的三万多个插件里，只推荐实测能跑的。每个插件都标出验证等级、安全审计与风险等级，安装前会检查它和当前 DSH 是否兼容、是不是真正的插件包；装失败也不会影响 DSH 本身。索引缓存在本机，断网也能浏览和搜索。',
-    en: 'The curated DSH.SO market: from 30,000+ plugins on dsh.so, only the ones tested to run get recommended. Every plugin shows its verification level, security audit and risk rating, and before install the market checks that it is a real plugin bundle compatible with your DSH; a failed install leaves DSH itself untouched. The index is cached locally, so browsing and search keep working offline.',
+    zh: 'DSH 插件市场：dsh.so 可信层先帮你把插件装一遍、跑一遍、查一遍，确认安全才上架；再用 GitHub / npm 榜单告诉你大家都在用什么——不是"啥都敢上"的插件列表，而是"看完就敢装"的精选市场。',
+    en: 'The DSH plugin market: the dsh.so trusted layer installs, runs and audits every plugin for you — only the safe ones make it on. GitHub and npm rankings then show you what everyone is actually using: not a list that will take anything, but a curated market you feel confident installing from.',
   },
   /** The GitHub star ask in the top bar; short label, the title carries the reason. */
   starLabel: { zh: '点个 Star', en: 'Star us' },
@@ -568,6 +569,14 @@ const DICT: Record<string, Entry> = {
   githubProxyHint: { zh: '填一个代理前缀；GitHub 装不了的插件会改走它的压缩包', en: 'Proxy prefix; plugins that cannot clone from GitHub install from its archive instead' },
   githubProxyExample: { zh: '例：https://ghproxy.net/  →  https://ghproxy.net/https://github.com/…/archive/HEAD.tar.gz', en: 'e.g. https://ghproxy.net/ → https://ghproxy.net/https://github.com/…/archive/HEAD.tar.gz' },
   githubProxyNone: { zh: '不使用代理', en: 'No proxy' },
+  /**
+   * The cloud service address override under Settings · Downloads & network.
+   *
+   * The sheet collects the raw value and reports what the shared normalizer said
+   * about it, so the six rejection reasons are part of the field's own copy: the
+   * text names the class of problem and never echoes the URL (it may carry a
+   * token) or the credentials it rejected.
+   */
   tabsLabel: { zh: '插件视图', en: 'Plugin views' },
   communityBundles: { zh: '社区插件', en: 'Community plugins' },
   officialBundles: { zh: '官方插件', en: 'Official plugins' },
@@ -930,6 +939,35 @@ const DICT: Record<string, Entry> = {
     zh: '这会把 {name} 从 v{from} 替换为 v{to}，安装后可能需要重启 DSH。',
     en: 'This replaces {name} v{from} with v{to}; DSH may need a restart afterward.',
   },
+  showMarkets: { zh: '显示插件市场', en: 'Show plugin markets' },
+  marketHiddenHint: {
+    zh: '插件市场本身也收录在这份目录里，默认不列在卡片中；搜索或筛选时自动包含。',
+    en: 'Plugin markets list this same catalogue, so their cards are hidden here; a search or a filter includes them.',
+  },
+  marketHiddenEmpty: {
+    zh: '筛选已排除全部插件市场，可以单独把它们调出来。',
+    en: 'The filters left out every plugin market; you can show them on their own.',
+  },
+  setCloudBaseTitle: { zh: '云服务地址', en: 'Cloud service address' },
+  setCloudBaseDesc: {
+     zh: '默认使用官方地址。改成自建或本地服务后，登录、设备、同步与分享都会发往该地址；两个环境不共用会话。',
+     en: 'The official address is the default. A self-hosted or local service takes over sign-in, devices, sync and sharing, and the two environments keep separate sessions.',
+   },
+  setCloudBasePlaceholder: { zh: '以 http:// 或 https:// 开头的完整地址', en: 'A full address starting with http:// or https://' },
+  setCloudBaseDefaultHint: { zh: '留空即使用官方地址；保存后立即生效。', en: 'Leave it empty to use the official address; changes apply on save.' },
+  setCloudBaseReset: { zh: '恢复默认', en: 'Restore default' },
+  setCloudBaseEffective: { zh: '当前生效：{url}', en: 'In use: {url}' },
+  setCloudBaseInsecure: {
+     zh: '未加密连接（http 且非本机）：同一网络下的流量可被读取，仅建议在可信任的网络中使用。',
+     en: 'Unencrypted (http, not loopback): traffic on this network can be read; use it only on a network you trust.',
+   },
+  setCloudBaseSaved: { zh: '云服务地址已更新，请重新登录。', en: 'Cloud address updated; please sign in again.' },
+  setCloudBaseReasonWhitespace: { zh: '地址不能包含空格。', en: 'The address cannot contain spaces.' },
+  setCloudBaseReasonRelative: { zh: '请填写以 http:// 或 https:// 开头的完整地址。', en: 'Enter a full address starting with http:// or https://.' },
+  setCloudBaseReasonUnparsable: { zh: '无法解析这个地址。', en: 'This address cannot be parsed.' },
+  setCloudBaseReasonNotHttp: { zh: '只支持 http 或 https。', en: 'Only http and https are supported.' },
+  setCloudBaseReasonCredentials: { zh: '地址不能包含用户名或密码。', en: 'The address cannot include a username or password.' },
+  setCloudBaseReasonQuery: { zh: '地址不能带查询参数或片段。', en: 'The address cannot carry a query string or fragment.' },
 }
 
 /** The language currently in effect. */
