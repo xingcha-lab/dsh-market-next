@@ -61,10 +61,14 @@
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  /* The mark is the inverse of the page: dark tile with a light glyph in light mode,
-     light tile with a dark glyph in dark mode. The SVG uses currentColor. */
-  background: var(--dshm-text);
-  color: var(--dshm-bg);
+  /* The mark brings its own tile (the shipped icon.svg): do not paint one behind it, or the
+     same logo would change colour with the theme while the package icon stays fixed. */
+}
+
+.dsh-market-next--app .dsm-brand-mark > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .dsh-market-next--app .dsm-brand-text {
@@ -3999,16 +4003,20 @@
   margin-bottom: 12px;
 }
 
-/* The About tile is the shipped icon.svg, not a badge for the sheet: same inverse tile as the
-   rail's brand mark (dark tile with a light D in light mode, and the reverse in dark). */
+/* The About tile is the shipped icon.svg itself, not a badge drawn for the sheet: the mark
+   carries its own near-black tile, so it matches the rail, the sidebar footer and the package
+   icon in both themes. */
 .dsh-market-next--app .dsm-about-mark {
   display: grid;
   place-items: center;
   width: 46px;
   height: 46px;
-  border-radius: 13px;
-  background: var(--dshm-text);
-  color: var(--dshm-bg);
+}
+
+.dsh-market-next--app .dsm-about-mark > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .dsh-market-next--app .dsm-about-brand strong {
@@ -4333,6 +4341,14 @@
   place-items: center;
   width: 24px;
   height: 24px;
+}
+
+/* The signed-out plate is already ink, so the mark drops its own tile and shows only the
+   tiles: the same geometry, without a black square on a black field. */
+.dsh-market-next--app .dsm-acc-ink-mark > svg{
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .dsh-market-next--app .dsm-acc-ink-body{
@@ -5553,4 +5569,3 @@
 .dsh-market-next__install-dock .dsh-market-next__queue-pop {
   top: calc(100% + 8px);
 }
-

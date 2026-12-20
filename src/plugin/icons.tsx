@@ -90,26 +90,53 @@ function make(Icon: LucideIcon) {
 }
 
 /**
- * The panel's own mark: a heavy "D" with a lighter counter, hand-drawn rather than a Lucide
- * glyph. The rail and the About tab both render this one component, so the brand cannot drift
- * into a shopfront icon on one surface and a letterform on the other.
+ * The panel's own mark: the shipped `icon.svg` geometry — a near-black tile holding the two
+ * green and blue tiles of the DSH.SO favicon, with the small light tile that makes the pair
+ * read as a shelf rather than two shapes.
  *
- * @param props - size and class.
+ * One component draws it on every surface — the rail, the About tab, the mobile topbar, the
+ * signed-out account plate, and the sidebar footer — so the brand cannot drift into a
+ * shopfront glyph on one surface and a letterform on another. The gradient id repeats when
+ * two marks share a page; the definitions are identical, so every instance resolves to the
+ * same colours.
+ *
+ * @param props - size, class, and whether the tile behind the tiles is drawn.
  * @returns the mark element.
  */
-export function IconBrandMark({ size = 18, className }: { size?: number; className?: string }) {
+export function IconBrandMark({
+  size = 18,
+  className,
+  plate = true,
+}: {
+  size?: number
+  className?: string
+  /** Draw the near-black tile. Surfaces already standing on one pass `false`. */
+  plate?: boolean
+}) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 24 24"
-      fill="none"
+      viewBox={plate ? '0 0 32 32' : '4 6.5 24 22'}
       className={className}
       aria-hidden="true"
       focusable="false"
     >
-      <path d="M6 4h6.5a8 8 0 0 1 0 16H6V4Z" stroke="currentColor" strokeWidth="2" />
-      <path d="M10.5 9h2a3 3 0 0 1 0 6h-2V9Z" fill="currentColor" fillOpacity=".55" />
+      <defs>
+        <linearGradient id="dshso-tile-green" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#16a34a" />
+          <stop offset="1" stopColor="#22c55e" />
+        </linearGradient>
+      </defs>
+      {plate ? (
+        <g>
+          <rect width="32" height="32" rx="8" fill="#0b0f0a" />
+          <rect x="1" y="1" width="30" height="30" rx="7" fill="none" stroke="#22d3ee" strokeOpacity=".22" />
+        </g>
+      ) : null}
+      <rect x="5.5" y="8" width="12" height="12" rx="3" fill="url(#dshso-tile-green)" />
+      <rect x="15" y="15" width="12" height="12" rx="3" fill="#22d3ee" fillOpacity=".9" />
+      <rect x="9" y="17.5" width="6" height="6" rx="2" fill="#4ade80" fillOpacity=".6" />
     </svg>
   )
 }

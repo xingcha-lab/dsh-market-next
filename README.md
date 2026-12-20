@@ -315,7 +315,7 @@ node scripts/check-cloud-contract.mjs # 与 dsh.so 的云同步 / 分享契约�
 dsh plugin --profile web add link:<本仓库的绝对路径>
 ```
 
-`client.js` 是**构建产物但也是提交物**：profile 以 `link:` 挂载本目录，宿主直接读它。包图标 `icon.svg` 与面板品牌标是同一个 LOGO，换图标只改这一个文件。
+`client.js` 是**构建产物但也是提交物**：profile 以 `link:` 挂载本目录，宿主直接读它。包图标 `icon.svg`、面板品牌标 `src/plugin/icons.tsx` 的 `IconBrandMark`、侧边栏底部入口 `src/plugin/icon.tsx` 共用同一份 favicon 几何，换图标要把 `icon.svg` 和组件里的同值几何一起改。
 
 更细的测试计划见 [TESTING.md](TESTING.md)、[TESTING-RUN.md](TESTING-RUN.md)，需求与端点契约见 [REQUIREMENTS.md](REQUIREMENTS.md)，视觉规范见 [design.md](design.md)。
 

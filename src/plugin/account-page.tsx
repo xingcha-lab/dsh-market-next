@@ -45,6 +45,7 @@ import {
 import { ShareList } from './share-list'
 import { installCommandOf } from '../shared/install-command'
 import {
+  IconBrandMark,
   IconCheck,
   IconDownload,
   IconExternal,
@@ -360,10 +361,7 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
 
           <div className="dsm-acc-ink-top">
             <span className="dsm-acc-ink-mark">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M6 4h6.5a8 8 0 0 1 0 16H6V4Z" stroke="currentColor" strokeWidth="2" />
-                <path d="M10.5 9h2a3 3 0 0 1 0 6h-2V9Z" fill="currentColor" fillOpacity=".6" />
-              </svg>
+              <IconBrandMark size={24} plate={false} />
             </span>
             <span>DSH.so Account</span>
           </div>

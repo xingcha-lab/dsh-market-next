@@ -315,7 +315,7 @@ node scripts/check-cloud-contract.mjs # dsh.so と共有するクラウド同期
 dsh plugin --profile web add link:<このリポジトリの絶対パス>
 ```
 
-`client.js` は**ビルド成果物でありながらコミット対象**です：profile は `link:` でこのディレクトリをマウントし、ホストはこれを直接読みます。パッケージアイコン `icon.svg` はパネルのブランドロゴと同じで、アイコンを変えるときはこのファイルだけを変更します。
+`client.js` は**ビルド成果物でありながらコミット対象**です：profile は `link:` でこのディレクトリをマウントし、ホストはこれを直接読みます。パッケージアイコン `icon.svg`、パネルのブランドマーク（`src/plugin/icons.tsx` の `IconBrandMark`）、サイドバー下部の入口（`src/plugin/icon.tsx`）は同じ favicon のジオメトリを共有します。アイコンを変えるときは `icon.svg` とコンポーネント側の同値ジオメトリを一緒に変更します。
 
 より詳しいテスト計画は [TESTING.md](TESTING.md)、[TESTING-RUN.md](TESTING-RUN.md)、要件とエンドポイント契約は [REQUIREMENTS.md](REQUIREMENTS.md)、ビジュアル規範は [design.md](design.md) を参照してください。
 

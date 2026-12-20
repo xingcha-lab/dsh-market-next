@@ -180,7 +180,7 @@ export function MarketRail({
     <aside className="dsm-side" aria-label={t('panelLabel')}>
       <div className="dsm-brand">
         <span className="dsm-brand-mark" aria-hidden="true">
-          <IconBrandMark size={18} />
+          <IconBrandMark size={30} />
         </span>
         <div className="dsm-brand-text">
           <div className="dsm-brand-name">DSH.SO</div>
@@ -536,10 +536,7 @@ export function MarketTopBar({
       <div className="dsm-topbar-inner">
         <button type="button" className="dsm-mobile-brand" onClick={onHome}>
           <span className="dsm-brand-mark" aria-hidden="true">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-              <path d="M6 4h6.5a8 8 0 0 1 0 16H6V4Z" stroke="currentColor" strokeWidth="2" />
-              <path d="M10.5 9h2a3 3 0 0 1 0 6h-2V9Z" fill="currentColor" fillOpacity=".55" />
-            </svg>
+            <IconBrandMark size={26} />
           </span>
           <span>DSH.SO</span>
         </button>

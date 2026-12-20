@@ -1,11 +1,11 @@
 /**
- * Sidebar glyph: a storefront, from Lucide.
+ * Sidebar glyph: the shipped brand mark, not a storefront glyph.
  *
- * Inherits `currentColor` so the host sidebar colours it for the selected and unselected
- * states.
+ * The footer action is the only place the market appears outside its panel, so it draws the
+ * same mark as the package icon (`icon.svg`) and the rail header instead of its own symbol.
  */
 
-import { IconStore } from './icons'
+import { IconBrandMark } from './icons'
 
 /** Square edge requested by the sidebar owner. */
 interface MarketIconProps {
@@ -14,8 +14,8 @@ interface MarketIconProps {
 
 /**
  * @param props - the sidebar owner passes the requested square edge.
- * @returns the glyph element.
+ * @returns the mark element.
  */
 export function MarketIcon({ size = 18 }: MarketIconProps) {
-  return <IconStore size={size} strokeWidth={1.7} />
+  return <IconBrandMark size={size} />
 }

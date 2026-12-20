@@ -315,7 +315,7 @@ Local development (mount the worktree directly; reload to pick up changes):
 dsh plugin --profile web add link:<absolute path to this repo>
 ```
 
-`client.js` is a **build artifact and also committed**: profiles mount this directory via `link:` and the host reads it directly. The package icon `icon.svg` is the same logo as the panel brand; changing the icon only changes this one file.
+`client.js` is a **build artifact and also committed**: profiles mount this directory via `link:` and the host reads it directly. The package icon `icon.svg`, the panel brand mark (`IconBrandMark` in `src/plugin/icons.tsx`), and the sidebar footer entry (`src/plugin/icon.tsx`) share one favicon geometry: change the `icon.svg` and the matching geometry in the component together.
 
 For detailed test plans see [TESTING.md](TESTING.md) and [TESTING-RUN.md](TESTING-RUN.md), requirements and endpoint contracts in [REQUIREMENTS.md](REQUIREMENTS.md), and visual guidelines in [design.md](design.md).
 

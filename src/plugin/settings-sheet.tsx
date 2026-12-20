@@ -308,7 +308,7 @@ export function SettingsSheet({
             <section className="dsm-set-sec dsm-about">
               <div className="dsm-about-brand">
                 <span className="dsm-about-mark" aria-hidden="true">
-                  <IconBrandMark size={24} />
+                  <IconBrandMark size={46} />
                 </span>
                 <div>
                   <strong>DSH.SO</strong>
