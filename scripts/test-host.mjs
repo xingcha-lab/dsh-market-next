@@ -655,6 +655,27 @@ test('a registry install spec with no source has no owner', () => {
   assert.equal(record.avatarOwner, null)
 })
 
+test('a scoped npm alias with no source still yields an owner', () => {
+  // `@cheso-ai-platform/dsh-cheso-design` ships no source and its install spec is
+  // unscoped: without this fallback its card kept the initial tile forever.
+  const record = normalize({
+    id: 'a',
+    alias: '@cheso-ai-platform/dsh-cheso-design',
+    install: 'dsh plugin --profile web add dsh-cheso-design',
+  })
+  assert.equal(record.avatarOwner, 'cheso-ai-platform')
+})
+
+test('an unscoped alias with no source has no owner', () => {
+  const record = normalize({ id: 'a', alias: 'dsh-cheso-design', install: 'dsh plugin --profile web add dsh-cheso-design' })
+  assert.equal(record.avatarOwner, null)
+})
+
+test('the source repository outranks the npm scope', () => {
+  const record = normalize({ id: 'a', alias: '@someone/plugin', source: 'https://github.com/titanwings/distilly' })
+  assert.equal(record.avatarOwner, 'titanwings')
+})
+
 test('an ecosystem app with no source has no owner', () => {
   assert.equal(normalize({ id: 'a', install: null }).avatarOwner, null)
 })

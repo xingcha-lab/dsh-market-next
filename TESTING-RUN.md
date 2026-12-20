@@ -211,3 +211,31 @@ Validation            15/17 stages（source-health、static-cloud-contract 失�
 | 英文原文 + 英文摘要 | 中文摘要补位，带 `AI` 标 | 作者原文，无 `AI` 标 |
 | 中英双语原文 + 任意摘要 | 作者原文 | 作者原文 |
 | 只有原文、没有摘要 | 原文（有该语言时）/ 原文兜底 | 同左 |
+
+## 8. 头像 owner 兜底补回（2026-12-21）
+
+需求：`@cheso-ai-platform/dsh-cheso-design` 这类**只有 npm 作用域、没有 `source`** 的条目，卡片和详情页一直是首字母色块，头像不跟随包发布者更新。
+
+### 原因
+
+`host/query.js` 的 `avatarOwner(source, installSpec)` 只认两处 owner：`source` 仓库 URL，或 `github:` 开头的安装串。该条目的 feed 里 `source` 为空、安装串是不带作用域的 `dsh plugin --profile web add dsh-cheso-design`，两个分支都不命中，于是 `avatarOwner` 返回 `null`，`PluginAvatar` 落到首字母色块。
+
+### 改动
+
+| 文件 | 改动 |
+| --- | --- |
+| `host/query.js` | `avatarOwner(source, installSpec, alias)` 增加第三参数与末位兜底：依次用 `alias`、`installSpec` 匹配 `/^@([^/\s]+)\//`，取作用域作为 owner；`normalize()` 传入 `alias`（空串传 `null`） |
+| `scripts/test-host.mjs` | 3 条用例：带作用域别名的无 source 条目有 owner（`@cheso-ai-platform/dsh-cheso-design` → `cheso-ai-platform`）；不带作用域时无 owner；`source` 仓库优先于 npm 作用域 |
+| `design.md`、`TESTING.md`(RNK-03)、`README.md` / `README.en.md` / `README.ja.md` | 把「头像只从 GitHub owner 推导」补成「`source` 仓库 → `github:` 安装串 → 作用域包名」的顺序 |
+
+### 自动化
+
+```
+node scripts/validate.mjs
+typecheck / build     通过（client.js 992.3 KiB，未变化）
+Client checks         300 passed, 0 failed
+Host checks           235 passed, 0 failed
+Validation            15/17 stages（source-health、static-cloud-contract 失败，与第 7 节同因、与本次改动无关）
+```
+
+另做了端到端核对：直接拿本机缓存的两份真实 feed（`%USERPROFILE%\.dsh\dsh-market-next\{781c394e250003f3,95517d442e50c284}.index.json`，zh/en 各 25.2 MB）过一遍 `normalize()`，`@cheso-ai-platform/dsh-cheso-design` 的 `avatarOwner` 输出 `cheso-ai-platform`。缓存存的是原始条目、`buildIndex()` 每次重建时才 `normalize()`，所以**不需要清缓存**，重启 DSH 让 Host 侧加载新代码即可。

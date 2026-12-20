@@ -184,7 +184,7 @@ npm 快捷入口：
 | --- | --- | --- | --- | --- |
 | RNK-01 | 榜单顺序 | 打开榜单 | 全部、Star 总榜、Star 周榜、Npm 总榜、Npm 周榜、新上架榜、活跃榜 | client |
 | RNK-02 | 行号 | 切换各榜 | 从 1 开始 | manual |
-| RNK-03 | 头像 | 打开榜单 | 优先 GitHub owner/author，失败回退首字母 | manual |
+| RNK-03 | 头像 | 打开榜单 | 按顺序取 GitHub owner：`source` 仓库 → `github:` 安装串 → 作用域包名，失败回退首字母 | manual |
 | RNK-04 | 切换不闪 | 快速切换榜单 | 旧行保留到新页返回 | source-rank-ux |
 | RNK-05 | 分页 | 滚到底 | 200 条上限内继续加载 | live |
 | RNK-06 | npm 总量 | npm 总榜 | 显示累计下载或桶 | manual |

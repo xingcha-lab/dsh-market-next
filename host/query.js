@@ -175,17 +175,27 @@ export function displayName(name, health) {
  * identity signal available in bulk. An install spec written as `github:` names
  * the same owner for the entries whose `source` is missing.
  *
+ * A scoped npm alias (`@scope/name`) is the last fallback: the feed omits
+ * `source` for registry-only entries, and the scope is the same GitHub login the
+ * author avatar already reads. Unscoped registry packages keep no owner.
+ *
  * @param source - repository URL, when present.
  * @param installSpec - the bare install spec, when present.
+ * @param alias - the entry's alias, when present.
  * @returns the owner login, or null.
  */
-export function avatarOwner(source, installSpec) {
+export function avatarOwner(source, installSpec, alias) {
   if (typeof source === 'string' && source !== '') {
     const match = SOURCE_OWNER_RE.exec(source)
     if (match) return match[1]
   }
   if (typeof installSpec === 'string' && installSpec !== '') {
     const match = INSTALL_OWNER_RE.exec(installSpec)
+    if (match) return match[1]
+  }
+  for (const candidate of [alias, installSpec]) {
+    if (typeof candidate !== 'string') continue
+    const match = /^@([^/\s]+)\//.exec(candidate)
     if (match) return match[1]
   }
   return null
@@ -265,6 +275,7 @@ export function normalize(entry) {
   const owner = avatarOwner(
     typeof entry.source === 'string' ? entry.source : null,
     installMatch ? installMatch[2] : null,
+    alias === '' ? null : alias,
   )
   const healthStatus = health && HEALTH_STATES.has(health.status) ? health.status : 'ok'
 
