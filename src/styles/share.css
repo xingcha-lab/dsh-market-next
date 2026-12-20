@@ -807,3 +807,394 @@
     animation: none;
   }
 }
+
+/*
+ * share.css
+ *
+ * Restored from the browser code cache archived in .recovered/codecache: the rules for
+ * 35 classes the Gitee baseline does not carry (the account page, its dialogs
+ * and the share states). Appended rather than replacing the file so the baseline rules
+ * keep their proven order.
+ */
+.dsh-market-next .dsm-share-url-actions{
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+
+.dsh-market-next .dsm-share-url-actions .dsm-share-iconbtn{
+  width: 24px;
+  height: 24px;
+  color: var(--dshm-accent);
+}
+
+.dsh-market-next .dsm-share-url-actions .dsm-share-iconbtn:hover:not(:disabled){
+  color: var(--dshm-accent);
+}
+
+.dsh-market-next .dsm-share-state{
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-family: var(--dshm-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.dsh-market-next .dsm-share-state::before{
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.dsh-market-next .dsm-share-state--on{
+  background: var(--dshm-success-soft);
+  color: var(--dshm-success);
+}
+
+.dsh-market-next .dsm-share-state--off{
+  background: var(--dshm-warn-soft);
+  color: var(--dshm-warn);
+}
+
+.dsh-market-next .dsm-share-inputrow--multi{
+  align-items: flex-start;
+}
+
+.dsh-market-next .dsm-share-inputrow--multi .dsm-share-rename-count{
+  padding-top: 8px;
+}
+
+.dsh-market-next .dsm-share-input.dsm-share-manifesto{
+  height: auto;
+  min-height: 56px;
+  padding: 7px 10px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.dsh-market-next .dsm-share-copy{
+  margin: 0 0 14px;
+  padding: 12px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 10px;
+  background: var(--dshm-surface);
+}
+
+.dsh-market-next .dsm-share-copy-head{
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dsh-market-next .dsm-share-copy-title{
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dshm-text);
+}
+
+.dsh-market-next .dsm-share-copy-hint{
+  margin: 3px 0 0;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--dshm-text-3);
+}
+
+.dsh-market-next .dsm-share-copy-setup{
+  flex: 0 0 auto;
+}
+
+.dsh-market-next .dsm-share-copy-ai{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.dsh-market-next .dsm-share-copy-ai-state{
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 8px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 999px;
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text-3);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.dsh-market-next .dsm-share-copy-ai-state.is-on{
+  border-color: transparent;
+  background: var(--dshm-success-soft);
+  color: var(--dshm-success);
+}
+
+.dsh-market-next .dsm-share-copy-ai-state.is-error{
+  border-color: transparent;
+  background: var(--dshm-danger-soft);
+  color: var(--dshm-danger);
+}
+
+.dsh-market-next .dsm-share-copy-aipanel{
+  margin-top: 10px;
+  padding: 11px;
+  border: 1px solid var(--dshm-line-hi);
+  border-radius: 8px;
+  background: var(--dshm-bg);
+}
+
+.dsh-market-next .dsm-share-copy-aipanel-head{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.dsh-market-next .dsm-share-copy-aipanel-title{
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--dshm-text);
+}
+
+.dsh-market-next .dsm-share-copy-aiform{
+  margin-top: 10px;
+}
+
+.dsh-market-next .dsm-share-copy-aiform .dsm-share-field{
+  margin-bottom: 10px;
+}
+
+.dsh-market-next .dsm-share-copy-keynote{
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 10px;
+  color: var(--dshm-text-3);
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+.dsh-market-next .dsm-share-copy-keynote svg{
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.dsh-market-next .dsm-share-copy-consent{
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--dshm-text-2);
+}
+
+.dsh-market-next .dsm-share-copy-consent input{
+  margin-top: 1px;
+}
+
+.dsh-market-next .dsm-share-copy-aierror{
+  margin: 0 0 10px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: var(--dshm-danger-soft);
+  color: var(--dshm-danger);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.dsh-market-next .dsm-share-copy-aiactions{
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.dsh-market-next .dsm-share-copy-aidisable{
+  margin-right: auto;
+}
+
+.dsh-market-next .dsm-share-copy-loading{
+  margin: 12px 0 0;
+  color: var(--dshm-text-3);
+  font-size: 11.5px;
+}
+
+.dsh-market-next .dsm-share-copy-tabs{
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-bottom: 3px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.dsh-market-next .dsm-share-copy-tab{
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  max-width: 230px;
+  min-height: 28px;
+  padding: 3px 7px 3px 9px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 8px;
+  background: var(--dshm-bg);
+  color: var(--dshm-text-2);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.dsh-market-next .dsm-share-copy-tab:hover{
+  background: var(--dshm-surface-2);
+}
+
+.dsh-market-next .dsm-share-copy-tab.is-active{
+  border-color: var(--dshm-accent);
+  background: var(--dshm-accent-soft);
+  color: var(--dshm-text);
+}
+
+.dsh-market-next .dsm-share-copy-tab:focus-visible{
+  outline: 2px solid var(--dshm-focus);
+  outline-offset: 1px;
+}
+
+.dsh-market-next .dsm-share-copy-tabname{
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dsh-market-next .dsm-share-copy-source{
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.dsh-market-next .dsm-share-copy-source.is-template{
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text-3);
+}
+
+.dsh-market-next .dsm-share-copy-source.is-ai{
+  background: var(--dshm-success-soft);
+  color: var(--dshm-success);
+}
+
+.dsh-market-next .dsm-share-copy-source.is-manual{
+  background: var(--dshm-accent-soft);
+  color: var(--dshm-accent-text);
+}
+
+.dsh-market-next .dsm-share-copy-editor{
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--dshm-line);
+}
+
+.dsh-market-next .dsm-share-copy-editor-head{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.dsh-market-next .dsm-share-copy-for{
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--dshm-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dsh-market-next .dsm-share-copy-editor .dsm-share-field{
+  margin-bottom: 9px;
+}
+
+.dsh-market-next .dsm-share-copy-reason{
+  min-height: 52px;
+}
+
+.dsh-market-next .dsm-share-copy-actions{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.dsh-market-next .dsm-share-copy-ai-btn{
+  margin-left: auto;
+}
+
+.dsh-market-next .dsm-share-copy-status{
+  margin: 8px 0 0;
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text-2);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.dsh-market-next .dsm-share-copy-status.is-ok{
+  background: var(--dshm-success-soft);
+  color: var(--dshm-success);
+}
+
+.dsh-market-next .dsm-share-copy-status.is-warn{
+  background: var(--dshm-warn-soft);
+  color: var(--dshm-warn);
+}
+
+@media (max-width: 520px) {
+  .dsh-market-next .dsm-share-copy{
+      padding: 10px;
+    }
+  .dsh-market-next .dsm-share-copy-head{
+      flex-wrap: wrap;
+    }
+  .dsh-market-next .dsm-share-copy-aiactions .dsm-acc-btn{
+      flex: 1 1 auto;
+    }
+  .dsh-market-next .dsm-share-copy-aidisable{
+      flex-basis: 100%;
+      margin-right: 0;
+    }
+  .dsh-market-next .dsm-share-copy-ai-btn{
+      margin-left: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsh-market-next .dsm-share-copy-tab{
+      transition: none;
+    }
+}
