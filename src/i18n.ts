@@ -516,7 +516,7 @@ const DICT: Record<string, Entry> = {
   /** The label that introduces the author's own text under a summary. */
   authorOriginal: { zh: '作者原文', en: "Author's original" },
   aboutDescription: {
-    zh: 'DSH 插件市场：dsh.so 可信层先帮你把插件装一遍、跑一遍、查一遍，确认安全才上架；再用 GitHub / npm 榜单告诉你大家都在用什么——不是"啥都敢上"的插件列表，而是"看完就敢装"的精选市场。',
+    zh: 'DSH 插件市场：dsh.so 可信层先帮你把插件装一遍、跑一遍、查一遍，确认安全才上架；再用 GitHub / npm 榜单告诉你大家都在用什么——不是“啥都敢上”的插件列表，而是“看完就敢装”的精选市场。',
     en: 'The DSH plugin market: the dsh.so trusted layer installs, runs and audits every plugin for you — only the safe ones make it on. GitHub and npm rankings then show you what everyone is actually using: not a list that will take anything, but a curated market you feel confident installing from.',
   },
   /** The GitHub star ask in the top bar; short label, the title carries the reason. */

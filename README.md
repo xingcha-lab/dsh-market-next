@@ -16,7 +16,7 @@
   <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-537%20passed-2a46c4"></a>
 </p>
 
-> **DSH 插件市场**：dsh.so 可信层先帮你把插件装一遍、跑一遍、查一遍，确认安全才上架；再用 GitHub / npm 榜单告诉你大家都在用什么——不是“啥都敢上”的插件列表，而是“看完就敢装”的精选市场。现在还支持**账号同步插件清单**与**一条链接分享整套环境**。
+> **DSH 插件市场**：dsh.so 可信层先帮你把插件装一遍、跑一遍、查一遍，确认安全才上架；再用 GitHub / npm 榜单告诉你大家都在用什么——不是“啥都敢上”的插件列表，而是“看完就敢装”的精选市场。
 
 <p align="center">
   ⭐ 顺手留颗 Star，作者能高兴一整天 · <a href="https://github.com/xingcha-lab/dsh-market-next">行，给你一颗 Star</a>

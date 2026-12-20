@@ -16,7 +16,7 @@
   <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-537%20passed-2a46c4"></a>
 </p>
 
-> **DSH Plugin Market**: the dsh.so trusted layer installs, runs and audits every plugin before it is listed, and shows you what everyone is actually using through GitHub / npm rankings — not a list that lets anything in, but a curated market you feel confident installing from. It now also supports **account-synced plugin lists** and **sharing an entire setup with one link**.
+> **DSH Plugin Market**: the dsh.so trusted layer installs, runs and audits every plugin for you — only the safe ones make it on. GitHub and npm rankings then show you what everyone is actually using: not a list that will take anything, but a curated market you feel confident installing from.
 
 <p align="center">
   ⭐ Leave a Star — it makes the author's day · <a href="https://github.com/xingcha-lab/dsh-market-next">Sure, here's a Star</a>
