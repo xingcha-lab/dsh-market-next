@@ -203,7 +203,7 @@ export function AuthorPage({
 
           <div className="dsm-author-metrics" aria-label={t('authorPageMetrics')}>
             <div className="dsm-author-metric">
-              <span className="dsm-author-metric-label">{t('authorPlugins')}</span>
+              <span className="dsm-author-metric-label">{t('authorPluginsLabel')}</span>
               <strong className="dsm-author-metric-value">{loading ? '—' : entries.length}</strong>
               <span className="dsm-author-metric-sub">
                 {loading ? '—' : `${counts.eco} ${t('ecosystemShort')} · ${counts.normal} ${t('normalShort')}`}
@@ -231,7 +231,7 @@ export function AuthorPage({
           <div className="dsm-author-section-head">
             <div>
               <h2 className="dsm-author-section-title" id="author-plugins-title">
-                {t('authorPlugins')} <span className="dsm-author-count">{loading ? '—' : entries.length}</span>
+                {t('authorPluginsLabel')} <span className="dsm-author-count">{loading ? '—' : entries.length}</span>
               </h2>
               <p className="dsm-author-section-meta">{meta}</p>
             </div>

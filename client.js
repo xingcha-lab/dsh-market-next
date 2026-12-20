@@ -6986,7 +6986,7 @@ window.__ModuleLoader__.load({
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-author-metrics", "aria-label": t("authorPageMetrics"), children: [
             /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-author-metric", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-author-metric-label", children: t("authorPlugins") }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-author-metric-label", children: t("authorPluginsLabel") }),
               /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("strong", { className: "dsm-author-metric-value", children: loading ? "—" : entries.length }),
               /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-author-metric-sub", children: loading ? "—" : `${counts.eco} ${t("ecosystemShort")} · ${counts.normal} ${t("normalShort")}` })
             ] }),
@@ -7011,7 +7011,7 @@ window.__ModuleLoader__.load({
           /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-author-section-head", children: [
             /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
               /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("h2", { className: "dsm-author-section-title", id: "author-plugins-title", children: [
-                t("authorPlugins"),
+                t("authorPluginsLabel"),
                 " ",
                 /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "dsm-author-count", children: loading ? "—" : entries.length })
               ] }),
