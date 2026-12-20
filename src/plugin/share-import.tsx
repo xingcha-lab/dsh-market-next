@@ -26,10 +26,13 @@ import type { MarketController } from './controller'
 import { startInstallBatch } from './install-batch'
 import {
   IconCheck,
+  IconChevronDown,
   IconChevronLeft,
   IconChevronRight,
   IconClipboardPaste,
   IconClose,
+  IconInfo,
+  IconPackage,
   IconShield,
   IconSpinner,
   IconWarning,
@@ -752,23 +755,63 @@ function ShareDiffSheet() {
 
   const footer = (
     <div className="dsm-sip-footer">
-      <span className="dsm-sip-foot-hint"><kbd>Esc</kbd><span>{t('dismiss')}</span></span>
-      <div className="dsm-sip-footer-actions">
-        {diff !== null && gap > 0 && (
-          <button type="button" className="dsm-acc-btn" onClick={() => void installShared('missing')} disabled={busy}>
-            {t('shareInstallMissing', { n: gap })}
-          </button>
-        )}
-        {diff !== null && counts.total > 0 && (
-          <button
-            type="button"
-            className="dsm-acc-btn dsm-acc-btn--primary"
-            onClick={() => void installShared('all')}
-            disabled={busy}
-          >
-            {t('shareInstallAll', { n: counts.total })}
-          </button>
-        )}
+      {current.progress !== null && (
+        <div className="dsm-sip-progress dsm-sip-progress--foot" role="status" aria-live="polite">
+          <div className="dsm-sip-progress-line">
+            <span className="dsm-sip-progress-name">{current.progress.current}</span>
+            <span className="dsm-sip-progress-count">{current.progress.index} / {current.progress.total}</span>
+          </div>
+          <div className="dsm-sip-progress-track">
+            <span
+              className="dsm-sip-progress-fill"
+              style={{ width: Math.round((current.progress.index / Math.max(1, current.progress.total)) * 100) + '%' }}
+            />
+          </div>
+        </div>
+      )}
+      {current.result !== null && (
+        <div
+          className={'dsm-sip-result' + (current.result.failed > 0 ? ' dsm-sip-result--warn' : '')}
+          role="status"
+          aria-live="polite"
+        >
+          <span className="dsm-sip-result-icon" aria-hidden="true">
+            {current.result.failed > 0
+              ? <IconWarning size={13} strokeWidth={1.9} />
+              : <IconCheck size={13} strokeWidth={2.4} />}
+          </span>
+          <div className="dsm-sip-result-body">
+            <strong>{t('shareDiffResult', { ok: current.result.ok, failed: current.result.failed })}</strong>
+            {current.result.failures.length > 0 && (
+              <p className="dsm-sip-result-detail">
+                {t('shareDiffFailures', {
+                  names: current.result.failures.slice(0, FAILURE_NAMES).map((row) => row.name).join(' · '),
+                  rest: Math.max(0, current.result.failures.length - FAILURE_NAMES),
+                })}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+      <div className="dsm-sip-footer-row">
+        <span className="dsm-sip-foot-hint"><kbd>Esc</kbd><span>{t('dismiss')}</span></span>
+        <div className="dsm-sip-footer-actions">
+          {diff !== null && gap > 0 && (
+            <button type="button" className="dsm-acc-btn" onClick={() => void installShared('missing')} disabled={busy}>
+              {t('shareInstallMissing', { n: gap })}
+            </button>
+          )}
+          {diff !== null && counts.total > 0 && (
+            <button
+              type="button"
+              className="dsm-acc-btn dsm-acc-btn--primary"
+              onClick={() => void installShared('all')}
+              disabled={busy}
+            >
+              {t('shareInstallAll', { n: counts.total })}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )
@@ -788,65 +831,86 @@ function ShareDiffSheet() {
   } else {
     body = (
       <>
-        <div className="dsm-sip-stats">
-          <div className="dsm-sip-stat dsm-sip-stat--different">
-            <span className="dsm-sip-stat-value">{counts.different}</span>
-            <span className="dsm-sip-stat-label">{t('shareDiffDifferent')}</span>
+        <div className="dsm-sip-summary">
+          <div className="dsm-sip-stats">
+            <div className="dsm-sip-stat dsm-sip-stat--different">
+              <span className="dsm-sip-stat-value">{counts.different}</span>
+              <span className="dsm-sip-stat-label">
+                <span className="dsm-sip-stat-dot" aria-hidden="true" />
+                {t('shareDiffDifferent')}
+              </span>
+            </div>
+            <div className="dsm-sip-stat dsm-sip-stat--missing">
+              <span className="dsm-sip-stat-value">{counts.missing}</span>
+              <span className="dsm-sip-stat-label">
+                <span className="dsm-sip-stat-dot" aria-hidden="true" />
+                {t('shareDiffMissing')}
+              </span>
+            </div>
+            <div className="dsm-sip-stat dsm-sip-stat--same">
+              <span className="dsm-sip-stat-value">{counts.same}</span>
+              <span className="dsm-sip-stat-label">
+                <span className="dsm-sip-stat-dot" aria-hidden="true" />
+                {t('shareDiffSame')}
+              </span>
+            </div>
           </div>
-          <div className="dsm-sip-stat dsm-sip-stat--missing">
-            <span className="dsm-sip-stat-value">{counts.missing}</span>
-            <span className="dsm-sip-stat-label">{t('shareDiffMissing')}</span>
-          </div>
-          <div className="dsm-sip-stat dsm-sip-stat--same">
-            <span className="dsm-sip-stat-value">{counts.same}</span>
-            <span className="dsm-sip-stat-label">{t('shareDiffSame')}</span>
+          <div className="dsm-sip-meter" aria-hidden="true">
+            <span
+              className="is-different"
+              style={{ width: counts.total === 0 ? '0%' : (counts.different / counts.total) * 100 + '%' }}
+            />
+            <span
+              className="is-missing"
+              style={{ width: counts.total === 0 ? '0%' : (counts.missing / counts.total) * 100 + '%' }}
+            />
+            <span
+              className="is-same"
+              style={{ width: counts.total === 0 ? '0%' : (counts.same / counts.total) * 100 + '%' }}
+            />
           </div>
         </div>
-        {current.progress !== null && (
-          <div className="dsm-sip-progress">
-            <div className="dsm-sip-progress-line">
-              <span className="dsm-sip-progress-name">{current.progress.current}</span>
-              <span className="dsm-sip-progress-count">{current.progress.index} / {current.progress.total}</span>
-            </div>
-            <div className="dsm-sip-progress-track">
-              <span
-                className="dsm-sip-progress-fill"
-                style={{ width: Math.round((current.progress.index / Math.max(1, current.progress.total)) * 100) + '%' }}
-              />
-            </div>
-          </div>
-        )}
         {current.message !== null && (<p className="dsm-sip-message">{current.message}</p>)}
         <div className="dsm-sip-groups">
-          <DiffGroup label={t('shareDiffDifferent')} rows={diff.different} versioned outcomes={current.outcomes} current={runningName} />
-          <DiffGroup label={t('shareDiffMissing')} rows={diff.missing} versioned={false} outcomes={current.outcomes} current={runningName} />
-          <DiffGroup label={t('shareDiffSame')} rows={diff.same} versioned={false} outcomes={current.outcomes} current={runningName} />
+          <DiffGroup tone="different" label={t('shareDiffDifferent')} rows={diff.different} versioned outcomes={current.outcomes} current={runningName} />
+          <DiffGroup tone="missing" label={t('shareDiffMissing')} rows={diff.missing} versioned={false} outcomes={current.outcomes} current={runningName} />
+          <DiffGroup tone="same" label={t('shareDiffSame')} rows={diff.same} versioned={false} outcomes={current.outcomes} current={runningName} collapsed />
         </div>
         {diff.extra.length > 0 && (
-          <div className="dsm-sip-extra">
-            <span className="dsm-sip-extra-label">{t('shareDiffExtra')}</span>
-            <span className="dsm-sip-extra-names">{diff.extra.map((entry) => entry.name).join(' · ')}</span>
-          </div>
-        )}
-        {current.result !== null && (
-          <div className={'dsm-sip-result' + (current.result.failed > 0 ? ' dsm-sip-result--warn' : '')}>
-            <strong>{t('shareDiffResult', { ok: current.result.ok, failed: current.result.failed })}</strong>
-            {current.result.failures.length > 0 && (
-              <p className="dsm-sip-result-detail">
-                {t('shareDiffFailures', {
-                  names: current.result.failures.slice(0, FAILURE_NAMES).map((row) => row.name).join(' · '),
-                  rest: Math.max(0, current.result.failures.length - FAILURE_NAMES),
-                })}
-              </p>
-            )}
-          </div>
+          <details className="dsm-sip-extra">
+            <summary>
+              <span className="dsm-sip-extra-icon" aria-hidden="true"><IconInfo size={13} strokeWidth={1.9} /></span>
+              <span className="dsm-sip-extra-label">{t('shareDiffExtraCount', { n: diff.extra.length })}</span>
+              <span className="dsm-sip-extra-hint">{t('shareDiffExtraHint')}</span>
+              <span className="dsm-sip-extra-action">
+                <span className="dsm-sip-extra-when-closed">{t('shareDiffExtraShow')}</span>
+                <span className="dsm-sip-extra-when-open">{t('shareDiffExtraHide')}</span>
+                <IconChevronDown size={12} strokeWidth={2} aria-hidden="true" />
+              </span>
+            </summary>
+            <ul className="dsm-sip-extra-list">
+              {diff.extra.map((entry) => (
+                <li key={entry.name} className="dsm-sip-extra-item" title={entry.name}>
+                  <span className="dsm-sip-extra-name">{entry.name}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
       </>
     )
   }
 
   return (
-    <Sheet title={title} lead={lead} busy={busy} wide onClose={closeShareSheet} footer={footer}>
+    <Sheet
+      title={title}
+      lead={lead}
+      busy={busy}
+      wide
+      mark={<IconPackage size={20} strokeWidth={1.7} />}
+      onClose={closeShareSheet}
+      footer={footer}
+    >
       {body}
     </Sheet>
   )
@@ -1487,6 +1551,8 @@ function DiffRowState({ outcome, running }: DiffRowStateProps) {
 
 /** Props for {@link DiffGroup}. */
 interface DiffGroupProps {
+  /** Which state the group represents; the header carries its dot. */
+  tone: 'different' | 'missing' | 'same'
   label: string
   rows: readonly ShareDiffRow[]
   /** True for the group whose rows show `local → frozen`. */
@@ -1494,26 +1560,36 @@ interface DiffGroupProps {
   outcomes: Record<string, RowOutcome>
   /** The row currently being installed, if any. */
   current: string | null
+  /** Start collapsed; used for the rows that need no action. */
+  collapsed?: boolean
 }
 
 /**
  * One labelled group of rows.
  *
- * The groups are the whole reading order of the sheet — same, missing, different — so
+ * The groups are the whole reading order of the sheet — different, missing, same — so
  * they render in a fixed sequence and disappear when empty rather than leaving a
- * heading with nothing under it.
+ * heading with nothing under it. The group that needs no action starts folded so the
+ * two that do, and the note about other local plugins, stay above the fold.
  *
  * @param props - the heading, its rows and the run's marks.
  * @returns the group, or null when it has no rows.
  */
-function DiffGroup({ label, rows, versioned, outcomes, current }: DiffGroupProps) {
+function DiffGroup({ tone, label, rows, versioned, outcomes, current, collapsed = false }: DiffGroupProps) {
+  const [open, setOpen] = useState(!collapsed)
   if (rows.length === 0) return null
   return (
-    <section className="dsm-sip-group">
-      <h4 className="dsm-sip-group-head">
+    <details
+      className={`dsm-sip-group dsm-sip-group--${tone}`}
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary className="dsm-sip-group-head">
+        <span className="dsm-sip-group-dot" aria-hidden="true" />
         <span>{label}</span>
         <span className="dsm-sip-group-count">{rows.length}</span>
-      </h4>
+        <IconChevronDown className="dsm-sip-group-chevron" size={12} strokeWidth={2} aria-hidden="true" />
+      </summary>
       <ul className="dsm-sip-list">
         {rows.map((row) => {
           const outcome = outcomes[row.name]
@@ -1538,6 +1614,6 @@ function DiffGroup({ label, rows, versioned, outcomes, current }: DiffGroupProps
           )
         })}
       </ul>
-    </section>
+    </details>
   )
 }

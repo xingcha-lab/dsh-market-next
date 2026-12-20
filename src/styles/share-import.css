@@ -394,11 +394,6 @@
 
 /* ---------- the difference sheet ---------- */
 
-.dsh-market-next .dsm-acc-modal.dsm-sip-modal {
-  width: min(720px, calc(100vw - 32px));
-  max-height: min(86vh, 780px);
-}
-
 .dsm-sip-lead-row {
   display: flex;
   align-items: baseline;
@@ -423,69 +418,210 @@
   margin-top: 1px;
 }
 
+.dsm-sip-summary {
+  margin: 0 0 16px;
+  border: 1px solid var(--dshm-line);
+  border-radius: var(--dshm-r-md);
+  background: var(--dshm-surface);
+  overflow: hidden;
+}
+
 .dsm-sip-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0 0 14px;
+  gap: 0;
+  margin: 0;
 }
 
 .dsm-sip-stat {
-  padding: 9px 11px;
-  border: 1px solid var(--dshm-line);
-  border-radius: var(--dshm-r-md);
-  background: var(--dshm-surface-2);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 13px;
+  border: 0;
+  border-left: 1px solid var(--dshm-line);
+  border-radius: 0;
+  background: var(--dshm-surface);
+}
+
+.dsm-sip-stat:first-child {
+  border-left: 0;
+}
+
+.dsm-sip-stat--different {
+  background: var(--dshm-warn-soft);
+}
+
+.dsm-sip-stat--missing {
+  background: var(--dshm-accent-soft);
 }
 
 .dsm-sip-stat--same {
-  border-color: var(--dshm-success-soft);
   background: var(--dshm-success-soft);
 }
 
 .dsm-sip-stat-value {
-  display: block;
+  flex: none;
   font-family: var(--dshm-font-display);
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 600;
-  line-height: 1.1;
+  line-height: 1;
   color: var(--dshm-text);
-}
-
-.dsm-sip-stat--missing .dsm-sip-stat-value {
-  color: var(--dshm-accent-text);
+  font-variant-numeric: tabular-nums;
 }
 
 .dsm-sip-stat--different .dsm-sip-stat-value {
   color: var(--dshm-warn);
 }
 
+.dsm-sip-stat--missing .dsm-sip-stat-value {
+  color: var(--dshm-accent-text);
+}
+
+.dsm-sip-stat--same .dsm-sip-stat-value {
+  color: var(--dshm-success);
+}
+
 .dsm-sip-stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--dshm-text-2);
+  white-space: nowrap;
+}
+
+.dsm-sip-stat-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.7;
+}
+
+.dsm-sip-stat--different .dsm-sip-stat-label {
+  color: var(--dshm-warn);
+}
+
+.dsm-sip-stat--missing .dsm-sip-stat-label {
+  color: var(--dshm-accent-text);
+}
+
+.dsm-sip-stat--same .dsm-sip-stat-label {
+  color: var(--dshm-success);
+}
+
+.dsm-sip-meter {
+  display: flex;
+  height: 4px;
+  background: var(--dshm-line);
+}
+
+.dsm-sip-meter span {
   display: block;
-  margin-top: 3px;
-  font-size: 11px;
-  color: var(--dshm-text-3);
+  height: 100%;
+}
+
+.dsm-sip-meter .is-different {
+  background: var(--dshm-warn);
+}
+
+.dsm-sip-meter .is-missing {
+  background: var(--dshm-accent);
+}
+
+.dsm-sip-meter .is-same {
+  background: var(--dshm-success);
 }
 
 .dsm-sip-groups {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
+}
+
+.dsm-sip-group {
+  border: 1px solid var(--dshm-line);
+  border-radius: var(--dshm-r-md);
+  background: var(--dshm-surface);
+  overflow: hidden;
 }
 
 .dsm-sip-group-head {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0 0 6px;
-  font-size: 11px;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--dshm-line);
+  background: var(--dshm-surface-2);
+  font-size: 11.5px;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
   color: var(--dshm-text-2);
+  list-style: none;
+}
+
+.dsm-sip-group-head::-webkit-details-marker {
+  display: none;
+}
+
+.dsm-sip-group summary.dsm-sip-group-head {
+  cursor: pointer;
+}
+
+.dsm-sip-group summary.dsm-sip-group-head:hover {
+  color: var(--dshm-text);
+}
+
+.dsm-sip-group:not([open]) .dsm-sip-group-head {
+  border-bottom: 0;
+}
+
+.dsm-sip-group-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dshm-text-3);
+}
+
+.dsm-sip-group--different .dsm-sip-group-dot {
+  background: var(--dshm-warn);
+}
+
+.dsm-sip-group--missing .dsm-sip-group-dot {
+  background: var(--dshm-accent);
+}
+
+.dsm-sip-group--same .dsm-sip-group-dot {
+  background: var(--dshm-success);
 }
 
 .dsm-sip-group-count {
+  min-width: 20px;
+  margin-left: auto;
+  padding: 1px 6px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 999px;
+  background: var(--dshm-surface);
   color: var(--dshm-text-3);
-  font-weight: 400;
+  font-size: 10.5px;
+  font-weight: 500;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.dsm-sip-group-chevron {
+  flex: none;
+  color: var(--dshm-text-3);
+  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dsm-sip-group[open] .dsm-sip-group-chevron {
+  transform: rotate(180deg);
 }
 
 .dsm-sip-list {
@@ -494,20 +630,17 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid var(--dshm-line);
-  border-radius: var(--dshm-r-md);
-  overflow: hidden;
 }
 
 .dsm-sip-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 30px;
-  padding: 4px 10px;
+  min-height: 32px;
+  padding: 5px 12px;
   border-top: 1px solid var(--dshm-line);
   background: var(--dshm-surface);
-  font-size: 12px;
+  font-size: 11.5px;
 }
 
 .dsm-sip-row:first-child {
@@ -525,7 +658,14 @@
   font-size: 11.5px;
 }
 
+.dsm-sip-group--same .dsm-sip-row-name {
+  color: var(--dshm-text-2);
+}
+
 .dsm-sip-row-ver {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
   flex: none;
   color: var(--dshm-text-3);
   font-family: var(--dshm-mono);
@@ -543,7 +683,11 @@
 }
 
 .dsm-sip-row-state {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
+  width: 14px;
   font-size: 11px;
   color: var(--dshm-text-3);
 }
@@ -573,10 +717,122 @@
 }
 
 .dsm-sip-extra {
-  margin: 0;
-  font-size: 11px;
-  line-height: 1.6;
+  margin: 12px 0 0;
+  border: 1px solid var(--dshm-line);
+  border-radius: var(--dshm-r-sm);
+  background: var(--dshm-surface-2);
+  font-size: 11.5px;
+  line-height: 1.5;
   color: var(--dshm-text-3);
+  overflow: hidden;
+}
+
+.dsm-sip-extra summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.dsm-sip-extra summary::-webkit-details-marker {
+  display: none;
+}
+
+.dsm-sip-extra-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 7px;
+  background: var(--dshm-surface);
+  color: var(--dshm-text-3);
+}
+
+.dsm-sip-extra-label {
+  flex: none;
+  color: var(--dshm-text-2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dsm-sip-extra-hint {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dshm-text-3);
+}
+
+.dsm-sip-extra-hint::before {
+  content: '·';
+  margin-right: 6px;
+}
+
+.dsm-sip-extra-action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--dshm-text-3);
+  font-size: 11px;
+}
+
+.dsm-sip-extra-action svg {
+  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dsm-sip-extra-when-open {
+  display: none;
+}
+
+.dsm-sip-extra[open] .dsm-sip-extra-when-open {
+  display: inline;
+}
+
+.dsm-sip-extra[open] .dsm-sip-extra-when-closed {
+  display: none;
+}
+
+.dsm-sip-extra[open] .dsm-sip-extra-action svg {
+  transform: rotate(180deg);
+}
+
+.dsm-sip-extra-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 150px;
+  margin: 0;
+  padding: 0 12px 12px;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.dsm-sip-extra-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 7px;
+  border: 1px solid var(--dshm-line);
+  border-radius: var(--dshm-r-sm);
+  background: var(--dshm-surface);
+  color: var(--dshm-text-2);
+  font-family: var(--dshm-mono);
+  font-size: 10.5px;
+}
+
+.dsm-sip-extra-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dsm-sip-empty,
@@ -597,6 +853,10 @@
   color: var(--dshm-danger);
 }
 
+.dsm-sip-message {
+  margin-bottom: 12px;
+}
+
 .dsm-sip-progress {
   display: flex;
   flex-direction: column;
@@ -604,6 +864,14 @@
   margin: 0 0 2px;
   font-size: 11.5px;
   color: var(--dshm-text-2);
+}
+
+.dsm-sip-progress--foot {
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--dshm-line);
+  border-radius: var(--dshm-r-sm);
+  background: var(--dshm-surface);
 }
 
 .dsm-sip-progress-line {
@@ -637,17 +905,40 @@
 
 .dsm-sip-result {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--dshm-success-soft);
+  border-radius: var(--dshm-r-sm);
+  background: var(--dshm-success-soft);
   font-size: 11.5px;
+  line-height: 1.5;
   color: var(--dshm-success);
 }
 
 .dsm-sip-result--warn {
+  border-color: var(--dshm-warn-soft);
+  background: var(--dshm-warn-soft);
   color: var(--dshm-warn);
 }
 
+.dsm-sip-result-icon {
+  display: inline-flex;
+  flex: none;
+  margin-top: 1px;
+}
+
+.dsm-sip-result-body {
+  min-width: 0;
+}
+
+.dsm-sip-result-body strong {
+  font-weight: 600;
+}
+
 .dsm-sip-result-detail {
+  margin: 2px 0 0;
   color: var(--dshm-text-3);
 }
 
@@ -785,6 +1076,41 @@
 .dsh-market-next--app .dsm-acc-modal.dsm-sip-modal {
   width: min(720px, calc(100vw - 32px));
   max-height: min(88vh, 760px);
+  border-radius: 20px;
+  box-shadow: 0 24px 64px rgba(var(--dshm-shadow), 0.3);
+}
+
+.dsh-market-next--app .dsm-sip-modal .dsm-acc-modal-head {
+  align-items: flex-start;
+  gap: 14px;
+  padding: 22px 22px 14px;
+}
+
+.dsh-market-next--app .dsm-sip-modal .dsm-acc-modal-title {
+  font-size: 19px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.dsh-market-next--app .dsm-sip-modal .dsm-acc-modal-lead {
+  max-width: 58ch;
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+.dsh-market-next--app .dsm-sip-modal .dsm-acc-modal-x {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+
+.dsh-market-next--app .dsm-sip-modal .dsm-acc-modal-body {
+  padding: 0 22px 16px;
+}
+
+.dsh-market-next--app .dsm-sip-modal .dsm-acc-modal-foot {
+  padding: 14px 22px;
 }
 
 /* The modal foot is one flex row aligned right; both sheets pass a wrapper, which has to
@@ -793,7 +1119,15 @@
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dsm-sip-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   min-width: 0;
 }
 
@@ -805,28 +1139,6 @@
   margin-left: auto;
 }
 
-
-
-/* "Also installed:" — the label and the names share one line and the names are the part
-   that may be cut. */
-.dsm-sip-extra-label {
-  color: var(--dshm-text-3);
-}
-
-.dsm-sip-extra-names {
-  margin-left: 6px;
-  overflow: hidden;
-  color: var(--dshm-text-2);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dsm-sip-extra {
-  display: flex;
-  align-items: baseline;
-  min-width: 0;
-}
-
 .dsm-sip-progress-count {
   flex: none;
   color: var(--dshm-text-3);
@@ -834,20 +1146,57 @@
 }
 
 @media (max-width: 720px) {
-  .dsm-sip-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+  .dsh-market-next--app .dsm-sip-modal .dsm-acc-modal-head {
+    padding: 18px 16px 12px;
+    gap: 12px;
+  }
+
+  .dsh-market-next--app .dsm-sip-modal .dsm-acc-modal-body {
+    padding: 0 16px 14px;
+  }
+
+  .dsh-market-next--app .dsm-sip-modal .dsm-acc-modal-foot {
+    padding: 12px 16px;
   }
 
   .dsm-sip-stat {
-    padding: 7px 8px;
+    gap: 6px;
+    padding: 9px 10px;
   }
 
   .dsm-sip-stat-value {
-    font-size: 15px;
+    font-size: 19px;
   }
 
   .dsm-sip-stat-label {
+    gap: 4px;
+    font-size: 10.5px;
+  }
+}
+
+@media (max-width: 560px) {
+  .dsh-market-next--app .dsm-sip-modal .dsm-acc-modal-title {
+    font-size: 17px;
+  }
+
+  .dsm-sip-stat {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 8px 10px;
+  }
+
+  .dsm-sip-stat-value {
+    font-size: 18px;
+  }
+
+  .dsm-sip-stat-label {
+    gap: 4px;
     font-size: 10px;
+    white-space: normal;
+  }
+
+  .dsm-sip-extra-hint {
+    display: none;
   }
 }
