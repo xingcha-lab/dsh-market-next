@@ -13,7 +13,7 @@
   <a href="package.json"><img alt="version" src="https://img.shields.io/badge/version-0.2.1-11151c"></a>
   <a href="https://www.dsh.so"><img alt="catalogue" src="https://img.shields.io/badge/catalogue-38k%2B%20entries-0f6b4f"></a>
   <a href="https://www.dsh.so/data/"><img alt="data licence" src="https://img.shields.io/badge/data-CC--BY--NC--4.0-a9791a"></a>
-  <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-531%20passed-2a46c4"></a>
+  <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-537%20passed-2a46c4"></a>
 </p>
 
 > **DSH プラグインマーケット**：dsh.so の信頼レイヤーがプラグインを先にインストールし、実行し、検査して、安全だと確認できたものだけを掲載します。さらに GitHub / npm ランキングでみんなが実際に使っているものを示します——何でも載せるプラグイン一覧ではなく、「見て安心してインストールできる」厳選マーケットです。今は**アカウントでプラグイン一覧を同期**し、**1 本のリンクで環境一式を共有**することもできます。
@@ -293,7 +293,7 @@ dsh.so の L5 は DSH バージョンごとに 1 回ずつ測定されている�
 npm install            # ビルド時依存のみ（esbuild / typescript / react 型）
 npm run build          # client.js を生成
 npm run check          # ビルドできるかの確認だけ
-npm test               # 299 client + 232 host = 合計 531 件
+npm test               # 302 client + 235 host = 合計 537 件
 npm run validate       # 静的契約検証（--live で実エンドポイントに接続）
 npx tsc --noEmit       # 型チェック
 ```
