@@ -335,6 +335,18 @@ export function InstalledView({
 
   return (
     <div className="dsh-market-next__installed">
+      {/* A listing failure used to be reported only when the page had no rows at all, so a
+          broken `listBundles()` read as "everything here is a plain dependency": the
+          fallback rows filled the page and the error stayed invisible. Report it whenever
+          it happened. */}
+      {error !== null && (bundles.length > 0 || plain.length > 0) && (
+        <div className="dsh-market-next__notice dsh-market-next__notice--danger" role="alert">
+          <span>{t('bundlesReadFailed', { msg: error })}</span>
+          <button type="button" className="dsh-market-next__button" onClick={onReload} disabled={loading}>
+            {loading ? t('loading') : t('retry')}
+          </button>
+        </div>
+      )}
       {/* The title and the search live in the shared toolbar; this line carries the two
           facts about this list and the reload, in the same place the catalogue puts its
           count and revalidate controls. */}

@@ -20,10 +20,10 @@ import { DOMAINS, HEALTH, KINDS, LEVELS, RISKS, SORTS, TOPICS, WORKBENCH_DOMAIN 
  * underneath keeps its scroll position and its board. `peekId` carries which entry is
  * open.
  */
-export type View = 'market' | 'installed' | 'updates' | 'favorites'
+export type View = 'market' | 'installed' | 'updates' | 'favorites' | 'account'
 
 /** The views the hash may name; anything else falls back to the catalogue. */
-const VIEWS: readonly View[] = ['market', 'installed', 'updates', 'favorites']
+const VIEWS: readonly View[] = ['market', 'installed', 'updates', 'favorites', 'account']
 
 /** One query, as the toolbar and the hash express it. */
 export interface QueryState {
@@ -46,6 +46,15 @@ export interface QueryState {
    */
   health: string[]
   installable: boolean
+  /**
+   * Whether the plugin markets are in the list.
+   *
+   * A market lists this same catalogue, so the directory leaves them out unless the
+   * reader asks: a search, a facet, or a link with `market=1` puts them back. The
+   * state stores an explicit choice only, and `null` is "the default rule decides",
+   * which keeps a plain link short and lets the Host apply the rule once.
+   */
+  market: boolean | null
   /**
    * Whether the list shows the curated leaderboard feed instead of the plugin
    * catalogue. Both live under the Plugins tab: one is the directory, the other a
@@ -109,6 +118,7 @@ export function defaultQuery(): QueryState {
     author: '',
     health: [],
     installable: false,
+    market: null,
     rank: false,
     sort: 'quality',
     sortExplicit: false,
@@ -249,6 +259,7 @@ export function decodeHash(hash: string): { state: QueryState; owned: boolean } 
   state.author = (params.get('author') || '').slice(0, 80)
   state.health = keepKnown(splitList(params.get('health')), HEALTH)
   state.installable = params.get('installable') === '1'
+  state.market = params.get('market') === '1' ? true : params.get('market') === '0' ? false : null
   state.rank = params.get('feed') === 'rank'
 
   const sort = params.get('sort')
@@ -285,6 +296,8 @@ export function encodeHash(state: QueryState): string {
   // Only written when set, so an ordinary link keeps the healthy-only default.
   if (state.health.length > 0) params.set('health', state.health.join(','))
   if (state.installable) params.set('installable', '1')
+  if (state.market === true) params.set('market', '1')
+  if (state.market === false) params.set('market', '0')
   if (state.rank) params.set('feed', 'rank')
   // Only the cleared state is written, so a shared link reproduces the exact view.
   // A non-default order always carries information. A default order carries it
@@ -314,6 +327,7 @@ export function sameListing(a: QueryState, b: QueryState): boolean {
     a.view === b.view &&
     a.q === b.q &&
     a.installable === b.installable &&
+    a.market === b.market &&
     a.rank === b.rank &&
     a.sort === b.sort &&
     a.offset === b.offset &&
@@ -344,6 +358,7 @@ export function activeFilterCount(state: QueryState): number {
   // No UI control offers this, but a link that narrows to a health state is a filter.
   if (state.health.length > 0) count += 1
   if (state.installable) count += 1
+  if (state.market === true) count += 1
   return count
 }
 
@@ -368,6 +383,8 @@ export function toSearchParams(state: QueryState, limit: number): Record<string,
   if (state.author !== '') params.author = state.author
   if (state.health.length > 0) params.health = state.health.join(',')
   if (state.installable) params.installable = '1'
+  if (state.market === true) params.market = '1'
+  if (state.market === false) params.market = '0'
   params.sort = state.q !== '' && !state.sortExplicit ? 'relevance' : state.sort
   return params
 }

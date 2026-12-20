@@ -42,7 +42,11 @@ export interface InstallLogChunk {
 
 /** The shipped Remote namespace this plugin drives. */
 export interface PluginManagerRemote {
-  listBundles(): Promise<RemoteResult<BundleInfo[]>>
+  /**
+   * @param options - `names` limits the listing to those packages.
+   * @returns the installed, installation-provided and offline catalogue bundles.
+   */
+  listBundles(options?: { names?: string[] }): Promise<RemoteResult<BundleInfo[]>>
   installBundle(
     spec: string,
     options?: { registry?: string; requestId?: string; approvedBuilds?: string[] },
@@ -191,7 +195,19 @@ export function createController(ctx: unknown): MarketController {
     get available() {
       return resolve() !== undefined
     },
-    listBundles: async () => unwrap(await required().listBundles()),
+    listBundles: async () => {
+      /*
+       * Always pass the options argument, even when it is empty.
+       *
+       * `listBundles(options?)` declares one parameter, and the remote dispatcher checks a
+       * call against that declared total rather than against its required ones: a call with
+       * no argument is refused as "client api: pluginManager/listBundles expected 1
+       * argument(s), got 0". That refusal is what turned every installed bundle into a
+       * "普通依赖" row — the listing failed, this page fell back to the profile's raw
+       * dependencies, and the error stayed invisible while that fallback had rows.
+       */
+      return unwrap(await required().listBundles({}))
+    },
     install: async (spec, options) => {
       const remote = required()
       /*
@@ -268,4 +284,3 @@ export function createController(ctx: unknown): MarketController {
     },
   }
 }
-

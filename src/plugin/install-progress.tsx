@@ -17,6 +17,19 @@ import { t } from '../i18n'
 import { IconCheck, IconClose } from './icons'
 
 /** What the sheet is showing. */
+export interface InstallBatch {
+  /** Rows in the batch altogether. */
+  total: number
+  /** 1-based index of the row currently being installed. */
+  index: number
+  /** The row currently being installed. */
+  current: string
+  /** Rows that already installed successfully. */
+  ok: number
+  /** Rows that already failed. */
+  failed: number
+}
+
 export interface InstallProgress {
   /** The installed identity, derived from the spec: `author/plugin`. */
   title: string
@@ -42,6 +55,8 @@ export interface InstallProgress {
   ecosystem?: boolean
   /** Structural post-install probe, once the manager reports success. */
   probe?: { state: 'ok' | 'warn' | 'fail'; message: string }
+  /** Progress details when one run installs a list of plugins. */
+  batch?: InstallBatch
 }
 
 /** Props for the progress sheet. */
@@ -50,6 +65,8 @@ export interface InstallProgressProps {
   onClose: () => void
   onCancel: () => void
   onRetry?: () => void
+  /** Close the sheet while a running install keeps going in the background. */
+  onBackground?: () => void
 }
 
 /**
@@ -58,7 +75,7 @@ export interface InstallProgressProps {
  * @param props - the run's state and its actions.
  * @returns the sheet.
  */
-export function InstallProgressSheet({ state, onClose, onCancel, onRetry }: InstallProgressProps) {
+export function InstallProgressSheet({ state, onClose, onCancel, onRetry, onBackground }: InstallProgressProps) {
   const [detailsOpen, setDetailsOpen] = useState(true)
   const [copied, setCopied] = useState(false)
   const bodyRef = useRef<HTMLPreElement | null>(null)
@@ -81,9 +98,32 @@ export function InstallProgressSheet({ state, onClose, onCancel, onRetry }: Inst
   }
 
   const running = state.phase === 'running'
+  const dismiss = running && onBackground !== undefined ? onBackground : onClose
+
+  // Keep the latest dismiss target in a ref so streamed log updates do not re-bind the
+  // keyboard listener on every chunk.
+  const dismissRef = useRef(dismiss)
+  dismissRef.current = dismiss
+
+  // Escape dismisses the sheet; a running install falls back to the background instead.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      dismissRef.current()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   return (
-    <div className="dsh-market-next__modal-overlay" role="presentation">
+    <div
+      className="dsh-market-next__modal-overlay"
+      role="presentation"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) dismiss()
+      }}
+    >
       <div
         className="dsh-market-next__install-progress"
         role="dialog"
@@ -93,7 +133,7 @@ export function InstallProgressSheet({ state, onClose, onCancel, onRetry }: Inst
         <button
           type="button"
           className="dsh-market-next__detail-close"
-          onClick={onClose}
+          onClick={dismiss}
           aria-label={t('close')}
           title={t('close')}
         >
@@ -135,6 +175,25 @@ export function InstallProgressSheet({ state, onClose, onCancel, onRetry }: Inst
 
         <section className="dsh-market-next__install-progress-card">
           <h3>{state.title}</h3>
+          {state.batch !== undefined && (
+            <div
+              className="dsh-market-next__install-progress-batch"
+              role="progressbar"
+              aria-valuemin={1}
+              aria-valuemax={state.batch.total}
+              aria-valuenow={state.batch.index}
+            >
+              <div className="dsh-market-next__install-progress-batch-head">
+                <span className="dsh-market-next__install-progress-batch-name">{state.batch.current}</span>
+                <span className="dsh-market-next__install-progress-batch-count">
+                  {t('shareInstallProgress', { i: state.batch.index, n: state.batch.total })}
+                </span>
+              </div>
+              <div className="dsh-market-next__install-progress-batch-track">
+                <span style={{ width: Math.round((state.batch.index / state.batch.total) * 100) + '%' }} />
+              </div>
+            </div>
+          )}
           {state.marketName !== null && (
             <p className="dsh-market-next__install-progress-alias">{state.marketName}</p>
           )}
@@ -190,14 +249,26 @@ export function InstallProgressSheet({ state, onClose, onCancel, onRetry }: Inst
               {copied ? t('copied') : t('copyLog')}
             </button>
             {running ? (
-              <button
-                type="button"
-                className="dsh-market-next__button"
-                onClick={onCancel}
-                disabled={state.cancelling}
-              >
-                {state.cancelling ? t('installCancelling') : t('cancelInstall')}
-              </button>
+              <>
+                {onBackground !== undefined && (
+                  <button
+                    type="button"
+                    className="dsh-market-next__button"
+                    onClick={onBackground}
+                    title={t('installBackgroundHint')}
+                  >
+                    {t('installBackground')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="dsh-market-next__button"
+                  onClick={onCancel}
+                  disabled={state.cancelling}
+                >
+                  {state.cancelling ? t('installCancelling') : t('cancelInstall')}
+                </button>
+              </>
             ) : (
               <>
                 {state.phase === 'failed' && onRetry !== undefined && (

@@ -27,6 +27,8 @@ export interface InstallQueueProps {
   runs: RunSummary[]
   onOpenRun: (requestId: string) => void
   onCancelRun: (requestId: string) => void
+  /** Show the active task's name beside the count, for the detached dock. */
+  showSubject?: boolean
 }
 
 /**
@@ -35,7 +37,7 @@ export interface InstallQueueProps {
  * @param props - the runs and the two actions that act on one.
  * @returns the control, or nothing when no run exists.
  */
-export function InstallQueue({ runs, onOpenRun, onCancelRun }: InstallQueueProps) {
+export function InstallQueue({ runs, onOpenRun, onCancelRun, showSubject = false }: InstallQueueProps) {
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement | null>(null)
 
@@ -61,6 +63,9 @@ export function InstallQueue({ runs, onOpenRun, onCancelRun }: InstallQueueProps
   const running = runs.filter((run) => run.phase === 'running').length
   const failed = runs.filter((run) => run.phase === 'failed').length
   const tone = running > 0 ? 'is-running' : failed > 0 ? 'is-failed' : 'is-idle'
+  const subject = showSubject
+    ? (runs.find((run) => run.phase === 'running') ?? runs[0])
+    : undefined
 
   return (
     <div className="dsh-market-next__queue" ref={wrapRef}>
@@ -84,6 +89,11 @@ export function InstallQueue({ runs, onOpenRun, onCancelRun }: InstallQueueProps
         <span className="dsh-market-next__queue-label">
           {running > 0 ? t('installQueueRunning') : failed > 0 ? t('installQueueFailed') : t('installQueueDone')}
         </span>
+        {subject !== undefined && (
+          <span className="dsh-market-next__queue-subject" title={subject.title}>
+            {subject.title}
+          </span>
+        )}
         <span className="dsh-market-next__queue-count">{runs.length}</span>
       </button>
 

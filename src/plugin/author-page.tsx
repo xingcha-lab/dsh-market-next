@@ -200,7 +200,7 @@ export function AuthorPage({
 
           <div className="dsm-author-metrics" aria-label={t('authorPageMetrics')}>
             <div className="dsm-author-metric">
-              <span className="dsm-author-metric-label">{t('authorPluginsLabel')}</span>
+              <span className="dsm-author-metric-label">{t('authorPlugins')}</span>
               <strong className="dsm-author-metric-value">{loading ? '—' : entries.length}</strong>
               <span className="dsm-author-metric-sub">
                 {loading ? '—' : `${counts.eco} ${t('ecosystemShort')} · ${counts.normal} ${t('normalShort')}`}
@@ -228,7 +228,7 @@ export function AuthorPage({
           <div className="dsm-author-section-head">
             <div>
               <h2 className="dsm-author-section-title" id="author-plugins-title">
-                {t('authorPluginsLabel')} <span className="dsm-author-count">{loading ? '—' : entries.length}</span>
+                {t('authorPlugins')} <span className="dsm-author-count">{loading ? '—' : entries.length}</span>
               </h2>
               <p className="dsm-author-section-meta">{meta}</p>
             </div>
@@ -265,9 +265,9 @@ export function AuthorPage({
           </div>
 
           {error !== null && (
-            <div className="dsh-market-next__notice dsh-market-next__notice--danger" role="alert">
+            <div className="dshso-market__notice dshso-market__notice--danger" role="alert">
               <span>{t('indexReadFailed', { msg: error })}</span>
-              <button type="button" className="dsh-market-next__button" onClick={() => setNonce((value) => value + 1)}>
+              <button type="button" className="dshso-market__button" onClick={() => setNonce((value) => value + 1)}>
                 {t('retry')}
               </button>
             </div>
@@ -304,12 +304,12 @@ export function AuthorPage({
           )}
         </section>
 
-        <footer className="dsh-market-next__footer">
+        <footer className="dshso-market__footer">
           <span>
             <DataCredit attribution={attribution} spdx={spdx} />
           </span>
           {generatedAt !== null && (
-            <span className="dsh-market-next__muted">
+            <span className="dshso-market__muted">
               {t('entriesLine', { count: entries.length.toLocaleString(), date: generatedAt.slice(0, 10) })}
             </span>
           )}

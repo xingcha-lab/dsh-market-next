@@ -18,14 +18,17 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ClipboardPaste,
   Clock3,
   Compass,
   Copy,
   Download,
+  ExternalLink,
   Filter,
   Heart,
   Info,
   Languages,
+  Laptop,
   LayoutDashboard,
   LayoutGrid,
   LifeBuoy,
@@ -38,6 +41,7 @@ import {
   PackagePlus,
   PanelLeft,
   Plus,
+  RefreshCw,
   RotateCw,
   Search,
   Settings,
@@ -46,6 +50,7 @@ import {
   Store,
   Sun,
   TriangleAlert,
+  User,
   X,
 } from 'lucide-react'
 
@@ -113,6 +118,9 @@ export function IconBrandMark({ size = 18, className }: { size?: number; classNa
 export const IconSearch = make(Search)
 /** Circular arrow: revalidating the index or the bundle list. */
 export const IconRefresh = make(RotateCw)
+
+/** Lucide's twin rotating arrows: updating a share in place. */
+export const IconRefreshCw = make(RefreshCw)
 /** Star: popularity on a card. */
 export const IconStar = make(Star)
 /** Down arrow into a tray: an install. */
@@ -139,12 +147,17 @@ export const IconShield = make(ShieldCheck)
 export const IconCheck = make(Check)
 /** Two sheets: copy a line of text, here the install command. */
 export const IconCopy = make(Copy)
+/** Clipboard with a paste arrow: pasting a share link, code or install block. */
+export const IconClipboardPaste = make(ClipboardPaste)
 /** Funnel: the facet panel. */
 export const IconFilter = make(Filter)
 /** Arrow rising: back to the top of a long list. */
 export const IconArrowUp = make(ArrowUp)
 /** Arrow leaving a box: an external link. */
 export const IconExternal = make(ArrowUpRight)
+
+/** Lucide's framed external-link mark: opening a link in a new tab. */
+export const IconExternalLink = make(ExternalLink)
 /** Spinner ring, animated by CSS. */
 export const IconSpinner = make(LoaderCircle)
 /** Box with a plus: the market row inside the Plugins page's add menu. */
@@ -180,3 +193,33 @@ export const IconSun = make(Sun)
 export const IconMoon = make(Moon)
 export const IconMonitor = make(Monitor)
 export const IconLanguages = make(Languages)
+
+export const IconUser = make(User)
+
+export const IconLaptop = make(Laptop)
+
+/**
+ * GitHub's mark.
+ *
+ * Lucide carries no brand glyphs, so the octocat is drawn here on the same 24-unit grid.
+ * It is filled rather than stroked, because the mark only reads at 14px as a solid shape;
+ * the sign-in panel is the one place the panel shows another company's logo.
+ *
+ * @param props - size and class.
+ * @returns the mark element.
+ */
+export function IconGithub({ size = 15, className }: { size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.9-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z" />
+    </svg>
+  )
+}

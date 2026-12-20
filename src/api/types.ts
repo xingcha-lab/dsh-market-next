@@ -59,6 +59,14 @@ export interface MarketEntry {
   /** The npm package name the install spec resolves to; empty for repository-only specs. */
   packageName?: string
   kind: string
+  /**
+   * Whether this entry is a plugin market itself.
+   *
+   * A market installs and then lists this same catalogue, so the directory grid keeps
+   * them out of the default view; the Host decides the flag and the panel only reads
+   * it, so the rule lives in one place.
+   */
+  isMarket?: boolean
   source: string | null
   download: string | null
   url: string
@@ -368,4 +376,3 @@ export const KINDS = ['plugin', 'ecosystem-plugin', 'ecosystem-app'] as const
 
 /** Sort orders offered by the toolbar. */
 export const SORTS = ['relevance', 'stars', 'quality', 'name', 'level', 'risk'] as const
-

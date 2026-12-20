@@ -1,12 +1,11 @@
 /**
  * The feedback control: one toolbar button, two routes to a human.
  *
- * The header is the only chrome that survives every layout. The rail's index line hides
- * below 1080px and again when the rail is collapsed, and the content footer sits past an
- * endlessly growing list — and a reader whose install just failed is often in exactly one
- * of those states. So the entry lives with the other panel controls, one icon rather than
- * two links, and the menu is where the channels explain themselves: email for a private
- * report, an issue for anything worth answering in public.
+ * It sits in the header rather than in the footer because a reader with a problem has it
+ * in view at all times: the footer lives below an infinitely growing list, where a support
+ * address is decoration nobody scrolls to. One button instead of two keeps the action row
+ * from growing a second mailing row, and the menu is where the two channels can explain
+ * themselves — email for a private report, an issue for anything worth answering in public.
  */
 
 import { useEffect, useRef, useState } from 'react'

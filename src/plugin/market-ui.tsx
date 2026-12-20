@@ -16,8 +16,7 @@ import { installedVersionOf, resolvePluginVersion } from './plugin-version'
 import { scopeOf } from './version-scope'
 import { AiSummaryTag, EditorialTag, PluginAvatar, PluginTile, VersionTag } from './badges'
 import { blurbOf, editorialReasonOf } from './blurb'
-import { FeedbackMenu } from './feedback-menu'
-import { licenceIdOf, licenceNameOf, licenceUrlOf, withDshUtm } from './links'
+import { licenceIdOf, licenceNameOf, licenceUrlOf } from './links'
 
 /** Placeholder the licence id is cut out of `dataFrom` with. */
 const LICENCE_MARK = '\u2063'
@@ -44,6 +43,7 @@ import {
   IconSearch,
   IconSettings,
   IconStar,
+  IconUser,
   IconSun,
   IconWorkbench,
 } from './icons'
@@ -52,7 +52,7 @@ import { themeModeKey } from './theme'
 import type { UpdateCheck } from './updates'
 
 /** The six destinations the rail offers; 工作台 sits between 发现 and 榜单. */
-export type NavKey = 'discover' | 'workbench' | 'rank' | 'installed' | 'updates' | 'favorites'
+export type NavKey = 'discover' | 'workbench' | 'rank' | 'installed' | 'updates' | 'favorites' | 'account'
 
 /** One marketplace order choice. */
 export interface SortChoice {
@@ -137,6 +137,8 @@ export function MarketRail({
   generatedAt,
   entryCount,
   spdx,
+  accountName,
+  accountSub,
 }: {
   active: NavKey
   onNavigate: (key: NavKey) => void
@@ -155,6 +157,10 @@ export function MarketRail({
   entryCount: number | null
   /** The licence id the feed reported; null falls back to the current one. */
   spdx: string | null
+  /** The account block's first line: the handle, or the sign-in prompt. */
+  accountName: string
+  /** The account block's second line: the address, or what signing in buys. */
+  accountSub: string
 }) {
   // The Workbench carries its domain count like the other counted destinations, so the
   // shortcut also answers "how many client plugins are there".
@@ -166,6 +172,7 @@ export function MarketRail({
     { key: 'installed', label: t('navInstalled'), icon: <IconGrid size={18} strokeWidth={1.5} />, count: installedCount },
     { key: 'updates', label: t('navUpdates'), icon: <IconRefresh size={18} strokeWidth={1.5} />, count: updateCount },
     { key: 'favorites', label: t('navFavorites'), icon: <IconHeart className="dsm-nav-heart" size={18} strokeWidth={1.5} />, count: favoriteCount },
+    { key: 'account', label: t('navAccount'), icon: <IconUser size={18} strokeWidth={1.5} /> },
   ]
 
   return (
@@ -262,19 +269,30 @@ export function MarketRail({
           <span>{t('indexDate')}</span>
           <span className="dsm-mono">{generatedAt === null ? '—' : formatDate(generatedAt)}</span>
         </div>
-        <a className="dsm-account" href={withDshUtm('https://www.dsh.so/')} target="_blank" rel="noopener noreferrer">
-          <span className="dsm-avatar" aria-hidden="true">D</span>
+        <div className="dsm-index-line dsm-index-line--credit">
+          <span>
+            {t('railRegistrySub', {
+              n: entryCount === null ? '—' : compact(entryCount),
+              licence: licenceNameOf(spdx),
+            })}
+          </span>
+        </div>
+        <button
+          type="button"
+          className={'dsm-account' + (active === 'account' ? ' is-active' : '')}
+          onClick={() => onNavigate('account')}
+          aria-current={active === 'account' ? 'page' : undefined}
+          title={t('navAccountHint')}
+        >
+          <span className="dsm-avatar" aria-hidden="true">
+            <IconUser size={14} strokeWidth={1.6} />
+          </span>
           <span className="dsm-acc-copy">
-            <span className="dsm-acc-name">dsh.so</span>
-            <span className="dsm-acc-plan">
-              {t('railRegistrySub', {
-                n: entryCount === null ? '—' : compact(entryCount),
-                licence: licenceNameOf(spdx),
-              })}
-            </span>
+            <span className="dsm-acc-name">{accountName}</span>
+            <span className="dsm-acc-plan">{accountSub}</span>
           </span>
           <IconArrowRight size={12} strokeWidth={1.5} />
-        </a>
+        </button>
       </div>
     </aside>
   )
@@ -346,6 +364,7 @@ export function MarketMobileNav({
     { key: 'installed', label: t('navInstalled') },
     { key: 'updates', label: t('navUpdates') },
     { key: 'favorites', label: t('navFavorites') },
+    { key: 'account', label: t('navAccount') },
   ]
 
   return (
@@ -463,7 +482,7 @@ export function MarketTopBar({
   selfVersion: string | null
   /** Ask before replacing the market with that version. */
   onUpdateSelf: () => void
-  /** Extra controls, such as the installation queue, rendered before the actions. */
+  /** Extra controls, such as the installation queue, rendered at the end of the actions. */
   children?: React.ReactNode
 }) {
   const input = useRef<HTMLInputElement | null>(null)
@@ -580,12 +599,6 @@ export function MarketTopBar({
           >
             <IconSettings size={18} strokeWidth={1.5} />
           </button>
-          {/*
-            Support sits with the other panel controls, not in the footer: the footer is
-            below an endlessly growing list, so a reader who hit a bad install would have
-            to scroll past the whole catalog to find us. The menu carries both routes.
-          */}
-          <FeedbackMenu />
           <a className="dsm-btn dsm-btn--publish" href={publishHref} target="_blank" rel="noopener noreferrer">
             <IconPlus size={14} strokeWidth={1.6} />
             {t('publishPlugin')}

@@ -31,4 +31,3 @@ export function bootReleaseVersion(): string | null {
     return null
   }
 }
-
