@@ -71,11 +71,11 @@ export function BackToTop() {
   }
 
   return (
-    <div className="dshso-market__to-top" ref={anchor}>
+    <div className="dsh-market-next__to-top" ref={anchor}>
       {visible && (
         <button
           type="button"
-          className="dshso-market__to-top-button"
+          className="dsh-market-next__to-top-button"
           onClick={scrollUp}
           title={t('backToTop')}
         >

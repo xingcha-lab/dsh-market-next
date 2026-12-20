@@ -79,9 +79,9 @@ export function AuthorDialog({ author, onClose, onOpenEntry }: AuthorDialogProps
   const stars = entries.reduce((total, entry) => total + entry.stars, 0)
 
   return (
-    <div className="dshso-market__detail-overlay" role="presentation" onClick={onClose}>
+    <div className="dsh-market-next__detail-overlay" role="presentation" onClick={onClose}>
       <div
-        className="dshso-market__detail-sheet dshso-market__author"
+        className="dsh-market-next__detail-sheet dsh-market-next__author"
         role="dialog"
         aria-modal="true"
         aria-label={author}
@@ -89,7 +89,7 @@ export function AuthorDialog({ author, onClose, onOpenEntry }: AuthorDialogProps
       >
         <button
           type="button"
-          className="dshso-market__detail-close"
+          className="dsh-market-next__detail-close"
           onClick={onClose}
           aria-label={t('close')}
           title={t('close')}
@@ -97,54 +97,54 @@ export function AuthorDialog({ author, onClose, onOpenEntry }: AuthorDialogProps
           ×
         </button>
 
-        <header className="dshso-market__author-head">
+        <header className="dsh-market-next__author-head">
           <AuthorAvatar name={author} />
-          <div className="dshso-market__author-identity">
+          <div className="dsh-market-next__author-identity">
             <h2>{author}</h2>
-            <p className="dshso-market__muted">
+            <p className="dsh-market-next__muted">
               {loading ? t('loading') : t('authorSummary', { n: entries.length, stars: compact(stars) })}
             </p>
           </div>
         </header>
 
         {error !== null && (
-          <div className="dshso-market__notice dshso-market__notice--danger" role="alert">
+          <div className="dsh-market-next__notice dsh-market-next__notice--danger" role="alert">
             <span>{t('indexReadFailed', { msg: error })}</span>
-            <button type="button" className="dshso-market__button" onClick={() => setNonce((value) => value + 1)}>
+            <button type="button" className="dsh-market-next__button" onClick={() => setNonce((value) => value + 1)}>
               {t('retry')}
             </button>
           </div>
         )}
 
-        {loading && entries.length === 0 && <p className="dshso-market__muted">{t('loading')}</p>}
+        {loading && entries.length === 0 && <p className="dsh-market-next__muted">{t('loading')}</p>}
 
         {!loading && entries.length === 0 && error === null && (
-          <p className="dshso-market__muted">{t('noMatch')}</p>
+          <p className="dsh-market-next__muted">{t('noMatch')}</p>
         )}
 
-        <ul className="dshso-market__author-list">
+        <ul className="dsh-market-next__author-list">
           {entries.map((entry) => {
             const blurb = blurbOf(entry)
             return (
             <li key={entry.id}>
               <button
                 type="button"
-                className="dshso-market__author-row"
+                className="dsh-market-next__author-row"
                 onClick={() => onOpenEntry(entry)}
               >
-                <span className="dshso-market__author-row-main">
-                  <span className="dshso-market__card-title">{entry.displayName || entry.name || entry.alias}</span>
-                  <span className="dshso-market__card-desc">
+                <span className="dsh-market-next__author-row-main">
+                  <span className="dsh-market-next__card-title">{entry.displayName || entry.name || entry.alias}</span>
+                  <span className="dsh-market-next__card-desc">
                     {blurb.ai && <AiSummaryTag />}
                     {blurb.text === '' ? t('noDescription') : blurb.text}
                   </span>
                 </span>
-                <span className="dshso-market__author-row-meta">
+                <span className="dsh-market-next__author-row-meta">
                   <span>{levelText(entry.level, entry.levelLabel)}</span>
                   <span>{entry.riskLevel === 'unknown' ? t('riskUnknown') : riskLabel(entry.riskLevel)}</span>
-                  <span className="dshso-market__author-row-num">★ {compact(entry.stars)}</span>
+                  <span className="dsh-market-next__author-row-num">★ {compact(entry.stars)}</span>
                   {entry.downloadsTotal !== null && (
-                    <span className="dshso-market__author-row-num">↓ {compact(entry.downloadsTotal)}</span>
+                    <span className="dsh-market-next__author-row-num">↓ {compact(entry.downloadsTotal)}</span>
                   )}
                 </span>
               </button>

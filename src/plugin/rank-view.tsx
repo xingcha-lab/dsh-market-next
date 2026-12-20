@@ -130,26 +130,26 @@ export function RankView({
   const showLoading = useDelayedFlag(loading, LOADING_LINE_DELAY_MS)
 
   return (
-    <div className="dshso-market__rank">
+    <div className="dsh-market-next__rank">
       {/*
        * The board pills and the count line live in the shared toolbar above: both feeds
        * render the same two rows there, so this view only owns the ranked list.
        */}
 
       {error !== null && (
-        <div className="dshso-market__notice dshso-market__notice--danger" role="alert">
+        <div className="dsh-market-next__notice dsh-market-next__notice--danger" role="alert">
           <span>{t('indexReadFailed', { msg: error })}</span>
-          <button type="button" className="dshso-market__button" onClick={onRetry}>
+          <button type="button" className="dsh-market-next__button" onClick={onRetry}>
             {t('retry')}
           </button>
         </div>
       )}
 
-      {showLoading && entries.length === 0 && <p className="dshso-market__muted">{t('loading')}</p>}
+      {showLoading && entries.length === 0 && <p className="dsh-market-next__muted">{t('loading')}</p>}
 
-      {!loading && entries.length === 0 && error === null && <p className="dshso-market__muted">{t('noMatch')}</p>}
+      {!loading && entries.length === 0 && error === null && <p className="dsh-market-next__muted">{t('noMatch')}</p>}
 
-      <ol className="dshso-market__rank-list">
+      <ol className="dsh-market-next__rank-list">
         {ordered.map((entry) => (
           <RankRow
             key={`${entry.category}:${entry.id}`}
@@ -162,8 +162,8 @@ export function RankView({
       </ol>
 
       {hasMore && (
-        <div ref={sentinel} className="dshso-market__sentinel" aria-hidden="true">
-          {loading && <span className="dshso-market__spinner" />}
+        <div ref={sentinel} className="dsh-market-next__sentinel" aria-hidden="true">
+          {loading && <span className="dsh-market-next__spinner" />}
         </div>
       )}
     </div>
@@ -225,16 +225,16 @@ function RankRow({
   const blurb = blurbOf(entry)
 
   return (
-    <li className="dshso-market__rank-row">
-      <button type="button" className="dshso-market__rank-main" onClick={onOpen}>
-        <span className={`dshso-market__rank-index${shown <= 3 ? ' dshso-market__rank-index--top' : ''}`}>
+    <li className="dsh-market-next__rank-row">
+      <button type="button" className="dsh-market-next__rank-main" onClick={onOpen}>
+        <span className={`dsh-market-next__rank-index${shown <= 3 ? ' dsh-market-next__rank-index--top' : ''}`}>
           {shown > 0 ? shown : '—'}
         </span>
         <PluginAvatar id={entry.id} name={title} alias={entry.name} owner={ownerOfRank(entry)} size={34} />
-        <span className="dshso-market__rank-body">
-          <span className="dshso-market__rank-title-row">
-            <span className="dshso-market__card-title">{title}</span>
-            {entry.author !== '' && <span className="dshso-market__muted">{entry.author}</span>}
+        <span className="dsh-market-next__rank-body">
+          <span className="dsh-market-next__rank-title-row">
+            <span className="dsh-market-next__card-title">{title}</span>
+            {entry.author !== '' && <span className="dsh-market-next__muted">{entry.author}</span>}
             {/* Same two verdicts a catalogue card carries, so a row can be judged here.
                 They use the market's wash badge rather than the older outline, so the
                 leaderboard reads as part of the same surface. */}
@@ -267,28 +267,28 @@ function RankRow({
               </span>
             )}
           </span>
-          <span className="dshso-market__card-desc">
+          <span className="dsh-market-next__card-desc">
             {blurb.ai && <AiSummaryTag />}
             {blurb.text === '' ? t('noDescription') : blurb.text}
           </span>
         </span>
-        <span className="dshso-market__rank-stats">
+        <span className="dsh-market-next__rank-stats">
           {entry.stars > 0 && (
-            <span className="dshso-market__stat" title={t('starsLabel', { n: entry.stars })}>
+            <span className="dsh-market-next__stat" title={t('starsLabel', { n: entry.stars })}>
               ★ {compact(entry.stars)}
             </span>
           )}
           {exactTotal !== null ? (
-            <span className="dshso-market__stat" title={t('totalDownloadsLabel', { n: exactTotal })}>
+            <span className="dsh-market-next__stat" title={t('totalDownloadsLabel', { n: exactTotal })}>
               ↓ {compact(exactTotal)}
             </span>
           ) : cumulative !== null ? (
-            <span className="dshso-market__stat" title={t('cumulativeLabel')}>
+            <span className="dsh-market-next__stat" title={t('cumulativeLabel')}>
               {cumulative}
             </span>
           ) : (
             entry.downloads !== null && (
-              <span className="dshso-market__stat" title={t('downloadsLabel', { n: entry.downloads })}>
+              <span className="dsh-market-next__stat" title={t('downloadsLabel', { n: entry.downloads })}>
                 ↓ {compact(entry.downloads)}
               </span>
             )
@@ -299,7 +299,7 @@ function RankRow({
       {entry.installSpec != null && (
         <button
           type="button"
-          className="dshso-market__rank-install"
+          className="dsh-market-next__rank-install"
           title={t('install')}
           onClick={onInstall}
         >

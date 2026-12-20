@@ -268,9 +268,9 @@ export function AuthorPage({
           </div>
 
           {error !== null && (
-            <div className="dshso-market__notice dshso-market__notice--danger" role="alert">
+            <div className="dsh-market-next__notice dsh-market-next__notice--danger" role="alert">
               <span>{t('indexReadFailed', { msg: error })}</span>
-              <button type="button" className="dshso-market__button" onClick={() => setNonce((value) => value + 1)}>
+              <button type="button" className="dsh-market-next__button" onClick={() => setNonce((value) => value + 1)}>
                 {t('retry')}
               </button>
             </div>
@@ -308,12 +308,12 @@ export function AuthorPage({
           )}
         </section>
 
-        <footer className="dshso-market__footer">
+        <footer className="dsh-market-next__footer">
           <span>
             <DataCredit attribution={attribution} spdx={spdx} />
           </span>
           {generatedAt !== null && (
-            <span className="dshso-market__muted">
+            <span className="dsh-market-next__muted">
               {t('entriesLine', { count: entries.length.toLocaleString(), date: generatedAt.slice(0, 10) })}
             </span>
           )}
