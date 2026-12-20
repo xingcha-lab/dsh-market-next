@@ -79,6 +79,32 @@ async function mapLimit<T, R>(items: T[], limit: number, mapper: (item: T) => Pr
   return results
 }
 
+/** One lookup, before the failures are dropped. */
+export interface CheckResult {
+  name: string
+  installed: string
+  latest: string | null
+  registry: string | null
+  failure: string | null
+}
+
+/**
+ * The rows worth offering as an update.
+ *
+ * A registry lists the installed version too, so "a version was found" is not the same as
+ * "a newer version exists": naming the version already running would turn the reminder and
+ * the rail count into decoration (design.md — 不把「可更新」当装饰). Only equality is
+ * compared here, because the panel never offers a downgrade and has no range to reason with.
+ *
+ * @param rows - one result per checked bundle.
+ * @returns the ones whose newest published version differs from the installed one.
+ */
+export function offeredUpdates(rows: readonly CheckResult[]): UpdateCheck[] {
+  return rows.filter(
+    (row): row is UpdateCheck & { failure: null } => row.latest !== null && row.latest !== row.installed,
+  )
+}
+
 /** What the Updates view and the rail read. */
 export interface UpdatesState {
   items: UpdateCheck[]
@@ -184,7 +210,7 @@ export function useUpdates({
         if (failures.length > 0 && failures.length === results.length) {
           setError(failures[0]?.failure ?? 'the update check failed')
         }
-        const available = results.filter((row): row is UpdateCheck & { failure: null } => row.latest !== null)
+        const available = offeredUpdates(results)
         setItems(available)
         setChecked(true)
       } catch (failure: unknown) {

@@ -434,6 +434,35 @@ export function MarketMobileCats({
 }
 
 /**
+ * The one header control allowed to shout.
+ *
+ * A newer version of the market itself is a decision the reader has to make, not metadata
+ * to scan: the pill is filled with the accent colour, carries a pulsing ring and names the
+ * version it would install. It belongs in the header rather than the rail because the
+ * rail's own count disappears when the rail collapses; other plugins' updates stay in the
+ * Updates view, which this button does not replace — it opens the confirmation instead.
+ *
+ * @param props - the newer version, or null before a check has found one, and the handler.
+ * @returns the reminder, or null when there is nothing to claim.
+ */
+export function UpdateReminder({ version, onUpdate }: { version: string | null; onUpdate: () => void }) {
+  if (version === null) return null
+  return (
+    <button
+      type="button"
+      className="dsm-update-alert"
+      onClick={onUpdate}
+      title={t('updateReminderTitle', { version })}
+      aria-label={t('updateReminderTitle', { version })}
+    >
+      <IconArrowUp size={13} strokeWidth={2.4} />
+      <span className="dsm-update-alert-label">{t('updateReminderLabel')}</span>
+      <span className="dsm-update-alert-version">v{version}</span>
+    </button>
+  )
+}
+
+/**
  * The search header: one field, the add action, install settings, and publishing.
  *
  * @param props - the current search text and the actions.
@@ -545,25 +574,7 @@ export function MarketTopBar({
 
         <div className="dsm-top-actions">
           {children}
-          {/*
-            The only control in the header allowed to shout: a filled accent pill with a
-            pulsing ring and the version. A newer market is a decision the reader has to
-            make, not metadata to scan, and the rail's own count disappears when the rail
-            collapses — this reminder has to survive that.
-          */}
-          {selfVersion !== null && (
-            <button
-              type="button"
-              className="dsm-update-alert"
-              onClick={onUpdateSelf}
-              title={t('updateReminderTitle', { version: selfVersion })}
-              aria-label={t('updateReminderTitle', { version: selfVersion })}
-            >
-              <IconArrowUp size={13} strokeWidth={2.4} />
-              <span className="dsm-update-alert-label">{t('updateReminderLabel')}</span>
-              <span className="dsm-update-alert-version">v{selfVersion}</span>
-            </button>
-          )}
+          <UpdateReminder version={selfVersion} onUpdate={onUpdateSelf} />
           {/*
             Help has to be reachable from wherever the reader is stuck: the header is the one
             row that survives rail collapse, narrow widths and an infinitely growing list.

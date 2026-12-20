@@ -6224,6 +6224,27 @@ window.__ModuleLoader__.load({
         item.key
       )) });
     }
+    function UpdateReminder({ version, onUpdate }) {
+      if (version === null) return null;
+      return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+        "button",
+        {
+          type: "button",
+          className: "dsm-update-alert",
+          onClick: onUpdate,
+          title: t("updateReminderTitle", { version }),
+          "aria-label": t("updateReminderTitle", { version }),
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconArrowUp, { size: 13, strokeWidth: 2.4 }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-update-alert-label", children: t("updateReminderLabel") }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "dsm-update-alert-version", children: [
+              "v",
+              version
+            ] })
+          ]
+        }
+      );
+    }
     function MarketTopBar({
       value,
       placeholder,
@@ -6293,24 +6314,7 @@ window.__ModuleLoader__.load({
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "dsm-top-actions", children: [
             children,
-            selfVersion !== null && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
-              "button",
-              {
-                type: "button",
-                className: "dsm-update-alert",
-                onClick: onUpdateSelf,
-                title: t("updateReminderTitle", { version: selfVersion }),
-                "aria-label": t("updateReminderTitle", { version: selfVersion }),
-                children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconArrowUp, { size: 13, strokeWidth: 2.4 }),
-                  /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "dsm-update-alert-label", children: t("updateReminderLabel") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "dsm-update-alert-version", children: [
-                    "v",
-                    selfVersion
-                  ] })
-                ]
-              }
-            ),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(UpdateReminder, { version: selfVersion, onUpdate: onUpdateSelf }),
             /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(FeedbackMenu, {}),
             /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
               "button",
@@ -13445,6 +13449,11 @@ window.__ModuleLoader__.load({
       await Promise.all(workers);
       return results;
     }
+    function offeredUpdates(rows) {
+      return rows.filter(
+        (row) => row.latest !== null && row.latest !== row.installed
+      );
+    }
     function useUpdates({
       controller,
       bundles,
@@ -13513,7 +13522,7 @@ window.__ModuleLoader__.load({
             if (failures.length > 0 && failures.length === results.length) {
               setError(failures[0]?.failure ?? "the update check failed");
             }
-            const available = results.filter((row) => row.latest !== null);
+            const available = offeredUpdates(results);
             setItems(available);
             setChecked(true);
           } catch (failure) {

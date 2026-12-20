@@ -47,7 +47,8 @@ import { shouldLoad } from '../src/plugin/infinite'
 import { blurbOf, descriptionLanguages, sentencesOf } from '../src/plugin/blurb'
 import { AiSummaryTag, HealthBadge, LevelBadge, PluginCard, RiskBadge } from '../src/plugin/badges'
 import { EditorialTag } from '../src/plugin/badges'
-import { FeatureHero, FeatureSpot, MarketCard, VerifiedBadge, updatedOnLabel } from '../src/plugin/market-ui'
+import { FeatureHero, FeatureSpot, MarketCard, UpdateReminder, VerifiedBadge, updatedOnLabel } from '../src/plugin/market-ui'
+import { offeredUpdates } from '../src/plugin/updates'
 import { editorialReasonOf } from '../src/plugin/blurb'
 import { VersionTag } from '../src/plugin/badges'
 import { installedVersionOf, resolvePluginVersion, testedVersionOf, versionInSpec } from '../src/plugin/plugin-version'
@@ -2624,6 +2625,62 @@ test('the fallback credit is the one the publisher asks for', () => {
   assert.equal(t('dataAttribution'), DATA_LICENSE_ATTRIBUTION)
   setLang('zh')
   assert.equal(DATA_LICENSE_ATTRIBUTION, 'dsh.so — DSH Plugin Registry (https://www.dsh.so)')
+})
+
+test('the header reminder names the version it would install', () => {
+  /** Depth-first search for the element carrying one class name. */
+  const findByClass = (node: unknown, name: string): { props: Record<string, any> } | null => {
+    if (node === null || typeof node !== 'object') return null
+    const element = node as { props?: Record<string, any> }
+    const className = element.props?.className
+    if (typeof className === 'string' && className.split(' ').includes(name)) return element as { props: Record<string, any> }
+    const children = element.props?.children
+    for (const child of Array.isArray(children) ? children : [children]) {
+      const hit = findByClass(child, name)
+      if (hit !== null) return hit
+    }
+    return null
+  }
+  const textOf = (node: unknown): string => {
+    if (typeof node === 'string' || typeof node === 'number') return String(node)
+    if (node === null || typeof node !== 'object') return ''
+    const children = (node as { props?: { children?: unknown } }).props?.children
+    return Array.isArray(children) ? children.map(textOf).join('') : textOf(children)
+  }
+
+  setLang('zh')
+  let asked = 0
+  const pill = findByClass(UpdateReminder({ version: '0.2.2', onUpdate: () => { asked += 1 } }), 'dsm-update-alert')
+  assert.ok(pill !== null, 'a version that differs from the installed one is worth a pill')
+  // The title is the sentence the button says out loud, and it has to carry the version.
+  assert.equal(pill.props.title, '插件市场有新版本 v0.2.2，点击更新')
+  assert.equal(pill.props['aria-label'], pill.props.title)
+  // Both halves are visible: the promise, and the version it would install.
+  assert.equal(textOf(findByClass(pill, 'dsm-update-alert-label')), '有新版本')
+  assert.equal(textOf(findByClass(pill, 'dsm-update-alert-version')), 'v0.2.2')
+  ;(pill.props.onClick as () => void)()
+  assert.equal(asked, 1, 'the click opens the confirmation instead of updating on its own')
+
+  // An unchecked panel makes no claim: no version, no reminder.
+  assert.equal(UpdateReminder({ version: null, onUpdate: () => {} }), null)
+
+  setLang('en')
+  const english = findByClass(UpdateReminder({ version: '0.2.2', onUpdate: () => {} }), 'dsm-update-alert')
+  assert.equal(english?.props.title, 'A newer plugin market is available: v0.2.2 — click to update')
+  setLang('zh')
+})
+
+test('a published version equal to the installed one is not an update', () => {
+  // A registry lists the installed release too. "Found a version" is not "a newer version":
+  // offering the one already running would make the reminder and the rail count decoration.
+  const row = (installed: string, latest: string | null) => ({ name: 'dsh-market-next', installed, latest, registry: null, failure: null })
+  assert.deepEqual(offeredUpdates([row('0.2.1', '0.2.1')]), [], 'the installed version is not news')
+  assert.deepEqual(offeredUpdates([row('0.2.1', null)]), [], 'a registry that cannot answer teaches nothing')
+  assert.deepEqual(
+    offeredUpdates([row('0.2.1', '0.2.2'), row('0.2.1', '0.2.1'), row('1.0.0', '1.1.0')]).map((item) => item.name),
+    ['dsh-market-next', 'dsh-market-next'],
+    'the rows that really differ are kept, and the rest are dropped',
+  )
 })
 
 await cloudChecks(asyncTest)
