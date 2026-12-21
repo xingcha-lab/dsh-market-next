@@ -16,7 +16,7 @@ const DEFAULT_TIMEOUT_MS = 30000
  * tight cap can end the stream with an empty answer: the card then looked like the model
  * had refused. The budget is now generous enough for thinking plus a two-line answer.
  */
-const MAX_OUTPUT_TOKENS = 4096
+const MAX_OUTPUT_TOKENS = 5000
 /** One retry catches the empty answer a transient stop can produce. */
 const MAX_ATTEMPTS = 2
 /*

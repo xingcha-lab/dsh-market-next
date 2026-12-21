@@ -163,6 +163,24 @@ export async function hostAiChecks(test) {
     assert.match(parsed.reason, /^我翻了下它的资料卡/u)
   })
 
+  test('an over-long reason ends on a full stop inside its cap', () => {
+    const sentence = '这是一句用来测试长度控制的推荐理由，写得比较长一些。'
+    const text = JSON.stringify({ hook: '侧栏笔记', reason: sentence.repeat(4) })
+    const parsed = parseAiCopyText(text)
+    assert.notEqual(parsed, null)
+    // Three sentences fit the cap, the fourth would not, so the tail is dropped whole.
+    assert.equal(parsed.reason, sentence.repeat(3))
+    assert.ok(Array.from(parsed.reason).length <= AI_MAX_REASON)
+    assert.ok(Array.from(parsed.reason).length > AI_MAX_REASON - 10)
+  })
+
+  test('a reason with no punctuation at all is still cut at the cap', () => {
+    const noStop = '这句推荐理由没有任何标点符号'.repeat(9)
+    const parsed = parseAiCopyText(JSON.stringify({ hook: '侧栏笔记', reason: noStop }))
+    assert.notEqual(parsed, null)
+    assert.equal(Array.from(parsed.reason).length, AI_MAX_REASON)
+  })
+
   console.log('ai copy partial text')
 
   test('a half-written JSON string yields the hook so far', () => {
@@ -339,7 +357,7 @@ export async function hostAiChecks(test) {
     const llm = scriptedLlm([[...GOOD, DONE]])
     const result = await generateDshCopy(llm, { provider: 'p-budget', model: 'm-budget' }, FACTS)
     assert.equal(result.ok, true)
-    assert.equal(llm.bodies[0].maxTokens, 4096)
+    assert.equal(llm.bodies[0].maxTokens, 5000)
     assert.equal(llm.bodies[0].reasoningEffort, 'minimal')
   })
 
