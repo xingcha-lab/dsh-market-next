@@ -1670,3 +1670,29 @@
     justify-content: flex-end;
   }
 }
+
+/* 宿主在 ≤1024px 注入 `input, textarea, [contenteditable="true"]{font-size:16px!important}`（防 iOS 聚焦缩放）。
+   它的 !important 会盖掉本文件的字号，使分享弹窗的钩子/理由输入框变成 16px，
+   与设计稿 12px 的行高和内边距对不上（文字几乎顶满 30px 输入框）。
+   这里用更高特异性的 !important 收回字号；触摸设备仍保持 16px，避免 iOS Safari 聚焦时整页放大。 */
+.dsh-market-next .dsm-share-pinput,
+.dsh-market-next .dsm-share-parea{
+  font-size: 12px !important;
+}
+
+.dsh-market-next .dsm-share-input{
+  font-size: 13px !important;
+}
+
+.dsh-market-next .dsm-share-rename-input{
+  font-size: 13.5px !important;
+}
+
+@media (hover: none) and (pointer: coarse){
+  .dsh-market-next .dsm-share-pinput,
+  .dsh-market-next .dsm-share-parea,
+  .dsh-market-next .dsm-share-input,
+  .dsh-market-next .dsm-share-rename-input{
+    font-size: 16px !important;
+  }
+}
