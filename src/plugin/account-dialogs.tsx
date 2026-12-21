@@ -276,6 +276,125 @@ export function DeviceLimitDialog({ onClose, onManage }: { onClose: () => void; 
  * @param props - the merge, the resolve handler, and the close handler.
  * @returns the modal.
  */
+/**
+ * The merge, before it runs.
+ *
+ * Applying a batch installs, removes and flips switches on this machine. The plate's
+ * summary line states the counts, but a count is not a list: this modal shows every row
+ * the button would touch, so the reader can see the batch before it happens and can back
+ * out without having downloaded anything.
+ *
+ * @param props - the merge, the apply handler, and the close handler.
+ * @returns the modal.
+ */
+/** How many rows a preview lists past the ones it would apply. */
+const MAX_PREVIEW_REST = 12
+
+/** The kind labels the preview rows use; the same map the plate uses. */
+const KIND_LABEL: Record<DiffResult['rows'][number]['kind'], string> = {
+  add: ACC.kindAdd,
+  remove: ACC.kindRemove,
+  version: ACC.kindVersion,
+  enable: ACC.kindEnable,
+  disable: ACC.kindDisable,
+  favorite: ACC.kindFavorite,
+  'local-only': ACC.kindLocalOnly,
+  same: ACC.kindSame,
+}
+
+/** The hold reasons, in the page's words. */
+const HOLD_LABEL = {
+  'machine-local': ACC.holdMachineLocal,
+  'awaiting-upload': ACC.holdAwaiting,
+  'cloud-deleted': ACC.holdCloudDeleted,
+  downgrade: ACC.holdDowngrade,
+} as const
+
+export function SyncPreviewDialog({
+  diff,
+  busy,
+  onApply,
+  onClose,
+}: {
+  diff: DiffResult
+  busy: boolean
+  onApply: () => void
+  onClose: () => void
+}) {
+  // `same` rows are the absence of work, so they are counted and never listed — the same
+  // rule the plate uses, which keeps "11 identical" from burying the rows that matter.
+  const rows = diff.rows.filter((row) => row.kind !== 'same')
+  const taken = rows.filter((row) => row.actionable && row.selected)
+  const rest = rows.filter((row) => !(row.actionable && row.selected))
+  const shown = rest.slice(0, MAX_PREVIEW_REST)
+
+  return (
+    <AccountModal
+      title={t(ACC.syncDryRunTitle)}
+      lead={t(ACC.syncDryRunLead)}
+      onClose={onClose}
+      busy={busy}
+      footer={
+        <>
+          <button type="button" className="dsm-acc-btn" disabled={busy} onClick={onClose}>
+            {t(ACC.syncDryRunCancel)}
+          </button>
+          <button
+            type="button"
+            className="dsm-acc-btn dsm-acc-btn--primary"
+            disabled={busy}
+            onClick={onApply}
+          >
+            {busy ? t(ACC.syncChecking) : t(ACC.syncDryRunApply)}
+          </button>
+        </>
+      }
+    >
+      {/* The answer to "does this download anything right now?" belongs above the list,
+          not in a footnote after it. */}
+      <p className="dsm-acc-hint">{t(ACC.syncDryRunCancelHint)}</p>
+      {taken.length === 0 && rest.length === 0 ? (
+        <p className="dsm-acc-hint">{t(ACC.syncDryRunNothing)}</p>
+      ) : (
+        <>
+          {taken.length > 0 && (
+            <>
+              <p className="dsm-acc-hint">{t(ACC.syncDryRunCount, { n: taken.length })}</p>
+              <ul className="dsm-acc-rows dsm-acc-dryrun-rows">
+                {taken.map((row) => (
+                  <li key={row.id} className="dsm-acc-row">
+                    <span className="dsm-acc-row-name">{row.name}</span>
+                    <span className={'dsm-acc-tag dsm-acc-tag--' + row.kind}>{t(KIND_LABEL[row.kind])}</span>
+                    <span className="dsm-acc-row-version">
+                      {row.local?.version !== undefined && row.local.version !== '' ? row.local.version : '—'}
+                      {row.remote !== undefined && row.remote.version !== row.local?.version ? ' → ' + row.remote.version : ''}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {shown.length > 0 && (
+            <ul className="dsm-acc-rows dsm-acc-dryrun-rows is-muted">
+              {shown.map((row) => (
+                <li key={row.id} className="dsm-acc-row is-static">
+                  <span className="dsm-acc-row-name">{row.name}</span>
+                  <span className={'dsm-acc-tag dsm-acc-tag--' + row.kind}>{t(KIND_LABEL[row.kind])}</span>
+                  {row.conflict && <span className="dsm-acc-tag dsm-acc-tag--conflict">{t(ACC.conflictTag)}</span>}
+                  {row.hold !== undefined && <span className="dsm-acc-hint dsm-acc-row-hold">{t(HOLD_LABEL[row.hold])}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {rest.length > shown.length && (
+            <p className="dsm-acc-hint">{t(ACC.syncDryRunMore, { n: rest.length - shown.length })}</p>
+          )}
+        </>
+      )}
+    </AccountModal>
+  )
+}
+
 export function ConflictDialog({
   diff,
   onResolve,

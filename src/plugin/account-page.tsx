@@ -39,6 +39,7 @@ import {
 import {
   ConflictDialog,
   DeleteAccountDialog,
+  SyncPreviewDialog,
   DeviceLimitDialog,
   RemoveDeviceDialog,
 } from './account-dialogs'
@@ -199,6 +200,9 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
   const [showDiff, setShowDiff] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [conflictOpen, setConflictOpen] = useState(false)
+  // Set while the preview is on screen; it holds the merge the reader is looking at so a
+  // late `check()` cannot swap the list out from under them.
+  const [previewApplies, setPreviewApplies] = useState(false)
   const [removeTarget, setRemoveTarget] = useState<DeviceInfo | null>(null)
   const [busy, setBusy] = useState<'sign-out' | 'delete' | 'remove' | 'export' | null>(null)
   const devicesBox = useRef<HTMLDivElement | null>(null)
@@ -622,7 +626,11 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
             className="dsm-acc-btn dsm-acc-btn--primary"
             disabled={actionable === 0 || sync.running || diff === null || diff.conflict}
             title={actionable === 0 ? t(ACC.syncApplyNoneHint) : undefined}
-            onClick={() => void apply()}
+            onClick={() => {
+              // A batch installs, removes and flips switches; the preview is the last
+              // place the reader can see what it would touch before the first download.
+              setPreviewApplies(true)
+            }}
           >
             {sync.running ? t(ACC.syncChecking) : t(ACC.syncApplyCount, { n: actionable })}
           </button>
@@ -859,6 +867,17 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
           onResolve={(picks) => {
             setConflictOpen(false)
             void resolveConflict(picks)
+          }}
+        />
+      )}
+      {previewApplies && sync.diff !== null && !sync.diff.conflict && (
+        <SyncPreviewDialog
+          diff={sync.diff}
+          busy={sync.running}
+          onClose={() => setPreviewApplies(false)}
+          onApply={() => {
+            setPreviewApplies(false)
+            void apply()
           }}
         />
       )}

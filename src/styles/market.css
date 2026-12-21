@@ -5079,6 +5079,18 @@
   color: var(--dshm-text-2);
 }
 
+/* The preview reuses the plate's row list inside a modal, where a long batch has to
+   scroll rather than push the footer off the screen. */
+.dsh-market-next--app .dsm-acc-dryrun-rows{
+  max-height: 260px;
+  overflow-y: auto;
+  margin-bottom: 10px;
+}
+
+.dsh-market-next--app .dsm-acc-dryrun-rows.is-muted{
+  opacity: 0.78;
+}
+
 .dsh-market-next--app .dsm-acc-row.is-conflict{
   box-shadow: inset 3px 0 0 var(--dshm-warn);
 }
