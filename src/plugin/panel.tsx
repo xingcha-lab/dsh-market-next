@@ -24,7 +24,7 @@ import {
   type PlainDependency,
 } from '../api/types'
 import { PANEL_ID, PUBLISH_URL } from '../../constants.js'
-import { withDshUtm } from './links'
+import { dshPageHref } from './links'
 import { activeFilterCount, DEFAULT_KINDS, isWorkbench, levelsDefaultFor, searchLevelPatch, type QueryState } from '../api/query-state'
 import { isSelfBundle, type MarketController, type PluginInventoryEntry } from './controller'
 import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh, useEntries, useInstalledOwners, useListing, useRefresh, useStatus, useUpdatedAt } from './data'
@@ -1612,7 +1612,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
               () => setHostRegistry(null),
             )
           }}
-          publishHref={withDshUtm(PUBLISH_URL)}
+          publishHref={dshPageHref(PUBLISH_URL, language)}
           onHome={() => navigate('discover')}
           themeMode={themeMode}
           onCycleTheme={cycleTheme}

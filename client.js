@@ -6003,6 +6003,26 @@ window.__ModuleLoader__.load({
         return href;
       }
     }
+    var ZH_PREFIX = /^\/zh(?=\/|$)/i;
+    function localizedDshUrl(href, lang) {
+      try {
+        const url = new URL(href);
+        if (!/(^|\.)dsh\.so$/i.test(url.hostname)) return href;
+        if (lang === "zh") {
+          if (ZH_PREFIX.test(url.pathname)) return href;
+          url.pathname = "/zh" + url.pathname;
+        } else {
+          if (!ZH_PREFIX.test(url.pathname)) return href;
+          url.pathname = url.pathname.replace(ZH_PREFIX, "") || "/";
+        }
+        return url.toString();
+      } catch {
+        return href;
+      }
+    }
+    function dshPageHref(href, lang) {
+      return withDshUtm(localizedDshUrl(href, lang));
+    }
     function licenceIdOf(reported) {
       const trimmed = typeof reported === "string" ? reported.trim() : "";
       return trimmed === "" ? DATA_LICENSE_SPDX : trimmed;
@@ -14437,7 +14457,7 @@ window.__ModuleLoader__.load({
               "a",
               {
                 className: "dsh-market-next__detail-audit-when",
-                href: withDshUtm(entry.url),
+                href: dshPageHref(entry.url, getLang()),
                 target: "_blank",
                 rel: "noopener noreferrer",
                 title: t("openOnDs"),
@@ -14507,7 +14527,7 @@ window.__ModuleLoader__.load({
             /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { children: [
               t("dataFromShort"),
               " ",
-              entry.url === "" ? "dsh.so" : /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("a", { href: withDshUtm(entry.url), target: "_blank", rel: "noopener noreferrer", children: [
+              entry.url === "" ? "dsh.so" : /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("a", { href: dshPageHref(entry.url, getLang()), target: "_blank", rel: "noopener noreferrer", children: [
                 "dsh.so",
                 /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(IconExternal, { size: 11, strokeWidth: 1.8 })
               ] })
@@ -15532,7 +15552,7 @@ window.__ModuleLoader__.load({
                   ] })
                 ] }),
                 /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "dsm-about-links", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("a", { href: withDshUtm(MARKET_WEBSITE), target: "_blank", rel: "noopener noreferrer", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("a", { href: dshPageHref(MARKET_WEBSITE, getLang()), target: "_blank", rel: "noopener noreferrer", children: [
                     t("aboutWebsite"),
                     /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(IconExternal, { size: 11, strokeWidth: 1.7 })
                   ] }),
@@ -16524,7 +16544,7 @@ window.__ModuleLoader__.load({
                       () => setHostRegistry(null)
                     );
                   },
-                  publishHref: withDshUtm(PUBLISH_URL),
+                  publishHref: dshPageHref(PUBLISH_URL, language),
                   onHome: () => navigate("discover"),
                   themeMode,
                   onCycleTheme: cycleTheme,

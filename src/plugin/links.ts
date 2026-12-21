@@ -78,6 +78,22 @@ export function localizedDshUrl(href: string, lang: string): string {
 }
 
 /**
+ * The attributed link to a dsh.so page, in the reader's language.
+ *
+ * Every user-facing dsh.so link needs both steps, and missing one is invisible: a link
+ * that skips the language sends a Chinese reader to the English page, and one that skips
+ * the attribution loses the visit in the registry's counts. Keeping the pair together
+ * means a new link cannot pick up one half by accident.
+ *
+ * @param href - the link as written.
+ * @param lang - the language the interface is showing.
+ * @returns the localized, attributed link.
+ */
+export function dshPageHref(href: string, lang: string): string {
+  return withDshUtm(localizedDshUrl(href, lang))
+}
+
+/**
  * The licence a feed reports, reduced to the id worth showing.
  *
  * A feed states its own `spdx` and that value is shown as-is, so a snapshot published

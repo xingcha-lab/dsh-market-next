@@ -20,9 +20,9 @@ import {
   NPMMIRROR_REGISTRY,
 } from '../../constants.js'
 import { apiGet } from '../api/client'
-import { t } from '../i18n'
+import { getLang, t } from '../i18n'
 import { IconBrandMark, IconClose, IconExternal, IconIssue, IconMail, IconRefresh, IconShield } from './icons'
-import { withDshUtm } from './links'
+import { dshPageHref } from './links'
 import type { InstallSettings } from './settings'
 import { registryOption } from './settings'
 
@@ -328,7 +328,7 @@ export function SettingsSheet({
                 </div>
               </dl>
               <div className="dsm-about-links">
-                <a href={withDshUtm(MARKET_WEBSITE)} target="_blank" rel="noopener noreferrer">
+                <a href={dshPageHref(MARKET_WEBSITE, getLang())} target="_blank" rel="noopener noreferrer">
                   {t('aboutWebsite')}
                   <IconExternal size={11} strokeWidth={1.7} />
                 </a>

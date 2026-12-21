@@ -34,7 +34,7 @@ import { DEFAULT_SETTINGS, loadSettings } from '../src/plugin/settings'
 import { THEME_STORAGE_KEY, getThemeMode, nextThemeMode, setThemeMode, subscribeThemeMode, themeModeKey } from '../src/plugin/theme'
 import { getLang, setLang, subscribeLang } from '../src/i18n'
 import { reportInstall } from '../src/api/report'
-import { DATA_LICENSE_ATTRIBUTION, DATA_LICENSE_NAME, DATA_LICENSE_SPDX, DATA_LICENSE_URL, NPMMIRROR_REGISTRY, REPORT_API_PREFIX } from '../constants.js'
+import { DATA_LICENSE_ATTRIBUTION, DATA_LICENSE_NAME, DATA_LICENSE_SPDX, DATA_LICENSE_URL, MARKET_WEBSITE, NPMMIRROR_REGISTRY, PUBLISH_URL, REPORT_API_PREFIX } from '../constants.js'
 import { licenceIdOf, licenceNameOf, licenceUrlOf } from '../src/plugin/links'
 import { isOfficialBundle } from '../src/api/installation'
 import { ownerOfBundle, ownerOfInstalledBundle, ownerOfName, ownerOfNpmScope, ownerOfPackage, sourceKey } from '../src/plugin/installed'
@@ -47,7 +47,7 @@ import {
   patchInstallRun,
   startInstallRun,
 } from '../src/plugin/install-runs'
-import { localizedDshUrl, withDshUtm } from '../src/plugin/links'
+import { dshPageHref, localizedDshUrl, withDshUtm } from '../src/plugin/links'
 import { titleFromSpec } from '../src/plugin/spec-title'
 import { shouldLoad } from '../src/plugin/infinite'
 import { blurbOf, descriptionLanguages, sentencesOf } from '../src/plugin/blurb'
@@ -2771,6 +2771,19 @@ test('the page link carries both the language and the attribution', () => {
     withDshUtm(localizedDshUrl('https://www.dsh.so/artifact/foo/', 'zh')),
     'https://www.dsh.so/zh/artifact/foo/?utm_source=xingcha-lab@dsh-market-next',
   )
+})
+
+test('the publish and website links follow the same rule', () => {
+  assert.equal(
+    dshPageHref(PUBLISH_URL, 'zh'),
+    'https://www.dsh.so/zh/submit?utm_source=xingcha-lab@dsh-market-next',
+  )
+  assert.equal(
+    dshPageHref(PUBLISH_URL, 'en'),
+    'https://www.dsh.so/submit?utm_source=xingcha-lab@dsh-market-next',
+  )
+  assert.equal(dshPageHref(MARKET_WEBSITE, 'zh'), 'https://dsh.so/zh/?utm_source=xingcha-lab@dsh-market-next')
+  assert.equal(dshPageHref(MARKET_WEBSITE, 'en'), 'https://dsh.so/?utm_source=xingcha-lab@dsh-market-next')
 })
 
 console.log('featured columns')
