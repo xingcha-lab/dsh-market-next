@@ -24,6 +24,12 @@ export interface BatchInstallOptions {
   title: string
   /** Called once the batch settles, whether it finished, failed, or was cancelled. */
   onFinished?: () => void
+  /**
+   * Build scripts each row may run. The share sheet lists exact frozen versions and the
+   * reader confirmed the list, so the batch is the consent; absent keeps the per-package
+   * question the single-install path asks.
+   */
+  approveBuilds?: boolean
 }
 
 /**
@@ -96,7 +102,10 @@ export async function startInstallBatch(
     })
     let failure: string | null = null
     try {
-      const result = await controller.install(item.spec, { requestId })
+      const result =
+        options.approveBuilds === true
+          ? await controller.install(item.spec, { requestId, approvedBuilds: [item.name] })
+          : await controller.install(item.spec, { requestId })
       if (result.application === 'cancelled') {
         cancelled = true
         break

@@ -35,6 +35,12 @@ export interface SyncRunnerDeps {
   controller: Pick<MarketController, 'install' | 'remove' | 'setEnabled'>
   /** Favourites are local state, not a plugin manager call. */
   setFavorite?: (name: string, favorite: boolean) => void
+  /**
+   * The build scripts this run is allowed to execute for a package, when the reader has
+   * already approved the batch. Absent means the install asks per package, as a click in
+   * the market does.
+   */
+  approveBuilds?: (name: string) => string[]
   onProgress?: (progress: SyncProgress) => void
   /** Checked between rows so leaving the page stops a long run. */
   shouldStop?: () => boolean
@@ -85,7 +91,8 @@ async function runRow(row: DiffRow, deps: SyncRunnerDeps): Promise<{ ok: boolean
     }
     const spec = row.remote?.spec ?? ''
     if (spec === '') return { ok: false, reason: 'the cloud entry has no install spec', restart: false }
-    const result = await deps.controller.install(spec)
+    const approved = deps.approveBuilds?.(row.name)
+    const result = approved === undefined ? await deps.controller.install(spec) : await deps.controller.install(spec, { approvedBuilds: approved })
     return {
       ok: applied(result),
       reason: applied(result) ? '' : result?.error?.diagnostic ?? 'the installation did not complete',

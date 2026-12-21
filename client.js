@@ -9096,7 +9096,8 @@ window.__ModuleLoader__.load({
         }
         const spec = row.remote?.spec ?? "";
         if (spec === "") return { ok: false, reason: "the cloud entry has no install spec", restart: false };
-        const result = await deps3.controller.install(spec);
+        const approved = deps3.approveBuilds?.(row.name);
+        const result = approved === void 0 ? await deps3.controller.install(spec) : await deps3.controller.install(spec, { approvedBuilds: approved });
         return {
           ok: applied(result),
           reason: applied(result) ? "" : result?.error?.diagnostic ?? "the installation did not complete",
@@ -9597,6 +9598,15 @@ window.__ModuleLoader__.load({
       if (rows.length > 0) {
         result = await runSync(rows, {
           controller,
+          /*
+           * A merge is one deliberate action — the preview shows the batch, the reader
+           * confirms it — so the runs it needs are approved as a set. The ordinary install
+           * path asks per package because a marketplace click is not consent to run arbitrary
+           * build scripts; here the consent was already given, one dialog higher up. Without
+           * this, any synced plugin with a build step would fail with a refusal a reader
+           * cannot act on from this page.
+           */
+          approveBuilds: (name) => [name],
           setFavorite: (name, favorite) => {
             if (favorites.has(name) !== favorite) favorites.toggle(name);
           },
@@ -10395,7 +10405,7 @@ window.__ModuleLoader__.load({
         });
         let failure = null;
         try {
-          const result = await controller.install(item.spec, { requestId });
+          const result = options.approveBuilds === true ? await controller.install(item.spec, { requestId, approvedBuilds: [item.name] }) : await controller.install(item.spec, { requestId });
           if (result.application === "cancelled") {
             cancelled = true;
             break;
@@ -10830,6 +10840,8 @@ window.__ModuleLoader__.load({
       closeShareSheet();
       await startInstallBatch(finish.controller, items, {
         title: t("shareInstallBatchTitle", { n: items.length }),
+        // The sheet listed these frozen versions and the reader pressed install on that list.
+        approveBuilds: true,
         onFinished: () => {
           finish.onInstalled?.();
         }

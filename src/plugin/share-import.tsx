@@ -507,6 +507,8 @@ export async function installShared(mode: 'all' | 'missing'): Promise<void> {
   closeShareSheet()
   await startInstallBatch(finish.controller, items, {
     title: t('shareInstallBatchTitle', { n: items.length }),
+    // The sheet listed these frozen versions and the reader pressed install on that list.
+    approveBuilds: true,
     onFinished: () => {
       // The installed list changed while the reader was away from this sheet.
       finish.onInstalled?.()
