@@ -40,7 +40,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "node scripts/build.mjs --check-only",
-    "test": "node scripts/test-client.mjs && node scripts/test-host.mjs",
+    "test": "node scripts/test-client.mjs && node scripts/test-host.mjs && node scripts/test-host-cache.mjs",
     "validate": "node scripts/validate.mjs",
     "validate:live": "node scripts/validate.mjs --live"
   },

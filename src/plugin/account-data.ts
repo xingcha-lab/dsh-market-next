@@ -230,6 +230,27 @@ let bootstrapped = false
 const listeners = new Set<() => void>()
 let bundleCache: { at: number; bundles: BundleInfo[] } | null = null
 let pollTimer: ReturnType<typeof setTimeout> | null = null
+/**
+ * The manifest the share chooser last saw, kept in this browser.
+ *
+ * Reading it back is what makes the chooser open with a list instead of a spinner: the
+ * Host's answer walks every installed bundle and takes about a second and a half, which is
+ * long enough to read as "there is nothing to share here". A remembered list paints at
+ * once and is corrected the moment the fresh answer lands.
+ */
+const SHARE_MANIFEST_STORAGE_KEY = 'dsh-market.share-manifest.v1'
+/** A machine with more plugins than this is not worth a bigger snapshot. */
+const MAX_SHARE_MANIFEST_ROWS = 500
+let lastShareManifest: ShareableItem[] | null = null
+/** One inventory read at a time: the chooser and the sync panel open together. */
+let shareManifestInFlight: Promise<void> | null = null
+
+/** One row the share chooser offers: a plugin on this machine, at its installed version. */
+export interface ShareableItem {
+  name: string
+  version: string
+  enabled?: boolean
+}
 
 /**
  * Subscribe to the store.
@@ -1130,9 +1151,81 @@ export function shareLimitReached(): boolean {
   return state.shares.length >= MAX_SHARE_LINKS
 }
 
-/** The plugins this machine can share: the local manifest, refreshed from the Host. */
-export function shareableItems(): { name: string; version: string; enabled?: boolean }[] {
-  return state.sync.local.map((entry) => ({ name: entry.name, version: entry.version, enabled: entry.enabled }))
+/**
+ * The plugins this machine can share: the local manifest, refreshed from the Host.
+ *
+ * Until the Host answers, this is the list this browser saw last time. The row set is the
+ * same either way — what changes is only how long the chooser waits for it.
+ *
+ * @returns the shareable rows, newest answer first.
+ */
+export function shareableItems(): ShareableItem[] {
+  if (state.sync.local.length > 0) {
+    return state.sync.local.map((entry) => ({ name: entry.name, version: entry.version, enabled: entry.enabled }))
+  }
+  return rememberedShareManifest()
+}
+
+/**
+ * The remembered manifest, read from storage on first use.
+ *
+ * @returns the rows this browser last saw, or an empty list when there is no usable snapshot.
+ */
+function rememberedShareManifest(): ShareableItem[] {
+  if (lastShareManifest !== null) return lastShareManifest
+  lastShareManifest = readShareManifestSnapshot()
+  return lastShareManifest
+}
+
+/**
+ * Read the snapshot the last successful read wrote.
+ *
+ * @returns the rows, dropping anything that would render as a nameless card.
+ */
+function readShareManifestSnapshot(): ShareableItem[] {
+  if (typeof window === 'undefined') return []
+  try {
+    const raw = window.localStorage.getItem(SHARE_MANIFEST_STORAGE_KEY)
+    if (raw === null) return []
+    const parsed: unknown = JSON.parse(raw)
+    if (parsed === null || typeof parsed !== 'object') return []
+    const rows = (parsed as { rows?: unknown }).rows
+    if (!Array.isArray(rows)) return []
+    const kept: ShareableItem[] = []
+    for (const row of rows) {
+      if (row === null || typeof row !== 'object') continue
+      const value = row as { name?: unknown; version?: unknown; enabled?: unknown }
+      if (typeof value.name !== 'string' || value.name === '') continue
+      kept.push({
+        name: value.name,
+        version: typeof value.version === 'string' ? value.version : '',
+        enabled: value.enabled !== false,
+      })
+      if (kept.length >= MAX_SHARE_MANIFEST_ROWS) break
+    }
+    return kept
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Remember the manifest for the next dialog.
+ *
+ * @param rows - the rows the Host just answered.
+ * @returns nothing; a blocked storage only costs the next dialog its head start.
+ */
+function writeShareManifestSnapshot(rows: ShareableItem[]): void {
+  lastShareManifest = rows
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(
+      SHARE_MANIFEST_STORAGE_KEY,
+      JSON.stringify({ v: 1, at: new Date().toISOString(), rows: rows.slice(0, MAX_SHARE_MANIFEST_ROWS) }),
+    )
+  } catch {
+    /* a blocked storage must not break sharing */
+  }
 }
 
 /** The frozen snapshot of one share code, once {@link loadShareItems} resolved it. */
@@ -1177,13 +1270,24 @@ export async function refreshShares(): Promise<void> {
  * @returns nothing.
  */
 export async function ensureShareManifest(): Promise<void> {
-  if (deps === null) return
-  try {
-    const [inventory, bundles] = await Promise.all([host.readInventory(), loadBundles()])
-    setSync({ local: buildLocalEntries(inventory.items, bundles, deps.favorites, state.sync.base ?? []) })
-  } catch {
-    /* keep the last known manifest */
-  }
+  const current = deps
+  if (current === null) return
+  if (shareManifestInFlight !== null) return shareManifestInFlight
+  shareManifestInFlight = (async () => {
+    try {
+      const [inventory, bundles] = await Promise.all([host.readInventory(), loadBundles()])
+      const local = buildLocalEntries(inventory.items, bundles, current.favorites, state.sync.base ?? [])
+      writeShareManifestSnapshot(
+        local.map((entry) => ({ name: entry.name, version: entry.version, enabled: entry.enabled })),
+      )
+      setSync({ local })
+    } catch {
+      /* keep the last known manifest */
+    }
+  })().finally(() => {
+    shareManifestInFlight = null
+  })
+  return shareManifestInFlight
 }
 
 /**

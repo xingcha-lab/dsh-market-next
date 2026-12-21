@@ -57,6 +57,7 @@ import {
 import { openShareCard } from './share-import'
 import { rememberOwnShare } from './share-own'
 import { readShareAiPref, shareAiModelKey, writeShareAiPref, type ShareAiPref } from './share-ai-pref'
+import { readShareCopyMemory, rememberShareCopy } from './share-copy-memory'
 import { bannedTermsIn } from './share-banned'
 import { IconCheck, IconCopy, IconExternalLink, IconInfo, IconPlus, IconRefreshCw, IconSparkles, IconSpinner, IconWarning } from './icons'
 import shareCss from '../styles/share.css'
@@ -850,6 +851,14 @@ type CopyNotice =
   | { kind: 'ok'; text: string }
 
 /**
+ * How long the dialog stays quiet before asking for catalogue facts.
+ *
+ * Long enough that the list and the fields are on screen first: the facts feed the
+ * placeholders and the model prompt, neither of which the reader needs on the first frame.
+ */
+const FACTS_DELAY_MS = 350
+
+/**
  * Choosing what a link holds.
  *
  * Create starts with everything selected and sends no list at all when that stays true, so
@@ -872,12 +881,24 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   const [manifesto, setManifesto] = useState(row === null ? '' : row.manifesto ?? '')
   const [busy, setBusy] = useState(false)
   /*
+   * Whether this machine's list is still being read. The dialog opens at once and the list
+   * paints from the last answer; an empty list is only ever claimed after a read finished.
+   */
+  const [manifestBusy, setManifestBusy] = useState(true)
+  /*
    * Card copy and catalogue facts live together: a copy draft is only meaningful next to
    * the plugin it describes, and the template placeholder needs the same facts the Host
    * prompt would receive.
    */
-  const [copy, setCopy] = useState<Record<string, ShareCopyDraft>>({})
+  /*
+   * A card starts from what it said last time: writing copy is the only step here that
+   * costs the user thought or a model call, so a second share must not throw it away.
+   */
+  const [copy, setCopy] = useState<Record<string, ShareCopyDraft>>(() => readShareCopyMemory())
   const [facts, setFacts] = useState<Record<string, MarketEntry>>({})
+  /** The same facts as a ref: a generation that starts before the read lands must see them. */
+  const factsLive = useRef<Record<string, MarketEntry>>({})
+  const factsPending = useRef<Promise<void> | null>(null)
   /*
    * Switched on once, remembered thereafter. The switch, the engine line and the consent box
    * exist to make the first choice; asking again on every share only teaches clicking through
@@ -908,23 +929,64 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   const allBox = useRef<HTMLInputElement | null>(null)
   const code = row === null ? null : row.code
 
+  /*
+   * Opening the dialog must never wait for the machine's plugin list: the Host's answer
+   * walks every installed bundle, and for a second and a half the chooser used to look
+   * like an empty machine. So the list paints from the last manifest this browser saw and
+   * is corrected in place, copy comes back from the last time a card was written, and the
+   * catalogue facts — which only shape placeholders and the model prompt — are read after
+   * the dialog is already usable.
+   */
   useEffect(() => {
+    let cancelled = false
+    let factsTimer: ReturnType<typeof setTimeout> | null = null
     void (async () => {
-      await ensureShareManifest()
+      try {
+        await ensureShareManifest()
+      } finally {
+        if (!cancelled) setManifestBusy(false)
+      }
       if (mode === 'update' && code !== null) await loadShareItems(code)
       const frozen = mode === 'update' && code !== null ? frozenItemsOf(code) : undefined
-      if (frozen !== undefined) {
+      if (frozen !== undefined && !cancelled) {
         const seeded: Record<string, ShareCopyDraft> = {}
         for (const item of frozen) {
           const draft = storedCopyOf(item)
           if (draft !== null) seeded[item.name] = draft
         }
-        setCopy((previous) => (Object.keys(previous).length === 0 ? seeded : previous))
+        // The frozen share is what the link shows today, so it wins over a remembered draft.
+        setCopy((previous) => ({ ...previous, ...seeded }))
       }
-      const names = new Set<string>()
-      for (const entry of shareableItems()) names.add(entry.name)
-      for (const item of frozen ?? []) names.add(item.name)
-      if (names.size === 0) return
+      if (cancelled) return
+      factsTimer = setTimeout(() => {
+        void ensureFacts(frozen)
+      }, FACTS_DELAY_MS)
+    })()
+    return () => {
+      cancelled = true
+      if (factsTimer !== null) clearTimeout(factsTimer)
+    }
+  }, [mode, code])
+
+  /**
+   * Catalogue facts for the cards, read once per dialog.
+   *
+   * They are read late — the dialog is already usable — so a generation that starts in the
+   * meantime still gets them: the caller waits on this promise instead of on a render.
+   *
+   * @param frozen - the frozen items of the open share, added to the names to read.
+   * @returns the read, or the read already in flight.
+   */
+  const ensureFacts = (frozen?: readonly ShareItem[]): Promise<void> => {
+    if (factsPending.current !== null) return factsPending.current
+    const names = new Set<string>()
+    for (const entry of shareableItems()) names.add(entry.name)
+    for (const item of frozen ?? []) names.add(item.name)
+    if (names.size === 0) {
+      factsPending.current = Promise.resolve()
+      return factsPending.current
+    }
+    factsPending.current = (async () => {
       try {
         const result = await apiGet<{ entries: MarketEntry[] }>('/entries', {
           names: [...names].slice(0, 200).join(','),
@@ -935,12 +997,14 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
             if (typeof key === 'string' && key !== '') loaded[key.toLowerCase()] = entry
           }
         }
+        factsLive.current = loaded
         setFacts(loaded)
       } catch {
         // Copy still works from the snapshot; only the template placeholder is missing.
       }
     })()
-  }, [mode, code])
+    return factsPending.current
+  }
 
   const catalogue: { name: string; version: string; enabled: boolean }[] = []
   const seen = new Set<string>()
@@ -992,7 +1056,10 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
 
   /** Bounded facts for one plugin, falling back to its name when the catalogue entry is absent. */
   const factsOfName = (name: string): ShareCopyFacts => {
-    const entry = facts[name.toLowerCase()]
+    const key = name.toLowerCase()
+    // The ref holds the same map as the state, but is already filled when a generation
+    // starts before the render that carries it.
+    const entry = factsLive.current[key] ?? facts[key]
     if (entry !== undefined) return factsFromEntry(entry)
     return {
       name,
@@ -1011,6 +1078,24 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
 
   /** The template copy for one plugin, used as the placeholders and the reset target. */
   const templateOf = (name: string): ShareCopyDraft => templateCopyOf(factsOfName(name))
+
+  /**
+   * Facts for a prompt, waiting for the background read only as long as it is worth it.
+   *
+   * A generation clicked immediately after opening would otherwise describe the plugin by
+   * its package name alone. The cap keeps a slow catalogue from holding the button.
+   *
+   * @returns nothing; the prompt falls back to name-only facts when the read is still out.
+   */
+  const factsBeforeCopy = async (): Promise<void> => {
+    const pending = ensureFacts()
+    await Promise.race([
+      pending,
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, FACTS_DELAY_MS * 4)
+      }),
+    ])
+  }
 
   /** Forget one card's failure without touching the others. */
   const forgetFailure = (name: string): void => {
@@ -1079,9 +1164,11 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
 
   /** Edit one draft; any manual keystroke makes the copy the user's own. */
   const patchCopy = (name: string, patch: Partial<Pick<ShareCopyDraft, 'hook' | 'reason'>>): void => {
+    const base: ShareCopyDraft = copy[name] ?? { hook: '', reason: '', source: 'manual' }
+    const next: ShareCopyDraft = { ...base, ...patch, source: 'manual' }
+    // The remembered draft follows the field, so the next share opens with this text.
+    rememberShareCopy(name, next.hook === '' && next.reason === '' ? null : next)
     setCopy((previous) => {
-      const base = previous[name] ?? { hook: '', reason: '', source: 'manual' }
-      const next: ShareCopyDraft = { ...base, ...patch, source: 'manual' }
       if (next.hook === '' && next.reason === '') {
         const without = { ...previous }
         delete without[name]
@@ -1093,6 +1180,8 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   }
 
   const clearCopy = (name: string): void => {
+    // Clearing a card is a decision; the next dialog must not bring the text back.
+    rememberShareCopy(name, null)
     setCopy((previous) => {
       const next = { ...previous }
       delete next[name]
@@ -1123,6 +1212,8 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     clearLive(name)
     setActiveName(name)
     try {
+      // Only the prompt needs the catalogue; the list never waited for it.
+      await factsBeforeCopy()
       /*
        * The streaming route fills the two fields while the model writes them, so a slow
        * answer is visible instead of a spinner; only the finished pair is committed.
@@ -1144,14 +1235,14 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
         setActiveName(null)
         return { ok: false, message: t(ACC.copyAiBanned, { term: refused[0] }), bad: false }
       }
-      setCopy((previous) => ({
-        ...previous,
-        [name]: {
-          hook: capCopyText(result.hook, MAX_SHARE_HOOK),
-          reason: capCopyText(result.reason, MAX_SHARE_REASON),
-          source: 'ai',
-        },
-      }))
+      const finished: ShareCopyDraft = {
+        hook: capCopyText(result.hook, MAX_SHARE_HOOK),
+        reason: capCopyText(result.reason, MAX_SHARE_REASON),
+        source: 'ai',
+      }
+      // Remembered outside this dialog too: the next share of this plugin starts here.
+      rememberShareCopy(name, finished)
+      setCopy((previous) => ({ ...previous, [name]: finished }))
       forgetFailure(name)
       clearLive(name)
       setActiveName(null)
@@ -1631,7 +1722,16 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
           </button>
         </div>
         {catalogue.length === 0 ? (
-          <p className="dsm-share-empty">{t(ACC.selectEmpty)}</p>
+          manifestBusy ? (
+            // "Nothing to share" is only true after a read finished; before that it is a lie
+            // that reads as a broken dialog.
+            <p className="dsm-share-loading" role="status" aria-live="polite">
+              <IconSpinner size={14} />
+              <span>{t(ACC.selectLoading)}</span>
+            </p>
+          ) : (
+            <p className="dsm-share-empty">{t(ACC.selectEmpty)}</p>
+          )
         ) : (
           <>
             {pickedEntries.length === 0 ? (

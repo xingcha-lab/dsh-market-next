@@ -151,6 +151,14 @@ export function apply(ctx, config) {
   let idleTimer = null
   /** Facet counts are derived from the index and cached beside it. */
   let facetCache = null
+  /**
+   * The bundle list's timestamps, reused for a few seconds so the share chooser does not pay
+   * for the manager's full listing on every open. See `bundleTimes`.
+   */
+  const BUNDLE_TIMES_TTL_MS = 30_000
+  let bundleTimesCache = null
+  let bundleTimesAt = 0
+  let bundleTimesInFlight = null
 
   /**
    * Build (or reuse) the queryable index.
@@ -343,23 +351,40 @@ export function apply(ctx, config) {
    * Host reads it here so the inventory can hand the merge a real timestamp instead of
    * the moment of the request. A reader that cannot answer simply yields an empty map.
    *
+   * The manager's own listing is the slowest thing on the share path — it walks every
+   * bundle's manifest, and one open of the chooser used to pay for it twice (once here,
+   * once through the panel's own bundle read). What it returns barely changes: a bundle's
+   * registration time only moves when something is installed. So the answer is reused for
+   * a few seconds and concurrent callers share one read; a package installed in the
+   * meantime is missing from the map and falls back to its copy on disk, which is honest.
+   *
    * @returns {Promise<Map<string, string>>} bundle name -> ISO timestamp.
    */
   async function bundleTimes() {
-    const times = new Map()
-    try {
-      const manager = ctx.get('pluginManager')
-      const bundles = (await manager?.listBundles?.()) ?? []
-      for (const bundle of Array.isArray(bundles) ? bundles : []) {
-        if (bundle === null || typeof bundle !== 'object') continue
-        if (typeof bundle.name !== 'string' || typeof bundle.updatedAt !== 'string') continue
-        if (bundle.updatedAt === '') continue
-        times.set(bundle.name, bundle.updatedAt)
+    const fresh = Date.now() - bundleTimesAt < BUNDLE_TIMES_TTL_MS
+    if (bundleTimesCache !== null && fresh) return bundleTimesCache
+    if (bundleTimesInFlight !== null) return bundleTimesInFlight
+    bundleTimesInFlight = (async () => {
+      const times = new Map()
+      try {
+        const manager = ctx.get('pluginManager')
+        const bundles = (await manager?.listBundles?.()) ?? []
+        for (const bundle of Array.isArray(bundles) ? bundles : []) {
+          if (bundle === null || typeof bundle !== 'object') continue
+          if (typeof bundle.name !== 'string' || typeof bundle.updatedAt !== 'string') continue
+          if (bundle.updatedAt === '') continue
+          times.set(bundle.name, bundle.updatedAt)
+        }
+      } catch {
+        /* An unreadable bundle list downgrades every row to "age unknown". */
       }
-    } catch {
-      /* An unreadable bundle list downgrades every row to "age unknown". */
-    }
-    return times
+      bundleTimesCache = times
+      bundleTimesAt = Date.now()
+      return times
+    })().finally(() => {
+      bundleTimesInFlight = null
+    })
+    return bundleTimesInFlight
   }
 
   /**
@@ -380,27 +405,35 @@ export function apply(ctx, config) {
     }
     const recorded = manifest !== null && typeof manifest === 'object' ? manifest.dependencies : null
     if (recorded === null || typeof recorded !== 'object') return []
-    /* Read once per call: the sync merge asks for every row's age on each check. */
-    const bundles = await bundleTimes()
-    const rows = []
-    for (const [name, spec] of Object.entries(recorded)) {
-      if (typeof name !== 'string' || typeof spec !== 'string') continue
-      let version = null
-      let installedPath = null
-      try {
-        installedPath = path.join(profileContext.dir, 'node_modules', name)
-        const installed = JSON.parse(await readFile(path.join(installedPath, 'package.json'), 'utf8'))
-        if (typeof installed?.version === 'string') version = installed.version
-      } catch {
-        // Keep the recorded spec; the package may be optional or not materialized yet.
-      }
-      /*
-       * A bundle the manager already knows carries the time it was registered, which is
-       * what a user means by "when I installed this"; plain dependencies fall back to the
-       * copy on disk, and a package that never materialized stays unknown.
-       */
-      rows.push({ name, spec, version, path: installedPath, updatedAt: bundles.get(name) ?? null })
-    }
+    /*
+     * The manifest reads run together: on Windows each one is a round trip to the file
+     * system, and this list is the first thing the share chooser waits for. The bundle ages
+     * start in the same instant, so the one slow read overlaps the cheap ones.
+     */
+    const bundlesPending = bundleTimes()
+    const rows = await Promise.all(
+      Object.entries(recorded)
+        .filter(([name, spec]) => typeof name === 'string' && typeof spec === 'string')
+        .map(async ([name, spec]) => {
+          let version = null
+          let installedPath = null
+          try {
+            installedPath = path.join(profileContext.dir, 'node_modules', name)
+            const installed = JSON.parse(await readFile(path.join(installedPath, 'package.json'), 'utf8'))
+            if (typeof installed?.version === 'string') version = installed.version
+          } catch {
+            // Keep the recorded spec; the package may be optional or not materialized yet.
+          }
+          return { name, spec, version, path: installedPath }
+        }),
+    )
+    /*
+     * A bundle the manager already knows carries the time it was registered, which is
+     * what a user means by "when I installed this"; plain dependencies fall back to the
+     * copy on disk, and a package that never materialized stays unknown.
+     */
+    const bundles = await bundlesPending
+    for (const row of rows) row.updatedAt = bundles.get(row.name) ?? null
     rows.sort((a, b) => a.name.localeCompare(b.name))
     return rows
   }

@@ -206,6 +206,7 @@ export const ACC = {
   pickNone: 'shareSelectNone',
   selectedCount: 'shareSelected',
   selectEmpty: 'shareSelectEmpty',
+  selectLoading: 'shareSelectLoading',
   selectMin: 'shareSelectMin',
   nameTooLong: 'shareNameTooLong',
   copyTitle: 'shareCopyTitle',

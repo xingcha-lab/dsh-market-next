@@ -1483,6 +1483,20 @@
   text-align: center;
 }
 
+/* The list is being read: a row that says so, in the space the cards will take. */
+.dsh-market-next .dsm-share-loading{
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--dshm-line);
+  border-radius: 10px;
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text-3);
+  font-size: 11px;
+}
+
 .dsh-market-next .dsm-share-pempty-icon{
   display: grid;
   place-items: center;

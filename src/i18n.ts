@@ -1279,6 +1279,7 @@ const DICT: Record<string, Entry> = {
   shareSelectNone: { zh: '全不选', en: 'Clear' },
   shareSelected: { zh: '已选 {n} 个', en: '{n} selected' },
   shareSelectEmpty: { zh: '这台设备上没有可分享的插件。', en: 'No plugins to share on this device.' },
+  shareSelectLoading: { zh: '正在读取这台设备上的插件…', en: 'Reading the plugins on this device…' },
   shareSelectMin: { zh: '至少选择 1 个插件。', en: 'Pick at least 1 plugin.' },
   shareSelectManifesto: { zh: '推荐语', en: 'Recommendation' },
   shareSelectManifestoHint: { zh: '写一句推荐理由（可选，48 字以内）', en: 'One line on why you recommend it (optional, up to 48 chars)' },
