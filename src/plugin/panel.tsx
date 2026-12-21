@@ -1738,6 +1738,18 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                   working={working}
                   plugins={plugins}
                   onTogglePlugin={(entryId, label, enabled) => void runTogglePlugin(entryId, label, enabled)}
+                  // The plate lives on the account page; the entry only exists once a
+                  // machine is signed in, since a diff needs both sides.
+                  onSync={
+                    account.user === null
+                      ? undefined
+                      : () => {
+                          navigate('account')
+                          window.setTimeout(() => {
+                            document.getElementById('dsm-acc-sync')?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+                          }, 0)
+                        }
+                  }
                 />
               </>
             )}

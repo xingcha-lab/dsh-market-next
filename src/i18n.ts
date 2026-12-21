@@ -686,6 +686,8 @@ const DICT: Record<string, Entry> = {
     en: 'A plain dependency already in the profile; mounts no plugin capability',
   },
   installedTabEmptyDisabled: { zh: '没有已停用的插件。', en: 'No disabled plugins.' },
+  installedSyncAction: { zh: '跨设备同步', en: 'Sync across machines' },
+  installedSyncFromCloud: { zh: '从云端恢复', en: 'Restore from the cloud' },
   installedEmptyTitle: { zh: '还没有装任何插件', en: 'Nothing is installed yet' },
   installedEmptyHint: { zh: '去市场挑一个，装好后会出现在这里。', en: 'Pick one from the market; it will appear here.' },
   browseMarket: { zh: '去市场看看', en: 'Browse the market' },

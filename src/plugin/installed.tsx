@@ -56,6 +56,14 @@ export interface InstalledProps {
   plugins?: ReadonlyMap<string, { enabled: boolean; fiberPhase: string | null; diagnostic?: string }>
   /** Switch one Loader entry without touching the rest of its bundle. */
   onTogglePlugin?: (entryId: string, label: string, enabled: boolean) => void
+  /**
+   * Opens the account page's sync plate, when one exists.
+   *
+   * The merge lives on the account page, but the question "are these the same plugins as
+   * my other machine?" is asked while looking at this list, so the way over to it belongs
+   * here. Undefined means no account is signed in on this Host and the entry is left out.
+   */
+  onSync?: () => void
 }
 
 /**
@@ -238,6 +246,7 @@ export function InstalledView({
   avatars,
   plugins,
   onTogglePlugin,
+  onSync,
 }: InstalledProps) {
   const [open, setOpen] = useState<string | null>(null)
   const [tab, setTab] = useState<'enabled' | 'disabled'>('enabled')
@@ -293,6 +302,12 @@ export function InstalledView({
         <button type="button" className="dsh-market-next__button dsh-market-next__button--primary" onClick={onBrowse}>
           {t('browseMarket')}
         </button>
+        {/* An empty machine is exactly the one a signed-in account can fill from its other one. */}
+        {onSync !== undefined && (
+          <button type="button" className="dsh-market-next__button" onClick={onSync}>
+            {t('installedSyncFromCloud')}
+          </button>
+        )}
       </div>
     )
   }
@@ -482,6 +497,13 @@ export function InstalledView({
       <div className="dsh-market-next__toolbar-meta">
         <span>{t('installedSummary', { n: bundles.length + plain.length, o: overrides })}</span>
         <div className="dsh-market-next__meta-actions">
+          {/* The question "is this the same set as my other machine?" is asked from this
+              list, so the way to the answer sits beside the count it would change. */}
+          {onSync !== undefined && (
+            <button type="button" className="dsh-market-next__button dsh-market-next__button--quiet" onClick={onSync}>
+              {t('installedSyncAction')}
+            </button>
+          )}
           <button type="button" className="dsh-market-next__icon-button" disabled={loading} onClick={onReload} title={t('refreshList')}>
             <IconRefresh className={loading ? 'dsh-market-next__spin' : undefined} size={15} strokeWidth={1.5} />
           </button>

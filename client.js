@@ -2186,6 +2186,8 @@ window.__ModuleLoader__.load({
         en: "A plain dependency already in the profile; mounts no plugin capability"
       },
       installedTabEmptyDisabled: { zh: "没有已停用的插件。", en: "No disabled plugins." },
+      installedSyncAction: { zh: "跨设备同步", en: "Sync across machines" },
+      installedSyncFromCloud: { zh: "从云端恢复", en: "Restore from the cloud" },
       installedEmptyTitle: { zh: "还没有装任何插件", en: "Nothing is installed yet" },
       installedEmptyHint: { zh: "去市场挑一个，装好后会出现在这里。", en: "Pick one from the market; it will appear here." },
       browseMarket: { zh: "去市场看看", en: "Browse the market" },
@@ -7018,7 +7020,8 @@ window.__ModuleLoader__.load({
       working,
       avatars,
       plugins,
-      onTogglePlugin
+      onTogglePlugin,
+      onSync
     }) {
       const [open, setOpen] = (0, import_react13.useState)(null);
       const [tab, setTab] = (0, import_react13.useState)("enabled");
@@ -7061,7 +7064,8 @@ window.__ModuleLoader__.load({
         return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsh-market-next__empty", children: [
           /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "dsh-market-next__empty-title", children: t("installedEmptyTitle") }),
           /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "dsh-market-next__muted", children: t("installedEmptyHint") }),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsh-market-next__button dsh-market-next__button--primary", onClick: onBrowse, children: t("browseMarket") })
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsh-market-next__button dsh-market-next__button--primary", onClick: onBrowse, children: t("browseMarket") }),
+          onSync !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsh-market-next__button", onClick: onSync, children: t("installedSyncFromCloud") })
         ] });
       }
       const renderRow = (bundle) => {
@@ -7195,7 +7199,10 @@ window.__ModuleLoader__.load({
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsh-market-next__toolbar-meta", children: [
           /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t("installedSummary", { n: bundles.length + plain.length, o: overrides }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "dsh-market-next__meta-actions", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsh-market-next__icon-button", disabled: loading, onClick: onReload, title: t("refreshList"), children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(IconRefresh, { className: loading ? "dsh-market-next__spin" : void 0, size: 15, strokeWidth: 1.5 }) }) })
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsh-market-next__meta-actions", children: [
+            onSync !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsh-market-next__button dsh-market-next__button--quiet", onClick: onSync, children: t("installedSyncAction") }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { type: "button", className: "dsh-market-next__icon-button", disabled: loading, onClick: onReload, title: t("refreshList"), children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(IconRefresh, { className: loading ? "dsh-market-next__spin" : void 0, size: 15, strokeWidth: 1.5 }) })
+          ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsh-market-next__installed-tabs", role: "tablist", "aria-label": t("installed"), children: [
           /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
@@ -15940,7 +15947,13 @@ window.__ModuleLoader__.load({
                       needle: installedNeedle,
                       working,
                       plugins,
-                      onTogglePlugin: (entryId, label, enabled) => void runTogglePlugin(entryId, label, enabled)
+                      onTogglePlugin: (entryId, label, enabled) => void runTogglePlugin(entryId, label, enabled),
+                      onSync: account.user === null ? void 0 : () => {
+                        navigate("account");
+                        window.setTimeout(() => {
+                          document.getElementById("dsm-acc-sync")?.scrollIntoView({ block: "start", behavior: "smooth" });
+                        }, 0);
+                      }
                     }
                   )
                 ] }),
