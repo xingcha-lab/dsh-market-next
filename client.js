@@ -11945,11 +11945,22 @@ window.__ModuleLoader__.load({
       const haystack = normalize(text);
       const found = [];
       for (const entry of BANNED_TERMS) {
-        const index = firstMatch(haystack, normalize(entry.term));
-        if (index >= 0) found.push({ term: entry.term, at: index });
+        const needle = normalize(entry.term);
+        const index = firstMatch(haystack, needle);
+        if (index >= 0) found.push({ term: entry.term, at: index, end: index + needle.length });
       }
-      found.sort((left, right) => left.at - right.at);
-      return found.map((hit) => hit.term);
+      found.sort((left, right) => left.at - right.at || right.end - left.end);
+      const merged = [];
+      for (const hit of found) {
+        const last = merged[merged.length - 1];
+        if (last !== void 0 && hit.at < last.end) {
+          last.end = Math.max(last.end, hit.end);
+          last.term = haystack.slice(last.at, last.end);
+          continue;
+        }
+        merged.push({ ...hit });
+      }
+      return merged.map((hit) => hit.term);
     }
 
     // src/styles/share.css

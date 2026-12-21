@@ -667,6 +667,8 @@ export async function shareChecks(test: Runner): Promise<void> {
     assert.equal(findBannedTerm('the best notes plugin')?.term, 'best')
     // Every hit, in the order the reader meets them, and nothing for clean copy.
     assert.deepEqual(bannedTermsIn('最强最好'), ['最强', '最好'])
+    // Two terms over the same words are one claim to the reader.
+    assert.deepEqual(bannedTermsIn('全网最低价'), ['全网最低价'])
     assert.deepEqual(bannedTermsIn('在侧边栏写笔记，写完存在本地。'), [])
   })
 
