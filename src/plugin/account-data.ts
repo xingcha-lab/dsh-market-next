@@ -1034,18 +1034,23 @@ export async function setAutoSync(value: boolean): Promise<void> {
 }
 
 /**
- * Run a silent sync after an installation finished, when the reader asked for that.
+ * Run a silent check after an installation finished, when the reader asked for that.
  *
- * Never touches a conflicting merge: that one needs a person.
+ * It checks, it does not apply. The switch promises that this machine reports what it
+ * has, not that a background task may install on it: an install the reader just made
+ * would otherwise pull the other machine's additions, removals and switch flips behind
+ * their back, with no dialog and no undo. Applying stays a decision, so the plate
+ * keeps the batch until someone looks at it.
  *
- * @returns the run's counters, or null when nothing ran.
+ * Never touches a conflicting merge either: that one needs a person by definition.
+ *
+ * @returns the fresh merge, or null when nothing was checked.
  */
-export async function autoSyncAfterInstall(): Promise<SyncRunResult | null> {
+export async function autoSyncAfterInstall(): Promise<DiffResult | null> {
   if (state.phase !== 'signed-in' || !state.sync.auto || state.sync.running) return null
   const diff = await check({ silent: true })
   if (diff === null || diff.conflict) return null
-  if (applyOrder(diff.rows).length === 0) return null
-  return apply()
+  return diff
 }
 
 /**

@@ -1087,7 +1087,11 @@ const DICT: Record<string, Entry> = {
   accIdentityEmail: { zh: '邮箱', en: 'Email' },
   accSyncLead: { zh: '这台机器与云端清单的差异。', en: 'How this machine differs from the cloud manifest.' },
   accSyncOffline: { zh: '离线，稍后再同步。', en: 'Offline; sync again later.' },
-  accSyncAutoHint: { zh: '安装或卸载后自动同步。', en: 'Sync automatically after installs and removals.' },
+  accSyncAutoHint: {
+    zh: '安装或卸载后自动检查差异；要把改动用到这台机器上，仍然需要你确认。',
+    en: 'Check for differences after installs and removals; applying them still takes your confirmation.',
+  },
+  accSyncAutoStale: { zh: '安装插件后这里会自动检查一次；刚装上、还没同步的那一项不在清单里。', en: 'This list is checked again automatically after an install, so the plugin you just added is not in it yet.' },
   accSyncFirst: { zh: '第一次同步会建立云端清单。', en: 'The first sync creates the cloud manifest.' },
   accSyncSummary: { zh: '共 {n} 项', en: '{n} items' },
   accSyncEmptyLocalTitle: { zh: '这台机器还没有插件', en: 'No plugins on this machine yet' },

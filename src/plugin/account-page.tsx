@@ -587,6 +587,11 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
         )}
 
         {diff === null && <p className="dsm-acc-hint dsm-acc-sync-note">{t(ACC.noDiffYet)}</p>}
+        {/* The auto check runs after an install, which means the list it just produced
+            can never contain that install. Say so where a reader would look for it. */}
+        {diff !== null && !nothingToDo && sync.auto && (
+          <p className="dsm-acc-hint dsm-acc-sync-note">{t(ACC.syncAutoStale)}</p>
+        )}
 
         {sync.error !== null && sync.error !== 'conflict' && (
           <p className="dsm-acc-note dsm-acc-note--danger" role="alert">

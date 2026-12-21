@@ -65,6 +65,7 @@ export const ACC = {
   syncDone: 'accSyncDone',
   syncRestart: 'accSyncRestart',
   syncUploadFailed: 'accSyncUploadFailed',
+  syncAutoStale: 'accSyncAutoStale',
   syncDryRunTitle: 'accSyncDryRunTitle',
   syncDryRunLead: 'accSyncDryRunLead',
   syncDryRunAgree: 'accSyncDryRunAgree',
