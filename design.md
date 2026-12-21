@@ -123,7 +123,7 @@
 ### 卡片
 
 - 头部：42px 头像/首字母块 + 名称 + `发布者 · 分类`；生态条目在名称旁加「生态」小标记；右上角 16px 空心红心，收藏后实心红。
- - 名称以 npm 包为准：条目同时带仓库身份（`name`/`alias`，可能是 `@作者/仓库`）和 npm 包名时，卡片头、详情标题、作者页排序、已安装列表与分享文案都显示包名（`@cheso-ai-platform/dsh-cheso-design` 显示为 `dsh-cheso-design`，与安装命令、`listBundles()` 一致）；只在仓库里的条目仍用索引名（renamed/merged 取 health 解析出的名字），榜单行保留 dsh.so 手写标题（`dsh-market` 不会变成 `dshmarket`）。规则集中在 `src/plugin/package-name.ts` 的 `displayNameOfEntry`，`market-ui` 的 `nameOf` 委托给它。
+ - 名称以 npm 包为准：条目同时带仓库身份（`name`/`alias`，可能是 `@作者/仓库`）和 npm 包名时，卡片头、详情标题、作者页排序、已安装列表、分享文案与榜单行都显示包名（`@cheso-ai-platform/dsh-cheso-design` 显示为 `dsh-cheso-design`，`dsh-market` 在榜单里显示为 `dshmarket`，都与安装命令、`listBundles()` 一致）；只在仓库里的条目仍用索引名（renamed/merged 取 health 解析出的名字），从仓库安装的榜单行没有 npm 包，保留 dsh.so 手写标题（`MemOS`、`DeepSeek-Reasonix`）。规则集中在 `src/plugin/package-name.ts`：`displayNameOfEntry` 管目录条目、`displayNameOfRankRow` 管榜单行（榜单行的 `packageName` 是宿主用行 id 小写合成的，只有 `installSpec` 是真 npm 安装串时才算包名），`market-ui` 的 `nameOf` 委托给前者。
 - 生态条目的验证徽标不套绿色运行通过：生态插件用紫色 package 图标 + `L4 · 生态插件`（旧记录可能是 `L5 · 生态插件`），tooltip 说明「未声明 dsh.bundle、不挂载插件能力；官方管理器会以 not-bundle 拒绝」。
 - 生态插件现在无法通过官方管理器安装：2026-11-20 起 dsh.so 在 L3 安装规范就拦截未声明 `dsh.bundle` 的包（不再进入 L4/L5），市场预检直接禁用安装按钮并给出 L3 拦截说明；详情结论为黄色「生态插件，官方管理器不可安装」。生态应用写「生态应用，不通过插件方式安装」。
 - 安装验证历史：四列表格（DSH 版本 / 结果 / 插件版本 / 测试时间），只列 passed / failed 的记录；当前 DSH 版本标「你的版本」，并高亮该行；展开后点击外部或按 Esc 关闭。

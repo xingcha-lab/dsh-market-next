@@ -83,7 +83,7 @@ import {
   nameOf,
   type NavKey,
 } from './market-ui'
-import { packageNameOfEntry } from './package-name'
+import { displayNameOfRankRow, packageNameOfEntry } from './package-name'
 import { orderBoards, useRank, type RankEntry } from './rank-data'
 import { RankView } from './rank-view'
 import { FilterPanel } from './toolbar'
@@ -792,7 +792,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     if (typeof spec !== 'string' || spec === '') return
     setInstallAccel({ registry: settings.registry, proxy: settings.proxy })
     subjectRef.current = {
-      title: rankEntry.title !== '' ? rankEntry.title : rankEntry.name,
+      title: displayNameOfRankRow(rankEntry),
       description: blurbOf(rankEntry).text,
       version: versionOf(spec),
       spec,
@@ -800,7 +800,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     }
     setConfirm({
       kind: 'install',
-      title: rankEntry.name,
+      title: displayNameOfRankRow(rankEntry),
       spec,
       risk: (rankEntry.riskLevel ?? 'unknown') as MarketEntry['riskLevel'],
       health: (rankEntry.healthStatus ?? 'ok') as MarketEntry['healthStatus'],
