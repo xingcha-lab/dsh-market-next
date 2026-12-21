@@ -162,9 +162,9 @@ async function liveProbes() {
     if (requiredBoards.some((id) => !boardIds.includes(id))) {
       throw new Error('rank: missing board(s): ' + requiredBoards.filter((id) => !boardIds.includes(id)).join(','))
     }
-    // A board only carries what the catalogue verified: L5 run check passed at low risk.
-    if (!Array.isArray(rank.entries) || rank.entries.some((entry) => entry.level !== 5 || entry.riskLevel !== 'low')) {
-      throw new Error('rank: a row is not L5 low risk')
+    // A board only carries what the catalogue rates low risk, at whatever rung.
+    if (!Array.isArray(rank.entries) || rank.entries.some((entry) => entry.riskLevel !== 'low')) {
+      throw new Error('rank: a row is not low risk')
     }
 
     const dependencies = await get('/dsh-market-next/api/dependencies')

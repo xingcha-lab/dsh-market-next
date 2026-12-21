@@ -1989,9 +1989,9 @@ test('the board pages without repeating a row', () => {
   assert.equal(second.entries[0].boardRank, 11)
 })
 
-test('the npm ranking only carries packages the catalogue verified', () => {
-  // A board is a recommendation, so the curated boards' gate applies here too: L5 run check
-  // passed at low risk. The eligible set is the one index.js builds for the same request.
+test('the npm ranking only carries packages the catalogue rates low risk', () => {
+  // A board is a recommendation, so the curated boards' gate applies here too: a low risk
+  // rating. The eligible set is the one index.js builds for the same request.
   const record = (id, level, risk, total) => ({
     id,
     alias: `@gate/${id}`,
@@ -2010,19 +2010,31 @@ test('the npm ranking only carries packages the catalogue verified', () => {
     record('safe-one', 5, 'low', 500),
     record('risky-two', 5, 'medium', 900),
     record('unrated', 3, 'low', 700),
+    record('blocked', 4, 'high', 800),
   ])
   const eligible = new Set()
   for (const entry of index.entries) {
     if (isLeaderboardEligible(entry)) eligible.add(packageNameOf(entry))
   }
-  assert.equal(npmBoard(index, { limit: 200 }).entries.length, 3, 'without a gate every measured package ranks')
+  assert.equal(npmBoard(index, { limit: 200 }).entries.length, 4, 'without a gate every measured package ranks')
   const gated = npmBoard(index, { limit: 200, eligible })
   assert.deepEqual(
     gated.entries.map((entry) => entry.name),
-    ['@gate/safe-one'],
-    'only the L5 low-risk package survives',
+    ['@gate/unrated', '@gate/safe-one'],
+    'both low-risk packages survive, whatever rung they reached',
   )
-  assert.equal(gated.total, 1)
+  assert.equal(gated.total, 2)
+})
+
+test('a leaderboard judges risk alone, not the rung', () => {
+  // Risk is what the catalogue knows about the package itself; the rung only says how far
+  // the ladder got. A high-risk plugin stays off the boards at any rung, and an unrated or
+  // install-tested one is a recommendation the scan allows.
+  assert.equal(isLeaderboardEligible(normalize({ id: 'a', alias: '@a/a', security: { riskLevel: 'low' } })), true)
+  assert.equal(isLeaderboardEligible(normalize({ id: 'b', alias: '@b/b', verification: { level: 4 }, security: { riskLevel: 'low' } })), true)
+  assert.equal(isLeaderboardEligible(normalize({ id: 'c', alias: '@c/c', verification: { level: 5 }, security: { riskLevel: 'medium' } })), false)
+  assert.equal(isLeaderboardEligible(normalize({ id: 'd', alias: '@d/d', security: {} })), false)
+  assert.equal(isLeaderboardEligible(null), false)
 })
 
 console.log('http identity')
@@ -2480,7 +2492,7 @@ test('the combined view numbers its own rows, because the gate leaves holes', ()
   )
 })
 
-test('the gate drops unverified entries before counting or paging', () => {
+test('the gate drops ineligible entries before counting or paging', () => {
   // The gate must run before the slice: filtering afterwards would hand back short pages
   // and counts that promise rows the board never shows.
   const document = {

@@ -252,10 +252,10 @@ export function rankPage(document, options = {}) {
 
   /*
    * A board is a recommendation surface, so it carries only the entries the catalogue
-   * verified: L5 run check passed at a low risk. The gate applies to the counts and the
-   * paging as well as the rows — filtering after the slice would hand back short pages and
-   * counts that promise more than the board can show. A null set means the catalogue is not
-   * available to judge by (a bare unit test), and then nothing is gated.
+   * rates low risk. The gate applies to the counts and the paging as well as the rows —
+   * filtering after the slice would hand back short pages and counts that promise more than
+   * the board can show. A null set means the catalogue is not available to judge by (a bare
+   * unit test), and then nothing is gated.
    */
   const eligible = options.eligible instanceof Set ? options.eligible : null
   const shown =

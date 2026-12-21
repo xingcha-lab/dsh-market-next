@@ -928,17 +928,17 @@ export function query(index, params) {
 /**
  * Whether a catalogue record may appear on a leaderboard.
  *
- * A board is a recommendation surface, so it carries only what the catalogue actually
- * verified: a plugin whose L5 run check passed at a low security risk. The editorial
- * strip applies the same two gates in buildEditorialPool, and keeping the rule in one
- * place is what stops a board from recommending something a card would refuse.
+ * A board is a recommendation surface, and risk is the one claim that is about what the
+ * package does rather than how far its ladder got: a high-risk plugin stays off the
+ * boards whatever rung it reached, while a low-risk one can be recommended even when the
+ * catalogue has not run it (a `level` of null or below 5).
  *
  * @param {any} entry - a normalized catalogue record.
  * @returns {boolean} whether it may be shown on a board.
  */
 export function isLeaderboardEligible(entry) {
   if (entry === null || typeof entry !== 'object') return false
-  return entry.kind === 'plugin' && entry.level === 5 && entry.riskLevel === 'low'
+  return entry.riskLevel === 'low'
 }
 
 /**
@@ -954,10 +954,10 @@ export function isLeaderboardEligible(entry) {
 export function npmBoard(index, options = {}) {
   const totals = options.totals instanceof Map ? options.totals : null
   /*
-   * The gate is the same one the curated boards use: a package whose catalogue record
-   * has not passed the L5 run check at low risk has no place on a ranking that readers
-   * treat as a recommendation. A null set means the caller has no catalogue to judge by
-   * (a bare unit test), and then nothing is gated.
+   * The gate is the same one the curated boards use: a package whose catalogue record is
+   * not rated low risk has no place on a ranking that readers treat as a recommendation.
+   * A null set means the caller has no catalogue to judge by (a bare unit test), and then
+   * nothing is gated.
    */
   const eligible = options.eligible instanceof Set ? options.eligible : null
 

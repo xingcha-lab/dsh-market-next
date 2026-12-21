@@ -319,8 +319,8 @@ export function apply(ctx, config) {
    *
    * The catalogue is the only side of the market that verified anything, and leaderboard
    * rows are keyed by package name, so this is the join point: a package is eligible when
-   * its catalogue record passed the L5 run check at a low risk. Built once per index
-   * generation and reused by every board request, including the npm ranking.
+   * its catalogue record is rated low risk. Built once per index generation and reused by
+   * every board request, including the npm ranking.
    *
    * @returns {Set<string>} eligible package names.
    */

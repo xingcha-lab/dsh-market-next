@@ -152,7 +152,7 @@ The panel defaults to Chinese and switches to English only when the host explici
 | --- | --- |
 | Discover | Shows only L5 by default; search, capability categories, sorting and finer filters live here |
 | Workbench | Keeps only client-class plugins (`?domain=client`); the URL can be shared and opens the same view |
-| Leaderboards | Star all-time / weekly, npm all-time / weekly, newly listed and active — six boards, each limited to plugins that passed the L5 run check at low risk |
+| Leaderboards | Star all-time / weekly, npm all-time / weekly, newly listed and active — six boards, each limited to low-risk plugins |
 | Installed | Lists everything in `listBundles()`, with plain dependencies in their own group; enable / disable / uninstall |
 | Updates | Checks only npm-installed packages for newer versions and hands confirmed upgrades to the official manager |
 | Favorites | Stored in the browser locally; survives index refreshes and project renames |
