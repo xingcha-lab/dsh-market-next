@@ -52,7 +52,7 @@ import { BUNDLE_REQUIRED_FROM, bundleRequiredFrom, evaluateCompatibility, parseN
 import { migrateLegacyStoreSync, shortHash } from '../host/paths.js'
 import { probeInstall } from '../host/probe.js'
 import { AVATAR_BATCH_LIMIT, installedOwners } from '../host/installed.js'
-import { RankStore, normalizeRankEntry, rankPage } from '../host/rank.js'
+import { RankError, RankStore, findRankEntry, normalizeRankEntry, rankEntryAsCatalogueEntry, rankPage } from '../host/rank.js'
 import {
   DEFAULT_SUBMIT_URL,
   InstallReporter,
@@ -2336,6 +2336,136 @@ test('every board starts at 1 and ends at its size', () => {
   }
 })
 
+ console.log('a ranked row opens its own page')
+ 
+ test('a ranked row the catalogue never listed still opens', async () => {
+   /*
+    * The board names a package by its npm name while the catalogue keys entries by a
+    * repository id, so the click asked for an id the index had never seen and the page
+    * stayed silently shut. The row must be able to answer for itself.
+    */
+   const built = buildIndex(fullFeed.plugins)
+   const row = rankDocument.entries.find(
+     (entry) =>
+       !built.byId.has(entry.id) &&
+      !built.byPackage.has(entry.name.toLowerCase()) &&
+      !built.byAlias.has((entry.alias ?? '').toLowerCase()),
+  )
+   assert.ok(row !== undefined, 'the board is known to list packages the catalogue omits')
+ 
+   const deps = apiDeps([])
+   deps.ensureIndex = () => built
+   deps.rank = { ensure: async () => rankDocument }
+   deps.findRankEntry = findRankEntry
+ 
+   const response = fakeResponse()
+   await handle(
+     { method: 'GET', url: API_PREFIX + '/entry?id=' + encodeURIComponent(row.name), headers: { host: '127.0.0.1:3080' } },
+     response,
+     deps,
+   )
+   assert.equal(response.statusCode, 200)
+   const entry = JSON.parse(response.body).data
+   assert.equal(entry.rankOnly, true, 'the page must know the row came from the board alone')
+   assert.equal(entry.id, row.name)
+   assert.equal(entry.installSpec, row.installSpec, 'the row keeps the install target the feed publishes')
+   assert.equal(entry.alias, '', 'nothing was read, so no alias may be claimed')
+   assert.equal(entry.url, '')
+   assert.equal(entry.level, 0)
+   assert.equal(entry.healthStatus, 'ok')
+   assert.equal(typeof entry.description, 'string')
+ })
+ 
+ test('a catalogue entry answers to its id, its alias and its package name', async () => {
+   const built = buildIndex(fullFeed.plugins)
+   const record = built.entries.find((item) => item.packageName !== '' && item.alias !== '')
+   assert.ok(record !== undefined)
+   const deps = apiDeps([])
+   deps.ensureIndex = () => built
+   deps.rank = { ensure: async () => rankDocument }
+   deps.findRankEntry = findRankEntry
+ 
+   const keys = [record.id, record.alias.toUpperCase(), record.packageName.toUpperCase()]
+   for (const key of keys) {
+     const response = fakeResponse()
+     await handle(
+       { method: 'GET', url: API_PREFIX + '/entry?id=' + encodeURIComponent(key), headers: { host: '127.0.0.1:3080' } },
+       response,
+       deps,
+     )
+     assert.equal(response.statusCode, 200, key + ' must find the entry')
+     const entry = JSON.parse(response.body).data
+     assert.equal(entry.id, record.id, key + ' must resolve to the same entry')
+     assert.equal(entry.rankOnly, undefined, 'an indexed entry is never leaderboard-only')
+   }
+ })
+ 
+ test('an id no source knows is still a plain 404', async () => {
+   const deps = apiDeps([])
+   deps.ensureIndex = () => buildIndex(fullFeed.plugins)
+   deps.rank = { ensure: async () => rankDocument }
+   deps.findRankEntry = findRankEntry
+   const response = fakeResponse()
+   await handle(
+     {
+       method: 'GET',
+       url: API_PREFIX + '/entry?id=' + encodeURIComponent('no-such-plugin-anywhere'),
+       headers: { host: '127.0.0.1:3080' },
+     },
+     response,
+     deps,
+   )
+   assert.equal(response.statusCode, 404)
+   assert.equal(JSON.parse(response.body).code, 'unknown-entry')
+ })
+ 
+ test('a board that cannot load is a miss, not a broken page', async () => {
+   // The board is a season file behind a cache; an unreachable one must not turn a click
+   // into a 500, and must not be reported as an unknown id either.
+   const deps = apiDeps([])
+   deps.ensureIndex = () => buildIndex(fullFeed.plugins)
+   deps.rank = {
+     ensure: async () => {
+       throw new RankError('rank/fetch-failed')
+     },
+   }
+   deps.findRankEntry = findRankEntry
+   const response = fakeResponse()
+   await handle(
+     { method: 'GET', url: API_PREFIX + '/entry?id=dsh-never-indexed', headers: { host: '127.0.0.1:3080' } },
+     response,
+     deps,
+   )
+   assert.equal(response.statusCode, 404)
+   assert.equal(JSON.parse(response.body).code, 'unknown-entry')
+ })
+ 
+ test('a ranked row is projected without claiming a document', () => {
+   const row = rankDocument.entries.find((entry) => entry.title !== '')
+   const entry = rankEntryAsCatalogueEntry(row)
+   assert.equal(entry.rankOnly, true)
+   assert.equal(entry.id, row.name)
+   assert.equal(entry.packageName, row.name.toLowerCase())
+   assert.equal(entry.displayName, row.title, 'the name the reader clicked leads the page')
+   assert.equal(entry.installSpec, row.installSpec)
+   assert.equal(entry.install, null)
+   assert.equal(entry.alias, '', 'no document was read')
+   assert.equal(entry.url, '', 'there is no dsh.so page to link to')
+   assert.equal(entry.level, 0)
+   assert.equal(entry.levelLabel, '')
+   assert.equal(entry.dshRecords, null)
+   assert.equal(typeof entry.description, 'string', 'the page calls trim on it')
+   assert.equal(rankEntryAsCatalogueEntry(null), null)
+   assert.equal(rankEntryAsCatalogueEntry({ title: 'x' }), null, 'a row without a name has no page')
+ })
+ 
+ test('a board name is found however it was spelled', () => {
+   const row = rankDocument.entries[0]
+   assert.equal(findRankEntry(rankDocument, row.name.toUpperCase()).name, row.name)
+   assert.equal(findRankEntry(rankDocument, '  ' + row.name + ' ').id, row.id)
+   assert.equal(findRankEntry(rankDocument, 'no-such-package'), null)
+ })
+ 
 test('the combined view numbers its own rows, because the gate leaves holes', () => {
   const page = rankPage(rankDocument, { board: 'all', limit: 3 })
   assert.deepEqual(

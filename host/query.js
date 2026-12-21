@@ -414,12 +414,22 @@ export function packageNameOf(entry) {
  * Build the queryable index from cached entries.
  *
  * @param {any[]} entries - raw feed entries.
- * @returns {{ entries: any[], byId: Map<string, any> }} the index.
+ * @returns {{ entries: any[], byId: Map<string, any>, byPackage: Map<string, any>,
+ *   byAlias: Map<string, any> }} the index.
  */
 export function buildIndex(entries) {
   const normalized = []
   const byId = new Map()
   const byPackage = new Map()
+  /*
+   * The published alias, as a second key.
+   *
+   * A caller may hold either name: the catalogue links by id, npm and the leaderboard name
+   * packages, and the install spec is built from the alias. Without this map a click that
+   * carried an alias fell through to "unknown entry" even though the catalogue had the
+   * record under that name.
+   */
+  const byAlias = new Map()
   for (const entry of entries) {
     const record = normalize(entry)
     if (record === null) continue
@@ -446,6 +456,9 @@ export function buildIndex(entries) {
     if (record.packageName !== '' && !byPackage.has(record.packageName)) {
       byPackage.set(record.packageName, record)
     }
+    // Aliases are published in their own case; a lookup never is, so the key folds it.
+    const alias = typeof record.alias === 'string' ? record.alias.trim().toLowerCase() : ''
+    if (alias !== '' && !byAlias.has(alias)) byAlias.set(alias, record)
   }
   /*
    * The listable entries, and one cached ordering per sort key.
@@ -464,7 +477,7 @@ export function buildIndex(entries) {
    * reads this pool unless the reader is searching; a search still reaches them.
    */
   const browsable = visible.filter((record) => record.isMarket !== true)
-  return { entries: normalized, byId, byPackage, visible, browsable, orderCache: new Map() }
+  return { entries: normalized, byId, byPackage, byAlias, visible, browsable, orderCache: new Map() }
 }
 
 /**

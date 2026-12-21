@@ -97,6 +97,15 @@ export interface MarketEntry {
   /** Downloads in the last week, from the same block. */
   downloadsWeek: number | null
   /**
+   * Whether this entry comes from the leaderboard alone.
+   *
+   * A board names npm packages while the catalogue keys entries by a repository id, and a
+   * third of the ranked rows are not in the index at all. Those rows still open a detail
+   * page, built from what the board publishes; this flag tells the page that there is no
+   * published document behind it, so it withholds what only a document can prove.
+   */
+  rankOnly?: boolean
+  /**
    * The editorial line, on the featured strip only.
    *
    * The strip mirrors dsh.so's "编辑精选" list, whose whole point is the one-line reason
