@@ -55,6 +55,7 @@ import {
   type ShareError,
 } from './account-data'
 import { openShareCard } from './share-import'
+import { rememberOwnShare } from './share-own'
 import { IconCheck, IconCopy, IconExternalLink, IconInfo, IconPlus, IconRefreshCw, IconSparkles, IconSpinner } from './icons'
 import shareCss from '../styles/share.css'
 
@@ -1114,13 +1115,17 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
         meta,
       )
       setBusy(false)
-      if (ok) closeShareDialog()
+      if (ok) {
+        rememberOwnShare(row.code)
+        closeShareDialog()
+      }
       return
     }
     const onlyEnabled = initial.length === enabledNames.length && initial.every((name) => enabledNames.includes(name))
     const created = await createShareLink(onlyEnabled ? null : initial.slice(), nextLabel, nextManifesto, meta)
     setBusy(false)
     if (created === null) return
+    rememberOwnShare(created.code)
     closeShareDialog()
     onCreated(created)
   };

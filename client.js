@@ -15052,7 +15052,7 @@ window.__ModuleLoader__.load({
           void openShareCode(code);
           return;
         }
-        if (account.sharesLoaded && account.shares.some((row) => row.code === code)) return;
+        if (account.sharesLoaded && account.shares.some((row) => row.code.trim().toUpperCase() === code)) return;
         const ownHandle = account.user?.handle?.trim() ?? "";
         if (ownHandle === "") {
           void openShareCode(code);

@@ -12,6 +12,7 @@ import { IconChevronDown, IconClipboardPaste, IconFilter, IconRefresh } from './
 import { getThemeMode, nextThemeMode, setThemeMode, subscribeThemeMode } from './theme'
 
 import { apiGet, apiPerf } from '../api/client'
+import { cloud } from '../api/cloud'
 import { reportInstall } from '../api/report'
 import { findBundleForSpec, installStateOf, isLinked, linkedTarget, type BundleInfo, type ChangeResult, type InstallState } from '../api/installation'
 import {
@@ -56,7 +57,14 @@ import {
   unmountInstallPanel,
 } from './install-sheet'
 import { InstallQueue } from './install-queue'
-import { ShareImportSurfaces, openShareImport } from './share-import'
+import {
+  ShareImportSurfaces,
+  forgetShareCodeFromLocation,
+  openShareCode,
+  openShareImport,
+  shareCodeFromLocation,
+} from './share-import'
+import { isOwnShareCode } from './share-own'
 import { InstalledView } from './installed'
 import {
   DataCredit,
@@ -339,6 +347,51 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   const saved = useEntries(favorites.ids)
   /** The account store, attached here so the rail can show who is signed in. */
   const account = useAccount({ controller, favorites })
+  /** A deep link is handled once, even when account state re-renders this effect. */
+  const shareLinkHandledRef = useRef(false)
+  /*
+   * A link that carries a share code opens that share, unless it is one of ours.
+   *
+   * The URL only holds the code, so ownership comes from two places: the codes this
+   * browser minted (works signed out) and, when a session exists, the account's own share
+   * list or the handle in the resolved snapshot. A link from somebody else still opens the
+   * sheet; our own link never ambushes us with the install diff.
+   */
+  useEffect(() => {
+    if (shareLinkHandledRef.current) return
+    const code = shareCodeFromLocation()
+    if (code === null) {
+      shareLinkHandledRef.current = true
+      return
+    }
+    if (isOwnShareCode(code)) {
+      shareLinkHandledRef.current = true
+      forgetShareCodeFromLocation()
+      return
+    }
+    if (account.phase === 'loading') return
+    shareLinkHandledRef.current = true
+    forgetShareCodeFromLocation()
+    if (account.phase !== 'signed-in') {
+      void openShareCode(code)
+      return
+    }
+    if (account.sharesLoaded && account.shares.some((row) => row.code.trim().toUpperCase() === code)) return
+    const ownHandle = account.user?.handle?.trim() ?? ''
+    if (ownHandle === '') {
+      void openShareCode(code)
+      return
+    }
+    void (async () => {
+      try {
+        const resolution = await cloud.resolveShare(code)
+        if (resolution.handle.trim().toLowerCase() === ownHandle.toLowerCase()) return
+        await openShareCode(code, resolution)
+      } catch {
+        await openShareCode(code)
+      }
+    })()
+  }, [account.phase, account.shares, account.sharesLoaded, account.user?.handle])
   /**
    * Whether the panel has been idle long enough to look for updates.
    *
