@@ -1298,6 +1298,7 @@ const DICT: Record<string, Entry> = {
   shareCopyAiLoading: { zh: '正在读取模型配置…', en: 'Reading model settings…' },
   shareCopyAiTimeout: { zh: '生成超时，稍后再试。', en: 'Generation timed out. Try again.' },
   shareCopyAiBadOutput: { zh: '模型返回的文案不合规，请重试。', en: 'The model returned copy that did not fit. Try again.' },
+  shareCopyAiEmpty: { zh: '模型这次没有写出内容（输出被截断），请重试。', en: 'The model wrote nothing this time (its answer was cut off). Try again.' },
   shareCopyAiFailed: { zh: '生成失败：{msg}', en: 'Generation failed: {msg}' },
   shareCopyAiDone: { zh: '已生成「{name}」的文案', en: 'Copy ready for {name}' },
   shareCopyAiDoneAll: { zh: '已生成 {n} 张卡的文案', en: 'Copy ready for {n} cards' },

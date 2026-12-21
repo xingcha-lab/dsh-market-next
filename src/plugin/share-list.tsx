@@ -830,6 +830,7 @@ function aiErrorMessage(error: unknown): string {
   if (code === 'dsh-model-unavailable') return t(ACC.copyAiUnavailable)
   if (code === 'consent-required') return t(ACC.copyAiConsentFirst)
   if (code === 'ai-bad-output' || code === 'ai-response-invalid') return t(ACC.copyAiBadOutput)
+  if (code === 'ai-empty-output') return t(ACC.copyAiEmpty)
   return error instanceof Error ? error.message : String(error)
 }
 

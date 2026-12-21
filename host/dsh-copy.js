@@ -11,7 +11,14 @@ import { AI_SYSTEM_PROMPT, parseAiCopyText, snippetOf } from './ai-copy.js'
 
 /** Bounds mirrored from the custom endpoint path. */
 const DEFAULT_TIMEOUT_MS = 30000
-const MAX_OUTPUT_TOKENS = 400
+/*
+ * A reasoning model spends this budget on its thinking before it writes anything, so a
+ * tight cap can end the stream with an empty answer: the card then looked like the model
+ * had refused. The budget is now generous enough for thinking plus a two-line answer.
+ */
+const MAX_OUTPUT_TOKENS = 1200
+/** One retry catches the empty answer a transient stop can produce. */
+const MAX_ATTEMPTS = 2
 
 /**
  * Describe the model DSH would use, without calling it.
@@ -81,28 +88,71 @@ export async function generateDshCopy(llm, selection, facts, options = {}) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   timer.unref?.()
+  try {
+    let last = { text: '', stopReason: null }
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+      const outcome = await streamCopy(llm, selection, facts, {
+        provider,
+        model,
+        maxTokens: MAX_OUTPUT_TOKENS,
+        signal: controller.signal,
+        onDelta: options.onDelta,
+      })
+      if (outcome.failure !== undefined) return outcome.failure
+      const parsed = parseAiCopyText(outcome.text)
+      if (parsed !== null) return { ok: true, hook: parsed.hook, reason: parsed.reason }
+      last = outcome
+    }
+    /*
+     * An empty answer and an unusable answer are different problems for the reader: the
+     * first one is the model saying nothing (usually cut off), the second one is the model
+     * writing something that cannot fill a card. Only the second carries a snippet.
+     */
+    const snippet = snippetOf(last.text, 160)
+    if (snippet === '') {
+      const cut = last.stopReason === 'max-tokens'
+      return failure(502, 'ai-empty-output', cut
+        ? 'DSH model ran out of output tokens before writing any copy'
+        : 'DSH model returned an empty answer')
+    }
+    return failure(502, 'ai-bad-output', 'DSH model did not return usable copy: ' + snippet)
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/**
+ * Run one model stream and collect its text.
+ *
+ * @param {any} llm - LLM runtime.
+ * @param {any} selection - route carrying an optional reasoning effort.
+ * @param {object} facts - sanitized plugin facts.
+ * @param {{provider: string, model: string, maxTokens: number, signal: AbortSignal, onDelta?: (text: string) => void}} request - call shape.
+ * @returns {Promise<{text: string, stopReason: string|null, failure?: object}>} collected text, or the failure to report.
+ */
+async function streamCopy(llm, selection, facts, request) {
+  const body = {
+    provider: request.provider,
+    model: request.model,
+    system: AI_SYSTEM_PROMPT,
+    messages: [{ role: 'user', content: [{ type: 'text', text: JSON.stringify(facts) }] }],
+    maxTokens: request.maxTokens,
+    temperature: 0.7,
+    signal: request.signal,
+  }
+  if (typeof selection?.reasoningEffort === 'string' && selection.reasoningEffort !== '') {
+    body.reasoningEffort = selection.reasoningEffort
+  }
   let text = ''
   let stopReason = null
   let finishError = null
   try {
-    const request = {
-      provider,
-      model,
-      system: AI_SYSTEM_PROMPT,
-      messages: [{ role: 'user', content: [{ type: 'text', text: JSON.stringify(facts) }] }],
-      maxTokens: MAX_OUTPUT_TOKENS,
-      temperature: 0.7,
-      signal: controller.signal,
-    }
-    if (typeof selection.reasoningEffort === 'string' && selection.reasoningEffort !== '') {
-      request.reasoningEffort = selection.reasoningEffort
-    }
-    for await (const chunk of llm.stream(request)) {
+    for await (const chunk of llm.stream(body)) {
       if (chunk?.type === 'text-delta' && typeof chunk.text === 'string') {
         text += chunk.text
         // Streaming is best effort: a listener that throws must never break the request.
         try {
-          options.onDelta?.(text)
+          request.onDelta?.(text)
         } catch {
           // ignored on purpose
         }
@@ -113,20 +163,13 @@ export async function generateDshCopy(llm, selection, facts, options = {}) {
       }
     }
   } catch (error) {
-    if (controller.signal.aborted) return failure(504, 'ai-timeout', 'DSH model request timed out')
-    return failure(502, 'dsh-model-failed', messageOf(error))
-  } finally {
-    clearTimeout(timer)
+    if (request.signal.aborted) return { text, stopReason, failure: failure(504, 'ai-timeout', 'DSH model request timed out') }
+    return { text, stopReason, failure: failure(502, 'dsh-model-failed', messageOf(error)) }
   }
-  if (controller.signal.aborted) return failure(504, 'ai-timeout', 'DSH model request timed out')
-  if (stopReason === 'aborted') return failure(504, 'ai-timeout', 'DSH model request was aborted')
+  if (request.signal.aborted) return { text, stopReason, failure: failure(504, 'ai-timeout', 'DSH model request timed out') }
+  if (stopReason === 'aborted') return { text, stopReason, failure: failure(504, 'ai-timeout', 'DSH model request was aborted') }
   if (stopReason === 'error' || finishError !== null) {
-    return failure(502, 'dsh-model-failed', messageOf(finishError ?? 'model stopped with an error'))
+    return { text, stopReason, failure: failure(502, 'dsh-model-failed', messageOf(finishError ?? 'model stopped with an error')) }
   }
-  const parsed = parseAiCopyText(text)
-  if (parsed === null) {
-    const snippet = snippetOf(text, 160)
-    return failure(502, 'ai-bad-output', 'DSH model did not return usable copy' + (snippet === '' ? '' : ': ' + snippet))
-  }
-  return { ok: true, hook: parsed.hook, reason: parsed.reason }
+  return { text, stopReason }
 }

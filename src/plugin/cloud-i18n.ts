@@ -224,6 +224,7 @@ export const ACC = {
   copyAiLoading: 'shareCopyAiLoading',
   copyAiTimeout: 'shareCopyAiTimeout',
   copyAiBadOutput: 'shareCopyAiBadOutput',
+  copyAiEmpty: 'shareCopyAiEmpty',
   copyAiFailed: 'shareCopyAiFailed',
   copyAiDone: 'shareCopyAiDone',
   copyAiDoneAll: 'shareCopyAiDoneAll',

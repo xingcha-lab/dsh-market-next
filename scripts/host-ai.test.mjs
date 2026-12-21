@@ -15,6 +15,7 @@ import { Readable } from 'node:stream'
 
 import { AI_MAX_HOOK, AI_MAX_REASON, parseAiCopyText, partialAiCopy, sanitizePluginFacts } from '../host/ai-copy.js'
 import { handleAccount } from '../host/account.js'
+import { generateDshCopy } from '../host/dsh-copy.js'
 
 const FACTS = {
   name: 'dsh-notes',
@@ -216,5 +217,79 @@ export async function hostAiChecks(test) {
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
+  })
+
+  console.log('ai copy model answer')
+
+  /**
+   * One LLM runtime whose answers are scripted per call.
+   *
+   * @param {string[][]} answers - each entry is the text chunks of one call; the last entry
+   *   repeats for every further call.
+   * @returns {any} the fake runtime, with a live call counter.
+   */
+  function scriptedLlm(answers) {
+    const runtime = {
+      calls: 0,
+      stream() {
+        const chunks = answers[Math.min(runtime.calls, answers.length - 1)]
+        runtime.calls += 1
+        return (async function* () {
+          for (const chunk of chunks) {
+            if (chunk.startsWith('@finish:')) {
+              yield { type: 'finish', reason: { kind: chunk.slice(8) } }
+              continue
+            }
+            yield { type: 'text-delta', text: chunk }
+          }
+        })()
+      },
+    }
+    return runtime
+  }
+
+  const DONE = '@finish:stop'
+  const CUT = '@finish:max-tokens'
+  const GOOD = ['{"hook":"侧边栏写笔记",', '"reason":"不用切窗口，顺手就能记，适合随手整理的人。"}']
+  const selection = { provider: 'p', model: 'm' }
+
+  test('a usable answer is accepted on the first call', async () => {
+    const llm = scriptedLlm([[...GOOD, DONE]])
+    const result = await generateDshCopy(llm, selection, FACTS)
+    assert.equal(result.ok, true)
+    assert.equal(result.hook, '侧边栏写笔记')
+    assert.equal(llm.calls, 1)
+  })
+
+  test('an empty answer is retried once before it is reported', async () => {
+    const llm = scriptedLlm([[DONE], [...GOOD, DONE]])
+    const result = await generateDshCopy(llm, selection, FACTS)
+    assert.equal(result.ok, true)
+    assert.equal(result.hook, '侧边栏写笔记')
+    assert.equal(llm.calls, 2)
+  })
+
+  test('a model that keeps answering nothing reports an empty answer, not bad content', async () => {
+    const llm = scriptedLlm([[DONE]])
+    const result = await generateDshCopy(llm, selection, FACTS)
+    assert.equal(result.ok, false)
+    assert.equal(result.code, 'ai-empty-output')
+    assert.equal(result.status, 502)
+  })
+
+  test('an answer cut off by the token cap reads as an empty answer', async () => {
+    const llm = scriptedLlm([[CUT]])
+    const result = await generateDshCopy(llm, selection, FACTS)
+    assert.equal(result.ok, false)
+    assert.equal(result.code, 'ai-empty-output')
+    assert.match(result.error, /tokens/u)
+  })
+
+  test('text that cannot fill a card keeps the bad-content code with a snippet', async () => {
+    const llm = scriptedLlm([['侧边栏写笔记', DONE]])
+    const result = await generateDshCopy(llm, selection, FACTS)
+    assert.equal(result.ok, false)
+    assert.equal(result.code, 'ai-bad-output')
+    assert.match(result.error, /侧边栏写笔记/u)
   })
 }
