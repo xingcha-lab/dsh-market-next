@@ -319,7 +319,10 @@ export async function hostAiChecks(test) {
         runtime.bodies.push(body ?? null)
         return (async function* () {
           if (chunks !== null && typeof chunks === 'object' && !Array.isArray(chunks)) {
-            throw new Error(chunks.throw)
+            if (chunks.throw instanceof Error) throw chunks.throw
+            if (typeof chunks.throw === 'string') throw new Error(chunks.throw)
+            // Some routers reject with a plain record rather than an Error.
+            throw chunks.throw
           }
           for (const chunk of chunks) {
             if (chunk.startsWith('@finish:')) {
@@ -379,20 +382,25 @@ export async function hostAiChecks(test) {
     assert.match(result.error, /侧边栏写笔记/u)
   })
 
-  test('the request leaves budget for thinking and asks for the lowest level', async () => {
+  /*
+   * A thinking level is not portable: a router that does not implement the level rejects the
+   * whole request, which reads as a broken model rather than an unsupported option. The
+   * budget alone is what buys room for thinking, so no level is imposed by default.
+   */
+  test('the request leaves budget for thinking and imposes no thinking level', async () => {
     const llm = scriptedLlm([[...GOOD, DONE]])
     const result = await generateDshCopy(llm, { provider: 'p-budget', model: 'm-budget' }, FACTS)
     assert.equal(result.ok, true)
     assert.equal(llm.bodies[0].maxTokens, 5000)
-    assert.equal(llm.bodies[0].reasoningEffort, 'minimal')
+    assert.equal(llm.bodies[0].reasoningEffort, undefined)
   })
 
-  test('a router that refuses that level is asked again without it', async () => {
+  test('a route that asks for a level the router refuses is asked again without it', async () => {
     const llm = scriptedLlm([
       { throw: 'UNSUPPORTED_REASONING_EFFORT: reasoning effort "minimal" is not supported by this model' },
       [...GOOD, DONE],
     ])
-    const result = await generateDshCopy(llm, { provider: 'p-refuse', model: 'm-refuse' }, FACTS)
+    const result = await generateDshCopy(llm, { provider: 'p-refuse', model: 'm-refuse', reasoningEffort: 'minimal' }, FACTS)
     assert.equal(result.ok, true)
     assert.equal(llm.calls, 2)
     assert.equal(llm.bodies[0].reasoningEffort, 'minimal')
@@ -400,12 +408,26 @@ export async function hostAiChecks(test) {
   })
 
   test('the refused level is remembered for the next card', async () => {
-    const route = { provider: 'p-remember', model: 'm-remember' }
+    const route = { provider: 'p-remember', model: 'm-remember', reasoningEffort: 'minimal' }
     await generateDshCopy(scriptedLlm([{ throw: 'UNSUPPORTED_REASONING_EFFORT: nope' }, [...GOOD, DONE]]), route, FACTS)
     const llm = scriptedLlm([[...GOOD, DONE]])
     const result = await generateDshCopy(llm, route, FACTS)
     assert.equal(result.ok, true)
     assert.equal(llm.calls, 1)
     assert.equal(llm.bodies[0].reasoningEffort, undefined)
+  })
+
+  /*
+   * A rejection that is a plain record used to reach the panel as "[object Object]", which
+   * hid both the router code and the reason. The reader deserves the actual text.
+   */
+  test('a router that rejects with a record still yields a readable reason', async () => {
+    const llm = scriptedLlm([{ throw: { code: 'UPSTREAM_BAD_GATEWAY', message: 'router exploded' } }])
+    const result = await generateDshCopy(llm, { provider: 'p-object', model: 'm-object' }, FACTS)
+    assert.equal(result.ok, false)
+    assert.equal(result.code, 'dsh-model-failed')
+    assert.match(result.error, /UPSTREAM_BAD_GATEWAY/u)
+    assert.match(result.error, /router exploded/u)
+    assert.equal(result.error.includes('[object Object]'), false)
   })
 }

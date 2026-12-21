@@ -19,13 +19,6 @@ const DEFAULT_TIMEOUT_MS = 30000
 const MAX_OUTPUT_TOKENS = 5000
 /** One retry catches the empty answer a transient stop can produce. */
 const MAX_ATTEMPTS = 2
-/*
- * Thinking is paid for out of the same budget as the answer, and the answer is two short
- * lines: the lowest thinking level is the right trade even when it is only a hint to the
- * provider. A model that refuses the level is remembered, so the cost of finding out is paid
- * once per model instead of once per card.
- */
-const PREFERRED_EFFORT = 'minimal'
 /** Provider/model pairs that rejected the effort level; they are asked without it. */
 const effortRefused = new Set()
 
@@ -111,7 +104,15 @@ function failure(status, code, error) {
 }
 
 function messageOf(error) {
-  const text = error instanceof Error ? error.message : String(error)
+  /*
+   * Routers do not all reject with an Error: some throw a plain record, and String() on it
+   * produces "[object Object]", which tells the reader nothing. Keep the message and code.
+   */
+  const text = error instanceof Error
+    ? error.message
+    : error !== null && typeof error === 'object'
+      ? [error.code, error.message, error.reason].filter((part) => typeof part === 'string' && part !== '').join(': ') || JSON.stringify(error)
+      : String(error)
   return Array.from(text.replace(/\s+/g, ' ').trim()).slice(0, 240).join('') || 'model request failed'
 }
 
@@ -142,7 +143,12 @@ export async function generateDshCopy(llm, selection, facts, options = {}) {
   try {
     let last = { text: '', stopReason: null }
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
-      let outcome = await streamCopy(llm, selection, facts, {
+      /*
+       * A level this route already refused is dropped before the call, so neither the retry
+       * below nor the next card pays for the same rejection again.
+       */
+      const asked = effortRefused.has(key) ? { ...selection, reasoningEffort: undefined } : selection
+      let outcome = await streamCopy(llm, asked, facts, {
         provider,
         model,
         maxTokens: MAX_OUTPUT_TOKENS,
@@ -158,7 +164,7 @@ export async function generateDshCopy(llm, selection, facts, options = {}) {
       if (outcome.failure !== undefined && !effortRefused.has(key) && refusedEffort(outcome.failure)) {
         effortRefused.add(key)
         debugCopy('effort refused by ' + key, outcome.failure.error)
-        outcome = await streamCopy(llm, selection, facts, {
+        outcome = await streamCopy(llm, { ...selection, reasoningEffort: undefined }, facts, {
           provider,
           model,
           maxTokens: MAX_OUTPUT_TOKENS,
@@ -211,8 +217,6 @@ async function streamCopy(llm, selection, facts, request) {
   }
   if (typeof selection?.reasoningEffort === 'string' && selection.reasoningEffort !== '') {
     body.reasoningEffort = selection.reasoningEffort
-  } else if (!effortRefused.has(routeKey(request.provider, request.model))) {
-    body.reasoningEffort = PREFERRED_EFFORT
   }
   let text = ''
   let stopReason = null
