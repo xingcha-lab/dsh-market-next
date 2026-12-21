@@ -16,7 +16,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, sta
 import { hostname } from 'node:os'
 import path from 'node:path'
 
-import { AI_FILE_NAME, aiStatusOf, buildAiConfig, generateAiCopy, sanitizePluginFacts } from './ai-copy.js'
+import { AI_COPY_REVISION, AI_FILE_NAME, aiStatusOf, buildAiConfig, generateAiCopy, sanitizePluginFacts } from './ai-copy.js'
 import { handleAiCopyStream } from './ai-stream.js'
 import { DEFAULT_CLOUD_BASE_URL, normalizeCloudBaseUrl, resolveCloudBaseUrl } from './cloud-base.js'
 import { STORE_DIR } from './paths.js'
@@ -756,7 +756,10 @@ export async function handleAccount(request, response, route, deps) {
     if (path_ === '/ai') {
       if (method === 'GET' || method === 'HEAD') {
         const route = typeof deps.dshCopy?.route === 'function' ? deps.dshCopy.route() : null
-        send(response, 200, { ok: true, data: { ...aiStatusOf(readAiConfig(dir)), dsh: route } })
+        send(response, 200, {
+          ok: true,
+          data: { ...aiStatusOf(readAiConfig(dir)), dsh: route, copyRevision: AI_COPY_REVISION },
+        })
         return
       }
       if (method === 'PUT') {

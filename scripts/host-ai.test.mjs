@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { Readable } from 'node:stream'
 
-import { AI_MAX_HOOK, AI_MAX_REASON, parseAiCopyText, partialAiCopy, sanitizePluginFacts } from '../host/ai-copy.js'
+import { AI_COPY_REVISION, AI_MAX_HOOK, AI_MAX_REASON, parseAiCopyText, partialAiCopy, sanitizePluginFacts } from '../host/ai-copy.js'
 import { handleAccount } from '../host/account.js'
 import { generateDshCopy } from '../host/dsh-copy.js'
 
@@ -268,6 +268,32 @@ export async function hostAiChecks(test) {
       })
       assert.equal(response.statusCode, 400)
       assert.equal(response.body.code, 'consent-required')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  /*
+   * The Host keeps the pipeline it booted with, so a running panel can serve old copy logic
+   * long after the fix landed in the repository. The status route names the revision the
+   * process actually loaded, which is how a stale process is told apart from a real failure.
+   */
+  test('the status route reports the copy pipeline the process is running', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'dsh-ai-status-'))
+    try {
+      const response = streamResponse()
+      const request = Readable.from([])
+      request.method = 'GET'
+      request.url = 'http://localhost/api/account/ai'
+      request.headers = { host: 'localhost' }
+      await handleAccount(request, response, '/ai', {
+        sendJson,
+        sameOrigin: () => true,
+        accountDir: dir,
+        dshCopy: { route: () => ({ available: true, provider: 'p', model: 'm', providerName: 'P', reason: '' }) },
+      })
+      assert.equal(response.statusCode, 200)
+      assert.equal(response.body.data.copyRevision, AI_COPY_REVISION)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

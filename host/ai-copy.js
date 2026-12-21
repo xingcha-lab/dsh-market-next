@@ -10,6 +10,15 @@
 /** File name of the opt-in AI copy configuration inside the account store. */
 export const AI_FILE_NAME = 'ai-copy.json'
 
+/**
+ * Pipeline revision, reported by the status route.
+ *
+ * The Host is a long-lived process: it keeps the copy pipeline it booted with until it is
+ * restarted, so a fix that is in the repository can still be invisible in a running panel.
+ * Bumping this with every pipeline change makes that difference readable from a request.
+ */
+export const AI_COPY_REVISION = 2
+
 /** Character caps shared with the panel and the share snapshot. */
 export const AI_MAX_HOOK = 18
 export const AI_MAX_REASON = 80
