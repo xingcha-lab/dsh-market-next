@@ -334,8 +334,10 @@ const DICT: Record<string, Entry> = {
   searchPlaceholder: { zh: '搜索插件、作者、标签…', en: 'Search plugins, authors, topics…' },
   filters: { zh: '筛选', en: 'Filters' },
   all: { zh: '全部', en: 'All' },
-  /** Shown while the shipped selection is in force, so the narrowing is not invisible. */
-  defaultFilterHint: { zh: '默认：仅 L5 运行通过', en: 'Default: L5 run-tested only' },
+  /** Shown while the shipped browsing selection is in force, so the narrowing is not invisible. */
+  defaultFilterHint: { zh: '浏览默认：仅 L5 运行通过', en: 'Browse default: L5 run-tested only' },
+  /** The same hint while a search runs: a lookup is not held to the run-tested rung. */
+  searchFilterHint: { zh: '搜索默认：L3 及以上全部显示', en: 'Search default: L3 and above included' },
   pluginCount: { zh: '{n} 个插件', en: '{n} plugins' },
   /**
    * The plugin markets, kept out of the directory grid.

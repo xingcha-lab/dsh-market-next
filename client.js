@@ -1840,8 +1840,10 @@ window.__ModuleLoader__.load({
       searchPlaceholder: { zh: "搜索插件、作者、标签…", en: "Search plugins, authors, topics…" },
       filters: { zh: "筛选", en: "Filters" },
       all: { zh: "全部", en: "All" },
-      /** Shown while the shipped selection is in force, so the narrowing is not invisible. */
-      defaultFilterHint: { zh: "默认：仅 L5 运行通过", en: "Default: L5 run-tested only" },
+      /** Shown while the shipped browsing selection is in force, so the narrowing is not invisible. */
+      defaultFilterHint: { zh: "浏览默认：仅 L5 运行通过", en: "Browse default: L5 run-tested only" },
+      /** The same hint while a search runs: a lookup is not held to the run-tested rung. */
+      searchFilterHint: { zh: "搜索默认：L3 及以上全部显示", en: "Search default: L3 and above included" },
       pluginCount: { zh: "{n} 个插件", en: "{n} plugins" },
       /**
        * The plugin markets, kept out of the directory grid.
@@ -4253,11 +4255,16 @@ window.__ModuleLoader__.load({
     var HASH_PREFIX = "#dsh-market-next";
     var DEFAULT_KINDS = ["plugin"];
     var DEFAULT_LEVELS = [5];
+    var SEARCH_LEVELS = [...LEVELS].filter((level) => level >= 3).sort((a, b) => a - b);
+    function levelsDefaultFor(q) {
+      return q.trim() === "" ? DEFAULT_LEVELS : SEARCH_LEVELS;
+    }
     function defaultQuery() {
       return {
         view: "market",
         q: "",
         levels: [...DEFAULT_LEVELS],
+        levelsExplicit: false,
         risks: [],
         kinds: [...DEFAULT_KINDS],
         topics: [],
@@ -4292,6 +4299,11 @@ window.__ModuleLoader__.load({
       const set3 = new Set(fallback);
       return levels.every((level) => set3.has(level));
     }
+    function searchLevelPatch(state3, q) {
+      if (state3.levelsExplicit) return {};
+      const next = levelsDefaultFor(q);
+      return sameLevels(state3.levels, next) ? {} : { levels: [...next] };
+    }
     function sameKinds(kinds, fallback) {
       if (kinds.length !== fallback.length) return false;
       const set3 = new Set(fallback);
@@ -4315,7 +4327,12 @@ window.__ModuleLoader__.load({
       const view = params.get("view");
       if (view !== null && VIEWS.includes(view)) state3.view = view;
       state3.q = (params.get("q") || "").slice(0, 200);
-      state3.levels = params.has("level") ? keepKnown(splitList(params.get("level")), LEVELS).map(Number) : [...DEFAULT_LEVELS];
+      if (params.has("level")) {
+        state3.levels = keepKnown(splitList(params.get("level")), LEVELS).map(Number);
+        state3.levelsExplicit = true;
+      } else {
+        state3.levels = [...levelsDefaultFor(state3.q)];
+      }
       state3.risks = keepKnown(splitList(params.get("risk")), RISKS);
       state3.kinds = params.has("kind") ? keepKnown(splitList(params.get("kind")), KINDS) : [...DEFAULT_KINDS];
       state3.topics = keepKnown(splitList(params.get("topic")), TOPICS);
@@ -4339,7 +4356,9 @@ window.__ModuleLoader__.load({
       const params = new URLSearchParams();
       if (state3.view !== "market") params.set("view", state3.view);
       if (state3.q !== "") params.set("q", state3.q);
-      if (!sameLevels(state3.levels, DEFAULT_LEVELS)) params.set("level", state3.levels.join(","));
+      if (state3.levelsExplicit || !sameLevels(state3.levels, levelsDefaultFor(state3.q))) {
+        params.set("level", state3.levels.join(","));
+      }
       if (state3.risks.length > 0) params.set("risk", state3.risks.join(","));
       if (!sameKinds(state3.kinds, DEFAULT_KINDS)) params.set("kind", state3.kinds.join(","));
       if (state3.topics.length > 0) params.set("topic", state3.topics.join(","));
@@ -4361,7 +4380,7 @@ window.__ModuleLoader__.load({
     }
     function activeFilterCount(state3) {
       let count = 0;
-      if (!sameLevels(state3.levels, DEFAULT_LEVELS)) count += 1;
+      if (!sameLevels(state3.levels, levelsDefaultFor(state3.q))) count += 1;
       if (state3.risks.length > 0) count += 1;
       if (!sameKinds(state3.kinds, DEFAULT_KINDS)) count += 1;
       if (state3.topics.length > 0) count += 1;
@@ -15034,7 +15053,7 @@ window.__ModuleLoader__.load({
           {
             active: query.levels.includes(level),
             label: `L${level}`,
-            onToggle: () => onChange({ levels: toggle(query.levels, level), offset: 0 })
+            onToggle: () => onChange({ levels: toggle(query.levels, level), levelsExplicit: true, offset: 0 })
           },
           level
         )) }),
@@ -15763,7 +15782,14 @@ window.__ModuleLoader__.load({
       (0, import_react29.useEffect)(() => {
         if (query.view !== "market" || searchDraft === query.q) return void 0;
         const timer = window.setTimeout(() => {
-          setQuery((current3) => ({ ...current3, view: "market", rank: false, q: searchDraft, offset: 0 }));
+          setQuery((current3) => ({
+            ...current3,
+            view: "market",
+            rank: false,
+            q: searchDraft,
+            offset: 0,
+            ...searchLevelPatch(current3, searchDraft)
+          }));
         }, 250);
         return () => window.clearTimeout(timer);
       }, [searchDraft, query.q, query.view]);
@@ -16382,7 +16408,7 @@ window.__ModuleLoader__.load({
         if (key === "discover") {
           setQuery((current3) => ({
             ...current3,
-            ...emptyFilters(),
+            ...emptyFilters(""),
             view: "market",
             rank: false,
             q: "",
@@ -16395,7 +16421,7 @@ window.__ModuleLoader__.load({
         if (key === "workbench") {
           setQuery((current3) => ({
             ...current3,
-            ...emptyFilters(),
+            ...emptyFilters(""),
             view: "market",
             rank: false,
             q: "",
@@ -16886,7 +16912,7 @@ window.__ModuleLoader__.load({
                     {
                       query,
                       onChange: change,
-                      onReset: () => change(emptyFilters()),
+                      onReset: () => change(emptyFilters(query.q)),
                       onRefresh: () => void doRefresh(false),
                       refreshing
                     }
@@ -17039,9 +17065,10 @@ window.__ModuleLoader__.load({
         }
       );
     }
-    function emptyFilters() {
+    function emptyFilters(q) {
       return {
-        levels: [...DEFAULT_LEVELS],
+        levels: [...levelsDefaultFor(q)],
+        levelsExplicit: false,
         risks: [],
         kinds: [...DEFAULT_KINDS],
         topics: [],

@@ -90,7 +90,7 @@ The panel has two columns: the left column picks where to go, and the right side
 
 | Feature | Details |
 | --- | --- |
-| 🧪 Only recommend what has run | By default only `L5 run-tested + plugin` entries are requested: 32,347 entries narrow to 20,847 on the first screen, and to 20,075 with low risk added (measured 2026-12-02; reproduce with `node docs/verify-numbers.mjs`). L4, L1–L3 and ecosystem entries must be enabled explicitly in the filter or URL |
+| 🧪 Only recommend what has run | While browsing, only `L5 run-tested + plugin` entries are requested: 32,347 entries narrow to 20,847 on the first screen, and to 20,075 with low risk added (measured 2026-12-02; reproduce with `node docs/verify-numbers.mjs`). L4, L1–L3 and ecosystem entries must be enabled explicitly in the filter or URL; **typing in the search box widens the default to `L3 and up`** — finding a plugin by name must not depend on it having a run record, and the filter narrows it back at any time |
 | 🗞️ Editorial picks follow dsh.so | The first-screen picks are not a random shuffle: the host reads the [editorial picks data](https://cdn.dsh.so/data/editor-picks.json) published by dsh.so and keeps only entries that are installable plugins, L5 run-passed and low risk at the same time (the data itself carries neither level nor risk, so all three gates are checked against the index). Recommendation reasons use the editors' own words. The list is pre-warmed at host startup, and when stale serves the previous copy while refreshing in the background so the panel never waits on the network; “Shuffle” only reorders within this list |
 | 🛡️ Security audit on every entry | `low / medium / high / critical / unknown` and the verification level are shown **side by side**, deleted repositories are marked separately, and none of these override each other |
 | 🔍 Pre-install compatibility check | Reads the candidate package's `package.json` and compares it against your running DSH version using the `engines-first / peer-only` rule; also tells you whether it is a bundle or a plain dependency, whether it is already installed, and whether it ships install scripts |
@@ -150,7 +150,7 @@ The panel defaults to Chinese and switches to English only when the host explici
 
 | Destination | What it does |
 | --- | --- |
-| Discover | Shows only L5 by default; search, capability categories, sorting and finer filters live here |
+| Discover | Browsing shows only L5; typing a query widens the default to L3 and up. Search, capability categories, sorting and finer filters live here |
 | Workbench | Keeps only client-class plugins (`?domain=client`); the URL can be shared and opens the same view |
 | Leaderboards | Star all-time / weekly, npm all-time / weekly, newly listed and active — six boards, each limited to low-risk plugins |
 | Installed | Lists everything in `listBundles()`, with plain dependencies in their own group; enable / disable / uninstall |

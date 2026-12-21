@@ -15,7 +15,10 @@ import {
   defaultQuery,
   encodeHash,
   isWorkbench,
+  levelsDefaultFor,
   sameListing,
+  searchLevelPatch,
+  SEARCH_LEVELS,
   toSearchParams,
 } from '../src/api/query-state'
 import { findBundleForSpec, installStateOf, isLinked, linkedTarget, type BundleInfo } from '../src/api/installation'
@@ -266,6 +269,55 @@ test('a query with text asks for relevance', () => {
 test('an explicit order survives a search', () => {
   const state = { ...defaultQuery(), q: 'x', sort: 'stars', sortExplicit: true }
   assert.equal(toSearchParams(state, 50).sort, 'stars', 'the user choice must win')
+})
+
+console.log('verification rungs follow the mode')
+test('browsing starts at the run-tested rung only', () => {
+  assert.deepEqual(defaultQuery().levels, [5])
+  assert.equal(defaultQuery().levelsExplicit, false)
+  assert.deepEqual(levelsDefaultFor(''), [5])
+  assert.deepEqual(levelsDefaultFor('   '), [5], 'blank text is still browsing')
+})
+
+test('a search starts at L3 and up', () => {
+  // 2026-12-21: an L4 entry (dsh-cheso-design) could not be found by name, because the
+  // browse default hid every rung below L5. A lookup must not depend on a run record.
+  assert.deepEqual(SEARCH_LEVELS, [3, 4, 5])
+  assert.deepEqual(levelsDefaultFor('cheso'), SEARCH_LEVELS)
+})
+
+test('typing widens the rungs and clearing narrows them back', () => {
+  const browse = defaultQuery()
+  assert.deepEqual(searchLevelPatch(browse, 'cheso'), { levels: [3, 4, 5] })
+  const searching = { ...browse, q: 'cheso', levels: [...SEARCH_LEVELS] }
+  assert.deepEqual(searchLevelPatch(searching, ''), { levels: [5] })
+  assert.deepEqual(searchLevelPatch(searching, 'cheso'), {}, 'an unchanged default is no patch')
+})
+
+test('an explicit rung choice survives a search', () => {
+  const narrowed = { ...defaultQuery(), q: 'cheso', levels: [5], levelsExplicit: true }
+  assert.deepEqual(searchLevelPatch(narrowed, 'cheso2'), {}, 'the reader choice must win')
+  assert.equal(activeFilterCount(narrowed), 1, 'and it still counts as a filter')
+})
+
+test('the search rung default is not a filter', () => {
+  const searching = { ...defaultQuery(), q: 'cheso', levels: [...SEARCH_LEVELS] }
+  assert.equal(activeFilterCount(searching), 0)
+  assert.equal(toSearchParams(searching, 50).level, '3,4,5')
+})
+
+test('a plain search link stays short and restores the search rungs', () => {
+  const hash = encodeHash({ ...defaultQuery(), q: 'cheso', levels: [...SEARCH_LEVELS] })
+  assert.equal(hash.includes('level='), false)
+  assert.deepEqual(decodeHash(hash).state.levels, [3, 4, 5])
+})
+
+test('a chosen rung is written to the link', () => {
+  const hash = encodeHash({ ...defaultQuery(), q: 'cheso', levels: [5], levelsExplicit: true })
+  assert.ok(hash.includes('level=5'))
+  const decoded = decodeHash(hash).state
+  assert.deepEqual(decoded.levels, [5])
+  assert.equal(decoded.levelsExplicit, true)
 })
 
 test('an explicit order round trips through the hash', () => {

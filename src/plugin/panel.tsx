@@ -25,7 +25,7 @@ import {
 } from '../api/types'
 import { PANEL_ID, PUBLISH_URL } from '../../constants.js'
 import { withDshUtm } from './links'
-import { activeFilterCount, DEFAULT_KINDS, DEFAULT_LEVELS, isWorkbench, type QueryState } from '../api/query-state'
+import { activeFilterCount, DEFAULT_KINDS, isWorkbench, levelsDefaultFor, searchLevelPatch, type QueryState } from '../api/query-state'
 import { isSelfBundle, type MarketController, type PluginInventoryEntry } from './controller'
 import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh, useEntries, useInstalledOwners, useListing, useRefresh, useStatus, useUpdatedAt } from './data'
 import { useFavorites } from './favorites'
@@ -445,7 +445,15 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   useEffect(() => {
     if (query.view !== 'market' || searchDraft === query.q) return undefined
     const timer = window.setTimeout(() => {
-      setQuery((current) => ({ ...current, view: 'market', rank: false, q: searchDraft, offset: 0 }))
+      // The rungs follow the mode: a search widens to L3+ unless the reader picked rungs.
+      setQuery((current) => ({
+        ...current,
+        view: 'market',
+        rank: false,
+        q: searchDraft,
+        offset: 0,
+        ...searchLevelPatch(current, searchDraft),
+      }))
     }, 250)
     return () => window.clearTimeout(timer)
   }, [searchDraft, query.q, query.view])
@@ -1436,7 +1444,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     if (key === 'discover') {
       setQuery((current) => ({
         ...current,
-        ...emptyFilters(),
+        ...emptyFilters(''),
         view: 'market',
         rank: false,
         q: '',
@@ -1451,7 +1459,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
       // filter state with the domain applied — a stale search must not follow the reader in.
       setQuery((current) => ({
         ...current,
-        ...emptyFilters(),
+        ...emptyFilters(''),
         view: 'market',
         rank: false,
         q: '',
@@ -2047,7 +2055,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                   <FilterPanel
                     query={query}
                     onChange={change}
-                    onReset={() => change(emptyFilters())}
+                    onReset={() => change(emptyFilters(query.q))}
                     onRefresh={() => void doRefresh(false)}
                     refreshing={refreshing}
                   />
@@ -2266,11 +2274,13 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
 /**
  * The patch that clears every catalogue filter.
  *
+ * @param q - the search text the reset happens under; it decides the default rungs.
  * @returns a patch object.
  */
-function emptyFilters(): Partial<QueryState> {
+function emptyFilters(q: string): Partial<QueryState> {
   return {
-    levels: [...DEFAULT_LEVELS],
+    levels: [...levelsDefaultFor(q)],
+    levelsExplicit: false,
     risks: [],
     kinds: [...DEFAULT_KINDS],
     topics: [],
