@@ -5290,6 +5290,17 @@
   overflow: hidden;
 }
 
+/*
+ * The share dialog holds a plugin list plus two copy fields per row; it needs the extra
+ * width and height, and it is the container the share stylesheet queries so the card
+ * layout follows the dialog rather than the viewport.
+ */
+.dsh-market-next--app .dsm-acc-modal--wide{
+  width: min(680px, 100%);
+  max-height: min(88vh, 880px);
+  container: dsm-share / inline-size;
+}
+
 .dsh-market-next--app .dsm-acc-modal-head{
   display: flex;
   align-items: flex-start;

@@ -28,6 +28,7 @@ export function AccountModal({
   footer,
   onClose,
   busy = false,
+  wide = false,
 }: {
   title: string
   lead?: string
@@ -35,6 +36,7 @@ export function AccountModal({
   footer: React.ReactNode
   onClose: () => void
   busy?: boolean
+  wide?: boolean
 }) {
   const heading = useId()
   const box = useRef<HTMLDivElement | null>(null)
@@ -74,7 +76,7 @@ export function AccountModal({
     }}>
       <div
         ref={box}
-        className="dsm-acc-modal"
+        className={'dsm-acc-modal' + (wide ? ' dsm-acc-modal--wide' : '')}
         role="dialog"
         aria-modal="true"
         aria-labelledby={heading}

@@ -56,7 +56,7 @@ import {
 } from './account-data'
 import { openShareCard } from './share-import'
 import { rememberOwnShare } from './share-own'
-import { IconCheck, IconCopy, IconExternalLink, IconInfo, IconPlus, IconRefreshCw, IconSparkles, IconSpinner } from './icons'
+import { IconCheck, IconCopy, IconExternalLink, IconInfo, IconPlus, IconRefreshCw, IconSparkles, IconSpinner, IconWarning } from './icons'
 import shareCss from '../styles/share.css'
 
 /** How long a copied button keeps its confirmation, in ms. */
@@ -833,13 +833,30 @@ function aiErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+/** One card's last failed AI attempt, kept until it is retried or reset. */
+interface CopyFailure {
+  /** The message the Host call produced. */
+  message: string
+  /** True when the model returned copy that failed validation, not a transport error. */
+  bad: boolean
+}
+
+/** What the strip above the plugin list is currently saying. */
+type CopyNotice =
+  | { kind: 'fail'; ok: number }
+  | { kind: 'ok'; text: string }
+
 /**
  * Choosing what a link holds.
  *
  * Create starts with everything selected and sends no list at all when that stays true, so
  * the server freezes the whole manifest and knows the total (AC-20). Update starts from the
- * snapshot it is about to replace, and the revision bump is announced before the click — the
- * panel is one step, not two, because the second modal only ever repeated the body copy.
+ * snapshot it is about to replace, and the revision bump is announced before the click.
+ *
+ * Picked plugins are cards: the name, version and state share one line that cannot squeeze
+ * the name to zero width, and the hook and reason sit under it, so the copy always belongs
+ * to the plugin it describes. A failed generation only marks that one card; the rest of the
+ * batch keeps going and successful copy is never discarded.
  *
  * @param props - the mode, the row being replaced or copied, and the created handler.
  * @returns the modal.
@@ -858,15 +875,18 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
    */
   const [copy, setCopy] = useState<Record<string, ShareCopyDraft>>({})
   const [facts, setFacts] = useState<Record<string, MarketEntry>>({})
-  const [activeCopy, setActiveCopy] = useState<string | null>(null)
   const [aiOn, setAiOn] = useState(false)
   const [aiStatus, setAiStatus] = useState<HostAiStatus | null>(null)
   const [aiStatusBusy, setAiStatusBusy] = useState(false)
   const [aiConsent, setAiConsent] = useState(false)
   const [aiBusyName, setAiBusyName] = useState<string | null>(null)
-  const [aiProgress, setAiProgress] = useState(0)
   const [aiError, setAiError] = useState<string | null>(null)
   const [aiNote, setAiNote] = useState<string | null>(null)
+  const [failures, setFailures] = useState<Record<string, CopyFailure>>({})
+  const [notice, setNotice] = useState<CopyNotice | null>(null)
+  const [batch, setBatch] = useState<{ total: number; done: number; retrying: boolean } | null>(null)
+  const [stopping, setStopping] = useState(false)
+  const stopRequested = useRef(false)
   const copyTitleId = useId()
   const allBox = useRef<HTMLInputElement | null>(null)
   const code = row === null ? null : row.code
@@ -922,18 +942,17 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   const initial = picked ?? enabledNames
   const chosen = new Set(initial)
   const all = enabledNames.length > 0 && enabledNames.every((name) => chosen.has(name))
+  const pickedEntries = catalogue.filter((entry) => chosen.has(entry.name))
+  const unpickedEntries = catalogue.filter((entry) => !chosen.has(entry.name))
   const length = labelLength(label)
   const tooLong = length > MAX_SHARE_LABEL
   const manifestoLength = shareManifestoLength(manifesto)
   const manifestoTooLong = manifestoLength > MAX_SHARE_MANIFESTO
-  const activeName = activeCopy !== null && initial.includes(activeCopy) ? activeCopy : initial[0] ?? null
-  const activeDraft = activeName === null ? undefined : copy[activeName]
-  const activeEntry = activeName === null ? undefined : facts[activeName.toLowerCase()]
-  const activeTemplate = activeEntry === undefined ? null : templateCopyOf(factsFromEntry(activeEntry))
   const filledCopies = initial.filter((name) => {
     const draft = copy[name]
     return draft !== undefined && (draft.hook !== '' || draft.reason !== '')
   }).length
+  const failedPicked = initial.filter((name) => failures[name] !== undefined)
   const dsh = aiStatus?.dsh ?? null
   const dshReady = dsh?.available === true
   const customReady = aiStatus?.enabled === true
@@ -959,6 +978,19 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     }
   }
 
+  /** The template copy for one plugin, used as the placeholders and the reset target. */
+  const templateOf = (name: string): ShareCopyDraft => templateCopyOf(factsOfName(name))
+
+  /** Forget one card's failure without touching the others. */
+  const forgetFailure = (name: string): void => {
+    setFailures((previous) => {
+      if (previous[name] === undefined) return previous
+      const next = { ...previous }
+      delete next[name]
+      return next
+    })
+  }
+
   const loadAiStatus = async (): Promise<void> => {
     setAiStatusBusy(true)
     setAiError(null)
@@ -973,9 +1005,11 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   }
 
   const toggleAi = (next: boolean): void => {
+    if (aiBusyName !== null) return
     setAiOn(next)
     setAiError(null)
     setAiNote(null)
+    setNotice(null)
     if (!next) {
       setAiConsent(false)
       return
@@ -1004,14 +1038,15 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
       delete next[name]
       return next
     })
+    forgetFailure(name)
     setAiNote(null)
   }
 
-  /** One model request, shared by the per-card button and the batch run. */
+  /** One model request, shared by the per-card button, the batch run and its retries. */
   const requestCopy = async (
     name: string,
-  ): Promise<{ ok: true; model: string } | { ok: false; message: string }> => {
-    if (aiEngine === null) return { ok: false, message: t(ACC.copyAiNoKey) }
+  ): Promise<{ ok: true; model: string } | { ok: false; message: string; bad: boolean }> => {
+    if (aiEngine === null) return { ok: false, message: t(ACC.copyAiNoKey), bad: false }
     try {
       const result = await generateHostAiCopy(
         factsOfName(name),
@@ -1025,51 +1060,134 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
           source: 'ai',
         },
       }))
+      forgetFailure(name)
       return { ok: true, model: result.model }
     } catch (error) {
-      return { ok: false, message: aiErrorMessage(error) }
+      const failure = hostErrorCode(error)
+      return {
+        ok: false,
+        message: aiErrorMessage(error),
+        bad: failure === 'ai-bad-output' || failure === 'ai-response-invalid',
+      }
     }
   }
 
   const generateOne = async (name: string): Promise<void> => {
-    if (aiBusyName !== null) return
-    if (aiEngine === 'dsh' && !aiConsent) {
-      setAiError(t(ACC.copyAiConsentFirst))
+    if (aiBusyName !== null || busy) return
+    if (!aiReady) {
+      setAiError(aiEngine === 'dsh' ? t(ACC.copyAiConsentFirst) : t(ACC.copyAiNoKey))
       return
     }
     setAiBusyName(name)
     setAiError(null)
     setAiNote(null)
+    setNotice(null)
     const outcome = await requestCopy(name)
     setAiBusyName(null)
-    if (outcome.ok) setAiNote(t(ACC.copyAiDone, { name }))
-    else setAiError(t(ACC.copyAiFailed, { msg: outcome.message }))
-  }
-
-  const generateAll = async (): Promise<void> => {
-    if (aiBusyName !== null || initial.length === 0) return
-    if (aiEngine === 'dsh' && !aiConsent) {
-      setAiError(t(ACC.copyAiConsentFirst))
+    if (outcome.ok) {
+      setAiNote(t(ACC.copyAiDone, { name }))
       return
     }
+    const kept = initial.filter((other) => other !== name && copy[other]?.source === 'ai').length
+    setFailures((previous) => ({
+      ...previous,
+      [name]: { message: outcome.message, bad: outcome.bad },
+    }))
+    setNotice({ kind: 'fail', ok: kept })
+  }
+
+  /**
+   * Generate copy for a list of plugins, one at a time.
+   *
+   * A failure marks only that card, so the loop keeps going and every successful card is
+   * written. Stopping ends the queue after the request already in flight; it never throws
+   * away copy that is already on screen.
+   */
+  const runBatch = async (targets: string[], retrying: boolean): Promise<void> => {
+    if (targets.length === 0 || aiBusyName !== null || busy) return
+    if (!aiReady) {
+      setAiError(aiEngine === 'dsh' ? t(ACC.copyAiConsentFirst) : t(ACC.copyAiNoKey))
+      return
+    }
+    stopRequested.current = false
+    setStopping(false)
     setAiBusyName('*')
-    setAiProgress(0)
     setAiError(null)
     setAiNote(null)
+    setNotice(null)
+    setBatch({ total: targets.length, done: 0, retrying })
     let done = 0
-    for (const name of initial) {
-      setAiProgress(done + 1)
+    let ok = 0
+    const succeeded: string[] = []
+    const failed: CopyFailure[] = []
+    for (const name of targets) {
+      if (stopRequested.current) break
+      setAiBusyName(name)
+      setBatch({ total: targets.length, done, retrying })
       const outcome = await requestCopy(name)
-      if (!outcome.ok) {
-        setAiError(t(ACC.copyAiFailed, { msg: outcome.message }))
-        break
-      }
       done += 1
+      if (outcome.ok) {
+        ok += 1
+        succeeded.push(name)
+      } else {
+        failed.push({ message: outcome.message, bad: outcome.bad })
+        setFailures((previous) => ({
+          ...previous,
+          [name]: { message: outcome.message, bad: outcome.bad },
+        }))
+      }
+      setBatch({ total: targets.length, done, retrying })
     }
+    const stopped = stopRequested.current
+    stopRequested.current = false
+    setBatch(null)
     setAiBusyName(null)
-    setAiProgress(0)
-    if (done > 0) setAiNote(t(ACC.copyAiDoneAll, { n: String(done) }))
+    setStopping(false)
+    if (failed.length > 0) {
+      setNotice({ kind: 'fail', ok })
+      return
+    }
+    if (stopped) {
+      setAiNote(t(ACC.copyAiStopped, { n: String(done) }))
+      return
+    }
+    if (!retrying) {
+      setAiNote(t(ACC.copyAiDoneAll, { n: String(ok) }))
+      return
+    }
+    // Retrying only ever targets the failed cards; count the AI copy already on screen plus
+    // the cards this run just wrote, because setCopy has not rendered into this closure yet.
+    const aiCount = initial.filter((name) => copy[name]?.source === 'ai' || succeeded.includes(name)).length
+    setNotice({
+      kind: 'ok',
+      text: aiCount >= initial.length
+        ? t(ACC.copyBatchOkAll, { n: String(initial.length) })
+        : t(ACC.copyBatchOkSome, { n: String(aiCount) }),
+    })
   }
+
+  const generateAll = (): void => {
+    void runBatch(initial.slice(), false)
+  }
+
+  const retryFailed = (): void => {
+    void runBatch(initial.filter((name) => failures[name] !== undefined), true)
+  }
+
+  const stopBatch = (): void => {
+    stopRequested.current = true
+    setStopping(true)
+  }
+
+  useEffect(() => {
+    if (notice === null || notice.kind !== 'ok') return
+    const timer = setTimeout(() => {
+      setNotice(null)
+    }, 6000)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [notice])
 
   useEffect(() => {
     const node = allBox.current
@@ -1080,16 +1198,20 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
 
   const toggle = (name: string): void => {
     setPicked(chosen.has(name) ? initial.filter((value) => value !== name) : [...initial, name])
-  };
+    forgetFailure(name)
+    setNotice(null)
+  }
 
   const toggleAll = (): void => {
     setPicked(all
       ? initial.filter((name) => !enabledNames.includes(name))
       : [...initial, ...enabledNames.filter((name) => !chosen.has(name))])
-  };
+    setFailures({})
+    setNotice(null)
+  }
 
   const submit = async (): Promise<void> => {
-    if (initial.length === 0 || tooLong || manifestoTooLong || busy) return
+    if (initial.length === 0 || tooLong || manifestoTooLong || busy || aiBusyName !== null) return
     setBusy(true)
     const clean = label.trim()
     const nextLabel = clean === '' ? null : clean
@@ -1130,8 +1252,28 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     onCreated(created)
   };
 
+  const shownNames = failedPicked.slice(0, 2).map((name) => '「' + name + '」').join('、')
+  const failedNames = failedPicked.length > 2
+    ? shownNames + ' ' + t(ACC.copyBatchMore, { n: String(failedPicked.length - 2) })
+    : shownNames
+  const failedAllBad = failedPicked.every((name) => failures[name]?.bad === true)
+  const failedMessage = failedPicked.length > 0 ? failures[failedPicked[0]]?.message ?? '' : ''
+  let failBody = ''
+  if (notice !== null && notice.kind === 'fail') {
+    if (failedAllBad) {
+      failBody = notice.ok > 0
+        ? t(ACC.copyBatchFailedBad, { names: failedNames, ok: String(notice.ok) })
+        : t(ACC.copyBatchFailedBadNone, { names: failedNames })
+    } else {
+      failBody = notice.ok > 0
+        ? t(ACC.copyBatchFailedOther, { names: failedNames, msg: failedMessage, ok: String(notice.ok) })
+        : t(ACC.copyBatchFailedOtherNone, { names: failedNames, msg: failedMessage })
+    }
+  }
+
   return (
     <AccountModal
+      wide
       title={mode === 'update' ? t(ACC.updateTitle) : t(ACC.selectTitle)}
       busy={busy}
       onClose={closeShareDialog}
@@ -1143,7 +1285,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
           <button
             type="button"
             className="dsm-acc-btn dsm-acc-btn--primary"
-            disabled={initial.length === 0 || tooLong || manifestoTooLong || busy}
+            disabled={initial.length === 0 || tooLong || manifestoTooLong || busy || aiBusyName !== null}
             onClick={() => {
               void submit()
             }}
@@ -1206,60 +1348,6 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
       {manifestoTooLong && (
         <p className="dsm-share-note is-error" role="alert">{t(ACC.manifestoTooLong)}</p>
       )}
-      <div className="dsm-share-picker">
-        <div className="dsm-share-picker-head">
-          <label className="dsm-share-check">
-            <input
-              ref={allBox}
-              type="checkbox"
-              checked={all}
-              disabled={busy || catalogue.length === 0}
-              onChange={toggleAll}
-            />
-            <span>
-              {t(ACC.selectedCount, { n: String(initial.length) })}
-            </span>
-          </label>
-          <button
-            type="button"
-            className="dsm-share-link"
-            onClick={toggleAll}
-            disabled={busy || catalogue.length === 0}
-          >
-            {all ? t(ACC.pickNone) : t(ACC.pickAll)}
-          </button>
-        </div>
-        {catalogue.length === 0 ? (
-          <p className="dsm-share-empty">{t(ACC.selectEmpty)}</p>
-        ) : (
-          <ul className="dsm-share-picker-list">
-            {catalogue.map((entry) => (
-              <li key={entry.name}>
-                <label className="dsm-share-pickrow">
-                  <input
-                    type="checkbox"
-                    checked={chosen.has(entry.name)}
-                    disabled={busy}
-                    onChange={() => {
-                      toggle(entry.name)
-                    }}
-                  />
-                  <span className="dsm-share-pickname" title={entry.name}>{entry.name}</span>
-                  <span
-                    className={
-                      'dsm-share-state ' +
-                      (entry.enabled ? 'dsm-share-state--on' : 'dsm-share-state--off')
-                    }
-                  >
-                    {t(entry.enabled ? 'enabled' : 'disabled')}
-                  </span>
-                  <span className="dsm-share-chip">{entry.version}</span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
       <section className="dsm-share-copy" aria-labelledby={copyTitleId}>
         <div className="dsm-share-copy-head">
           <div>
@@ -1276,7 +1364,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
             <CopySwitch
               label={t(ACC.copyAiLabel)}
               on={aiOn}
-              disabled={busy}
+              disabled={busy || aiBusyName !== null}
               onChange={toggleAi}
             />
           </div>
@@ -1316,7 +1404,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                     }}
                   />
                   <span>
-                    {t(ACC.copyAiConsent, { model: `${dsh?.providerName || dsh?.provider} · ${dsh?.model}` })}
+                    {t(ACC.copyAiConsent, { model: (dsh?.providerName || dsh?.provider) + ' · ' + String(dsh?.model) })}
                   </span>
                 </label>
               </>
@@ -1348,133 +1436,252 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                   type="button"
                   className="dsm-acc-btn dsm-acc-btn--primary"
                   disabled={!aiReady || aiBusyName !== null || initial.length === 0 || busy}
-                  onClick={() => {
-                    void generateAll()
-                  }}
+                  onClick={generateAll}
                 >
-                  {aiBusyName === '*' ? (
-                    <>
-                      <IconSpinner size={13} />
-                      {t(ACC.copyAiProgress, { done: String(aiProgress), total: String(initial.length) })}
-                    </>
-                  ) : (
-                    <>
-                      <IconSparkles size={13} />
-                      {t(ACC.copyAiRewriteAll, { n: String(initial.length) })}
-                    </>
-                  )}
+                  <IconSparkles size={13} />
+                  {t(ACC.copyAiGenerateAll, { n: String(initial.length) })}
                 </button>
               </div>
             )}
           </div>
         )}
-        {initial.length === 0 ? (
-          <p className="dsm-share-empty">{t(ACC.copyEmpty)}</p>
+        {notice !== null && (notice.kind === 'ok' || failedPicked.length > 0) && (
+          <div className={'dsm-share-notice' + (notice.kind === 'ok' ? ' is-ok' : '')} role={notice.kind === 'ok' ? 'status' : 'alert'}>
+            {notice.kind === 'ok' ? <IconCheck size={14} strokeWidth={1.8} /> : <IconWarning size={14} strokeWidth={1.8} />}
+            <div className="dsm-share-notice-body">
+              <div className="dsm-share-notice-title">
+                {notice.kind === 'ok' ? t(ACC.copyBatchOkTitle) : t(ACC.copyBatchFailedTitle, { n: String(failedPicked.length) })}
+              </div>
+              <div className="dsm-share-notice-text">
+                {notice.kind === 'ok' ? notice.text : failBody}
+              </div>
+            </div>
+            <div className="dsm-share-notice-actions">
+              {notice.kind === 'fail' && (
+                <button
+                  type="button"
+                  className="dsm-share-link"
+                  disabled={!aiReady || aiBusyName !== null || busy}
+                  onClick={retryFailed}
+                >
+                  {t(ACC.copyRetryFailed)}
+                </button>
+              )}
+              <button
+                type="button"
+                className="dsm-share-link"
+                onClick={() => {
+                  setNotice(null)
+                }}
+              >
+                {t(ACC.copyDismiss)}
+              </button>
+            </div>
+          </div>
+        )}
+        {batch !== null && aiBusyName !== null && (
+          <div className="dsm-share-progress">
+            <div className="dsm-share-progress-track">
+              <span style={{ width: String(Math.round((batch.done / batch.total) * 100)) + '%' }} />
+            </div>
+            <span className="dsm-share-progress-text">
+              {batch.retrying
+                ? t(ACC.copyAiRetryProgress, { done: String(Math.min(batch.done + 1, batch.total)), total: String(batch.total) })
+                : t(ACC.copyAiProgress, { done: String(Math.min(batch.done + 1, batch.total)), total: String(batch.total) })}
+            </span>
+            <button
+              type="button"
+              className="dsm-share-link"
+              disabled={stopping}
+              onClick={stopBatch}
+            >
+              {stopping ? t(ACC.copyStopping) : t(ACC.copyStop)}
+            </button>
+          </div>
+        )}
+        <div className="dsm-share-pickbar">
+          <label className="dsm-share-check">
+            <input
+              ref={allBox}
+              type="checkbox"
+              checked={all}
+              aria-label={t(ACC.selectAll)}
+              disabled={busy || aiBusyName !== null || catalogue.length === 0}
+              onChange={toggleAll}
+            />
+            <span className="dsm-share-pickcount">
+              {t(ACC.copyPickedCount, { n: String(initial.length), total: String(catalogue.length) })}
+            </span>
+          </label>
+          <span className="dsm-share-phint">{t(ACC.copyPickHint)}</span>
+          <button
+            type="button"
+            className="dsm-share-link"
+            onClick={toggleAll}
+            disabled={busy || aiBusyName !== null || catalogue.length === 0}
+          >
+            {all ? t(ACC.pickNone) : t(ACC.pickAll)}
+          </button>
+        </div>
+        {catalogue.length === 0 ? (
+          <p className="dsm-share-empty">{t(ACC.selectEmpty)}</p>
         ) : (
           <>
-            <div className="dsm-share-copy-tabs" role="tablist" aria-label={t(ACC.copyTitle)}>
-              {initial.map((name) => {
-                const draft = copy[name]
-                return (
-                  <button
-                    key={name}
-                    type="button"
-                    role="tab"
-                    aria-selected={name === activeName}
-                    className={'dsm-share-copy-tab' + (name === activeName ? ' is-active' : '')}
-                    title={name}
-                    onClick={() => {
-                      setActiveCopy(name)
-                    }}
-                  >
-                    <span className="dsm-share-copy-tabname">{name}</span>
-                    {draft !== undefined && (
-                      <span className={'dsm-share-copy-source is-' + draft.source}>
-                        {copySourceText(draft.source)}
-                      </span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-            {activeName !== null && (
-              <div className="dsm-share-copy-editor" role="tabpanel">
-                <div className="dsm-share-copy-editor-head">
-                  <span className="dsm-share-copy-for" title={activeName}>{activeName}</span>
-                  <button
-                    type="button"
-                    className="dsm-share-link"
-                    disabled={busy || activeDraft === undefined}
-                    onClick={() => {
-                      clearCopy(activeName)
-                    }}
-                  >
-                    {t(ACC.copyClear)}
-                  </button>
-                </div>
-                <label className="dsm-share-field">
-                  <span className="dsm-share-field-label">{t(ACC.copyHookLabel)}</span>
-                  <span className="dsm-share-inputrow">
-                    <input
-                      className="dsm-share-input"
-                      value={activeDraft?.hook ?? ''}
-                      placeholder={activeTemplate?.hook ?? ''}
-                      disabled={busy}
-                      onChange={(event) => {
-                        patchCopy(activeName, { hook: capCopyText(event.target.value, MAX_SHARE_HOOK) })
-                      }}
-                    />
-                    <span className="dsm-share-rename-count">
-                      {copyLengthOf(activeDraft?.hook ?? '')}/{MAX_SHARE_HOOK}
-                    </span>
-                  </span>
-                </label>
-                <label className="dsm-share-field">
-                  <span className="dsm-share-field-label">{t(ACC.copyReasonLabel)}</span>
-                  <span className="dsm-share-inputrow dsm-share-inputrow--multi">
-                    <textarea
-                      className="dsm-share-input dsm-share-copy-reason"
-                      rows={3}
-                      value={activeDraft?.reason ?? ''}
-                      placeholder={activeTemplate?.reason ?? ''}
-                      disabled={busy}
-                      onChange={(event) => {
-                        patchCopy(activeName, { reason: capCopyText(event.target.value, MAX_SHARE_REASON) })
-                      }}
-                    />
-                    <span className="dsm-share-rename-count">
-                      {copyLengthOf(activeDraft?.reason ?? '')}/{MAX_SHARE_REASON}
-                    </span>
-                  </span>
-                </label>
-                <div className="dsm-share-copy-actions">
-                  <span className="dsm-share-copy-hint">
-                    {t(ACC.copySourceHere, { source: copySourceText(activeDraft?.source) })}
-                  </span>
-                  {aiOn && aiEngine !== null && (
-                    <button
-                      type="button"
-                      className="dsm-acc-btn dsm-share-copy-ai-btn"
-                      disabled={!aiReady || aiBusyName !== null || busy}
-                      onClick={() => {
-                        void generateOne(activeName)
-                      }}
-                    >
-                      {aiBusyName === activeName ? (
-                        <>
-                          <IconSpinner size={13} />
-                          {t(ACC.copyAiWorking)}
-                        </>
-                      ) : (
-                        <>
-                          <IconSparkles size={13} />
-                          {t(ACC.copyAiRewrite)}
-                        </>
-                      )}
-                    </button>
-                  )}
-                </div>
+            {pickedEntries.length === 0 ? (
+              <div className="dsm-share-pempty">
+                <span className="dsm-share-pempty-icon"><IconPlus size={16} strokeWidth={1.8} /></span>
+                <b>{t(ACC.copyEmptyTitle)}</b>
+                <p>{t(ACC.copyEmptyHint)}</p>
               </div>
+            ) : (
+              <ul className="dsm-share-plist">
+                {pickedEntries.map((entry) => {
+                  const name = entry.name
+                  const draft = copy[name]
+                  const template = templateOf(name)
+                  const source = draft?.source ?? 'template'
+                  const failure = failures[name]
+                  const failureText = failure === undefined
+                    ? null
+                    : failure.bad
+                      ? t(draft === undefined ? ACC.copyAiBadTemplate : ACC.copyAiBadKept)
+                      : failure.message
+                  const generating = aiBusyName === name
+                  return (
+                    <li
+                      key={name}
+                      className={'dsm-share-pcard' + (failure === undefined ? '' : ' is-failed') + (generating ? ' is-generating' : '')}
+                    >
+                      <div className="dsm-share-phead">
+                        <input
+                          type="checkbox"
+                          checked
+                          aria-label={t(ACC.copyPick, { name })}
+                          disabled={busy || aiBusyName !== null}
+                          onChange={() => {
+                            toggle(name)
+                          }}
+                        />
+                        <span className="dsm-share-pname" title={name}>{name}</span>
+                        <span className="dsm-share-chip">{entry.version}</span>
+                        <span className={'dsm-share-state ' + (entry.enabled ? 'dsm-share-state--on' : 'dsm-share-state--off')}>
+                          {t(entry.enabled ? 'enabled' : 'disabled')}
+                        </span>
+                        <span className="dsm-share-psrc" data-src={source}>{copySourceText(source)}</span>
+                        <div className="dsm-share-ptools">
+                          <button
+                            type="button"
+                            className="dsm-share-iconbtn"
+                            title={t(ACC.copyReset)}
+                            aria-label={t(ACC.copyReset)}
+                            disabled={busy || aiBusyName !== null || draft === undefined}
+                            onClick={() => {
+                              clearCopy(name)
+                            }}
+                          >
+                            <IconRefreshCw size={13} strokeWidth={1.7} />
+                          </button>
+                          {aiOn && (
+                            <button
+                              type="button"
+                              className="dsm-acc-btn dsm-share-pgen"
+                              disabled={!aiReady || aiBusyName !== null || busy}
+                              title={aiReady ? undefined : t(ACC.copyAiConsentFirst)}
+                              onClick={() => {
+                                void generateOne(name)
+                              }}
+                            >
+                              {generating ? <IconSpinner size={12} /> : <IconSparkles size={12} />}
+                              {generating
+                                ? t(ACC.copyAiWorking)
+                                : source === 'ai'
+                                  ? t(ACC.copyAiRegenerate)
+                                  : t(ACC.copyAiGenerate)}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <div className="dsm-share-pcopy">
+                        <label className="dsm-share-pfield">
+                          <span className="dsm-share-pflabel">
+                            <span>{t(ACC.copyHookLabelShort)}</span>
+                            <span className="dsm-share-pfcount">{copyLengthOf(draft?.hook ?? '')}/{MAX_SHARE_HOOK}</span>
+                          </span>
+                          <input
+                            className="dsm-share-pinput"
+                            value={draft?.hook ?? ''}
+                            placeholder={template.hook}
+                            disabled={busy}
+                            readOnly={generating}
+                            onChange={(event) => {
+                              patchCopy(name, { hook: capCopyText(event.target.value, MAX_SHARE_HOOK) })
+                            }}
+                          />
+                        </label>
+                        <label className="dsm-share-pfield">
+                          <span className="dsm-share-pflabel">
+                            <span>{t(ACC.copyReasonLabelShort)}</span>
+                            <span className="dsm-share-pfcount">{copyLengthOf(draft?.reason ?? '')}/{MAX_SHARE_REASON}</span>
+                          </span>
+                          <textarea
+                            className="dsm-share-parea"
+                            rows={2}
+                            value={draft?.reason ?? ''}
+                            placeholder={template.reason}
+                            disabled={busy}
+                            readOnly={generating}
+                            onChange={(event) => {
+                              patchCopy(name, { reason: capCopyText(event.target.value, MAX_SHARE_REASON) })
+                            }}
+                          />
+                        </label>
+                      </div>
+                      {failureText !== null && (
+                        <div className="dsm-share-perror" role="alert">
+                          <IconWarning size={12} strokeWidth={1.8} />
+                          <span>{failureText}</span>
+                          <button
+                            type="button"
+                            className="dsm-share-link"
+                            disabled={!aiReady || aiBusyName !== null || busy}
+                            onClick={() => {
+                              void generateOne(name)
+                            }}
+                          >
+                            {t(ACC.copyRetry)}
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+            {unpickedEntries.length > 0 && (
+              <>
+                <div className="dsm-share-unpicked-head">{t(ACC.copyUnpicked, { n: String(unpickedEntries.length) })}</div>
+                <ul className="dsm-share-plist dsm-share-unpicked">
+                  {unpickedEntries.map((entry) => (
+                    <li key={entry.name}>
+                      <label className="dsm-share-pickrow">
+                        <input
+                          type="checkbox"
+                          checked={false}
+                          disabled={busy || aiBusyName !== null}
+                          onChange={() => {
+                            toggle(entry.name)
+                          }}
+                        />
+                        <span className="dsm-share-pickname" title={entry.name}>{entry.name}</span>
+                        <span className="dsm-share-chip">{entry.version}</span>
+                        <span className={'dsm-share-state ' + (entry.enabled ? 'dsm-share-state--on' : 'dsm-share-state--off')}>
+                          {t(entry.enabled ? 'enabled' : 'disabled')}
+                        </span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
           </>
         )}
