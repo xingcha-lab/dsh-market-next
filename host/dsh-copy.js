@@ -16,9 +16,59 @@ const DEFAULT_TIMEOUT_MS = 30000
  * tight cap can end the stream with an empty answer: the card then looked like the model
  * had refused. The budget is now generous enough for thinking plus a two-line answer.
  */
-const MAX_OUTPUT_TOKENS = 1200
+const MAX_OUTPUT_TOKENS = 4096
 /** One retry catches the empty answer a transient stop can produce. */
 const MAX_ATTEMPTS = 2
+/*
+ * Thinking is paid for out of the same budget as the answer, and the answer is two short
+ * lines: the lowest thinking level is the right trade even when it is only a hint to the
+ * provider. A model that refuses the level is remembered, so the cost of finding out is paid
+ * once per model instead of once per card.
+ */
+const PREFERRED_EFFORT = 'minimal'
+/** Provider/model pairs that rejected the effort level; they are asked without it. */
+const effortRefused = new Set()
+
+/**
+ * Identify one provider/model pair for the effort memory.
+ *
+ * @param {string} provider - provider id.
+ * @param {string} model - model id.
+ * @returns {string} the key.
+ */
+function routeKey(provider, model) {
+  return provider + '::' + model
+}
+
+/**
+ * Whether a failure was the model refusing the reasoning effort.
+ *
+ * @param {{error?: string}} failure - the failed request.
+ * @returns {boolean} true when retrying without the effort can succeed.
+ */
+function refusedEffort(failure) {
+  const text = typeof failure?.error === 'string' ? failure.error : ''
+  return /reasoning|thinking|effort/iu.test(text)
+}
+
+/**
+ * Print a diagnostic line when the operator asked for one.
+ *
+ * A failure on someone else's machine is otherwise opaque: the panel shows one sentence and
+ * the raw answer, the stop reason and the budget are gone.
+ *
+ * @param {string} label - what happened.
+ * @param {string} [detail] - the evidence.
+ * @returns {nothing}
+ */
+function debugCopy(label, detail) {
+  if (process.env.DSH_MARKET_AI_DEBUG !== '1') return
+  try {
+    console.warn('[dsh-market ai] ' + label + (detail === undefined || detail === '' ? '' : ' · ' + detail))
+  } catch {
+    // A logging failure must never fail the request.
+  }
+}
 
 /**
  * Describe the model DSH would use, without calling it.
@@ -87,17 +137,35 @@ export async function generateDshCopy(llm, selection, facts, options = {}) {
   const timeoutMs = Number.isFinite(options.timeoutMs) && options.timeoutMs > 0 ? options.timeoutMs : DEFAULT_TIMEOUT_MS
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
+  const key = routeKey(provider, model)
   timer.unref?.()
   try {
     let last = { text: '', stopReason: null }
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
-      const outcome = await streamCopy(llm, selection, facts, {
+      let outcome = await streamCopy(llm, selection, facts, {
         provider,
         model,
         maxTokens: MAX_OUTPUT_TOKENS,
         signal: controller.signal,
         onDelta: options.onDelta,
       })
+      /*
+       * A model whose thinking level cannot be set rejects the whole request instead of
+       * ignoring the field. That is a router question, not the reader's problem: the same
+       * request without the field is asked once more, and the refusal is remembered so no
+       * later card pays for it again.
+       */
+      if (outcome.failure !== undefined && !effortRefused.has(key) && refusedEffort(outcome.failure)) {
+        effortRefused.add(key)
+        debugCopy('effort refused by ' + key, outcome.failure.error)
+        outcome = await streamCopy(llm, selection, facts, {
+          provider,
+          model,
+          maxTokens: MAX_OUTPUT_TOKENS,
+          signal: controller.signal,
+          onDelta: options.onDelta,
+        })
+      }
       if (outcome.failure !== undefined) return outcome.failure
       const parsed = parseAiCopyText(outcome.text)
       if (parsed !== null) return { ok: true, hook: parsed.hook, reason: parsed.reason }
@@ -109,6 +177,7 @@ export async function generateDshCopy(llm, selection, facts, options = {}) {
      * writing something that cannot fill a card. Only the second carries a snippet.
      */
     const snippet = snippetOf(last.text, 160)
+    debugCopy('unusable answer from ' + key, 'stop=' + String(last.stopReason) + ' chars=' + String(last.text.length) + ' ' + snippet)
     if (snippet === '') {
       const cut = last.stopReason === 'max-tokens'
       return failure(502, 'ai-empty-output', cut
@@ -142,6 +211,8 @@ async function streamCopy(llm, selection, facts, request) {
   }
   if (typeof selection?.reasoningEffort === 'string' && selection.reasoningEffort !== '') {
     body.reasoningEffort = selection.reasoningEffort
+  } else if (!effortRefused.has(routeKey(request.provider, request.model))) {
+    body.reasoningEffort = PREFERRED_EFFORT
   }
   let text = ''
   let stopReason = null

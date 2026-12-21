@@ -127,6 +127,42 @@ export async function hostAiChecks(test) {
     assert.equal(parseAiCopyText('侧边栏写笔记'), null)
   })
 
+  test('a JSON answer cut off before its closing quote is salvaged', () => {
+    const text = '{"hook":"侧边栏写笔记","reason":"不用切窗口，顺手就能记，适合随手整理的人'
+    const parsed = parseAiCopyText(text)
+    assert.notEqual(parsed, null)
+    assert.equal(parsed.hook, '侧边栏写笔记')
+    assert.match(parsed.reason, /^不用切窗口/u)
+    assert.equal(/"$/u.test(parsed.reason), false)
+  })
+
+  test('a cut reason ends on a full stop instead of mid-clause', () => {
+    const text = '{"hook":"审计插件","reason":"我翻了下资料卡，只有名称。第二个句子还没写完就停了'
+    const parsed = parseAiCopyText(text)
+    assert.equal(parsed.reason, '我翻了下资料卡，只有名称。')
+  })
+
+  test('prose after a complete JSON object does not spoil the card', () => {
+    const text = '{"hook":"侧边栏写笔记","reason":"不用切窗口，顺手就能记，适合随手整理的人。"}\n希望这个文案合适。'
+    const parsed = parseAiCopyText(text)
+    assert.equal(parsed.hook, '侧边栏写笔记')
+  })
+
+  /*
+   * The exact text a failing card produced for a plugin the catalogue does not know: the
+   * model started describing its own missing material and the answer stopped there. It is
+   * the case that used to be reported as unusable copy and now fills a card.
+   */
+  test('the answer captured from the failing batch now fills a card', () => {
+    const text = '{"hook":"叫 semgrep-audit 的审计插件","reason":"我翻了下它的资料卡，只有名称和 @dsh-external/dsh-semgrep-audit 这个包名'
+    const parsed = parseAiCopyText(text)
+    assert.notEqual(parsed, null)
+    // The title is longer than a card allows, so it is cut to the cap rather than refused.
+    assert.equal(parsed.hook, '叫 semgrep-audit 的审')
+    assert.equal(Array.from(parsed.hook).length, AI_MAX_HOOK)
+    assert.match(parsed.reason, /^我翻了下它的资料卡/u)
+  })
+
   console.log('ai copy partial text')
 
   test('a half-written JSON string yields the hook so far', () => {
@@ -231,10 +267,16 @@ export async function hostAiChecks(test) {
   function scriptedLlm(answers) {
     const runtime = {
       calls: 0,
-      stream() {
+      /** Every request body, in call order, so a test can read what was actually asked. */
+      bodies: [],
+      stream(body) {
         const chunks = answers[Math.min(runtime.calls, answers.length - 1)]
         runtime.calls += 1
+        runtime.bodies.push(body ?? null)
         return (async function* () {
+          if (chunks !== null && typeof chunks === 'object' && !Array.isArray(chunks)) {
+            throw new Error(chunks.throw)
+          }
           for (const chunk of chunks) {
             if (chunk.startsWith('@finish:')) {
               yield { type: 'finish', reason: { kind: chunk.slice(8) } }
@@ -291,5 +333,35 @@ export async function hostAiChecks(test) {
     assert.equal(result.ok, false)
     assert.equal(result.code, 'ai-bad-output')
     assert.match(result.error, /侧边栏写笔记/u)
+  })
+
+  test('the request leaves budget for thinking and asks for the lowest level', async () => {
+    const llm = scriptedLlm([[...GOOD, DONE]])
+    const result = await generateDshCopy(llm, { provider: 'p-budget', model: 'm-budget' }, FACTS)
+    assert.equal(result.ok, true)
+    assert.equal(llm.bodies[0].maxTokens, 4096)
+    assert.equal(llm.bodies[0].reasoningEffort, 'minimal')
+  })
+
+  test('a router that refuses that level is asked again without it', async () => {
+    const llm = scriptedLlm([
+      { throw: 'UNSUPPORTED_REASONING_EFFORT: reasoning effort "minimal" is not supported by this model' },
+      [...GOOD, DONE],
+    ])
+    const result = await generateDshCopy(llm, { provider: 'p-refuse', model: 'm-refuse' }, FACTS)
+    assert.equal(result.ok, true)
+    assert.equal(llm.calls, 2)
+    assert.equal(llm.bodies[0].reasoningEffort, 'minimal')
+    assert.equal(llm.bodies[1].reasoningEffort, undefined)
+  })
+
+  test('the refused level is remembered for the next card', async () => {
+    const route = { provider: 'p-remember', model: 'm-remember' }
+    await generateDshCopy(scriptedLlm([{ throw: 'UNSUPPORTED_REASONING_EFFORT: nope' }, [...GOOD, DONE]]), route, FACTS)
+    const llm = scriptedLlm([[...GOOD, DONE]])
+    const result = await generateDshCopy(llm, route, FACTS)
+    assert.equal(result.ok, true)
+    assert.equal(llm.calls, 1)
+    assert.equal(llm.bodies[0].reasoningEffort, undefined)
   })
 }

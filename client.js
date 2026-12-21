@@ -2791,7 +2791,7 @@ window.__ModuleLoader__.load({
       shareCopyAiUnavailable: { zh: "暂不可用", en: "Unavailable" },
       shareCopyAiLoading: { zh: "正在读取模型配置…", en: "Reading model settings…" },
       shareCopyAiTimeout: { zh: "生成超时，稍后再试。", en: "Generation timed out. Try again." },
-      shareCopyAiBadOutput: { zh: "模型返回的文案不合规，请重试。", en: "The model returned copy that did not fit. Try again." },
+      shareCopyAiBadOutput: { zh: "模型这次写的内容没法用，已保留原文案，可以再试一次。", en: "The model wrote something this card cannot use; your copy was kept. Try again." },
       shareCopyAiEmpty: { zh: "模型这次没有写出内容（输出被截断），请重试。", en: "The model wrote nothing this time (its answer was cut off). Try again." },
       shareCopyAiBanned: { zh: "模型写的文案里有违禁词「{term}」，已保留原文案。", en: "The model used a banned term “{term}”; your copy was kept." },
       shareCopyAiFailed: { zh: "生成失败：{msg}", en: "Generation failed: {msg}" },
@@ -2829,11 +2829,11 @@ window.__ModuleLoader__.load({
       shareCopyAiRetryProgress: { zh: "正在重试 {done}/{total}", en: "Retrying {done}/{total}" },
       shareCopyEmptyTitle: { zh: "还没有选插件", en: "No plugins picked" },
       shareCopyEmptyHint: { zh: "在下面勾选要放进分享的插件，钩子和推广理由会显示在这里。", en: "Pick plugins below; their hooks and reasons will show here." },
-      shareCopyFailedBadKept: { zh: "模型返回内容不合规，未写入；原文案已保留。", en: "The model returned copy that did not fit; nothing was written and your copy is unchanged." },
-      shareCopyFailedBadTemplate: { zh: "模型返回内容不合规，未写入；这张仍用模板文案。", en: "The model returned copy that did not fit; this card still uses the template." },
+      shareCopyFailedBadKept: { zh: "模型这次写的内容没法用，已保留原文案。", en: "The model wrote something this card cannot use; your copy is unchanged." },
+      shareCopyFailedBadTemplate: { zh: "模型这次写的内容没法用，这张仍用模板文案。", en: "The model wrote something this card cannot use; this card still uses the template." },
       shareCopyBatchFailedTitle: { zh: "{n} 张卡的文案没有通过校验", en: "{n} cards did not pass validation" },
-      shareCopyBatchFailedBad: { zh: "{names}返回内容不合规，已保留原文案；另外 {ok} 张已写入。", en: "{names} returned copy that did not fit; the previous copy was kept. {ok} others were written." },
-      shareCopyBatchFailedBadNone: { zh: "{names}返回内容不合规，已保留原文案；其余卡片未生成。", en: "{names} returned copy that did not fit; the previous copy was kept and no other card was written." },
+      shareCopyBatchFailedBad: { zh: "{names}这次写的内容没法用，已保留原文案；另外 {ok} 张已写入。", en: "{names} wrote something unusable; the previous copy was kept. {ok} others were written." },
+      shareCopyBatchFailedBadNone: { zh: "{names}这次写的内容没法用，已保留原文案；其余卡片未生成。", en: "{names} wrote something unusable; the previous copy was kept and no other card was written." },
       shareCopyBatchFailedOther: { zh: "{names}：{msg} 另外 {ok} 张已写入。", en: "{names}: {msg} {ok} others were written." },
       shareCopyBatchFailedOtherNone: { zh: "{names}：{msg} 其余卡片未生成。", en: "{names}: {msg} No other card was written." },
       shareCopyBatchOkTitle: { zh: "失败项已补齐", en: "Failed cards fixed" },
@@ -6023,12 +6023,32 @@ window.__ModuleLoader__.load({
       if (typeof entry.packageName === "string" && entry.packageName !== "") {
         return entry.packageName.toLowerCase();
       }
-      const spec = entry.installSpec ?? "";
-      if (spec !== "" && !/^[a-z][a-z0-9+.-]*:/i.test(spec)) {
-        const at = spec.lastIndexOf("@");
-        return (at > 0 ? spec.slice(0, at) : spec).toLowerCase();
-      }
+      const fromSpec = npmPackageNameOf(entry.installSpec);
+      if (fromSpec !== "") return fromSpec;
       return entry.alias.startsWith("@") ? entry.alias.toLowerCase() : "";
+    }
+    function displayNameOfEntry(entry) {
+      if (entry.rankOnly === true) {
+        return displayNameOfRankRow({
+          title: entry.displayName,
+          name: entry.name,
+          installSpec: entry.installSpec
+        });
+      }
+      const packageName = packageNameOfEntry(entry);
+      if (packageName !== "") return packageName;
+      return entry.displayName || entry.name || entry.alias;
+    }
+    function npmPackageNameOf(spec) {
+      if (typeof spec !== "string" || spec === "") return "";
+      if (/^[a-z][a-z0-9+.-]*:/i.test(spec)) return "";
+      const at = spec.lastIndexOf("@");
+      return (at > 0 ? spec.slice(0, at) : spec).toLowerCase();
+    }
+    function displayNameOfRankRow(row) {
+      const packageName = npmPackageNameOf(row.installSpec);
+      if (packageName !== "") return packageName;
+      return row.title !== "" ? row.title : row.name;
     }
 
     // src/plugin/data.ts
@@ -7178,7 +7198,7 @@ window.__ModuleLoader__.load({
         if (text === "") return plain;
         return plain.filter(({ entry }) => {
           const summary = entry.summary?.text ?? "";
-          const haystack = `${entry.displayName} ${entry.name} ${entry.alias} ${entry.description} ${summary}`.toLowerCase();
+          const haystack = `${entry.displayName} ${entry.name} ${entry.alias} ${packageNameOfEntry(entry)} ${entry.description} ${summary}`.toLowerCase();
           return haystack.includes(text);
         });
       }, [needle, plain]);
@@ -7391,7 +7411,7 @@ window.__ModuleLoader__.load({
               /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsh-market-next__bundle-tile", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(IconPackage, { size: 16, strokeWidth: 1.7 }) }),
               /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsh-market-next__bundle-identity", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "dsh-market-next__bundle-title", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsh-market-next__bundle-name", children: entry.displayName || entry.alias || entry.name }),
+                  /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "dsh-market-next__bundle-name", children: displayNameOfEntry(entry) }),
                   version !== null && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { className: "dsh-market-next__version", children: [
                     "v",
                     version
@@ -7509,7 +7529,7 @@ window.__ModuleLoader__.load({
       return [owner, domain].filter((part) => part !== "").join(" · ");
     }
     function nameOf(entry) {
-      return entry.displayName || entry.name || entry.alias;
+      return displayNameOfEntry(entry);
     }
     function isEcosystem(entry) {
       return entry.kind === "ecosystem-app" || entry.kind === "ecosystem-plugin" || /ecosystem/i.test(entry.levelLabel);
@@ -8439,7 +8459,7 @@ window.__ModuleLoader__.load({
         });
         if (sort === "stars") list.sort((a, b) => b.stars - a.stars);
         else if (sort === "name") {
-          list.sort((a, b) => (a.displayName || a.name).localeCompare(b.displayName || b.name));
+          list.sort((a, b) => displayNameOfEntry(a).localeCompare(displayNameOfEntry(b)));
         } else {
           list.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
         }
@@ -10494,7 +10514,7 @@ window.__ModuleLoader__.load({
     function factsFromEntry(entry) {
       return {
         name: entry.packageName || entry.name || entry.alias || entry.id,
-        displayName: entry.displayName || entry.name || entry.alias || entry.id,
+        displayName: displayNameOfEntry(entry) || entry.id,
         author: entry.author ?? "",
         description: entry.description ?? "",
         categories: Array.isArray(entry.topics) ? entry.topics.slice(0, 8).map(String) : [],
@@ -14266,7 +14286,7 @@ window.__ModuleLoader__.load({
             PluginAvatar,
             {
               id: entry.id,
-              name: entry.displayName || entry.name,
+              name: displayNameOfEntry(entry),
               alias: entry.alias,
               owner: entry.avatarOwner,
               size: 48
@@ -14274,7 +14294,7 @@ window.__ModuleLoader__.load({
           ) }),
           /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "dsh-market-next__detail-head-main", children: [
             /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "dsh-market-next__detail-title-row", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("h2", { className: "dsh-market-next__detail-title", children: entry.displayName || entry.name || entry.alias }),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("h2", { className: "dsh-market-next__detail-title", children: displayNameOfEntry(entry) }),
               entry.source !== null && /^https?:/.test(entry.source) && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
                 "a",
                 {
@@ -14511,7 +14531,7 @@ window.__ModuleLoader__.load({
               ToggleSwitch,
               {
                 checked: running,
-                label: running ? t("disableAction", { name: entry.displayName || entry.name || entry.alias }) : t("enableAction", { name: entry.displayName || entry.name || entry.alias }),
+                label: running ? t("disableAction", { name: displayNameOfEntry(entry) }) : t("enableAction", { name: displayNameOfEntry(entry) }),
                 title: readOnly ? t("managedByConfig") : running ? t("disable") : t("enable"),
                 disabled: working || readOnly,
                 onChange: (next) => onToggleEnabled(next)
@@ -14974,7 +14994,7 @@ window.__ModuleLoader__.load({
       onOpen,
       onInstall
     }) {
-      const title = entry.title !== "" ? entry.title : entry.name;
+      const title = displayNameOfRankRow(entry);
       const shown = entry.boardRank ?? entry.rank;
       const exactTotal = entry.category === "npm-total" && typeof entry.downloadsTotal === "number" ? entry.downloadsTotal : null;
       const cumulative = exactTotal === null ? cumulativeBucket(entry, labels) : null;
@@ -15601,7 +15621,7 @@ window.__ModuleLoader__.load({
       if (typeof uuid === "string") return uuid;
       return `mkt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
     }
-    function npmPackageNameOf(spec) {
+    function npmPackageNameOf2(spec) {
       if (/^(github:|https?:|git\+|git@|link:|file:|\.)/i.test(spec)) return null;
       if (spec.startsWith("@")) {
         const slash = spec.indexOf("/");
@@ -15979,7 +15999,7 @@ window.__ModuleLoader__.load({
         if (entry.installSpec === null) return;
         setInstallAccel({ registry: settings.registry, proxy: settings.proxy });
         subjectRef.current = {
-          title: entry.displayName || entry.name || entry.alias,
+          title: nameOf(entry),
           description: blurbOf(entry).text,
           version: versionOf(entry.install ?? entry.installSpec),
           spec: entry.installSpec,
@@ -15987,7 +16007,7 @@ window.__ModuleLoader__.load({
         };
         setConfirm({
           kind: "install",
-          title: entry.name || entry.alias,
+          title: nameOf(entry),
           spec: entry.installSpec,
           risk: entry.riskLevel,
           health: entry.healthStatus,
@@ -16000,7 +16020,7 @@ window.__ModuleLoader__.load({
         if (typeof spec !== "string" || spec === "") return;
         setInstallAccel({ registry: settings.registry, proxy: settings.proxy });
         subjectRef.current = {
-          title: rankEntry.title !== "" ? rankEntry.title : rankEntry.name,
+          title: displayNameOfRankRow(rankEntry),
           description: blurbOf(rankEntry).text,
           version: versionOf(spec),
           spec,
@@ -16008,7 +16028,7 @@ window.__ModuleLoader__.load({
         };
         setConfirm({
           kind: "install",
-          title: rankEntry.name,
+          title: displayNameOfRankRow(rankEntry),
           spec,
           risk: rankEntry.riskLevel ?? "unknown",
           health: rankEntry.healthStatus ?? "ok",
@@ -16105,7 +16125,7 @@ window.__ModuleLoader__.load({
             if (failed) {
               reportInstall({
                 spec: target,
-                name: result.bundle ?? packageName ?? npmPackageNameOf(target),
+                name: result.bundle ?? packageName ?? npmPackageNameOf2(target),
                 ok: false,
                 // The Host truncates this and turns the home directory into `~`.
                 error: result.error?.diagnostic ?? result.error?.code ?? result.application
@@ -16113,7 +16133,7 @@ window.__ModuleLoader__.load({
             } else if (result.application !== "cancelled") {
               reportInstall({
                 spec: target,
-                name: result.bundle ?? packageName ?? npmPackageNameOf(target),
+                name: result.bundle ?? packageName ?? npmPackageNameOf2(target),
                 ok: true,
                 // v2: only the installed copy's version may vote; the spec's target is
                 // not a substitute, so a missing observation is reported as unknown.
@@ -16121,7 +16141,7 @@ window.__ModuleLoader__.load({
               });
             }
             if (!failed && result.application !== "cancelled") {
-              const probeName = packageName ?? result.bundle ?? npmPackageNameOf(target);
+              const probeName = packageName ?? result.bundle ?? npmPackageNameOf2(target);
               if (probeName !== null && probeName !== "") {
                 const probe = await probeInstalled(controller, probeName);
                 patchRun(requestId, { probe });
@@ -16135,7 +16155,7 @@ window.__ModuleLoader__.load({
             patchRun(requestId, { phase: "failed", error: message, cancelling: false });
             reportInstall({
               spec: target,
-              name: packageName ?? npmPackageNameOf(target),
+              name: packageName ?? npmPackageNameOf2(target),
               ok: false,
               error: message
             });
@@ -16964,7 +16984,7 @@ window.__ModuleLoader__.load({
                 className: "dsh-market-next__detail-sheet",
                 role: "dialog",
                 "aria-modal": "true",
-                "aria-label": detailEntry.displayName || detailEntry.name || detailEntry.alias,
+                "aria-label": nameOf(detailEntry),
                 onClick: (event) => event.stopPropagation(),
                 children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
                   DetailView,
