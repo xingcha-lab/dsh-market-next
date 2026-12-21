@@ -4619,61 +4619,6 @@
   color: var(--dshm-text-3);
 }
 
-.dsh-market-next--app .dsm-acc-connect{
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  max-width: 880px;
-  padding: 9px 12px;
-  border: 1px solid var(--dshm-line);
-  border-radius: var(--dshm-r-md);
-  background: var(--dshm-surface-2);
-  font-size: 11.5px;
-  color: var(--dshm-text-3);
-}
-
-.dsh-market-next--app .dsm-acc-connect-label{
-  font-weight: 500;
-  color: var(--dshm-text-2);
-}
-
-.dsh-market-next--app .dsm-acc-connect-tag{
-  display: inline-flex;
-  align-items: center;
-  height: 17px;
-  padding: 0 6px;
-  border: 1px solid var(--dshm-badge-ok-border);
-  border-radius: 4px;
-  background: var(--dshm-success-soft);
-  color: var(--dshm-success);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-}
-
-.dsh-market-next--app .dsm-acc-connect-tag.is-warn{
-  border-color: var(--dshm-badge-warn-border);
-  background: var(--dshm-warn-soft);
-  color: var(--dshm-warn);
-}
-
-.dsh-market-next--app .dsm-acc-connect-url{
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--dshm-mono);
-  font-size: 11px;
-  color: var(--dshm-text-2);
-}
-
-.dsh-market-next--app .dsm-acc-connect-hint{
-  margin-left: auto;
-  font-size: 10.5px;
-  color: var(--dshm-text-3);
-}
-
 .dsh-market-next--app .dsm-acc-band{
   display: flex;
   align-items: center;
@@ -5521,9 +5466,6 @@
     }
   .dsh-market-next--app .dsm-acc-band{
       flex-wrap: wrap;
-    }
-  .dsh-market-next--app .dsm-acc-connect-hint{
-      margin-left: 0;
     }
   .dsh-market-next--app .dsm-acc-sync-head{
       flex-direction: column;

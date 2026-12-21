@@ -227,24 +227,16 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
   const cloudMismatch = account.sessionBaseUrl !== null && account.sessionBaseUrl !== cloudBase.url
 
   /**
-   * The cloud address, now a single quiet line under the plate.
-   *
-   * It still names where every request goes and still raises the three states that need a
-   * decision (an unencrypted host, a stored value that was unusable, a session minted
-   * somewhere else); it simply no longer takes the first screen to do it. The copy never
-   * echoes a typed value, so a mistyped address cannot come back as a log line or a stray
-   * token (AC-6/AC-8).
+   * The cloud address as a status line is gone — the reader does not want that display, and
+   * the address still appears in the sign-in plate's footer. What stays are the three states
+   * that need a decision (an unencrypted host, a stored value that was unusable, a session
+   * minted somewhere else). The copy never echoes a typed value, so a mistyped address cannot
+   * come back as a log line or a stray token (AC-6/AC-8).
    */
-  const renderBase = () => (
+  const baseWarning = cloudBase.source === 'invalid' || cloudInfo.insecure || cloudMismatch
+
+  const renderBaseWarnings = () => (
     <>
-      <div className="dsm-acc-connect" id="dsm-acc-base">
-        <span className="dsm-acc-connect-label">{t(ACC.connectLabel)}</span>
-        <span className={'dsm-acc-connect-tag' + (cloudInfo.official ? '' : ' is-warn')}>
-          {cloudInfo.official ? t(ACC.baseOfficial) : t(ACC.baseCustom)}
-        </span>
-        <code className="dsm-acc-connect-url">{cloudBase.url}</code>
-        <span className="dsm-acc-connect-hint">{t(ACC.baseHint)}</span>
-      </div>
       {cloudBase.source === 'invalid' && (
         <p className="dsm-acc-note dsm-acc-note--warn" role="status">
           <IconWarning size={13} strokeWidth={1.6} /> {t(ACC.baseInvalidStored)}
@@ -797,7 +789,7 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
         )}
       </header>
 
-      {account.phase !== 'loading' && renderBase()}
+      {account.phase !== 'loading' && baseWarning && renderBaseWarnings()}
 
       {account.phase === 'loading' && (
         <p className="dsm-acc-hint" role="status">

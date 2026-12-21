@@ -411,6 +411,27 @@ if (!/import\s*\{[^}]*\binstallCommandOf\b[^}]*\}\s*from\s*['"][^'"]*install-com
   fail('account page imports installCommandOf but never calls it')
 } else ok('account page copies the shared install command')
 
+// The cloud-address status row was removed on request (2026-12-21): the address already
+// appears in the sign-in plate's footer, and the row only repeated it. Pin the removal so
+// a refactor cannot quietly bring the banner back, while the three states that still need
+// a decision keep their copy.
+if (/dsm-acc-connect/.test(accountPage)) {
+  fail('account page renders the removed cloud-address status row (dsm-acc-connect) again')
+} else if (
+  !/ACC\.baseInvalidStored/.test(accountPage) ||
+  !/ACC\.baseInsecure/.test(accountPage) ||
+  !/ACC\.baseMismatch/.test(accountPage)
+) {
+  fail('account page dropped a base-address warning (invalid stored / insecure / mismatch)')
+} else ok('account page shows the base-address warnings without the removed status row')
+
+// The shipped artifact is what the reader actually sees, so pin the bundle too: a stale
+// client.js would keep painting the row after the source dropped it.
+const shippedBundle = readFileSync(path.join(root, 'client.js'), 'utf8')
+if (shippedBundle.includes('更换后需要重新登录') || shippedBundle.includes('dsm-acc-connect')) {
+  fail('the built bundle still carries the removed cloud-address row — rebuild client.js')
+} else ok('the built bundle carries no cloud-address status row')
+
 assertSingleAssemblyPoint()
 
 // D-QA2-03 / AC-15: a toggle with no call site is a dead switch. Scan the whole

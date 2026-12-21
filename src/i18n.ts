@@ -1240,7 +1240,6 @@ const DICT: Record<string, Entry> = {
   accBaseInsecure: { zh: '这个地址没有使用 HTTPS。', en: 'This address does not use HTTPS.' },
   accBaseInvalidStored: { zh: '已保存的地址无效，请重新填写。', en: 'The saved address is invalid; enter it again.' },
   accBaseMismatch: { zh: '该地址不是 DSH 云服务。', en: 'This address is not a DSH cloud service.' },
-  accBaseHint: { zh: '更换后需要重新登录。', en: 'You will sign in again after switching.' },
   shareListTitle: { zh: '分享链接', en: 'Share links' },
   shareListLead: { zh: '把一份插件清单冻结成链接，分享给朋友。', en: 'Freeze a plugin list into a link and share it.' },
   shareCreate: { zh: '新建分享', en: 'New share' },

@@ -162,7 +162,6 @@ export const ACC = {
   baseInsecure: 'accBaseInsecure',
   baseInvalidStored: 'accBaseInvalidStored',
   baseMismatch: 'accBaseMismatch',
-  baseHint: 'accBaseHint',
   // the multi-link share list (r5): one row card per frozen snapshot, plus the five
   // decisions it can ask for. Names are deliberately section-prefixed so they cannot
   // collide with the single-link keys above while both remain in the map.
