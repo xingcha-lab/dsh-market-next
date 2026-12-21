@@ -25,7 +25,7 @@ import {
   type ShareRow,
 } from '../api/cloud-types.js'
 import { apiGet } from '../api/client.js'
-import { generateHostAiCopy, hostErrorCode, readHostAiStatus, type HostAiStatus } from '../api/local-account.js'
+import { generateHostAiCopyStream, hostErrorCode, readHostAiStatus, type HostAiStatus } from '../api/local-account.js'
 import type { MarketEntry } from '../api/types.js'
 import {
   capCopyText,
@@ -883,6 +883,14 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   const [aiError, setAiError] = useState<string | null>(null)
   const [aiNote, setAiNote] = useState<string | null>(null)
   const [failures, setFailures] = useState<Record<string, CopyFailure>>({})
+  /*
+   * Copy the model is still writing. It is kept apart from `copy` so a half-written hook
+   * never becomes the user's draft: it is only shown while that card is generating, and
+   * only the finished pair is committed.
+   */
+  const [live, setLive] = useState<Record<string, { hook: string; reason: string }>>({})
+  /** The card whose request is in flight, whether it came from its own button or a batch. */
+  const [activeName, setActiveName] = useState<string | null>(null)
   const [notice, setNotice] = useState<CopyNotice | null>(null)
   const [batch, setBatch] = useState<{ total: number; done: number; retrying: boolean } | null>(null)
   const [stopping, setStopping] = useState(false)
@@ -1042,15 +1050,34 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     setAiNote(null)
   }
 
+  /** Drop the streaming preview of one card once its request is over. */
+  const clearLive = (name: string): void => {
+    setLive((previous) => {
+      if (previous[name] === undefined) return previous
+      const next = { ...previous }
+      delete next[name]
+      return next
+    })
+  }
+
   /** One model request, shared by the per-card button, the batch run and its retries. */
   const requestCopy = async (
     name: string,
   ): Promise<{ ok: true; model: string } | { ok: false; message: string; bad: boolean }> => {
     if (aiEngine === null) return { ok: false, message: t(ACC.copyAiNoKey), bad: false }
+    clearLive(name)
+    setActiveName(name)
     try {
-      const result = await generateHostAiCopy(
+      /*
+       * The streaming route fills the two fields while the model writes them, so a slow
+       * answer is visible instead of a spinner; only the finished pair is committed.
+       */
+      const onPartial = (partial: { hook: string; reason: string }): void => {
+        setLive((previous) => ({ ...previous, [name]: partial }))
+      }
+      const result = await generateHostAiCopyStream(
         factsOfName(name),
-        aiEngine === 'dsh' ? { engine: 'dsh', consent: true } : { engine: 'custom' },
+        aiEngine === 'dsh' ? { engine: 'dsh', consent: true, onPartial } : { engine: 'custom', onPartial },
       )
       setCopy((previous) => ({
         ...previous,
@@ -1061,8 +1088,12 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
         },
       }))
       forgetFailure(name)
+      clearLive(name)
+      setActiveName(null)
       return { ok: true, model: result.model }
     } catch (error) {
+      clearLive(name)
+      setActiveName(null)
       const failure = hostErrorCode(error)
       return {
         ok: false,
@@ -1546,7 +1577,19 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                     : failure.bad
                       ? t(draft === undefined ? ACC.copyAiBadTemplate : ACC.copyAiBadKept)
                       : failure.message
-                  const generating = aiBusyName === name
+                  const generating = aiBusyName === name || activeName === name
+                  /*
+                   * While the model writes, its half-finished text takes the fields: that is
+                   * the only way a slow answer reads as progress instead of a frozen spinner.
+                   * The stored draft comes back untouched if the request fails.
+                   */
+                  const streaming = generating ? live[name] : undefined
+                  const hookValue = streaming !== undefined && streaming.hook !== ''
+                    ? capCopyText(streaming.hook, MAX_SHARE_HOOK)
+                    : draft?.hook ?? ''
+                  const reasonValue = streaming !== undefined && streaming.reason !== ''
+                    ? capCopyText(streaming.reason, MAX_SHARE_REASON)
+                    : draft?.reason ?? ''
                   return (
                     <li
                       key={name}
@@ -1605,11 +1648,11 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                         <label className="dsm-share-pfield">
                           <span className="dsm-share-pflabel">
                             <span>{t(ACC.copyHookLabelShort)}</span>
-                            <span className="dsm-share-pfcount">{copyLengthOf(draft?.hook ?? '')}/{MAX_SHARE_HOOK}</span>
+                            <span className="dsm-share-pfcount">{copyLengthOf(hookValue)}/{MAX_SHARE_HOOK}</span>
                           </span>
                           <input
                             className="dsm-share-pinput"
-                            value={draft?.hook ?? ''}
+                            value={hookValue}
                             placeholder={template.hook}
                             disabled={busy}
                             readOnly={generating}
@@ -1621,12 +1664,12 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                         <label className="dsm-share-pfield">
                           <span className="dsm-share-pflabel">
                             <span>{t(ACC.copyReasonLabelShort)}</span>
-                            <span className="dsm-share-pfcount">{copyLengthOf(draft?.reason ?? '')}/{MAX_SHARE_REASON}</span>
+                            <span className="dsm-share-pfcount">{copyLengthOf(reasonValue)}/{MAX_SHARE_REASON}</span>
                           </span>
                           <textarea
                             className="dsm-share-parea"
                             rows={2}
-                            value={draft?.reason ?? ''}
+                            value={reasonValue}
                             placeholder={template.reason}
                             disabled={busy}
                             readOnly={generating}

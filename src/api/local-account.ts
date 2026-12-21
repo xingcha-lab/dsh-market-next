@@ -297,3 +297,109 @@ export function generateHostAiCopy(plugin: ShareCopyFacts, options: HostAiGenera
   const body = dsh ? { plugin, source: 'dsh', consent: options.consent === true } : { plugin }
   return call<HostAiCopy>('/ai/generate', { method: 'POST', body: JSON.stringify(body) })
 }
+/** One live update from the streaming copy route. */
+export interface HostAiCopyPartial {
+  hook: string
+  reason: string
+}
+
+/** One event of the copy stream, before it is narrowed. */
+interface CopyStreamEvent {
+  type?: unknown
+  hook?: unknown
+  reason?: unknown
+  data?: unknown
+  status?: unknown
+  code?: unknown
+  error?: unknown
+}
+
+function textField(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}
+
+/**
+ * Ask the Host for one plugin's copy while the model writes it.
+ *
+ * The stream is the same request as the one-shot route, so a Host that does not know the
+ * streaming path answers 404 (or a proxy turns the body back into one JSON envelope): both
+ * cases fall back to the envelope, which keeps the result identical and only loses the
+ * live updates.
+ *
+ * @param plugin - sanitized plugin facts.
+ * @param options - engine, consent, abort signal, and the live update callback.
+ * @returns the final copy.
+ */
+export async function generateHostAiCopyStream(
+  plugin: ShareCopyFacts,
+  options: HostAiGenerateOptions & { onPartial?: (partial: HostAiCopyPartial) => void; signal?: AbortSignal } = {},
+): Promise<HostAiCopy> {
+  const dsh = options.engine === 'dsh'
+  const body = dsh ? { plugin, source: 'dsh', consent: options.consent === true } : { plugin }
+  const init: RequestInit = {
+    method: 'POST',
+    headers: { accept: 'text/event-stream', 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+    cache: 'no-store',
+  }
+  if (options.signal !== undefined) init.signal = options.signal
+  const response = await fetch(apiUrl('/account/ai/generate/stream'), init)
+  // A Host older than this route answers 404, and the panel can be new before the Host
+  // is: host code only loads when DSH restarts, while this bundle reloads on refresh.
+  // The one-shot route takes the same body and returns the same copy, so falling back
+  // keeps generation working across that window; only the live updates are lost, which
+  // is exactly what such a Host could never have sent.
+  if (response.status === 404) return generateHostAiCopy(plugin, options)
+  if ((response.headers.get('content-type') ?? '').includes('text/event-stream') === false || response.body === null) {
+    const payload = await response.json().catch(() => null)
+    const envelope = payload as { ok?: boolean; data?: HostAiCopy; error?: string; code?: string } | null
+    if (!response.ok || envelope === null || envelope.ok !== true) {
+      const reason = envelope !== null && typeof envelope.error === 'string' ? envelope.error : 'copy stream failed with ' + String(response.status)
+      const code = envelope !== null && typeof envelope.code === 'string' ? envelope.code : 'host-call-failed'
+      throw new HostCallError(reason, code, response.status)
+    }
+    return envelope.data as HostAiCopy
+  }
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let finished: HostAiCopy | null = null
+  let failure: HostCallError | null = null
+  const consume = (chunk: string): void => {
+    for (const line of chunk.split('\n')) {
+      if (!line.startsWith('data:')) continue
+      let event: CopyStreamEvent | null = null
+      try {
+        event = JSON.parse(line.slice(5).trim()) as CopyStreamEvent
+      } catch {
+        continue
+      }
+      if (event === null || typeof event !== 'object') continue
+      if (event.type === 'partial') {
+        if (options.onPartial !== undefined) options.onPartial({ hook: textField(event.hook), reason: textField(event.reason) })
+      } else if (event.type === 'done') {
+        finished = event.data as HostAiCopy
+      } else if (event.type === 'error') {
+        const status = typeof event.status === 'number' ? event.status : 502
+        failure = new HostCallError(textField(event.error) || 'copy stream failed', textField(event.code) || 'host-call-failed', status)
+      }
+    }
+  }
+  for (;;) {
+    const { value, done } = await reader.read()
+    buffer += decoder.decode(value, { stream: true })
+    let boundary = buffer.indexOf('\n\n')
+    while (boundary >= 0) {
+      const chunk = buffer.slice(0, boundary)
+      buffer = buffer.slice(boundary + 2)
+      consume(chunk)
+      boundary = buffer.indexOf('\n\n')
+    }
+    if (done) break
+  }
+  buffer += decoder.decode()
+  if (buffer.trim() !== '') consume(buffer)
+  if (failure !== null) throw failure
+  if (finished === null) throw new HostCallError('copy stream ended without a result', 'ai-bad-output', 502)
+  return finished
+}

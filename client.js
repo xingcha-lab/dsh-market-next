@@ -5328,6 +5328,74 @@ window.__ModuleLoader__.load({
       const body = dsh ? { plugin, source: "dsh", consent: options.consent === true } : { plugin };
       return call("/ai/generate", { method: "POST", body: JSON.stringify(body) });
     }
+    function textField(value) {
+      return typeof value === "string" ? value : "";
+    }
+    async function generateHostAiCopyStream(plugin, options = {}) {
+      const dsh = options.engine === "dsh";
+      const body = dsh ? { plugin, source: "dsh", consent: options.consent === true } : { plugin };
+      const init = {
+        method: "POST",
+        headers: { accept: "text/event-stream", "content-type": "application/json" },
+        body: JSON.stringify(body),
+        cache: "no-store"
+      };
+      if (options.signal !== void 0) init.signal = options.signal;
+      const response = await fetch(apiUrl("/account/ai/generate/stream"), init);
+      if (response.status === 404) return generateHostAiCopy(plugin, options);
+      if ((response.headers.get("content-type") ?? "").includes("text/event-stream") === false || response.body === null) {
+        const payload = await response.json().catch(() => null);
+        const envelope = payload;
+        if (!response.ok || envelope === null || envelope.ok !== true) {
+          const reason = envelope !== null && typeof envelope.error === "string" ? envelope.error : "copy stream failed with " + String(response.status);
+          const code = envelope !== null && typeof envelope.code === "string" ? envelope.code : "host-call-failed";
+          throw new HostCallError(reason, code, response.status);
+        }
+        return envelope.data;
+      }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let finished = null;
+      let failure = null;
+      const consume = (chunk) => {
+        for (const line of chunk.split("\n")) {
+          if (!line.startsWith("data:")) continue;
+          let event = null;
+          try {
+            event = JSON.parse(line.slice(5).trim());
+          } catch {
+            continue;
+          }
+          if (event === null || typeof event !== "object") continue;
+          if (event.type === "partial") {
+            if (options.onPartial !== void 0) options.onPartial({ hook: textField(event.hook), reason: textField(event.reason) });
+          } else if (event.type === "done") {
+            finished = event.data;
+          } else if (event.type === "error") {
+            const status = typeof event.status === "number" ? event.status : 502;
+            failure = new HostCallError(textField(event.error) || "copy stream failed", textField(event.code) || "host-call-failed", status);
+          }
+        }
+      };
+      for (; ; ) {
+        const { value, done } = await reader.read();
+        buffer += decoder.decode(value, { stream: true });
+        let boundary = buffer.indexOf("\n\n");
+        while (boundary >= 0) {
+          const chunk = buffer.slice(0, boundary);
+          buffer = buffer.slice(boundary + 2);
+          consume(chunk);
+          boundary = buffer.indexOf("\n\n");
+        }
+        if (done) break;
+      }
+      buffer += decoder.decode();
+      if (buffer.trim() !== "") consume(buffer);
+      if (failure !== null) throw failure;
+      if (finished === null) throw new HostCallError("copy stream ended without a result", "ai-bad-output", 502);
+      return finished;
+    }
 
     // src/api/cloud-base.ts
     var DEFAULT_CLOUD_BASE_URL = "https://www.dsh.so/api/v1";
@@ -12374,6 +12442,8 @@ window.__ModuleLoader__.load({
       const [aiError, setAiError] = (0, import_react20.useState)(null);
       const [aiNote, setAiNote] = (0, import_react20.useState)(null);
       const [failures, setFailures] = (0, import_react20.useState)({});
+      const [live, setLive] = (0, import_react20.useState)({});
+      const [activeName, setActiveName] = (0, import_react20.useState)(null);
       const [notice, setNotice] = (0, import_react20.useState)(null);
       const [batch, setBatch] = (0, import_react20.useState)(null);
       const [stopping, setStopping] = (0, import_react20.useState)(false);
@@ -12516,12 +12586,25 @@ window.__ModuleLoader__.load({
         forgetFailure(name);
         setAiNote(null);
       };
+      const clearLive = (name) => {
+        setLive((previous) => {
+          if (previous[name] === void 0) return previous;
+          const next = { ...previous };
+          delete next[name];
+          return next;
+        });
+      };
       const requestCopy = async (name) => {
         if (aiEngine === null) return { ok: false, message: t(ACC.copyAiNoKey), bad: false };
+        clearLive(name);
+        setActiveName(name);
         try {
-          const result = await generateHostAiCopy(
+          const onPartial = (partial) => {
+            setLive((previous) => ({ ...previous, [name]: partial }));
+          };
+          const result = await generateHostAiCopyStream(
             factsOfName(name),
-            aiEngine === "dsh" ? { engine: "dsh", consent: true } : { engine: "custom" }
+            aiEngine === "dsh" ? { engine: "dsh", consent: true, onPartial } : { engine: "custom", onPartial }
           );
           setCopy((previous) => ({
             ...previous,
@@ -12532,8 +12615,12 @@ window.__ModuleLoader__.load({
             }
           }));
           forgetFailure(name);
+          clearLive(name);
+          setActiveName(null);
           return { ok: true, model: result.model };
         } catch (error) {
+          clearLive(name);
+          setActiveName(null);
           const failure = hostErrorCode(error);
           return {
             ok: false,
@@ -12953,7 +13040,10 @@ window.__ModuleLoader__.load({
                   const source = draft?.source ?? "template";
                   const failure = failures[name];
                   const failureText = failure === void 0 ? null : failure.bad ? t(draft === void 0 ? ACC.copyAiBadTemplate : ACC.copyAiBadKept) : failure.message;
-                  const generating = aiBusyName === name;
+                  const generating = aiBusyName === name || activeName === name;
+                  const streaming = generating ? live[name] : void 0;
+                  const hookValue = streaming !== void 0 && streaming.hook !== "" ? capCopyText(streaming.hook, MAX_SHARE_HOOK) : draft?.hook ?? "";
+                  const reasonValue = streaming !== void 0 && streaming.reason !== "" ? capCopyText(streaming.reason, MAX_SHARE_REASON) : draft?.reason ?? "";
                   return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
                     "li",
                     {
@@ -13014,7 +13104,7 @@ window.__ModuleLoader__.load({
                             /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("span", { className: "dsm-share-pflabel", children: [
                               /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { children: t(ACC.copyHookLabelShort) }),
                               /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("span", { className: "dsm-share-pfcount", children: [
-                                copyLengthOf(draft?.hook ?? ""),
+                                copyLengthOf(hookValue),
                                 "/",
                                 MAX_SHARE_HOOK
                               ] })
@@ -13023,7 +13113,7 @@ window.__ModuleLoader__.load({
                               "input",
                               {
                                 className: "dsm-share-pinput",
-                                value: draft?.hook ?? "",
+                                value: hookValue,
                                 placeholder: template.hook,
                                 disabled: busy,
                                 readOnly: generating,
@@ -13037,7 +13127,7 @@ window.__ModuleLoader__.load({
                             /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("span", { className: "dsm-share-pflabel", children: [
                               /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { children: t(ACC.copyReasonLabelShort) }),
                               /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("span", { className: "dsm-share-pfcount", children: [
-                                copyLengthOf(draft?.reason ?? ""),
+                                copyLengthOf(reasonValue),
                                 "/",
                                 MAX_SHARE_REASON
                               ] })
@@ -13047,7 +13137,7 @@ window.__ModuleLoader__.load({
                               {
                                 className: "dsm-share-parea",
                                 rows: 2,
-                                value: draft?.reason ?? "",
+                                value: reasonValue,
                                 placeholder: template.reason,
                                 disabled: busy,
                                 readOnly: generating,

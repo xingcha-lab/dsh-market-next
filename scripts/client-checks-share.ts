@@ -11,6 +11,8 @@
 import assert from 'node:assert/strict'
 
 import { CloudClient, CloudError } from '../src/api/cloud'
+import { HostCallError, generateHostAiCopyStream } from '../src/api/local-account'
+import type { ShareCopyFacts } from '../src/plugin/share-copy'
 import {
   MAX_SHARE_LINKS,
   MAX_SHARE_MANIFESTO,
@@ -68,6 +70,41 @@ function clientOf(reply: { status?: number; body?: unknown; headers?: Record<str
   const client = new CloudClient({ baseUrl: 'https://cloud.test/api/v1', fetchImpl, refresh: async () => null })
   return { client, calls }
 }
+
+/**
+ * Give `apiUrl` a base to resolve against.
+ *
+ * The copy routes build absolute URLs from `document.baseURI`, which Node does not
+ * provide. The returned function puts the global back exactly as it was, so a check can
+ * never leak a stub into the next one.
+ *
+ * @returns a restore function.
+ */
+function withDocument(): () => void {
+  const scope = globalThis as unknown as { document?: { baseURI: string } }
+  const before = scope.document
+  scope.document = { baseURI: 'http://127.0.0.1:3080/' }
+  return () => {
+    if (before === undefined) delete scope.document
+    else scope.document = before
+  }
+}
+
+/** Facts for one plugin, as the card hands them to the copy route. */
+const copyFacts: ShareCopyFacts = {
+  name: 'dsh-notes',
+  displayName: '侧栏笔记',
+  author: 'alice',
+  description: '在侧边栏写笔记，写完存在本地。',
+  categories: ['productivity'],
+  useCases: [],
+  domain: 'dev',
+  kind: 'plugin',
+  stars: 12,
+  verification: 'verified',
+  security: 'low',
+}
+
 
 /** One share row as the server answers it. */
 function rowJson(patch: Record<string, unknown> = {}): Record<string, unknown> {
@@ -472,5 +509,112 @@ export async function shareChecks(test: Runner): Promise<void> {
     })
     assert.equal(resolved?.manifesto, '这不是一堆插件\n是一套工作台')
     assert.equal(resolved?.items[0].domain, 'dev')
+  })
+
+  await test('the copy stream fills both fields while the model is still writing', async () => {
+    const restore = withDocument()
+    const original = globalThis.fetch
+    const urls: string[] = []
+    const inits: RequestInit[] = []
+    const partials: Array<{ hook: string; reason: string }> = []
+    const events = [
+      { type: 'partial', hook: '侧边栏', reason: '随手' },
+      { type: 'partial', hook: '侧边栏写笔记', reason: '随手记下，' },
+      { type: 'done', data: { hook: '侧边栏写笔记', reason: '随手记下，随时翻回。', model: 'm', source: 'ai' } },
+    ]
+    globalThis.fetch = (async (input: unknown, init: RequestInit = {}) => {
+      urls.push(String(input))
+      inits.push(init)
+      const body = events.map((event) => 'data: ' + JSON.stringify(event) + '\n\n').join('')
+      return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } })
+    }) as typeof fetch
+    try {
+      const copy = await generateHostAiCopyStream(copyFacts, {
+        engine: 'dsh',
+        consent: true,
+        onPartial: (partial) => partials.push(partial),
+      })
+      assert.equal(urls.length, 1)
+      assert.ok(urls[0].includes('/account/ai/generate/stream'), urls[0])
+      assert.equal((inits[0].headers as Record<string, string>).accept, 'text/event-stream')
+      assert.equal(JSON.parse(String(inits[0].body)).consent, true)
+      // Two updates arrive before the result: this is what makes the field fill while
+      // the model writes, instead of appearing all at once when it finishes.
+      assert.deepEqual(partials, [
+        { hook: '侧边栏', reason: '随手' },
+        { hook: '侧边栏写笔记', reason: '随手记下，' },
+      ])
+      assert.equal(copy.hook, '侧边栏写笔记')
+      assert.equal(copy.reason, '随手记下，随时翻回。')
+      assert.equal(copy.source, 'ai')
+    } finally {
+      globalThis.fetch = original
+      restore()
+    }
+  })
+
+  await test('a Host older than the streaming route still generates on the one-shot route', async () => {
+    const restore = withDocument()
+    const original = globalThis.fetch
+    const urls: string[] = []
+    let partials = 0
+    globalThis.fetch = (async (input: unknown) => {
+      const url = String(input)
+      urls.push(url)
+      if (url.includes('/account/ai/generate/stream')) {
+        return new Response(JSON.stringify({ ok: false, code: 'not-found', error: 'no such route' }), {
+          status: 404,
+          headers: { 'content-type': 'application/json' },
+        })
+      }
+      return new Response(
+        JSON.stringify({ ok: true, data: { hook: '侧边栏写笔记', reason: '随手记下。', model: 'm', source: 'ai' } }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      )
+    }) as typeof fetch
+    try {
+      // Host code reloads only when DSH restarts, while this bundle reloads on a page
+      // refresh: the two are briefly out of step, and generation must survive that.
+      const copy = await generateHostAiCopyStream(copyFacts, {
+        engine: 'dsh',
+        consent: true,
+        onPartial: () => {
+          partials += 1
+        },
+      })
+      assert.equal(urls.length, 2)
+      assert.ok(urls[0].includes('/account/ai/generate/stream'), urls[0])
+      assert.ok(urls[1].includes('/account/ai/generate?'), urls[1])
+      assert.equal(partials, 0)
+      assert.equal(copy.hook, '侧边栏写笔记')
+    } finally {
+      globalThis.fetch = original
+      restore()
+    }
+  })
+
+  await test('a stream that ends in an error is a typed failure the card can retry', async () => {
+    const restore = withDocument()
+    const original = globalThis.fetch
+    globalThis.fetch = (async () => {
+      const body =
+        'data: {"type":"partial","hook":"侧边栏","reason":"随手"}\n\n' +
+        'data: {"type":"error","status":502,"code":"ai-bad-output","error":"模型返回的文案不合规"}\n\n'
+      return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } })
+    }) as typeof fetch
+    try {
+      await assert.rejects(
+        () => generateHostAiCopyStream(copyFacts, { engine: 'dsh', consent: true }),
+        (error: unknown) => {
+          assert.ok(error instanceof HostCallError)
+          assert.equal(error.code, 'ai-bad-output')
+          assert.equal(error.status, 502)
+          return true
+        },
+      )
+    } finally {
+      globalThis.fetch = original
+      restore()
+    }
   })
 }

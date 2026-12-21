@@ -171,6 +171,155 @@ function contentText(content) {
 }
 
 /**
+ * Collapse whitespace and cut a value to a code-point budget.
+ *
+ * @param {unknown} value - model text.
+ * @param {number} limit - maximum code points.
+ * @returns {string} the trimmed text.
+ */
+function tidyText(value, limit) {
+  const text = typeof value === 'string' ? value : ''
+  const collapsed = text.split(/[\s\u3000]+/u).filter((part) => part !== '').join(' ')
+  return Array.from(collapsed).slice(0, limit).join('')
+}
+
+/**
+ * Read a model-written card title as a title: no quotes, no trailing full stop.
+ *
+ * @param {unknown} value - model hook.
+ * @returns {string} the title.
+ */
+function tidyHook(value) {
+  let text = tidyText(value, AI_MAX_HOOK)
+  /*
+   * Models wrap a title in quotes and end it with a full stop, and the two can appear in
+   * either order, so both ends are peeled until nothing more comes off.
+   */
+  for (;;) {
+    const next = text
+      .replace(/^[\s"'“”‘’「『（(【[]+/u, '')
+      .replace(/[\s"'“”‘’」』）)】\]。．.！!？?，,、；;：:]+$/u, '')
+    if (next === text) break
+    text = next
+  }
+  return text
+}
+
+/**
+ * Read a model-written reason, dropping a comma left dangling by the cut.
+ *
+ * @param {unknown} value - model reason.
+ * @returns {string} the reason.
+ */
+function tidyReason(value) {
+  const text = tidyText(value, AI_MAX_REASON)
+  return text.replace(/[，,、；;：:]+$/u, '').trim()
+}
+
+/**
+ * Turn whatever the model returned into usable copy.
+ *
+ * The two caps are a design bound, not a reason to reject: a model that overshoots by a
+ * character or two gets its text cut to the caps the share snapshot already enforces.
+ * Discarding the whole card over that would make the user retry for no gain, and the
+ * panel would show a failure the user cannot act on.
+ *
+ * @param {unknown} rawHook - model hook.
+ * @param {unknown} rawReason - model reason.
+ * @returns {{hook: string, reason: string}|null} normalized copy, or null when unusable.
+ */
+export function normalizeAiCopy(rawHook, rawReason) {
+  const hook = tidyHook(rawHook)
+  const reason = tidyReason(rawReason)
+  if (Array.from(hook).length < 2 || Array.from(reason).length < 6) return null
+  return { hook, reason }
+}
+
+/**
+ * Last-resort parser for a model that ignored the JSON instruction.
+ *
+ * Two or more plain lines read as "title" then "reason"; a single line is refused,
+ * because one line cannot carry both fields without inventing one of them.
+ *
+ * @param {string} raw - model text.
+ * @returns {{hook: string, reason: string}|null} normalized copy, or null.
+ */
+function looseAiCopy(raw) {
+  const lines = String(raw).split(/\r?\n/u).map((line) => line.trim()).filter((line) => line !== '')
+  if (lines.length < 2) return null
+  const hook = lines[0].replace(/^(?:hook|标题|钩子)\s*[:：]\s*/iu, '')
+  const reason = lines.slice(1).join(' ').replace(/^(?:reason|理由|推荐理由)\s*[:：]\s*/iu, '')
+  return normalizeAiCopy(hook, reason)
+}
+
+/**
+ * Read one JSON string value that may still be arriving.
+ *
+ * Used while the model streams: the value is returned as soon as its opening quote is
+ * seen, so the panel can show the title while the reason is still being written.
+ *
+ * @param {string} text - accumulated model text.
+ * @param {string} key - object key to look for.
+ * @returns {string} the partial value, or ''.
+ */
+function partialStringValue(text, key) {
+  const marker = '"' + key + '"'
+  const at = String(text).indexOf(marker)
+  if (at < 0) return ''
+  const colon = String(text).indexOf(':', at + marker.length)
+  if (colon < 0) return ''
+  const quote = String(text).indexOf('"', colon + 1)
+  if (quote < 0) return ''
+  let out = ''
+  for (let index = quote + 1; index < text.length; index += 1) {
+    const char = text[index]
+    if (char === '"') break
+    if (char !== '\\') {
+      out += char
+      continue
+    }
+    const next = text[index + 1]
+    if (next === undefined) break
+    if (next === 'u') {
+      const hex = text.slice(index + 2, index + 6)
+      if (!/^[0-9a-f]{4}$/iu.test(hex)) break
+      out += String.fromCharCode(Number.parseInt(hex, 16))
+      index += 5
+      continue
+    }
+    const escapes = { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', '"': '"', '\\': '\\', '/': '/' }
+    out += escapes[next] ?? next
+    index += 1
+  }
+  return out
+}
+
+/**
+ * Pull the hook and reason out of text that is still being generated.
+ *
+ * @param {string} text - accumulated model text.
+ * @returns {{hook: string, reason: string}} what is readable so far.
+ */
+export function partialAiCopy(text) {
+  return {
+    hook: tidyHook(partialStringValue(text, 'hook')),
+    reason: tidyReason(partialStringValue(text, 'reason')),
+  }
+}
+
+/**
+ * Shorten model text for an error message, so a failure can be diagnosed.
+ *
+ * @param {unknown} text - model text.
+ * @param {number} [limit] - maximum code points.
+ * @returns {string} the snippet.
+ */
+export function snippetOf(text, limit = 120) {
+  const collapsed = String(text).split(/[\s\u3000]+/u).filter((part) => part !== '').join(' ')
+  return Array.from(collapsed).slice(0, limit).join('')
+}
+
+/**
  * Extract the requested JSON shape from plain or fenced model output.
  *
  * @param {string} text - model text.
@@ -196,11 +345,11 @@ export function parseAiCopyText(text) {
     const hook = textOf(parsed.hook).replace(/\s+/g, ' ')
     const reason = textOf(parsed.reason).replace(/\s+/g, ' ')
     if (hook === '' || reason === '') continue
-    if (codePointLength(hook) > AI_MAX_HOOK || codePointLength(reason) > AI_MAX_REASON) continue
-    if (codePointLength(hook) < 2 || codePointLength(reason) < 6) continue
-    return { hook, reason }
+    const copy = normalizeAiCopy(hook, reason)
+    if (copy === null) continue
+    return copy
   }
-  return null
+  return looseAiCopy(raw)
 }
 
 function redact(message, secret) {
@@ -271,7 +420,7 @@ export async function generateAiCopy(config, facts, options = {}) {
     const content = contentText(choice?.message?.content ?? choice?.text)
     const parsed = parseAiCopyText(content)
     if (parsed === null) {
-      return { ok: false, status: 502, code: 'ai-response-invalid', error: 'AI 返回的文案格式无法解析或超出长度限制' }
+      return { ok: false, status: 502, code: 'ai-response-invalid', error: 'AI 返回的文案格式无法解析' + (snippetOf(content) === '' ? '' : ' · ' + snippetOf(content)) }
     }
     return { ok: true, ...parsed }
   } catch (error) {

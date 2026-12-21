@@ -7,7 +7,7 @@
  * never implied by the model simply being configured.
  */
 
-import { AI_SYSTEM_PROMPT, parseAiCopyText } from './ai-copy.js'
+import { AI_SYSTEM_PROMPT, parseAiCopyText, snippetOf } from './ai-copy.js'
 
 /** Bounds mirrored from the custom endpoint path. */
 const DEFAULT_TIMEOUT_MS = 30000
@@ -64,7 +64,8 @@ function messageOf(error) {
  * @param {any} llm - LLM runtime.
  * @param {{provider: string, model: string, reasoningEffort?: string}} selection - route.
  * @param {object} facts - sanitized plugin facts (see `sanitizePluginFacts`).
- * @param {{timeoutMs?: number}} [options] - timeout override.
+ * @param {{timeoutMs?: number, onDelta?: (text: string) => void}} [options] - timeout override
+ *   and the streaming hook that receives the text accumulated so far.
  * @returns {Promise<{ok: true, hook: string, reason: string}|{ok: false, status: number, code: string, error: string}>} result.
  */
 export async function generateDshCopy(llm, selection, facts, options = {}) {
@@ -97,7 +98,15 @@ export async function generateDshCopy(llm, selection, facts, options = {}) {
       request.reasoningEffort = selection.reasoningEffort
     }
     for await (const chunk of llm.stream(request)) {
-      if (chunk?.type === 'text-delta' && typeof chunk.text === 'string') text += chunk.text
+      if (chunk?.type === 'text-delta' && typeof chunk.text === 'string') {
+        text += chunk.text
+        // Streaming is best effort: a listener that throws must never break the request.
+        try {
+          options.onDelta?.(text)
+        } catch {
+          // ignored on purpose
+        }
+      }
       if (chunk?.type === 'finish') {
         stopReason = chunk.reason?.kind ?? null
         if (chunk.reason?.failure !== undefined) finishError = chunk.reason.failure
@@ -115,6 +124,9 @@ export async function generateDshCopy(llm, selection, facts, options = {}) {
     return failure(502, 'dsh-model-failed', messageOf(finishError ?? 'model stopped with an error'))
   }
   const parsed = parseAiCopyText(text)
-  if (parsed === null) return failure(502, 'ai-bad-output', 'DSH model did not return usable copy')
+  if (parsed === null) {
+    const snippet = snippetOf(text, 160)
+    return failure(502, 'ai-bad-output', 'DSH model did not return usable copy' + (snippet === '' ? '' : ': ' + snippet))
+  }
   return { ok: true, hook: parsed.hook, reason: parsed.reason }
 }

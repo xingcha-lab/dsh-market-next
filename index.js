@@ -455,7 +455,7 @@ export function apply(ctx, config) {
      */
     dshCopy: {
       route: () => dshCopyRoute(() => ctx.get('llm'), () => ctx.get('agentDefaultModel')),
-      generate: (facts, route) => generateDshCopy(ctx.get('llm'), route, facts),
+      generate: (facts, route, onDelta) => generateDshCopy(ctx.get('llm'), route, facts, { onDelta }),
     },
     invalidateIndex: () => {
       index = null

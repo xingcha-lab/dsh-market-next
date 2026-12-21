@@ -30,6 +30,7 @@ import {
   feedUrlFor,
 } from '../constants.js'
 import { handle } from '../host/api.js'
+import { hostAiChecks } from './host-ai.test.mjs'
 import { hostCloudChecks } from './host-cloud.test.mjs'
 import { FeedStore, applyDelta, deltaMatches, identityDescribes, validateDelta, validateFullFeed } from '../host/feed.js'
 import { DetailStore, UPDATED_AT_BATCH_LIMIT } from '../host/detail.js'
@@ -3283,6 +3284,7 @@ test('a rejected settings write surfaces instead of being swallowed', async () =
 console.log('')
 console.log('the account surface')
 await hostCloudChecks(test)
+await hostAiChecks(test)
 
 await Promise.all(pending)
 

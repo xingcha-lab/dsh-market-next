@@ -17,6 +17,7 @@ import { hostname } from 'node:os'
 import path from 'node:path'
 
 import { AI_FILE_NAME, aiStatusOf, buildAiConfig, generateAiCopy, sanitizePluginFacts } from './ai-copy.js'
+import { handleAiCopyStream } from './ai-stream.js'
 import { DEFAULT_CLOUD_BASE_URL, normalizeCloudBaseUrl, resolveCloudBaseUrl } from './cloud-base.js'
 import { STORE_DIR } from './paths.js'
 import { ensureSourceId } from './source-id.js'
@@ -839,6 +840,20 @@ export async function handleAccount(request, response, route, deps) {
       send(response, 200, {
         ok: true,
         data: { hook: outcome.hook, reason: outcome.reason, model: stored.model, engine: 'custom', source: 'ai' },
+      })
+      return
+    }
+    /*
+     * The streaming twin: same inputs and the same refusals, but the model text is
+     * forwarded while it is written so the panel can fill its two fields live.
+     */
+    if (path_ === '/ai/generate/stream' && method === 'POST') {
+      const body = await readJsonRequest(request, MAX_ACCOUNT_BODY)
+      await handleAiCopyStream(request, response, body, {
+        dshCopy: deps.dshCopy,
+        fetchImpl: deps.fetchImpl,
+        storedConfig: readAiConfig(dir),
+        sendJson: send,
       })
       return
     }
