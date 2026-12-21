@@ -467,12 +467,22 @@ async function handleGet(route, url, response, deps) {
      */
     const page = deps.rankPage(document, { board, offset, limit, eligible: deps.rankEligible?.() ?? null })
     const entries = page.entries.map((entry) => {
-      const facts = deps.rankFactsFor?.(entry.name) ?? null
+      /*
+       * A new-arrivals row files the bare repository name under `name` and the scoped
+       * package under `title`; the catalogue keys on the package, so the title is the
+       * second place to look for the same facts.
+       */
+      const scoped = typeof entry.title === 'string' && entry.title.startsWith('@') ? entry.title : ''
+      const facts = deps.rankFactsFor?.(entry.name) ?? (scoped === '' ? undefined : deps.rankFactsFor?.(scoped)) ?? null
       return {
         ...entry,
         // The feed publishes its own lifetime total now; the catalogue is the fallback for
         // entries it has not measured.
-        downloadsTotal: entry.downloadsTotal ?? deps.downloadsTotalFor?.(entry.name) ?? null,
+        downloadsTotal:
+          entry.downloadsTotal ??
+          deps.downloadsTotalFor?.(entry.name) ??
+          (scoped === '' ? undefined : deps.downloadsTotalFor?.(scoped)) ??
+          null,
         // Badges and the install action need the catalogue's view of the same package.
         level: facts?.level ?? null,
         levelLabel: facts?.levelLabel ?? '',

@@ -2528,6 +2528,69 @@ test('the gate drops ineligible entries before counting or paging', () => {
   assert.deepEqual(none.entries, [])
 })
 
+test('a bare name still meets its scoped package', () => {
+  // The new-arrivals board files the bare repository name under `name` and the scoped
+  // package under `title`; the catalogue knows only the scoped package, so the gate has to
+  // try the title as well, or the whole board empties out.
+  const document = {
+    metadata: { categories: { 'new-arrivals': { title: 'New' } }, labels: {} },
+    entries: [
+      { id: 'a', name: 'dsh-thing', title: '@scope/dsh-thing', category: 'new-arrivals', rank: 1 },
+      { id: 'b', name: 'dsh-other', title: 'A nice plugin', category: 'new-arrivals', rank: 2 },
+    ],
+  }
+  const page = rankPage(document, { board: 'new-arrivals', limit: 10, eligible: new Set(['@scope/dsh-thing']) })
+  assert.deepEqual(
+    page.entries.map((entry) => entry.name),
+    ['dsh-thing'],
+    'the scoped title admits the row',
+  )
+  assert.equal(page.total, 1)
+  // A plain title is prose, not a package name, and must never be read as one.
+  const prose = rankPage(document, { board: 'new-arrivals', limit: 10, eligible: new Set(['a nice plugin']) })
+  assert.equal(prose.total, 0, 'only a scoped title can stand in for the package')
+})
+
+test('a row filed under a bare name still gets its catalogue facts', async () => {
+  // The board admits the row through the scoped title, so the badge and the install button
+  // must come from that same record instead of falling back to the feed's coarser label.
+  const deps = apiDeps([])
+  deps.rank = {
+    ensure: async () => ({
+      metadata: { categories: { 'new-arrivals': { title: 'New' } }, labels: {} },
+      entries: [{ id: 'x', name: 'dsh-thing', title: '@scope/dsh-thing', category: 'new-arrivals', rank: 1, labels: [] }],
+    }),
+  }
+  deps.rankPage = rankPage
+  deps.rankEligible = () => new Set(['@scope/dsh-thing'])
+  deps.rankFactsFor = (id) =>
+    id.toLowerCase() === '@scope/dsh-thing'
+      ? {
+          level: 4,
+          levelLabel: 'L4 · Ecosystem plugin',
+          riskLevel: 'low',
+          securityStatus: 'audited',
+          healthStatus: 'ok',
+          installSpec: 'dsh plugin --profile web add @scope/dsh-thing',
+          source: {},
+          displayName: 'dsh-thing',
+        }
+      : null
+  deps.downloadsTotalFor = () => null
+
+  const response = fakeResponse()
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/rank?board=new-arrivals&limit=10', headers: { host: '127.0.0.1:3080' } },
+    response,
+    deps,
+  )
+  assert.equal(response.statusCode, 200)
+  const data = JSON.parse(response.body).data
+  assert.equal(data.total, 1)
+  assert.equal(data.entries[0].level, 4, 'the scoped title answered for the bare name')
+  assert.equal(data.entries[0].riskLevel, 'low')
+})
+
 console.log('verification labels in the real feed')
 test('every label the feed publishes is one the panel can render', () => {
   const labels = new Map()

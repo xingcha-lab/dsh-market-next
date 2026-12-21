@@ -258,8 +258,20 @@ export function rankPage(document, options = {}) {
    * unit test), and then nothing is gated.
    */
   const eligible = options.eligible instanceof Set ? options.eligible : null
-  const shown =
-    eligible === null ? document.entries : document.entries.filter((entry) => eligible.has(entry.name.toLowerCase()))
+  /*
+   * A row meets its catalogue record by package name, but the new-arrivals board files the
+   * bare repository name under `name` and the scoped package under `title`. Without the
+   * fallback those rows never meet a record that admits them and drop out of a board they
+   * belong on.
+   */
+  const admits = (entry) => {
+    if (eligible === null) return true
+    const name = typeof entry.name === 'string' ? entry.name.toLowerCase() : ''
+    if (name !== '' && eligible.has(name)) return true
+    const title = typeof entry.title === 'string' ? entry.title.trim().toLowerCase() : ''
+    return title.startsWith('@') && eligible.has(title)
+  }
+  const shown = document.entries.filter(admits)
 
   const categories = document.metadata?.categories ?? {}
   const boards = Object.entries(categories).map(([id, declaration]) => ({
