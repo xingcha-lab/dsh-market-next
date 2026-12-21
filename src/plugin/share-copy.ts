@@ -9,6 +9,7 @@
 import { MAX_SHARE_HOOK, MAX_SHARE_REASON } from '../api/cloud-types.js'
 import type { ShareCopySource, ShareItemMeta } from '../api/cloud-types.js'
 import type { MarketEntry } from '../api/types.js'
+import { displayNameOfEntry } from './package-name'
 
 /** What one card's editor works on. */
 export interface ShareCopyDraft {
@@ -160,7 +161,7 @@ export function storedCopyOf(item: ShareItemMeta | null | undefined): ShareCopyD
 export function factsFromEntry(entry: MarketEntry): ShareCopyFacts {
   return {
     name: entry.packageName || entry.name || entry.alias || entry.id,
-    displayName: entry.displayName || entry.name || entry.alias || entry.id,
+    displayName: displayNameOfEntry(entry) || entry.id,
     author: entry.author ?? '',
     description: entry.description ?? '',
     categories: Array.isArray(entry.topics) ? entry.topics.slice(0, 8).map(String) : [],

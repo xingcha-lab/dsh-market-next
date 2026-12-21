@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { apiGet, isAbort } from '../api/client'
 import type { DetailOutcome, DetailPayload, MarketEntry } from '../api/types'
+import { displayNameOfEntry } from './package-name'
 import {
   compact,
   domainLabel,
@@ -437,7 +438,7 @@ export function DetailView({
         <span className="dsh-market-next__detail-icon">
           <PluginAvatar
             id={entry.id}
-            name={entry.displayName || entry.name}
+            name={displayNameOfEntry(entry)}
             alias={entry.alias}
             owner={entry.avatarOwner}
             size={48}
@@ -446,7 +447,7 @@ export function DetailView({
 
         <div className="dsh-market-next__detail-head-main">
           <div className="dsh-market-next__detail-title-row">
-            <h2 className="dsh-market-next__detail-title">{entry.displayName || entry.name || entry.alias}</h2>
+            <h2 className="dsh-market-next__detail-title">{displayNameOfEntry(entry)}</h2>
             {entry.source !== null && /^https?:/.test(entry.source) && (
               <a
                 className="dsh-market-next__detail-gh"
@@ -766,8 +767,8 @@ export function DetailView({
               checked={running}
               label={
                 running
-                  ? t('disableAction', { name: entry.displayName || entry.name || entry.alias })
-                  : t('enableAction', { name: entry.displayName || entry.name || entry.alias })
+                   ? t('disableAction', { name: displayNameOfEntry(entry) })
+                   : t('enableAction', { name: displayNameOfEntry(entry) })
               }
               title={readOnly ? t('managedByConfig') : running ? t('disable') : t('enable')}
               disabled={working || readOnly}

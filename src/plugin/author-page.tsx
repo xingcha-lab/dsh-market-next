@@ -15,6 +15,7 @@ import { compact, t } from '../i18n'
 import { useLang, useUpdatedAt } from './data'
 import { IconChevronDown } from './icons'
 import { DataCredit, MarketCard, SkeletonMarketCard, isEcosystem } from './market-ui'
+import { displayNameOfEntry } from './package-name'
 
 /** How the author's entries are narrowed. */
 type AuthorFilter = 'all' | 'normal' | 'eco'
@@ -133,7 +134,7 @@ export function AuthorPage({
     })
     if (sort === 'stars') list.sort((a, b) => b.stars - a.stars)
     else if (sort === 'name') {
-      list.sort((a, b) => (a.displayName || a.name).localeCompare(b.displayName || b.name))
+      list.sort((a, b) => displayNameOfEntry(a).localeCompare(displayNameOfEntry(b)))
     } else {
       list.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
     }

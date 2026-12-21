@@ -28,6 +28,7 @@ import type { MarketEntry, MarketPage } from '../api/types'
 import { compact, levelLabel, riskLabel, t } from '../i18n'
 import { AiSummaryTag, AuthorAvatar } from './badges'
 import { blurbOf } from './blurb'
+import { displayNameOfEntry } from './package-name'
 import { useLang } from './data'
 
 /** Props for the author sheet. */
@@ -133,7 +134,7 @@ export function AuthorDialog({ author, onClose, onOpenEntry }: AuthorDialogProps
                 onClick={() => onOpenEntry(entry)}
               >
                 <span className="dsh-market-next__author-row-main">
-                  <span className="dsh-market-next__card-title">{entry.displayName || entry.name || entry.alias}</span>
+                  <span className="dsh-market-next__card-title">{displayNameOfEntry(entry)}</span>
                   <span className="dsh-market-next__card-desc">
                     {blurb.ai && <AiSummaryTag />}
                     {blurb.text === '' ? t('noDescription') : blurb.text}

@@ -11,6 +11,7 @@ import { useEffect, useRef } from 'react'
 import { MARKET_REPOSITORY } from '../../constants.js'
 import type { InstallState } from '../api/installation'
 import { WORKBENCH_DOMAIN, type FacetValue, type MarketEntry } from '../api/types'
+import { displayNameOfEntry } from './package-name'
 import { compact, domainLabel, formatDate, levelLabel, riskLabel, scopeDetail, t, type Lang } from '../i18n'
 import { installedVersionOf, resolvePluginVersion } from './plugin-version'
 import { scopeOf } from './version-scope'
@@ -88,10 +89,11 @@ export function subtitleOf(entry: MarketEntry): string {
 
 /**
  * @param entry - the catalogue record.
- * @returns its display name, with the alias as the last resort.
+ * @returns the name to show: the npm package when the entry installs from one, else the
+ *   feed's name (renamed projects take theirs from the health block).
  */
 export function nameOf(entry: MarketEntry): string {
-  return entry.displayName || entry.name || entry.alias
+  return displayNameOfEntry(entry)
 }
 
 /**

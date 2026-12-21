@@ -62,7 +62,7 @@ import { installedVersionOf, resolvePluginVersion, testedVersionOf, versionInSpe
 import { bootReleaseVersion } from '../src/plugin/runtime'
 import { compareVersions, levelNumberOf, newestFirst, scopeOf, standingOf } from '../src/plugin/version-scope'
 import { isEcosystem } from '../src/plugin/market-ui'
-import { packageNameOfEntry } from '../src/plugin/package-name'
+import { displayNameOfEntry, packageNameOfEntry } from '../src/plugin/package-name'
 import { DEFAULT_LANG, categoryLabel, compact, formatDate, getLang, healthLabel, kindLabel, levelDetail, levelLabel, primaryCategory, resolveLang, riskLabel, setLang, t, formatRelative } from '../src/i18n'
 import { cloudChecks } from './client-checks-cloud'
 import { shareChecks } from './client-checks-share'
@@ -1431,6 +1431,73 @@ test('an entry resolves to the package name a dependency records', () => {
     packageNameOfEntry({ ...base, installSpec: 'dsh-pocket@1.0.0', alias: 'dsh-pocket' } as MarketEntry),
     'dsh-pocket',
   )
+})
+
+console.log('display name')
+test('an entry shows the npm package it installs from', () => {
+  // The real `dsh-cheso-design` case: the repository is scoped, the package is not, and
+  // a reader has to see the name the install command and `listBundles()` will report.
+  const entry = {
+    name: '@cheso-ai-platform/dsh-cheso-design',
+    alias: '@cheso-ai-platform/dsh-cheso-design',
+    displayName: '@cheso-ai-platform/dsh-cheso-design',
+    installSpec: 'dsh-cheso-design',
+  } as MarketEntry
+  assert.equal(displayNameOfEntry(entry), 'dsh-cheso-design')
+})
+
+test('a repository-only entry keeps the name the feed publishes', () => {
+  const entry = { name: '@liustack/modlens', alias: '@liustack/modlens', displayName: '', installSpec: 'github:o/r' } as MarketEntry
+  assert.equal(displayNameOfEntry(entry), '@liustack/modlens')
+})
+
+test('a renamed entry keeps the name its health block resolved', () => {
+  const entry = { name: 'old-repo', alias: 'old-repo', displayName: 'new-repo', installSpec: null } as MarketEntry
+  assert.equal(displayNameOfEntry(entry), 'new-repo')
+})
+
+test('a leaderboard row keeps the title dsh.so wrote for it', () => {
+  // The boards name packages while showing hand-written names, so `dsh-market` must not
+  // read `dshmarket` one click later.
+  const entry = {
+    rankOnly: true,
+    name: 'dshmarket',
+    alias: 'dshmarket',
+    displayName: 'dsh-market',
+    installSpec: 'dshmarket@1.0.0',
+  } as MarketEntry
+  assert.equal(displayNameOfEntry(entry), 'dsh-market')
+})
+
+test('an entry with no name at all falls back to its alias', () => {
+  const entry = { name: '', alias: '@a/b', displayName: '', installSpec: null } as MarketEntry
+  assert.equal(displayNameOfEntry(entry), '@a/b')
+})
+
+test('the card names the package a reader will install', () => {
+  const entry = {
+    id: 'dsh-cheso-design', alias: '@cheso-ai-platform/dsh-cheso-design',
+    name: '@cheso-ai-platform/dsh-cheso-design', installSpec: 'dsh-cheso-design',
+    description: 'd', summary: null, stars: 97, topics: [], install: null, installProfile: null,
+    kind: 'plugin', source: null, download: null, url: '', level: 4, levelRank: 4,
+    levelLabel: 'L4 · Install tested', securityStatus: 'audited', riskLevel: 'low',
+    riskRank: 0, healthStatus: 'ok', renamedTo: null, avatarOwner: null,
+  } as unknown as MarketEntry
+  const html = renderToStaticMarkup(
+    MarketCard({
+      entry,
+      state: { status: 'not-installed' } as never,
+      latest: null,
+      favorite: false,
+      onOpen: () => {},
+      onToggleFavorite: () => {},
+      onInstall: () => {},
+      onUpdate: () => {},
+      runtimeVersion: null,
+    }),
+  )
+  assert.ok(html.includes('>dsh-cheso-design<'), 'the card title is the package name')
+  assert.ok(!html.includes('>@cheso-ai-platform/dsh-cheso-design<'), 'the scoped repository id is not the title')
 })
 
 console.log('ecosystem markers')

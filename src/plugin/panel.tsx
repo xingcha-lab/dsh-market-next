@@ -761,7 +761,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     setInstallAccel({ registry: settings.registry, proxy: settings.proxy })
     // The sheet names the plugin, so remember what the run is for.
     subjectRef.current = {
-      title: entry.displayName || entry.name || entry.alias,
+      title: nameOf(entry),
       description: blurbOf(entry).text,
       version: versionOf(entry.install ?? entry.installSpec),
       spec: entry.installSpec,
@@ -769,7 +769,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     }
     setConfirm({
       kind: 'install',
-      title: entry.name || entry.alias,
+      title: nameOf(entry),
       spec: entry.installSpec,
       risk: entry.riskLevel,
       health: entry.healthStatus,
@@ -2160,7 +2160,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
             className="dsh-market-next__detail-sheet"
             role="dialog"
             aria-modal="true"
-            aria-label={detailEntry.displayName || detailEntry.name || detailEntry.alias}
+            aria-label={nameOf(detailEntry)}
             onClick={(event) => event.stopPropagation()}
           >
             <DetailView

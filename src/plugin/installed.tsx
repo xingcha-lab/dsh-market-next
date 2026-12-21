@@ -20,6 +20,7 @@ import type { MarketEntry } from '../api/types'
 import { t } from '../i18n'
 import { AiSummaryTag, ToggleSwitch } from './badges'
 import { blurbOf } from './blurb'
+import { displayNameOfEntry, packageNameOfEntry } from './package-name'
 
 /** Props for the installed view. */
 export interface InstalledProps {
@@ -273,7 +274,7 @@ export function InstalledView({
     if (text === '') return plain
     return plain.filter(({ entry }) => {
       const summary = entry.summary?.text ?? ''
-      const haystack = `${entry.displayName} ${entry.name} ${entry.alias} ${entry.description} ${summary}`.toLowerCase()
+      const haystack = `${entry.displayName} ${entry.name} ${entry.alias} ${packageNameOfEntry(entry)} ${entry.description} ${summary}`.toLowerCase()
       return haystack.includes(text)
     })
   }, [needle, plain])
@@ -574,7 +575,7 @@ export function InstalledView({
                 </span>
                 <div className="dsh-market-next__bundle-identity">
                   <div className="dsh-market-next__bundle-title">
-                    <span className="dsh-market-next__bundle-name">{entry.displayName || entry.alias || entry.name}</span>
+                     <span className="dsh-market-next__bundle-name">{displayNameOfEntry(entry)}</span>
                     {version !== null && <span className="dsh-market-next__version">v{version}</span>}
                     <span className="dsm-badge dsm-badge--eco">
                       {t('plainDependencyBadge')}

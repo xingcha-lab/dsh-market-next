@@ -21,3 +21,26 @@ export function packageNameOfEntry(entry: MarketEntry): string {
   }
   return entry.alias.startsWith('@') ? entry.alias.toLowerCase() : ''
 }
+
+/**
+ * The name one entry is shown under.
+ *
+ * Two identities reach the panel: the repository id the feed publishes (`name`, often
+ * scoped as `@author/repo`) and the npm package its install spec resolves to. Where they
+ * disagree the package wins, because it is the name the install button, the command line
+ * and `listBundles()` all use — dsh-cheso-design is published as
+ * `@cheso-ai-platform/dsh-cheso-design` but installs from the unscoped `dsh-cheso-design`.
+ * Repository-only entries name no package and keep the feed's own spelling, and a
+ * leaderboard row keeps the title dsh.so wrote for it: the boards name packages while
+ * showing hand-written names, so a row reading `dsh-market` must not read `dshmarket` one
+ * click later.
+ *
+ * @param entry - the catalogue entry.
+ * @returns the name to show, or an empty string when the entry has no identity at all.
+ */
+export function displayNameOfEntry(entry: MarketEntry): string {
+  if (entry.rankOnly === true && entry.displayName !== '') return entry.displayName
+  const packageName = packageNameOfEntry(entry)
+  if (packageName !== '') return packageName
+  return entry.displayName || entry.name || entry.alias
+}
