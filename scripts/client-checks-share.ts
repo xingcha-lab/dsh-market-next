@@ -33,6 +33,8 @@ import {
 } from '../src/plugin/share-parse'
 import { CARD_SIZE, cardViewOf } from '../src/shared/share-card-render'
 import { setLang, t } from '../src/i18n'
+import { SHARE_AI_STORAGE_KEY, readShareAiPref, shareAiModelKey, writeShareAiPref } from '../src/plugin/share-ai-pref'
+import { bannedTermsIn, findBannedTerm } from '../src/plugin/share-banned'
 
 /** The runner's `test` wrapper, awaited so failures are counted before the summary. */
 type Runner = (name: string, body: () => Promise<void>) => Promise<void>
@@ -87,6 +89,35 @@ function withDocument(): () => void {
   return () => {
     if (before === undefined) delete scope.document
     else scope.document = before
+  }
+}
+
+/**
+ * Give the code under test a working browser storage, and put the global back afterwards.
+ *
+ * The preference lives in localStorage, which Node does not provide; the stub also lets the
+ * check pin the failure mode, because a value nobody wrote must fall back rather than throw.
+ *
+ * @returns a restore function.
+ */
+function withStorage(): () => void {
+  const scope = globalThis as unknown as { window?: unknown }
+  const before = scope.window
+  const store = new Map<string, string>()
+  scope.window = {
+    localStorage: {
+      getItem: (key: string): string | null => store.get(key) ?? null,
+      setItem: (key: string, value: string): void => {
+        store.set(key, value)
+      },
+      removeItem: (key: string): void => {
+        store.delete(key)
+      },
+    },
+  }
+  return () => {
+    if (before === undefined) delete scope.window
+    else scope.window = before
   }
 }
 
@@ -614,6 +645,47 @@ export async function shareChecks(test: Runner): Promise<void> {
       )
     } finally {
       globalThis.fetch = original
+      restore()
+    }
+  })
+
+  await test('absolute claims and off-platform contact details are refused', async () => {
+    // The claim, not the character: 最好 is refused but 更好 is not.
+    assert.equal(findBannedTerm('最好用的本地笔记')?.term, '最好')
+    assert.equal(findBannedTerm('比别的笔记更顺手'), null)
+    // Ordinary technical prose keeps its words: these are the traps a single-character
+    // filter would have eaten.
+    assert.equal(findBannedTerm('用唯一标识区分每一条笔记'), null)
+    assert.equal(findBannedTerm('绝对路径也能记'), null)
+    assert.equal(findBannedTerm('第一步先建目录'), null)
+    // Off-platform traffic and services that may not be advertised at all.
+    assert.equal(findBannedTerm('加微信领取激活码')?.term, '加微信')
+    assert.equal(findBannedTerm('扫码加群看教程')?.term, '扫码加群')
+    assert.equal(findBannedTerm('附带破解补丁')?.term, '破解补丁')
+    // A latin claim only counts as a whole word.
+    assert.equal(findBannedTerm('a bestseller for writers'), null)
+    assert.equal(findBannedTerm('the best notes plugin')?.term, 'best')
+    // Every hit, in the order the reader meets them, and nothing for clean copy.
+    assert.deepEqual(bannedTermsIn('最强最好'), ['最强', '最好'])
+    assert.deepEqual(bannedTermsIn('在侧边栏写笔记，写完存在本地。'), [])
+  })
+
+  await test('the copy assistant is remembered, and consent is tied to one model', async () => {
+    const restore = withStorage()
+    try {
+      assert.deepEqual(readShareAiPref(), { on: false, consentModel: null })
+      writeShareAiPref({ on: true, consentModel: shareAiModelKey('CommandCode', 'deepseek-v4') })
+      // Switched on once, it stays on: the next share does not ask again.
+      assert.deepEqual(readShareAiPref(), { on: true, consentModel: 'CommandCode · deepseek-v4' })
+      assert.equal(shareAiModelKey('', 'deepseek-v4'), 'deepseek-v4')
+      assert.equal(shareAiModelKey(undefined, null), '')
+      writeShareAiPref({ on: false, consentModel: null })
+      assert.deepEqual(readShareAiPref(), { on: false, consentModel: null })
+      // A value nobody wrote is ignored instead of breaking the dialog.
+      const scope = globalThis as unknown as { window: { localStorage: Storage } }
+      scope.window.localStorage.setItem(SHARE_AI_STORAGE_KEY, '{oops')
+      assert.deepEqual(readShareAiPref(), { on: false, consentModel: null })
+    } finally {
       restore()
     }
   })

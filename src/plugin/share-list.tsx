@@ -56,6 +56,8 @@ import {
 } from './account-data'
 import { openShareCard } from './share-import'
 import { rememberOwnShare } from './share-own'
+import { readShareAiPref, shareAiModelKey, writeShareAiPref, type ShareAiPref } from './share-ai-pref'
+import { bannedTermsIn } from './share-banned'
 import { IconCheck, IconCopy, IconExternalLink, IconInfo, IconPlus, IconRefreshCw, IconSparkles, IconSpinner, IconWarning } from './icons'
 import shareCss from '../styles/share.css'
 
@@ -876,7 +878,13 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
    */
   const [copy, setCopy] = useState<Record<string, ShareCopyDraft>>({})
   const [facts, setFacts] = useState<Record<string, MarketEntry>>({})
-  const [aiOn, setAiOn] = useState(false)
+  /*
+   * Switched on once, remembered thereafter. The switch, the engine line and the consent box
+   * exist to make the first choice; asking again on every share only teaches clicking through
+   * them. Consent is remembered per model, so a model switch asks once more.
+   */
+  const [aiPref, setAiPref] = useState<ShareAiPref>(() => readShareAiPref())
+  const [aiOn, setAiOn] = useState(aiPref.on)
   const [aiStatus, setAiStatus] = useState<HostAiStatus | null>(null)
   const [aiStatusBusy, setAiStatusBusy] = useState(false)
   const [aiConsent, setAiConsent] = useState(false)
@@ -961,6 +969,20 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     const draft = copy[name]
     return draft !== undefined && (draft.hook !== '' || draft.reason !== '')
   }).length
+  /*
+   * Refused wording is checked while typing rather than on submit: a red line under the field
+   * that names the word is cheaper than a share that dies after the wait.
+   */
+  const bannedCards = new Map<string, string[]>()
+  for (const name of initial) {
+    const draft = copy[name]
+    if (draft === undefined) continue
+    const terms = [...bannedTermsIn(draft.hook), ...bannedTermsIn(draft.reason)]
+    if (terms.length > 0) bannedCards.set(name, [...new Set(terms)])
+  }
+  const labelBanned = bannedTermsIn(label)
+  const manifestoBanned = bannedTermsIn(manifesto)
+  const bannedCount = bannedCards.size + (labelBanned.length > 0 ? 1 : 0) + (manifestoBanned.length > 0 ? 1 : 0)
   const failedPicked = initial.filter((name) => failures[name] !== undefined)
   const dsh = aiStatus?.dsh ?? null
   const dshReady = dsh?.available === true
@@ -1013,6 +1035,12 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     }
   }
 
+  /** Write the preference and this dialog's copy of it together, so both always agree. */
+  const rememberAi = (next: ShareAiPref): void => {
+    setAiPref(next)
+    writeShareAiPref(next)
+  }
+
   const toggleAi = (next: boolean): void => {
     if (aiBusyName !== null) return
     setAiOn(next)
@@ -1021,10 +1049,33 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     setNotice(null)
     if (!next) {
       setAiConsent(false)
+      rememberAi({ on: false, consentModel: null })
       return
     }
+    rememberAi({ on: true, consentModel: null })
     if (aiStatus === null && !aiStatusBusy) void loadAiStatus()
   }
+
+  /*
+   * A remembered switch has to fetch the engine by itself: nothing was toggled in this dialog,
+   * so nothing else would start the status read.
+   */
+  useEffect(() => {
+    if (!aiOn || aiStatus !== null || aiStatusBusy) return
+    void loadAiStatus()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aiOn])
+
+  /*
+   * Restore the consent only for the model it was given for. A different model leaves the box
+   * empty, which is the whole point of storing the identity rather than a boolean.
+   */
+  useEffect(() => {
+    if (!aiOn || aiPref.consentModel === null || aiConsent) return
+    const key = shareAiModelKey(dsh?.providerName || dsh?.provider, dsh?.model)
+    if (key !== '' && key === aiPref.consentModel) setAiConsent(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aiOn, aiStatus, aiPref.consentModel])
 
   /** Edit one draft; any manual keystroke makes the copy the user's own. */
   const patchCopy = (name: string, patch: Partial<Pick<ShareCopyDraft, 'hook' | 'reason'>>): void => {
@@ -1066,6 +1117,9 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     name: string,
   ): Promise<{ ok: true; model: string } | { ok: false; message: string; bad: boolean }> => {
     if (aiEngine === null) return { ok: false, message: t(ACC.copyAiNoKey), bad: false }
+    // A retry clears the previous refusal as soon as it starts, so the card is not lying
+    // about the run that is now in flight.
+    forgetFailure(name)
     clearLive(name)
     setActiveName(name)
     try {
@@ -1080,6 +1134,16 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
         factsOfName(name),
         aiEngine === 'dsh' ? { engine: 'dsh', consent: true, onPartial } : { engine: 'custom', onPartial },
       )
+      /*
+       * Model text is published copy too, so it passes the same filter the user's typing does.
+       * The finished pair is what would be shared, so a refusal here keeps the old draft.
+       */
+      const refused = [...bannedTermsIn(result.hook), ...bannedTermsIn(result.reason)]
+      if (refused.length > 0) {
+        clearLive(name)
+        setActiveName(null)
+        return { ok: false, message: t(ACC.copyAiBanned, { term: refused[0] }), bad: false }
+      }
       setCopy((previous) => ({
         ...previous,
         [name]: {
@@ -1243,7 +1307,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   }
 
   const submit = async (): Promise<void> => {
-    if (initial.length === 0 || tooLong || manifestoTooLong || busy || aiBusyName !== null) return
+    if (initial.length === 0 || tooLong || manifestoTooLong || bannedCount > 0 || busy || aiBusyName !== null) return
     setBusy(true)
     const clean = label.trim()
     const nextLabel = clean === '' ? null : clean
@@ -1317,7 +1381,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
           <button
             type="button"
             className="dsm-acc-btn dsm-acc-btn--primary"
-            disabled={initial.length === 0 || tooLong || manifestoTooLong || busy || aiBusyName !== null}
+            disabled={initial.length === 0 || tooLong || manifestoTooLong || bannedCount > 0 || busy || aiBusyName !== null}
             onClick={() => {
               void submit()
             }}
@@ -1358,6 +1422,9 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
       {tooLong && (
         <p className="dsm-share-note is-error" role="alert">{t(ACC.nameTooLong)}</p>
       )}
+      {labelBanned.length > 0 && (
+        <p className="dsm-share-note is-error" role="alert">{t(ACC.copyBanned, { term: labelBanned.join('、') })}</p>
+      )}
       <label className="dsm-share-field">
         <span className="dsm-share-field-label">{t(ACC.selectManifesto)}</span>
         <span className="dsm-share-inputrow dsm-share-inputrow--multi">
@@ -1379,6 +1446,9 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
       </label>
       {manifestoTooLong && (
         <p className="dsm-share-note is-error" role="alert">{t(ACC.manifestoTooLong)}</p>
+      )}
+      {manifestoBanned.length > 0 && (
+        <p className="dsm-share-note is-error" role="alert">{t(ACC.copyBanned, { term: manifestoBanned.join('、') })}</p>
       )}
       <section className="dsm-share-copy" aria-labelledby={copyTitleId}>
         <div className="dsm-share-copy-head">
@@ -1432,7 +1502,12 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                     checked={aiConsent}
                     disabled={busy || aiBusyName !== null}
                     onChange={(event) => {
-                      setAiConsent(event.target.checked)
+                      const checked = event.target.checked
+                      setAiConsent(checked)
+                      rememberAi({
+                        on: true,
+                        consentModel: checked ? shareAiModelKey(dsh?.providerName || dsh?.provider, dsh?.model) : null,
+                      })
                     }}
                   />
                   <span>
@@ -1579,6 +1654,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                       ? t(draft === undefined ? ACC.copyAiBadTemplate : ACC.copyAiBadKept)
                       : failure.message
                   const generating = aiBusyName === name || activeName === name
+                  const refusedTerms = bannedCards.get(name) ?? []
                   /*
                    * While the model writes, its half-finished text takes the fields: that is
                    * the only way a slow answer reads as progress instead of a frozen spinner.
@@ -1680,6 +1756,12 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                           />
                         </label>
                       </div>
+                      {refusedTerms.length > 0 && (
+                        <div className="dsm-share-perror" role="alert">
+                          <IconWarning size={12} strokeWidth={1.8} />
+                          <span>{t(ACC.copyBanned, { term: refusedTerms.join('、') })}</span>
+                        </div>
+                      )}
                       {failureText !== null && (
                         <div className="dsm-share-perror" role="alert">
                           <IconWarning size={12} strokeWidth={1.8} />

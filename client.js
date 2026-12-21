@@ -2783,7 +2783,7 @@ window.__ModuleLoader__.load({
       shareCopyAiCustom: { zh: "自定义接口", en: "Custom endpoint" },
       shareCopyAiCustomHint: { zh: "使用账号页配置的 OpenAI 兼容接口生成。", en: "Generates through the OpenAI-compatible endpoint configured in Account." },
       shareCopyAiDshHint: { zh: "推荐使用你正在用的 DSH 模型，授权后只把插件资料发出去。", en: "Recommended: your current DSH model. Only the plugin facts are sent." },
-      shareCopyAiConsent: { zh: "我授权本次调用 DSH 当前模型（{model}）", en: "I authorize this one call to the current DSH model ({model})" },
+      shareCopyAiConsent: { zh: "我授权用 DSH 当前模型写文案（{model}），会记住这次选择", en: "Write copy with the current DSH model ({model}); remember this choice" },
       shareCopyAiConsentFirst: { zh: "先勾选授权，再生成文案。", en: "Authorize the model before generating." },
       shareCopyAiNoKey: { zh: "还没有可用的文案模型。可在账号页配置自定义接口，或使用 DSH 当前模型。", en: "No copy model yet. Configure a custom endpoint in Account, or use the current DSH model." },
       shareCopyAiUnavailable: { zh: "暂不可用", en: "Unavailable" },
@@ -2791,6 +2791,7 @@ window.__ModuleLoader__.load({
       shareCopyAiTimeout: { zh: "生成超时，稍后再试。", en: "Generation timed out. Try again." },
       shareCopyAiBadOutput: { zh: "模型返回的文案不合规，请重试。", en: "The model returned copy that did not fit. Try again." },
       shareCopyAiEmpty: { zh: "模型这次没有写出内容（输出被截断），请重试。", en: "The model wrote nothing this time (its answer was cut off). Try again." },
+      shareCopyAiBanned: { zh: "模型写的文案里有违禁词「{term}」，已保留原文案。", en: "The model used a banned term “{term}”; your copy was kept." },
       shareCopyAiFailed: { zh: "生成失败：{msg}", en: "Generation failed: {msg}" },
       shareCopyAiDone: { zh: "已生成「{name}」的文案", en: "Copy ready for {name}" },
       shareCopyAiDoneAll: { zh: "已生成 {n} 张卡的文案", en: "Copy ready for {n} cards" },
@@ -2805,6 +2806,7 @@ window.__ModuleLoader__.load({
       shareCopyEmpty: { zh: "先选择插件，再写推荐文案。", en: "Pick plugins first, then write their copy." },
       shareCopyClear: { zh: "清空", en: "Clear" },
       shareCopyHookLabel: { zh: "钩子（卡片标题）", en: "Hook (card title)" },
+      shareCopyBanned: { zh: "包含违禁词「{term}」，改掉后才能分享。", en: "Contains a banned term “{term}”. Remove it before sharing." },
       shareCopyReasonLabel: { zh: "推荐理由", en: "Why recommend it" },
       shareCopyHookLabelShort: { zh: "钩子", en: "Hook" },
       shareCopyReasonLabelShort: { zh: "推广理由", en: "Why recommend it" },
@@ -8788,6 +8790,7 @@ window.__ModuleLoader__.load({
       copyAiTimeout: "shareCopyAiTimeout",
       copyAiBadOutput: "shareCopyAiBadOutput",
       copyAiEmpty: "shareCopyAiEmpty",
+      copyAiBanned: "shareCopyAiBanned",
       copyAiFailed: "shareCopyAiFailed",
       copyAiDone: "shareCopyAiDone",
       copyAiDoneAll: "shareCopyAiDoneAll",
@@ -8804,6 +8807,7 @@ window.__ModuleLoader__.load({
       copyHookLabel: "shareCopyHookLabel",
       copyReasonLabel: "shareCopyReasonLabel",
       copyHookLabelShort: "shareCopyHookLabelShort",
+      copyBanned: "shareCopyBanned",
       copyReasonLabelShort: "shareCopyReasonLabelShort",
       copyPickedCount: "shareCopyPickedCount",
       copyPickHint: "shareCopyPickHint",
@@ -11786,6 +11790,168 @@ window.__ModuleLoader__.load({
       writeCodes(codes.slice(0, MAX_CODES));
     }
 
+    // src/plugin/share-ai-pref.ts
+    var SHARE_AI_STORAGE_KEY = "dsh-market.share-ai";
+    var EMPTY = { on: false, consentModel: null };
+    function shareAiModelKey(provider, model) {
+      const name = (provider ?? "").trim();
+      const id = (model ?? "").trim();
+      if (id === "") return "";
+      return name === "" ? id : name + " · " + id;
+    }
+    function readShareAiPref() {
+      if (typeof window === "undefined") return EMPTY;
+      try {
+        const raw = window.localStorage.getItem(SHARE_AI_STORAGE_KEY);
+        if (raw === null) return EMPTY;
+        const parsed = JSON.parse(raw);
+        if (parsed === null || typeof parsed !== "object") return EMPTY;
+        const value = parsed;
+        const consent = typeof value.consentModel === "string" && value.consentModel.trim() !== "" ? value.consentModel.trim() : null;
+        return { on: value.on === true, consentModel: consent };
+      } catch {
+        return EMPTY;
+      }
+    }
+    function writeShareAiPref(pref) {
+      if (typeof window === "undefined") return;
+      try {
+        window.localStorage.setItem(SHARE_AI_STORAGE_KEY, JSON.stringify({ on: pref.on, consentModel: pref.consentModel }));
+      } catch {
+      }
+    }
+
+    // src/plugin/share-banned.ts
+    var ABSOLUTE = [
+      "最佳",
+      "最好",
+      "最强",
+      "最优",
+      "最快",
+      "最先进",
+      "最高级",
+      "最低价",
+      "最便宜",
+      "最受欢迎",
+      "第一品牌",
+      "全国第一",
+      "全球第一",
+      "销量第一",
+      "排名第一",
+      "行业第一",
+      "全网最低",
+      "国家级",
+      "世界级",
+      "顶级",
+      "顶尖",
+      "极品",
+      "至尊",
+      "唯一选择",
+      "唯一的",
+      "唯一一款",
+      "独家首发",
+      "首创",
+      "首款",
+      "万能",
+      "永久免费",
+      "绝对领先",
+      "绝对安全",
+      "绝对可靠",
+      "保证有效",
+      "保证通过",
+      "包过",
+      "无风险",
+      "零风险",
+      "无副作用",
+      "史无前例",
+      "无与伦比",
+      "独一无二",
+      "完美无缺",
+      "领导品牌",
+      "领先品牌",
+      "碾压同类",
+      "吊打同类",
+      "封神"
+    ];
+    var ILLEGAL = [
+      "代刷",
+      "刷单",
+      "代考",
+      "办证",
+      "发票代开",
+      "赌博",
+      "博彩",
+      "彩票代购",
+      "色情",
+      "裸聊",
+      "约炮",
+      "枪支",
+      "弹药",
+      "毒品",
+      "冰毒",
+      "大麻",
+      "洗钱",
+      "外挂",
+      "破解版",
+      "破解补丁",
+      "盗版",
+      "水军",
+      "刷量",
+      "挂机刷"
+    ];
+    var SPAM = [
+      "加微信",
+      "加我微信",
+      "加qq",
+      "扫码加群",
+      "进群领",
+      "私信购买",
+      "淘宝店",
+      "微商",
+      "代购",
+      "返利群",
+      "秒杀"
+    ];
+    var LATIN = ["best", "cheapest", "guaranteed", "world-class", "no.1", "#1", "100%"];
+    var BANNED_TERMS = [
+      ...ABSOLUTE.map((term) => ({ term, kind: "absolute" })),
+      ...ILLEGAL.map((term) => ({ term, kind: "illegal" })),
+      ...SPAM.map((term) => ({ term, kind: "spam" })),
+      ...LATIN.map((term) => ({ term, kind: "absolute" }))
+    ];
+    function normalize(text) {
+      return text.normalize("NFKC").replace(/[\u200b-\u200d\ufeff]/gu, "").toLowerCase();
+    }
+    function isAscii(term) {
+      return /^[\x20-\x7e]+$/u.test(term);
+    }
+    function onWordBoundary(text, index, length) {
+      const before = index === 0 ? "" : text[index - 1];
+      const after = index + length >= text.length ? "" : text[index + length];
+      return !/[a-z0-9]/iu.test(before) && !/[a-z0-9]/iu.test(after);
+    }
+    function firstMatch(haystack, needle) {
+      let from = 0;
+      while (from <= haystack.length) {
+        const index = haystack.indexOf(needle, from);
+        if (index < 0) return -1;
+        if (!isAscii(needle) || onWordBoundary(haystack, index, needle.length)) return index;
+        from = index + 1;
+      }
+      return -1;
+    }
+    function bannedTermsIn(text) {
+      if (text === "") return [];
+      const haystack = normalize(text);
+      const found = [];
+      for (const entry of BANNED_TERMS) {
+        const index = firstMatch(haystack, normalize(entry.term));
+        if (index >= 0) found.push({ term: entry.term, at: index });
+      }
+      found.sort((left, right) => left.at - right.at);
+      return found.map((hit) => hit.term);
+    }
+
     // src/styles/share.css
     var share_default = '.dsh-market-next .dsm-share{\n  display: flex;\n  flex-direction: column;\n  max-width: 880px;\n  border: 1px solid var(--dshm-line);\n  border-radius: var(--dshm-r-lg);\n  background: var(--dshm-surface);\n}\n.dsh-market-next .dsm-share-head{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  padding: 13px 16px;\n  \n  border-radius: calc(var(--dshm-r-lg) - 1px) calc(var(--dshm-r-lg) - 1px) 0 0;\n  background: var(--dshm-hero-bg);\n  box-shadow: inset 0 2px 0 0 var(--dshm-hero-art);\n}\n.dsh-market-next .dsm-share-heading{\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n}\n.dsh-market-next .dsm-share-title{\n  margin: 0;\n  font-family: var(--dshm-font-display);\n  font-size: 14.5px;\n  font-weight: 600;\n  letter-spacing: -0.01em;\n  color: var(--dshm-hero-text);\n}\n.dsh-market-next .dsm-share-lead{\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.55;\n  color: var(--dshm-hero-muted);\n}\n.dsh-market-next .dsm-share-cta{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 6px;\n  height: 32px;\n  padding: 0 13px;\n  border: 0;\n  border-radius: var(--dshm-r-md);\n  background: var(--dshm-hero-btn-bg);\n  color: var(--dshm-hero-btn-fg);\n  font: inherit;\n  font-size: 12px;\n  font-weight: 600;\n  line-height: 1;\n  white-space: nowrap;\n  cursor: pointer;\n  transition: background-color 140ms ease, opacity 140ms ease;\n}\n.dsh-market-next .dsm-share-cta:hover:not(:disabled){\n  background: #ffffff;\n}\n.dsh-market-next .dsm-share-cta:disabled{\n  opacity: 0.55;\n  cursor: not-allowed;\n}\n.dsh-market-next .dsm-share-cta:focus-visible{\n  outline: 2px solid var(--dshm-hero-art);\n  outline-offset: 2px;\n}\n.dsh-market-next .dsm-share-body{\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 12px 14px 14px;\n}\n.dsh-market-next .dsm-share-limit{\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.55;\n  color: var(--dshm-warn);\n}\n.dsh-market-next .dsm-share-error{\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 12px;\n  margin: 0;\n  padding: 8px 10px;\n  border-radius: 8px;\n  background: var(--dshm-danger-soft);\n  color: var(--dshm-danger);\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n.dsh-market-next .dsm-share-retry{\n  flex: 0 0 auto;\n  border: 0;\n  padding: 0;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  text-decoration: underline;\n  cursor: pointer;\n}\n.dsh-market-next .dsm-share-skeleton{\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.dsh-market-next .dsm-share-skeleton span{\n  display: block;\n  height: 92px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 10px;\n  background: linear-gradient(90deg, var(--dshm-surface) 0%, var(--dshm-surface-2) 50%, var(--dshm-surface) 100%);\n  background-size: 200% 100%;\n  animation: dsm-share-sweep 1.4s ease-in-out infinite;\n}\n@keyframes dsm-share-sweep{\n  0% { background-position: 200% 0; }\n  100% { background-position: -100% 0; }\n}\n.dsh-market-next .dsm-share-empty{\n  margin: 0;\n  padding: 18px;\n  border: 1px dashed var(--dshm-line);\n  border-radius: 10px;\n  color: var(--dshm-text-3);\n  font-size: 11.5px;\n  line-height: 1.6;\n  text-align: center;\n}\n.dsh-market-next .dsm-share-list{\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n.dsh-market-next .dsm-share-row{\n  position: relative;\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) auto;\n  grid-template-areas:\n    "head actions"\n    "detail detail";\n  align-items: start;\n  column-gap: 16px;\n  padding: 10px 12px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 10px;\n  background: var(--dshm-surface-2);\n  transition: border-color 140ms ease, background-color 140ms ease;\n}\n.dsh-market-next .dsm-share-row:hover{\n  border-color: var(--dshm-card-hover);\n}\n.dsh-market-next .dsm-share-row.is-closed{\n  background: var(--dshm-surface);\n}\n.dsh-market-next .dsm-share-row-head{\n  grid-area: head;\n  min-width: 0;\n}\n.dsh-market-next .dsm-share-row-titleline{\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 30px;\n  min-width: 0;\n}\n.dsh-market-next .dsm-share-row-title{\n  flex: 1 1 auto;\n  min-width: 0;\n  margin: 0;\n  overflow: hidden;\n  font-size: 13.5px;\n  font-weight: 600;\n  line-height: 1.35;\n  color: var(--dshm-text);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-row.is-closed .dsm-share-row-title{\n  opacity: 0.6;\n}\n.dsh-market-next .dsm-share-pill{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 5px;\n  height: 20px;\n  padding: 0 8px;\n  border-radius: 999px;\n  font-size: 11px;\n  font-weight: 500;\n  line-height: 20px;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-dot{\n  width: 5px;\n  height: 5px;\n  border-radius: 50%;\n  background: currentColor;\n}\n.dsh-market-next .dsm-share-pill.is-open{\n  background: var(--dshm-success-soft);\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-share-pill.is-closed{\n  background: var(--dshm-surface-2);\n  color: var(--dshm-idle);\n}\n.dsh-market-next .dsm-share-pill.is-closed .dsm-share-dot{\n  border: 1px solid currentColor;\n  background: transparent;\n}\n.dsh-market-next .dsm-share-more{\n  flex: 0 0 auto;\n  width: 24px;\n  height: 24px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dshm-text-3);\n  font-size: 15px;\n  line-height: 20px;\n  text-align: center;\n  cursor: pointer;\n  transition: background-color 120ms ease, color 120ms ease;\n}\n.dsh-market-next .dsm-share-more:hover{\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text);\n}\n.dsh-market-next .dsm-share-more:active{\n  transform: translateY(0.5px);\n}\n.dsh-market-next .dsm-share-row-meta,.dsh-market-next .dsm-share-row-stats{\n  display: flex;\n  flex-wrap: wrap;\n  align-items: baseline;\n  gap: 6px;\n  margin: 4px 0 0;\n  font-size: 11.5px;\n  line-height: 1.4;\n  color: var(--dshm-text-3);\n  font-variant-numeric: tabular-nums;\n}\n.dsh-market-next .dsm-share-row-stats{\n  margin-top: 2px;\n}\n.dsh-market-next .dsm-share-row-hint{\n  margin-left: 4px;\n  color: var(--dshm-warn);\n}\n.dsh-market-next .dsm-share-row-actions{\n  grid-area: actions;\n  display: flex;\n  align-items: center;\n  gap: 4px;\n}\n.dsh-market-next .dsm-share-iconbtn{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: center;\n  width: 30px;\n  height: 30px;\n  padding: 0;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dshm-text-3);\n  cursor: pointer;\n  transition: color 120ms ease, background-color 120ms ease;\n}\n.dsh-market-next .dsm-share-iconbtn:hover:not(:disabled){\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text);\n}\n.dsh-market-next .dsm-share-iconbtn:disabled{\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n.dsh-market-next .dsm-share-expand{\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 30px;\n  padding: 0 6px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dshm-text-3);\n  font: inherit;\n  font-size: 11.5px;\n  white-space: nowrap;\n  cursor: pointer;\n  transition: color 120ms ease, background-color 120ms ease;\n}\n.dsh-market-next .dsm-share-expand:hover{\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text);\n}\n.dsh-market-next .dsm-share-caret{\n  width: 5px;\n  height: 5px;\n  border-right: 1.4px solid currentColor;\n  border-bottom: 1.4px solid currentColor;\n  transform: rotate(45deg) translateY(-1px);\n  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);\n}\n.dsh-market-next .dsm-share-caret.is-open{\n  transform: rotate(225deg) translateY(-1px);\n}\n.dsh-market-next .dsm-share-detail{\n  grid-area: detail;\n  margin-top: 8px;\n  padding-top: 8px;\n  border-top: 1px solid var(--dshm-line);\n}\n.dsh-market-next .dsm-share-urlrow{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n}\n.dsh-market-next .dsm-share-url{\n  min-width: 0;\n  overflow: hidden;\n  font-family: var(--dshm-mono);\n  font-size: 11.5px;\n  color: var(--dshm-text-2);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  cursor: text;\n}\n.dsh-market-next .dsm-share-url.is-closed{\n  color: var(--dshm-idle);\n}\n.dsh-market-next .dsm-share-link{\n  flex: 0 0 auto;\n  border: 0;\n  padding: 0;\n  background: transparent;\n  color: var(--dshm-accent);\n  font: inherit;\n  font-size: 11.5px;\n  cursor: pointer;\n}\n.dsh-market-next .dsm-share-link:hover{\n  text-decoration: underline;\n}\n.dsh-market-next .dsm-share-link:disabled{\n  color: var(--dshm-idle);\n  cursor: default;\n  text-decoration: none;\n}\n.dsh-market-next .dsm-share-cmd{\n  margin-top: 8px;\n  padding: 8px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 8px;\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-share-cmd-head{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  margin-bottom: 5px;\n}\n.dsh-market-next .dsm-share-cmd-label{\n  font-size: 11.5px;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-share-cmd-pre{\n  margin: 0;\n  max-height: 96px;\n  overflow: auto;\n  font-family: var(--dshm-mono);\n  font-size: 11.5px;\n  line-height: 1.55;\n  color: var(--dshm-text-2);\n  white-space: pre-wrap;\n  word-break: break-all;\n}\n.dsh-market-next .dsm-share-items{\n  margin: 8px 0 0;\n  padding: 0;\n  max-height: 240px;\n  overflow: auto;\n  list-style: none;\n}\n.dsh-market-next .dsm-share-item{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  height: 26px;\n  padding: 0 4px;\n  border-radius: 6px;\n}\n.dsh-market-next .dsm-share-item:hover{\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-share-item-name{\n  min-width: 0;\n  overflow: hidden;\n  font-family: var(--dshm-mono);\n  font-size: 11.5px;\n  color: var(--dshm-text-2);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-chip{\n  flex: 0 0 auto;\n  min-width: 64px;\n  height: 20px;\n  padding: 0 6px;\n  border-radius: 6px;\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text-3);\n  font-family: var(--dshm-mono);\n  font-size: 11px;\n  line-height: 20px;\n  text-align: center;\n}\n.dsh-market-next .dsm-share-chip--off{\n  min-width: 0;\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-share-note{\n  margin: 8px 0 0;\n  font-size: 11.5px;\n  line-height: 1.55;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-share-note.is-error{\n  color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-share-menu{\n  position: absolute;\n  top: 34px;\n  right: 10px;\n  z-index: 30;\n  width: 200px;\n  padding: 4px;\n  border: 1px solid var(--dshm-line-hi);\n  border-radius: 10px;\n  background: var(--dshm-surface);\n  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);\n}\n.dsh-market-next .dsm-share-menu-item{\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  width: 100%;\n  height: 30px;\n  padding: 0 8px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dshm-text);\n  font: inherit;\n  font-size: 12px;\n  text-align: left;\n  cursor: pointer;\n}\n.dsh-market-next .dsm-share-menu-item:hover{\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-share-menu-item:disabled{\n  color: var(--dshm-idle);\n  background: transparent;\n  cursor: default;\n}\n.dsh-market-next .dsm-share-menu-item.is-danger{\n  color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-share-menu-item.is-danger:hover{\n  background: var(--dshm-danger-soft);\n}\n.dsh-market-next .dsm-share-menu-sep{\n  height: 1px;\n  margin: 4px 6px;\n  background: var(--dshm-line);\n}\n.dsh-market-next .dsm-share-rename{\n  display: flex;\n  flex: 1 1 auto;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n.dsh-market-next .dsm-share-rename-input{\n  flex: 1 1 auto;\n  min-width: 0;\n  height: 24px;\n  padding: 0 6px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 6px;\n  background: var(--dshm-bg);\n  color: var(--dshm-text);\n  font: inherit;\n  font-size: 13.5px;\n  font-weight: 600;\n  outline: none;\n}\n.dsh-market-next .dsm-share-rename-input:focus{\n  border-color: var(--dshm-accent);\n}\n.dsh-market-next .dsm-share-rename-input.is-invalid{\n  border-color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-share-rename-count{\n  flex: 0 0 auto;\n  font-family: var(--dshm-mono);\n  font-size: 10.5px;\n  color: var(--dshm-text-3);\n  font-variant-numeric: tabular-nums;\n}\n.dsh-market-next .dsm-share-rename-count.is-invalid{\n  color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-share-warn{\n  margin: 0 0 12px;\n  padding: 8px 10px;\n  border-radius: 8px;\n  background: var(--dshm-warn-soft);\n  color: var(--dshm-warn);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n.dsh-market-next .dsm-share-field{\n  display: block;\n  margin-bottom: 12px;\n}\n.dsh-market-next .dsm-share-field-label{\n  display: block;\n  margin-bottom: 6px;\n  font-size: 11.5px;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-share-inputrow{\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\n.dsh-market-next .dsm-share-input{\n  flex: 1 1 auto;\n  min-width: 0;\n  height: 32px;\n  padding: 0 10px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 8px;\n  background: var(--dshm-bg);\n  color: var(--dshm-text);\n  font: inherit;\n  font-size: 13px;\n  outline: none;\n  transition: border-color 120ms ease;\n}\n.dsh-market-next .dsm-share-input::placeholder{\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-share-input:focus{\n  border-color: var(--dshm-accent);\n}\n.dsh-market-next .dsm-share-input.is-invalid{\n  border-color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-share-picker{\n  margin-top: 4px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 10px;\n  overflow: hidden;\n}\n.dsh-market-next .dsm-share-picker-head{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 8px 10px;\n  border-bottom: 1px solid var(--dshm-line);\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-share-check{\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  font-size: 11.5px;\n  color: var(--dshm-text-2);\n  cursor: pointer;\n}\n.dsh-market-next .dsm-share-picker-list{\n  margin: 0;\n  padding: 4px;\n  max-height: 320px;\n  overflow: auto;\n  list-style: none;\n}\n.dsh-market-next .dsm-share-pickrow{\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  height: 40px;\n  padding: 0 8px;\n  border-radius: 8px;\n  cursor: pointer;\n  transition: background-color 120ms ease;\n}\n.dsh-market-next .dsm-share-pickrow:hover{\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-share-pickname{\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  font-size: 12.5px;\n  color: var(--dshm-text);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-check input,.dsh-market-next .dsm-share-pickrow input,.dsh-market-next .dsm-share-phead input{\n  flex: 0 0 auto;\n  width: 16px;\n  height: 16px;\n  margin: 0;\n  border: 1px solid var(--dshm-line-hi);\n  border-radius: 4px;\n  background: var(--dshm-surface);\n  appearance: none;\n  cursor: pointer;\n  transition: background-color 120ms ease, border-color 120ms ease;\n}\n.dsh-market-next .dsm-share-check input:checked,.dsh-market-next .dsm-share-pickrow input:checked,.dsh-market-next .dsm-share-phead input:checked,.dsh-market-next .dsm-share-check input:indeterminate{\n  border-color: var(--dshm-accent);\n  background: var(--dshm-accent);\n}\n.dsh-market-next .dsm-share-check input:checked::after,.dsh-market-next .dsm-share-pickrow input:checked::after,.dsh-market-next .dsm-share-phead input:checked::after{\n  content: "";\n  display: block;\n  width: 3px;\n  height: 7px;\n  margin: 2px auto 0;\n  border-right: 1.6px solid var(--dshm-accent-text);\n  border-bottom: 1.6px solid var(--dshm-accent-text);\n  transform: rotate(45deg);\n}\n.dsh-market-next .dsm-share-check input:indeterminate::after{\n  content: "";\n  display: block;\n  width: 8px;\n  height: 1.6px;\n  margin: 6px auto 0;\n  background: var(--dshm-accent-text);\n}\n.dsh-market-next .dsm-share-check input:focus-visible,.dsh-market-next .dsm-share-pickrow input:focus-visible,.dsh-market-next .dsm-share-phead input:focus-visible,.dsh-market-next .dsm-share-more:focus-visible,.dsh-market-next .dsm-share-expand:focus-visible,.dsh-market-next .dsm-share-menu-item:focus-visible,.dsh-market-next .dsm-share-link:focus-visible,.dsh-market-next .dsm-share-iconbtn:focus-visible{\n  outline: 2px solid var(--dshm-focus);\n  outline-offset: 1px;\n}\n.dsh-market-next .dsm-share-gap{\n  display: block;\n  height: 0;\n}\n@media (max-width: 720px){.dsh-market-next .dsm-share-head{\n    flex-wrap: wrap;\n    align-items: flex-start;\n    gap: 10px 12px;\n    padding: 11px 13px;\n  }\n.dsh-market-next .dsm-share-cta{\n    height: 30px;\n    padding: 0 11px;\n    font-size: 11.5px;\n  }\n.dsh-market-next .dsm-share-body{\n    padding: 10px 11px 12px;\n  }}\n@media (prefers-reduced-motion: reduce){.dsh-market-next .dsm-share-row,.dsh-market-next .dsm-share-more,.dsh-market-next .dsm-share-expand,.dsh-market-next .dsm-share-caret,.dsh-market-next .dsm-share-pickrow,.dsh-market-next .dsm-share-skeleton span,.dsh-market-next .dsm-share-cta,.dsh-market-next .dsm-share-iconbtn{\n    transition: none;\n    animation: none;\n  }}\n.dsh-market-next .dsm-share-url-actions{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 4px;\n}\n.dsh-market-next .dsm-share-url-actions .dsm-share-iconbtn{\n  width: 24px;\n  height: 24px;\n  color: var(--dshm-accent);\n}\n.dsh-market-next .dsm-share-url-actions .dsm-share-iconbtn:hover:not(:disabled){\n  color: var(--dshm-accent);\n}\n.dsh-market-next .dsm-share-state{\n  box-sizing: border-box;\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: center;\n  gap: 5px;\n  height: 20px;\n  padding: 0 7px;\n  border-radius: 6px;\n  font-family: var(--dshm-mono);\n  font-size: 10.5px;\n  font-weight: 600;\n  line-height: 1;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-state::before{\n  content: "";\n  width: 5px;\n  height: 5px;\n  border-radius: 50%;\n  background: currentColor;\n}\n.dsh-market-next .dsm-share-state--on{\n  background: var(--dshm-success-soft);\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-share-state--off{\n  background: var(--dshm-warn-soft);\n  color: var(--dshm-warn);\n}\n.dsh-market-next .dsm-share-inputrow--multi{\n  align-items: flex-start;\n}\n.dsh-market-next .dsm-share-inputrow--multi .dsm-share-rename-count{\n  padding-top: 8px;\n}\n.dsh-market-next .dsm-share-input.dsm-share-manifesto{\n  height: auto;\n  min-height: 56px;\n  padding: 7px 10px;\n  line-height: 1.5;\n  resize: vertical;\n}\n.dsh-market-next .dsm-share-copy{\n  margin: 0 0 12px;\n  padding: 0;\n  border: 0;\n  background: transparent;\n}\n.dsh-market-next .dsm-share-copy-head{\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px;\n}\n.dsh-market-next .dsm-share-copy-toggle{\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  flex: 0 0 auto;\n  padding-top: 1px;\n}\n.dsh-market-next .dsm-share-copy-toggle span{\n  font-size: 11px;\n  color: var(--dshm-text-3);\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-copy-title{\n  font-size: 12px;\n  font-weight: 600;\n  color: var(--dshm-text);\n}\n.dsh-market-next .dsm-share-copy-hint{\n  margin: 3px 0 0;\n  font-size: 11px;\n  line-height: 1.55;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-share-copy-setup{\n  flex: 0 0 auto;\n}\n.dsh-market-next .dsm-share-copy-ai{\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-top: 8px;\n}\n.dsh-market-next .dsm-share-copy-ai-state{\n  display: inline-flex;\n  align-items: center;\n  min-height: 22px;\n  padding: 2px 8px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 999px;\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text-3);\n  font-size: 10.5px;\n  line-height: 1.4;\n}\n.dsh-market-next .dsm-share-copy-ai-state.is-on{\n  border-color: transparent;\n  background: var(--dshm-success-soft);\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-share-copy-ai-state.is-error{\n  border-color: transparent;\n  background: var(--dshm-danger-soft);\n  color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-share-copy-aipanel{\n  margin-top: 10px;\n  padding: 11px;\n  border: 1px solid var(--dshm-line-hi);\n  border-radius: 8px;\n  background: var(--dshm-bg);\n}\n.dsh-market-next .dsm-share-copy-aipanel-head{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  margin-bottom: 4px;\n}\n.dsh-market-next .dsm-share-copy-aipanel-title{\n  font-size: 11.5px;\n  font-weight: 600;\n  color: var(--dshm-text);\n}\n.dsh-market-next .dsm-share-copy-aiform{\n  margin-top: 10px;\n}\n.dsh-market-next .dsm-share-copy-aiform .dsm-share-field{\n  margin-bottom: 10px;\n}\n.dsh-market-next .dsm-share-copy-keynote{\n  display: flex;\n  align-items: flex-start;\n  gap: 6px;\n  margin: 0 0 10px;\n  color: var(--dshm-text-3);\n  font-size: 10.5px;\n  line-height: 1.55;\n}\n.dsh-market-next .dsm-share-copy-keynote svg{\n  flex: 0 0 auto;\n  margin-top: 2px;\n}\n.dsh-market-next .dsm-share-copy-consent{\n  align-items: flex-start;\n  gap: 8px;\n  margin-bottom: 10px;\n  font-size: 11px;\n  line-height: 1.55;\n  color: var(--dshm-text-2);\n}\n.dsh-market-next .dsm-share-copy-consent input{\n  margin-top: 1px;\n}\n.dsh-market-next .dsm-share-copy-aierror{\n  margin: 0 0 10px;\n  padding: 7px 9px;\n  border-radius: 7px;\n  background: var(--dshm-danger-soft);\n  color: var(--dshm-danger);\n  font-size: 11px;\n  line-height: 1.5;\n}\n.dsh-market-next .dsm-share-copy-aiactions{\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: flex-end;\n  gap: 6px;\n}\n.dsh-market-next .dsm-share-copy-aidisable{\n  margin-right: auto;\n}\n.dsh-market-next .dsm-share-copy-loading{\n  margin: 12px 0 0;\n  color: var(--dshm-text-3);\n  font-size: 11.5px;\n}\n.dsh-market-next .dsm-share-copy-tabs{\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin-top: 10px;\n  padding-bottom: 3px;\n  overflow-x: auto;\n  scrollbar-width: thin;\n}\n.dsh-market-next .dsm-share-copy-tab{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 6px;\n  max-width: 230px;\n  min-height: 28px;\n  padding: 3px 7px 3px 9px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 8px;\n  background: var(--dshm-bg);\n  color: var(--dshm-text-2);\n  font: inherit;\n  font-size: 11.5px;\n  cursor: pointer;\n  transition: border-color 120ms ease, background-color 120ms ease;\n}\n.dsh-market-next .dsm-share-copy-tab:hover{\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-share-copy-tab.is-active{\n  border-color: var(--dshm-accent);\n  background: var(--dshm-accent-soft);\n  color: var(--dshm-text);\n}\n.dsh-market-next .dsm-share-copy-tab:focus-visible{\n  outline: 2px solid var(--dshm-focus);\n  outline-offset: 1px;\n}\n.dsh-market-next .dsm-share-copy-tabname{\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-copy-source{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  padding: 2px 5px;\n  border-radius: 4px;\n  font-size: 9.5px;\n  font-weight: 600;\n  line-height: 1.25;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-copy-source.is-template{\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-share-copy-source.is-ai{\n  background: var(--dshm-success-soft);\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-share-copy-source.is-manual{\n  background: var(--dshm-accent-soft);\n  color: var(--dshm-accent-text);\n}\n.dsh-market-next .dsm-share-copy-editor{\n  margin-top: 8px;\n  padding-top: 10px;\n  border-top: 1px dashed var(--dshm-line);\n}\n.dsh-market-next .dsm-share-copy-editor-head{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  margin-bottom: 8px;\n}\n.dsh-market-next .dsm-share-copy-for{\n  min-width: 0;\n  overflow: hidden;\n  font-size: 11.5px;\n  font-weight: 600;\n  color: var(--dshm-text);\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-copy-editor .dsm-share-field{\n  margin-bottom: 9px;\n}\n.dsh-market-next .dsm-share-copy-reason{\n  min-height: 52px;\n}\n.dsh-market-next .dsm-share-copy-actions{\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n}\n.dsh-market-next .dsm-share-copy-ai-btn{\n  margin-left: auto;\n}\n.dsh-market-next .dsm-share-copy-status{\n  margin: 8px 0 0;\n  padding: 7px 9px;\n  border-radius: 7px;\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text-2);\n  font-size: 11px;\n  line-height: 1.5;\n}\n.dsh-market-next .dsm-share-copy-status.is-ok{\n  background: var(--dshm-success-soft);\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-share-copy-status.is-warn{\n  background: var(--dshm-warn-soft);\n  color: var(--dshm-warn);\n}\n@media (max-width: 520px){.dsh-market-next .dsm-share-copy{\n      padding: 10px;\n    }\n.dsh-market-next .dsm-share-copy-head{\n      flex-wrap: wrap;\n    }\n.dsh-market-next .dsm-share-copy-aiactions .dsm-acc-btn{\n      flex: 1 1 auto;\n    }\n.dsh-market-next .dsm-share-copy-aidisable{\n      flex-basis: 100%;\n      margin-right: 0;\n    }\n.dsh-market-next .dsm-share-copy-ai-btn{\n      margin-left: 0;\n    }}\n@media (prefers-reduced-motion: reduce){.dsh-market-next .dsm-share-copy-tab{\n      transition: none;\n    }}\n.dsh-market-next .dsm-share-pickbar{\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  margin: 8px 0;\n}\n.dsh-market-next .dsm-share-pickcount{\n  display: inline-flex;\n  align-items: center;\n  height: 20px;\n  padding: 0 7px;\n  border-radius: 999px;\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text-2);\n  font-family: var(--dshm-mono);\n  font-size: 10px;\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-phint{\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  color: var(--dshm-text-3);\n  font-size: 10px;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-pickbar .dsm-share-link{\n  flex: 0 0 auto;\n  margin-left: auto;\n}\n.dsh-market-next .dsm-share-plist{\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n.dsh-market-next .dsm-share-pcard{\n  box-sizing: border-box;\n  min-width: 0;\n  padding: 10px 12px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 12px;\n  background: var(--dshm-surface);\n  transition: border-color 160ms ease, background-color 160ms ease;\n}\n.dsh-market-next .dsm-share-pcard:hover{\n  border-color: var(--dshm-line-hi);\n}\n.dsh-market-next .dsm-share-pcard.is-generating{\n  border-color: color-mix(in srgb, var(--dshm-accent) 38%, var(--dshm-line));\n  background: color-mix(in srgb, var(--dshm-accent-soft) 42%, var(--dshm-surface));\n}\n.dsh-market-next .dsm-share-pcard.is-failed{\n  border-color: color-mix(in srgb, var(--dshm-warn) 36%, var(--dshm-line));\n}\n.dsh-market-next .dsm-share-phead{\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  min-width: 0;\n}\n.dsh-market-next .dsm-share-pname{\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  color: var(--dshm-text);\n  font-size: 12.5px;\n  font-weight: 600;\n  letter-spacing: -.005em;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-psrc{\n  flex: 0 0 auto;\n  padding: 2px 6px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 5px;\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text-3);\n  font-size: 9px;\n  font-weight: 600;\n  letter-spacing: .02em;\n  line-height: 1.25;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-share-psrc[data-src="ai"]{\n  border-color: transparent;\n  background: var(--dshm-success-soft);\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-share-psrc[data-src="manual"]{\n  border-color: transparent;\n  background: var(--dshm-accent-soft);\n  color: var(--dshm-accent-text);\n}\n.dsh-market-next .dsm-share-ptools{\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 3px;\n  margin-left: auto;\n}\n.dsh-market-next .dsm-share-phead .dsm-share-iconbtn{\n  width: 26px;\n  height: 26px;\n}\n.dsh-market-next .dsm-share-pgen{\n  height: 26px;\n  padding: 0 8px;\n  border-radius: 7px;\n  font-size: 10.5px;\n}\n.dsh-market-next .dsm-share-pcopy{\n  display: grid;\n  grid-template-columns: minmax(0, 234px) minmax(0, 1fr);\n  gap: 8px 20px;\n  min-width: 0;\n  margin-top: 8px;\n  padding-top: 8px;\n  border-top: 1px dashed var(--dshm-line);\n}\n.dsh-market-next .dsm-share-pfield{\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n}\n.dsh-market-next .dsm-share-pflabel{\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 6px;\n  color: var(--dshm-text-3);\n  font-size: 9.5px;\n  font-weight: 600;\n  letter-spacing: .04em;\n}\n.dsh-market-next .dsm-share-pfcount{\n  color: var(--dshm-text-3);\n  font-family: var(--dshm-mono);\n  font-size: 9px;\n  font-variant-numeric: tabular-nums;\n  font-weight: 400;\n}\n.dsh-market-next .dsm-share-pinput,.dsh-market-next .dsm-share-parea{\n  box-sizing: border-box;\n  width: 100%;\n  border: 1px solid transparent;\n  border-radius: 8px;\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text);\n  font: inherit;\n  font-size: 12px;\n  line-height: 1.5;\n  outline: none;\n  transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;\n}\n.dsh-market-next .dsm-share-pinput{\n  height: 30px;\n  padding: 0 8px;\n}\n.dsh-market-next .dsm-share-parea{\n  display: block;\n  min-height: 62px;\n  max-height: 92px;\n  padding: 6px 8px;\n  field-sizing: content;\n  resize: none;\n}\n.dsh-market-next .dsm-share-pinput::placeholder,.dsh-market-next .dsm-share-parea::placeholder{\n  color: var(--dshm-text-3);\n  opacity: .68;\n}\n.dsh-market-next .dsm-share-pinput:hover,.dsh-market-next .dsm-share-parea:hover{\n  border-color: var(--dshm-line);\n}\n.dsh-market-next .dsm-share-pinput:focus,.dsh-market-next .dsm-share-parea:focus{\n  border-color: var(--dshm-accent);\n  background: var(--dshm-surface);\n  box-shadow: 0 0 0 3px var(--dshm-focus);\n}\n.dsh-market-next .dsm-share-pinput:read-only,.dsh-market-next .dsm-share-parea:read-only{\n  opacity: .6;\n}\n.dsh-market-next .dsm-share-pcard.is-failed .dsm-share-pinput,.dsh-market-next .dsm-share-pcard.is-failed .dsm-share-parea{\n  border-color: color-mix(in srgb, var(--dshm-warn) 34%, var(--dshm-line));\n}\n.dsh-market-next .dsm-share-perror{\n  display: flex;\n  align-items: flex-start;\n  gap: 6px;\n  margin-top: 7px;\n  padding: 6px 8px;\n  border-radius: 7px;\n  background: var(--dshm-warn-soft);\n  color: var(--dshm-warn);\n  font-size: 10px;\n  line-height: 1.45;\n}\n.dsh-market-next .dsm-share-perror svg{\n  flex: 0 0 auto;\n  margin-top: 1px;\n}\n.dsh-market-next .dsm-share-perror span{\n  flex: 1;\n  min-width: 0;\n}\n.dsh-market-next .dsm-share-perror .dsm-share-link{\n  flex: 0 0 auto;\n  padding: 0 3px;\n  font-size: 10px;\n  font-weight: 700;\n}\n.dsh-market-next .dsm-share-pempty{\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 7px;\n  margin-bottom: 8px;\n  padding: 26px 18px;\n  border: 1px dashed var(--dshm-line-hi);\n  border-radius: 12px;\n  background: var(--dshm-surface-2);\n  text-align: center;\n}\n.dsh-market-next .dsm-share-pempty-icon{\n  display: grid;\n  place-items: center;\n  width: 34px;\n  height: 34px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 10px;\n  background: var(--dshm-surface);\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-share-pempty b{\n  color: var(--dshm-text);\n  font-size: 12px;\n}\n.dsh-market-next .dsm-share-pempty p{\n  max-width: 36ch;\n  margin: 0;\n  color: var(--dshm-text-3);\n  font-size: 10.5px;\n  line-height: 1.55;\n}\n.dsh-market-next .dsm-share-unpicked-head{\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  margin: 11px 0 7px;\n  color: var(--dshm-text-3);\n  font-family: var(--dshm-mono);\n  font-size: 9.5px;\n  letter-spacing: .04em;\n}\n.dsh-market-next .dsm-share-unpicked-head::after{\n  content: "";\n  flex: 1;\n  height: 1px;\n  background: var(--dshm-line);\n}\n.dsh-market-next .dsm-share-unpicked{\n  gap: 6px;\n}\n.dsh-market-next .dsm-share-unpicked .dsm-share-pickrow{\n  box-sizing: border-box;\n  height: 36px;\n  padding: 0 12px;\n  border: 1px solid transparent;\n  border-radius: 10px;\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-share-unpicked .dsm-share-pickrow:hover{\n  border-color: var(--dshm-line);\n  background: var(--dshm-surface);\n}\n.dsh-market-next .dsm-share-notice{\n  display: flex;\n  align-items: flex-start;\n  gap: 9px;\n  margin: 8px 0;\n  padding: 9px 10px;\n  border: 1px solid color-mix(in srgb, var(--dshm-warn) 28%, var(--dshm-line));\n  border-radius: 10px;\n  background: var(--dshm-warn-soft);\n  color: var(--dshm-warn);\n}\n.dsh-market-next .dsm-share-notice.is-ok{\n  border-color: color-mix(in srgb, var(--dshm-success) 24%, var(--dshm-line));\n  background: var(--dshm-success-soft);\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-share-notice > svg{\n  flex: 0 0 auto;\n  margin-top: 2px;\n}\n.dsh-market-next .dsm-share-notice-body{\n  flex: 1;\n  min-width: 0;\n}\n.dsh-market-next .dsm-share-notice-title{\n  font-size: 11.5px;\n  font-weight: 700;\n  line-height: 1.4;\n}\n.dsh-market-next .dsm-share-notice-text{\n  margin-top: 1px;\n  color: color-mix(in srgb, currentColor 82%, var(--dshm-text-2));\n  font-size: 10.5px;\n  line-height: 1.5;\n}\n.dsh-market-next .dsm-share-notice-actions{\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 2px;\n}\n.dsh-market-next .dsm-share-notice .dsm-share-link{\n  padding: 3px 5px;\n  font-size: 10.5px;\n  font-weight: 700;\n  text-decoration: underline;\n  text-underline-offset: 2px;\n}\n.dsh-market-next .dsm-share-progress{\n  display: flex;\n  align-items: center;\n  gap: 9px;\n  min-width: 0;\n  margin: 6px 0;\n}\n.dsh-market-next .dsm-share-progress-track{\n  flex: 1 1 auto;\n  min-width: 0;\n  height: 3px;\n  overflow: hidden;\n  border-radius: 99px;\n  background: var(--dshm-line);\n}\n.dsh-market-next .dsm-share-progress-track span{\n  display: block;\n  height: 100%;\n  border-radius: inherit;\n  background: var(--dshm-accent);\n  transition: width 160ms ease;\n}\n.dsh-market-next .dsm-share-progress-text{\n  flex: 0 0 auto;\n  color: var(--dshm-text-3);\n  font-family: var(--dshm-mono);\n  font-size: 9.5px;\n  white-space: nowrap;\n}\n@container dsm-share (max-width: 560px){\n  .dsh-market-next .dsm-share-pcopy{\n    grid-template-columns: 1fr;\n  }\n\n  .dsh-market-next .dsm-share-phead{\n    flex-wrap: wrap;\n  }\n\n  .dsh-market-next .dsm-share-pname{\n    flex: 1 1 120px;\n  }\n\n  .dsh-market-next .dsm-share-phint,\n  .dsh-market-next .dsm-share-copy-hint{\n    display: none;\n  }\n\n  .dsh-market-next .dsm-share-copy-consent{\n    font-size: 10.5px;\n  }\n}\n@container dsm-share (max-width: 400px){\n  .dsh-market-next .dsm-share-phead .dsm-share-chip,\n  .dsh-market-next .dsm-share-psrc{\n    display: none;\n  }\n\n  .dsh-market-next .dsm-share-notice{\n    flex-wrap: wrap;\n  }\n\n  .dsh-market-next .dsm-share-notice-actions{\n    width: 100%;\n    justify-content: flex-end;\n  }\n}\n.dsh-market-next .dsm-share-pinput,.dsh-market-next .dsm-share-parea{\n  font-size: 12px !important;\n}\n.dsh-market-next .dsm-share-input{\n  font-size: 13px !important;\n}\n.dsh-market-next .dsm-share-rename-input{\n  font-size: 13.5px !important;\n}\n@media (hover: none) and (pointer: coarse){.dsh-market-next .dsm-share-pinput,.dsh-market-next .dsm-share-parea,.dsh-market-next .dsm-share-input,.dsh-market-next .dsm-share-rename-input{\n    font-size: 16px !important;\n  }}';
 
@@ -12437,7 +12603,8 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = (0, import_react20.useState)(false);
       const [copy, setCopy] = (0, import_react20.useState)({});
       const [facts, setFacts] = (0, import_react20.useState)({});
-      const [aiOn, setAiOn] = (0, import_react20.useState)(false);
+      const [aiPref, setAiPref] = (0, import_react20.useState)(() => readShareAiPref());
+      const [aiOn, setAiOn] = (0, import_react20.useState)(aiPref.on);
       const [aiStatus, setAiStatus] = (0, import_react20.useState)(null);
       const [aiStatusBusy, setAiStatusBusy] = (0, import_react20.useState)(false);
       const [aiConsent, setAiConsent] = (0, import_react20.useState)(false);
@@ -12511,6 +12678,16 @@ window.__ModuleLoader__.load({
         const draft = copy[name];
         return draft !== void 0 && (draft.hook !== "" || draft.reason !== "");
       }).length;
+      const bannedCards = /* @__PURE__ */ new Map();
+      for (const name of initial) {
+        const draft = copy[name];
+        if (draft === void 0) continue;
+        const terms = [...bannedTermsIn(draft.hook), ...bannedTermsIn(draft.reason)];
+        if (terms.length > 0) bannedCards.set(name, [...new Set(terms)]);
+      }
+      const labelBanned = bannedTermsIn(label);
+      const manifestoBanned = bannedTermsIn(manifesto);
+      const bannedCount = bannedCards.size + (labelBanned.length > 0 ? 1 : 0) + (manifestoBanned.length > 0 ? 1 : 0);
       const failedPicked = initial.filter((name) => failures[name] !== void 0);
       const dsh = aiStatus?.dsh ?? null;
       const dshReady = dsh?.available === true;
@@ -12555,6 +12732,10 @@ window.__ModuleLoader__.load({
           setAiStatusBusy(false);
         }
       };
+      const rememberAi = (next) => {
+        setAiPref(next);
+        writeShareAiPref(next);
+      };
       const toggleAi = (next) => {
         if (aiBusyName !== null) return;
         setAiOn(next);
@@ -12563,10 +12744,21 @@ window.__ModuleLoader__.load({
         setNotice(null);
         if (!next) {
           setAiConsent(false);
+          rememberAi({ on: false, consentModel: null });
           return;
         }
+        rememberAi({ on: true, consentModel: null });
         if (aiStatus === null && !aiStatusBusy) void loadAiStatus();
       };
+      (0, import_react20.useEffect)(() => {
+        if (!aiOn || aiStatus !== null || aiStatusBusy) return;
+        void loadAiStatus();
+      }, [aiOn]);
+      (0, import_react20.useEffect)(() => {
+        if (!aiOn || aiPref.consentModel === null || aiConsent) return;
+        const key = shareAiModelKey(dsh?.providerName || dsh?.provider, dsh?.model);
+        if (key !== "" && key === aiPref.consentModel) setAiConsent(true);
+      }, [aiOn, aiStatus, aiPref.consentModel]);
       const patchCopy = (name, patch) => {
         setCopy((previous) => {
           const base = previous[name] ?? { hook: "", reason: "", source: "manual" };
@@ -12599,6 +12791,7 @@ window.__ModuleLoader__.load({
       };
       const requestCopy = async (name) => {
         if (aiEngine === null) return { ok: false, message: t(ACC.copyAiNoKey), bad: false };
+        forgetFailure(name);
         clearLive(name);
         setActiveName(name);
         try {
@@ -12609,6 +12802,12 @@ window.__ModuleLoader__.load({
             factsOfName(name),
             aiEngine === "dsh" ? { engine: "dsh", consent: true, onPartial } : { engine: "custom", onPartial }
           );
+          const refused = [...bannedTermsIn(result.hook), ...bannedTermsIn(result.reason)];
+          if (refused.length > 0) {
+            clearLive(name);
+            setActiveName(null);
+            return { ok: false, message: t(ACC.copyAiBanned, { term: refused[0] }), bad: false };
+          }
           setCopy((previous) => ({
             ...previous,
             [name]: {
@@ -12749,7 +12948,7 @@ window.__ModuleLoader__.load({
         setNotice(null);
       };
       const submit = async () => {
-        if (initial.length === 0 || tooLong || manifestoTooLong || busy || aiBusyName !== null) return;
+        if (initial.length === 0 || tooLong || manifestoTooLong || bannedCount > 0 || busy || aiBusyName !== null) return;
         setBusy(true);
         const clean = label.trim();
         const nextLabel = clean === "" ? null : clean;
@@ -12815,7 +13014,7 @@ window.__ModuleLoader__.load({
               {
                 type: "button",
                 className: "dsm-acc-btn dsm-acc-btn--primary",
-                disabled: initial.length === 0 || tooLong || manifestoTooLong || busy || aiBusyName !== null,
+                disabled: initial.length === 0 || tooLong || manifestoTooLong || bannedCount > 0 || busy || aiBusyName !== null,
                 onClick: () => {
                   void submit();
                 },
@@ -12856,6 +13055,7 @@ window.__ModuleLoader__.load({
               ] })
             ] }),
             tooLong && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "dsm-share-note is-error", role: "alert", children: t(ACC.nameTooLong) }),
+            labelBanned.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "dsm-share-note is-error", role: "alert", children: t(ACC.copyBanned, { term: labelBanned.join("、") }) }),
             /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("label", { className: "dsm-share-field", children: [
               /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "dsm-share-field-label", children: t(ACC.selectManifesto) }),
               /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("span", { className: "dsm-share-inputrow dsm-share-inputrow--multi", children: [
@@ -12881,6 +13081,7 @@ window.__ModuleLoader__.load({
               ] })
             ] }),
             manifestoTooLong && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "dsm-share-note is-error", role: "alert", children: t(ACC.manifestoTooLong) }),
+            manifestoBanned.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "dsm-share-note is-error", role: "alert", children: t(ACC.copyBanned, { term: manifestoBanned.join("、") }) }),
             /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("section", { className: "dsm-share-copy", "aria-labelledby": copyTitleId, children: [
               /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsm-share-copy-head", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
@@ -12924,7 +13125,12 @@ window.__ModuleLoader__.load({
                         checked: aiConsent,
                         disabled: busy || aiBusyName !== null,
                         onChange: (event) => {
-                          setAiConsent(event.target.checked);
+                          const checked = event.target.checked;
+                          setAiConsent(checked);
+                          rememberAi({
+                            on: true,
+                            consentModel: checked ? shareAiModelKey(dsh?.providerName || dsh?.provider, dsh?.model) : null
+                          });
                         }
                       }
                     ),
@@ -13044,6 +13250,7 @@ window.__ModuleLoader__.load({
                   const failure = failures[name];
                   const failureText = failure === void 0 ? null : failure.bad ? t(draft === void 0 ? ACC.copyAiBadTemplate : ACC.copyAiBadKept) : failure.message;
                   const generating = aiBusyName === name || activeName === name;
+                  const refusedTerms = bannedCards.get(name) ?? [];
                   const streaming = generating ? live[name] : void 0;
                   const hookValue = streaming !== void 0 && streaming.hook !== "" ? capCopyText(streaming.hook, MAX_SHARE_HOOK) : draft?.hook ?? "";
                   const reasonValue = streaming !== void 0 && streaming.reason !== "" ? capCopyText(streaming.reason, MAX_SHARE_REASON) : draft?.reason ?? "";
@@ -13150,6 +13357,10 @@ window.__ModuleLoader__.load({
                               }
                             )
                           ] })
+                        ] }),
+                        refusedTerms.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsm-share-perror", role: "alert", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(IconWarning, { size: 12, strokeWidth: 1.8 }),
+                          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { children: t(ACC.copyBanned, { term: refusedTerms.join("、") }) })
                         ] }),
                         failureText !== null && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "dsm-share-perror", role: "alert", children: [
                           /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(IconWarning, { size: 12, strokeWidth: 1.8 }),
