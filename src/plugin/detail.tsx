@@ -23,6 +23,7 @@ import {
   domainLabel,
   formatDate,
   formatShortDate,
+  getLang,
   healthLabel as healthText,
   levelLabel,
   riskLabel,
@@ -42,7 +43,7 @@ import {
 import { AiSummaryTag, PluginAvatar, ToggleSwitch } from './badges'
 import { installedVersionOf, resolvePluginVersion, versionInSpec } from './plugin-version'
 import { blurbOf, sentencesOf } from './blurb'
-import { withDshUtm } from './links'
+import { localizedDshUrl, withDshUtm } from './links'
 import {
   IconCheck,
   IconChevronDown,
@@ -140,6 +141,20 @@ export function detailUpdatedAt(
   fallback?: string | null,
 ): string | null {
   return updateTimestamp(payload?.health?.lastCommitAt, fallback)
+}
+
+/**
+ * The entry's dsh.so page, addressed in the language the reader is using.
+ *
+ * The feed publishes one address, always the English page. Handing that to a reader who
+ * chose Chinese sent them to the English page, so the language is applied here rather
+ * than left to a redirect the registry does not do. Attribution still rides along.
+ *
+ * @param href - the page address the feed published.
+ * @returns the same page in the interface's language, with attribution.
+ */
+function pluginPageHref(href: string): string {
+  return withDshUtm(localizedDshUrl(href, getLang()))
 }
 
 /**
@@ -661,7 +676,7 @@ export function DetailView({
           {entry.url !== '' && (
             <a
               className="dsh-market-next__detail-audit-when"
-              href={withDshUtm(entry.url)}
+              href={pluginPageHref(entry.url)}
               target="_blank"
               rel="noopener noreferrer"
               title={t('openOnDs')}
@@ -753,7 +768,7 @@ export function DetailView({
             {entry.url === '' ? (
               'dsh.so'
             ) : (
-              <a href={withDshUtm(entry.url)} target="_blank" rel="noopener noreferrer">
+              <a href={pluginPageHref(entry.url)} target="_blank" rel="noopener noreferrer">
                 dsh.so
                 <IconExternal size={11} strokeWidth={1.8} />
               </a>

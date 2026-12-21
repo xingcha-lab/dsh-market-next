@@ -47,7 +47,7 @@ import {
   patchInstallRun,
   startInstallRun,
 } from '../src/plugin/install-runs'
-import { withDshUtm } from '../src/plugin/links'
+import { localizedDshUrl, withDshUtm } from '../src/plugin/links'
 import { titleFromSpec } from '../src/plugin/spec-title'
 import { shouldLoad } from '../src/plugin/infinite'
 import { blurbOf, descriptionLanguages, sentencesOf } from '../src/plugin/blurb'
@@ -2727,6 +2727,50 @@ test('an existing utm_source is replaced, not duplicated', () => {
 test('other hosts are left alone', () => {
   assert.equal(withDshUtm('https://github.com/owner/repo'), 'https://github.com/owner/repo')
   assert.equal(withDshUtm('not a url'), 'not a url')
+})
+
+console.log('links in the interface language')
+test('a Chinese interface opens the Chinese dsh.so page', () => {
+  assert.equal(
+    localizedDshUrl('https://www.dsh.so/artifact/foo/', 'zh'),
+    'https://www.dsh.so/zh/artifact/foo/',
+  )
+  assert.equal(
+    localizedDshUrl('https://www.dsh.so/artifact/foo/', 'en'),
+    'https://www.dsh.so/artifact/foo/',
+  )
+})
+
+test('the Chinese prefix is neither doubled nor left in the English tree', () => {
+  assert.equal(
+    localizedDshUrl('https://www.dsh.so/zh/artifact/foo/', 'zh'),
+    'https://www.dsh.so/zh/artifact/foo/',
+  )
+  assert.equal(
+    localizedDshUrl('https://www.dsh.so/zh/artifact/foo/', 'en'),
+    'https://www.dsh.so/artifact/foo/',
+  )
+  assert.equal(localizedDshUrl('https://www.dsh.so/', 'zh'), 'https://www.dsh.so/zh/')
+  assert.equal(localizedDshUrl('https://www.dsh.so/zh/', 'en'), 'https://www.dsh.so/')
+})
+
+test('query and hash survive the language move', () => {
+  assert.equal(
+    localizedDshUrl('https://www.dsh.so/artifact/foo/?tab=readme#top', 'zh'),
+    'https://www.dsh.so/zh/artifact/foo/?tab=readme#top',
+  )
+})
+
+test('only dsh.so links are moved', () => {
+  assert.equal(localizedDshUrl('https://github.com/owner/repo', 'zh'), 'https://github.com/owner/repo')
+  assert.equal(localizedDshUrl('not a url', 'zh'), 'not a url')
+})
+
+test('the page link carries both the language and the attribution', () => {
+  assert.equal(
+    withDshUtm(localizedDshUrl('https://www.dsh.so/artifact/foo/', 'zh')),
+    'https://www.dsh.so/zh/artifact/foo/?utm_source=xingcha-lab@dsh-market-next',
+  )
 })
 
 console.log('featured columns')
