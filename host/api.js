@@ -11,6 +11,7 @@ import { API_PREFIX, REPORT_API_PREFIX } from '../constants.js'
 import { handleAccount } from './account.js'
 import { FeedError } from './feed.js'
 import { dshRuntime } from './preflight.js'
+import { RankError, rankEntryAsCatalogueEntry } from './rank.js'
 
 /**
  * Routes that answer from the catalogue feed.
@@ -53,6 +54,7 @@ export async function handle(request, response, deps) {
         ...deps,
         sendJson,
         sameOrigin,
+        disk: deps.disk ?? {},
       })
       return
     }
@@ -251,16 +253,29 @@ async function handleGet(route, url, response, deps) {
       return
     }
     const ready = await deps.feed.load()
+    const entry = ready ? catalogueEntryOf(deps.ensureIndex(), id) : null
+    if (entry !== null) {
+      sendJson(response, 200, { ok: true, data: entry })
+      return
+    }
+    /*
+     * No catalogue record: the leaderboard may still list this plugin.
+     *
+     * A board identifies a package by its npm name while the catalogue keys entries by a
+     * repository id, so the two names rarely coincide — clicking a ranked row asked for a
+     * name the index had never seen and the page silently stayed closed. The board can
+     * answer for its own rows, so the page opens on those facts instead of a 404.
+     */
+    const ranked = await rankEntryOf(deps, id)
+    if (ranked !== null) {
+      sendJson(response, 200, { ok: true, data: ranked })
+      return
+    }
     if (!ready) {
       sendJson(response, 404, { ok: false, code: 'not-cached', error: 'the index is not cached yet' })
       return
     }
-    const entry = deps.ensureIndex().byId.get(id)
-    if (!entry) {
-      sendJson(response, 404, { ok: false, code: 'unknown-entry', error: `no entry with id ${id}` })
-      return
-    }
-    sendJson(response, 200, { ok: true, data: entry })
+    sendJson(response, 404, { ok: false, code: 'unknown-entry', error: `no entry with id ${id}` })
     return
   }
 
@@ -732,4 +747,46 @@ function readTextBody(request, limit) {
     request.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
     request.on('error', () => resolve(''))
   })
+}
+
+/**
+ * The catalogue record behind any of the names a caller may hold.
+ *
+ * The panel links by id, a share manifest and the leaderboard name npm packages, and the
+ * install spec is built from the published alias. All three reach the same record, so one
+ * lookup answers for the three instead of a click falling through on a name it did not try.
+ *
+ * @param {any} index - the built index.
+ * @param {string} key - an id, an npm package name, or a published alias.
+ * @returns {any | null} the record, or null.
+ */
+function catalogueEntryOf(index, key) {
+  const exact = index.byId.get(key)
+  if (exact !== undefined) return exact
+  const folded = key.trim().toLowerCase()
+  return index.byPackage.get(folded) ?? index.byAlias?.get(folded) ?? null
+}
+
+/**
+ * The leaderboard row behind a name, shaped like a catalogue entry.
+ *
+ * The board is the fallback source, never the answer the catalogue could have given, so a
+ * board that is missing, empty or unreachable leaves the caller with the 404 it would have
+ * had anyway instead of turning one missing page into a server error.
+ *
+ * @param {any} deps - host dependencies.
+ * @param {string} name - the plugin name to look up.
+ * @returns {Promise<any | null>} the projection, or null.
+ */
+async function rankEntryOf(deps, name) {
+  if (typeof deps.rank?.ensure !== 'function' || typeof deps.findRankEntry !== 'function') return null
+  try {
+    const document = await deps.rank.ensure()
+    if (document === null) return null
+    const found = deps.findRankEntry(document, name)
+    return found === null ? null : rankEntryAsCatalogueEntry(found)
+  } catch (error) {
+    if (error instanceof RankError) return null
+    throw error
+  }
 }

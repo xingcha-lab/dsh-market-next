@@ -8,7 +8,7 @@
 
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, utimesSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { Readable } from 'node:stream'
@@ -301,6 +301,38 @@ export async function hostCloudChecks(test) {
     }
   })
 
+  test('the inventory stamps a row with the time the copy on disk last changed', async () => {
+    const dir = scratch()
+    const profile = mkdtempSync(path.join(tmpdir(), 'dshm-profile-'))
+    try {
+      const installed = path.join(profile, 'node_modules', 'aged')
+      mkdirSync(installed, { recursive: true })
+      writeFileSync(path.join(installed, 'package.json'), JSON.stringify({ name: 'aged', version: '1.0.0' }))
+      const stamp = new Date('2026-11-02T03:04:05.000Z')
+      utimesSync(path.join(installed, 'package.json'), stamp, stamp)
+      const data = await inventory({
+        dir,
+        dependencies: () => [
+          { name: 'aged', version: '1.0.0', spec: 'aged@1.0.0', path: installed },
+          /* No path: the injected disk adapter answers for the profile instead. */
+          { name: 'also-aged', version: '2.0.0', spec: 'also-aged@2.0.0' },
+          /* Never materialized: an unknown age must stay unknown, not become 'now'. */
+          { name: 'ghost', version: '3.0.0', spec: 'ghost@3.0.0' },
+          /* A reader that already knows the real time outranks the disk. */
+          { name: 'reported', version: '4.0.0', spec: 'reported@4.0.0', updatedAt: '2026-10-01T00:00:00.000Z' },
+        ],
+        disk: { packageDir: (name) => (name === 'also-aged' ? installed : path.join(profile, 'node_modules', name)) },
+      })
+      const byName = new Map(data.items.map((row) => [row.name, row]))
+      assert.equal(byName.get('aged').updatedAt, '2026-11-02T03:04:05.000Z')
+      assert.equal(byName.get('also-aged').updatedAt, '2026-11-02T03:04:05.000Z')
+      assert.equal(byName.get('ghost').updatedAt, null)
+      assert.equal(byName.get('reported').updatedAt, '2026-10-01T00:00:00.000Z')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+      rmSync(profile, { recursive: true, force: true })
+    }
+  })
   test('an unreadable dependency list yields an empty inventory rather than an error', async () => {
     const dir = scratch()
     try {

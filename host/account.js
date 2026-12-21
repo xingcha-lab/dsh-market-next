@@ -419,14 +419,63 @@ export async function refreshSession(options = {}) {
 }
 
 /**
+ * The moment a package's copy on disk last changed.
+ *
+ * The merge needs a timestamp that means "when did this machine last touch this plugin",
+ * because the panel has no other clock: the row is about to be compared with what another
+ * machine uploaded, and a naive "now" for every row makes every row look newer than
+ * everything, which turns each conflict into a guess.
+ *
+ * Three sources, best first: an explicit stamp a caller already knows, then the file
+ * system (a version always touches its directory), then package.json inside the package.
+ * A path that cannot be read (a package declared but never materialized) yields null
+ * rather than a made-up time — an unknown age is honest, a random one is not.
+ *
+ * @param {string|null|undefined} file - the package directory or its package.json.
+ * @returns {string|null} an ISO timestamp, or null.
+ */
+export function modifiedAt(file) {
+  if (typeof file !== 'string' || file === '') return null
+  try {
+    const info = statSync(file)
+    if (!info.isDirectory()) return Number.isFinite(info.mtimeMs) ? new Date(info.mtimeMs).toISOString() : null
+    const manifest = statSync(path.join(file, 'package.json'))
+    return Number.isFinite(manifest.mtimeMs) ? new Date(manifest.mtimeMs).toISOString() : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The directory holding one row's package on disk.
+ *
+ * A reader that resolved the package itself reports the path; otherwise the injected
+ * `disk` adapter answers for the profile's node_modules. Neither is trusted for anything
+ * but a timestamp.
+ *
+ * @param {any} row - one inventory row from the dependency reader.
+ * @param {any} disk - the injected disk adapter, if any.
+ * @returns {string|null} the directory, or null.
+ */
+function packageDirOf(row, disk) {
+  if (typeof row.path === 'string' && row.path !== '') return row.path
+  try {
+    const resolved = typeof disk?.packageDir === 'function' ? disk.packageDir(row.name) : null
+    return typeof resolved === 'string' && resolved !== '' ? resolved : null
+  } catch {
+    return null
+  }
+}
+
+/**
  * This machine's installable inventory.
  *
- * Whitelist only: name, version, spec and origin. Enabled state and favourites are the
- * panel's business (they come from the bundle list and its own store), so the Host does
- * not pretend to know them.
+ * Whitelist only: name, version, spec, origin and the time the copy on disk last changed.
+ * Enabled state and favourites are the panel's business (they come from the bundle list
+ * and its own store), so the Host does not pretend to know them.
  *
- * @param {{dir?: string, dependencies?: () => Promise<any[]>|any[]}} options - injectables.
- * @returns {Promise<{items: {name: string, version: string, spec: string, origin: string}[], device: {id: string|null, name: string}}>} the inventory.
+ * @param {{dir?: string, dependencies?: () => Promise<any[]>|any[], disk?: {packageDir?: (name: string) => string|null}}} options - injectables.
+ * @returns {Promise<{items: {name: string, version: string, spec: string, origin: string, updatedAt: string|null}[], device: {id: string|null, name: string}}>} the inventory.
  */
 export async function inventory(options = {}) {
   let rows = []
@@ -443,11 +492,14 @@ export async function inventory(options = {}) {
     if (name === '' || seen.has(name.toLowerCase())) continue
     seen.add(name.toLowerCase())
     const spec = typeof row.spec === 'string' ? row.spec.trim() : ''
+    const recorded = typeof row.updatedAt === 'string' && row.updatedAt.trim() !== '' ? row.updatedAt.trim() : ''
     items.push({
       name,
       version: typeof row.version === 'string' ? row.version.trim() : '',
       spec,
       origin: originOfSpec(spec),
+      /* A reader that knows the real time (a bundle list carries one) outranks the disk. */
+      updatedAt: recorded !== '' ? recorded : modifiedAt(packageDirOf(row, options.disk)),
     })
   }
   const id = await ensureSourceId()
@@ -669,7 +721,7 @@ export async function handleAccount(request, response, route, deps) {
       return
     }
     if (path_ === '/inventory' && (method === 'GET' || method === 'HEAD')) {
-      const data = await inventory({ dir, dependencies: deps.dependencies })
+      const data = await inventory({ dir, dependencies: deps.dependencies, now: deps.now, disk: deps.disk })
       send(response, 200, { ok: true, data })
       return
     }

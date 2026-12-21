@@ -122,6 +122,9 @@ const sandbox = {
   document: fakeDocument(),
   navigator: { language: 'en', languages: ['en'], userAgent: 'smoke-load' },
   location: { hash: '', pathname: '/', search: '', href: 'http://localhost/' },
+  // The bundle reads a share deep link while it loads, which needs a URL parser; it is
+  // the same global a browser provides, so the stub carries the real one.
+  URLSearchParams,
   localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
   matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }),
   requestAnimationFrame: (fn) => setTimeout(fn, 0),

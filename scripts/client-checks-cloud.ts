@@ -28,6 +28,7 @@ import {
 } from '../src/plugin/sync-diff'
 import { ACC } from '../src/plugin/cloud-i18n'
 import { runSync, type SyncRunnerDeps } from '../src/plugin/sync-runner'
+import { buildLocalEntries } from '../src/plugin/account-data'
 import { installCommandOf } from '../src/shared/install-command'
 import { setLang, t } from '../src/i18n'
 
@@ -117,6 +118,61 @@ export async function cloudChecks(test: Runner): Promise<void> {
     assert.equal(compareVersions('nonsense', '1.0.0'), 0)
   })
 
+  /** A Host inventory row, as the panel receives it. */
+  const row = (name: string, patch: Record<string, unknown> = {}) => ({
+    name,
+    version: '1.0.0',
+    spec: name + '@1.0.0',
+    origin: 'registry' as const,
+    ...patch,
+  })
+
+  /** The panel's favourites reader over a fixed set. */
+  const favourites = (names: string[] = []) => ({
+    names: () => names,
+    has: (name: string) => names.includes(name),
+    toggle: () => true,
+    subscribe: () => () => undefined,
+  })
+
+  await test('a local row reports the real time it changed, never the moment of the check', async () => {
+    const clock = () => '2026-12-21T00:00:00.000Z'
+    const entries = buildLocalEntries(
+      [
+        row('from-host', { updatedAt: '2026-11-02T03:04:05.000Z' }),
+        /* The Host could not read the disk: the bundle list still knows when. */
+        row('from-bundle', { updatedAt: null }),
+        /* Nothing knows: the clock is the only honest answer left. */
+        row('unknown', { updatedAt: null }),
+      ],
+      [{ name: 'from-bundle', version: '1.0.0', enabled: true, updatedAt: '2026-10-05T00:00:00.000Z' } as any],
+      favourites() as any,
+      [],
+      clock,
+    )
+    const stamps = new Map(entries.map((item) => [item.name, item.updatedAt]))
+    assert.equal(stamps.get('from-host'), '2026-11-02T03:04:05.000Z')
+    assert.equal(stamps.get('from-bundle'), '2026-10-05T00:00:00.000Z')
+    assert.equal(stamps.get('unknown'), '2026-12-21T00:00:00.000Z')
+  })
+
+  await test('an unchanged plugin keeps the stamp the last sync recorded', async () => {
+    const clock = () => '2026-12-21T00:00:00.000Z'
+    const base = [entry('quiet', '1.0.0', { updatedAt: '2026-12-01T00:00:00.000Z' })]
+    const rows = [row('quiet'), row('edited')]
+    const unchanged = buildLocalEntries(rows, [], favourites() as any, base, clock)
+    assert.equal(unchanged[0].updatedAt, '2026-12-01T00:00:00.000Z')
+    assert.equal(unchanged[1].updatedAt, '2026-12-21T00:00:00.000Z')
+    // A real edit re-stamps, otherwise the change would never look newer than the cloud.
+    const toggled = buildLocalEntries(
+      [row('quiet', { spec: 'quiet@2.0.0', version: '2.0.0' })],
+      [],
+      favourites() as any,
+      base,
+      clock,
+    )
+    assert.equal(toggled[0].updatedAt, '2026-12-21T00:00:00.000Z')
+  })
   await test('a new computer adopts the whole cloud list', async () => {
     const diff = diffManifests(null, [], [entry('a', '1.0.0'), entry('b', '2.0.0')])
     assert.equal(diff.rows.length, 2)

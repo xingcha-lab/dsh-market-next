@@ -347,31 +347,87 @@ export async function loadBundles(force = false): Promise<BundleInfo[]> {
  * @param rows - the Host's inventory.
  * @param bundles - the manager's bundle list.
  * @param favorites - the reader's favourites.
+ * @param base - the last synced entries, so an unchanged plugin keeps its old stamp.
+ * @param now - the clock to fall back on when nothing knows a row's age.
  * @returns normalized local entries.
  */
 export function buildLocalEntries(
   rows: host.InventoryItem[],
   bundles: BundleInfo[],
   favorites: Favorites,
+  base: readonly SyncEntry[] = [],
+  now: () => string = () => new Date().toISOString(),
 ): SyncEntry[] {
   const byName = new Map<string, BundleInfo>()
   for (const bundle of bundles) byName.set(bundle.name, bundle)
-  const now = new Date().toISOString()
+  const baseline = new Map<string, SyncEntry>()
+  for (const entry of base) baseline.set(entry.name, entry)
+  const clock = now
   const entries: SyncEntry[] = []
   for (const row of rows) {
     const bundle = byName.get(row.name)
-    entries.push({
+    const known = baseline.get(row.name)
+    const entry: SyncEntry = {
       name: row.name,
       version: row.version !== '' ? row.version : (bundle?.version ?? ''),
       spec: row.spec,
       enabled: bundle?.enabled !== false,
       favorite: favorites.has(row.name),
       origin: row.origin,
-      updatedAt: now,
+      updatedAt: localStamp(row, bundle, clock),
       deleted: false,
-    })
+    }
+    entries.push({ ...entry, updatedAt: settledStamp(entry, known) })
   }
   return entries
+}
+
+/**
+ * The timestamp to report for one local entry.
+ *
+ * The base says what this machine had when the two sides last agreed. A plugin that is
+ * otherwise identical to that record has not changed since — and re-stamping it with the
+ * clock is what made every sync look like a fresh batch of edits, drowning the one row
+ * a person actually touched. So an unchanged row keeps the base's stamp (and, when even
+ * the base never knew one, the best guess the inventory could make).
+ *
+ * @param entry - the row as read from this machine now.
+ * @param known - the same row in the base, if any.
+ * @returns an ISO timestamp.
+ */
+function settledStamp(entry: SyncEntry, known: SyncEntry | undefined): string {
+  if (known === undefined) return entry.updatedAt
+  const unchanged =
+    known.version === entry.version &&
+    known.spec === entry.spec &&
+    known.enabled === entry.enabled &&
+    known.favorite === entry.favorite &&
+    known.deleted !== true
+  if (!unchanged) return entry.updatedAt
+  const stamped = typeof known.updatedAt === 'string' ? known.updatedAt.trim() : ''
+  return stamped !== '' ? stamped : entry.updatedAt
+}
+
+/**
+ * When this machine last changed one plugin.
+ *
+ * Sources, best first: the inventory row's own stamp (the Host read it from the bundle
+ * list or the copy on disk), then the bundle list the panel just loaded. Only when both
+ * are silent does the clock stand in — and it is the one case where the stamp says
+ * nothing useful, so the merge treats the row as 'changed now' rather than inventing a
+ * past it never had.
+ *
+ * @param row - one inventory row.
+ * @param bundle - the matching bundle, when the manager knows it.
+ * @param now - the clock.
+ * @returns an ISO timestamp.
+ */
+function localStamp(row: host.InventoryItem, bundle: BundleInfo | undefined, now: () => string): string {
+  const stamped = typeof row.updatedAt === 'string' ? row.updatedAt.trim() : ''
+  if (stamped !== '') return stamped
+  const fromBundle = typeof bundle?.updatedAt === 'string' ? bundle.updatedAt.trim() : ''
+  if (fromBundle !== '') return fromBundle
+  return now()
 }
 
 /**
@@ -805,8 +861,8 @@ export async function check(options: { silent?: boolean } = {}): Promise<DiffRes
       host.readHostBase(),
     ])
     if (state.phase !== 'signed-in') return null
-    const local = buildLocalEntries(inventory.items, bundles, deps.favorites)
     const previous = base === null ? null : base.items
+    const local = buildLocalEntries(inventory.items, bundles, deps.favorites, previous ?? [])
     const remote: Manifest = manifest
     const diff = diffManifests(previous, local, remote.items)
     setSync({
@@ -900,7 +956,7 @@ export async function apply(force = false): Promise<SyncRunResult | null> {
   const applied = diff
   try {
     const [inventory, bundles] = await Promise.all([host.readInventory(), loadBundles(true)])
-    const local = buildLocalEntries(inventory.items, bundles, favorites)
+    const local = buildLocalEntries(inventory.items, bundles, favorites, state.sync.base ?? [])
     const merged = mergeApplied(local, applied.rows, undefined, state.sync.remote)
     const trimmed = trimForUpload(merged, SYNC_LIMITS)
     const deviceId = inventory.device.id ?? state.deviceId ?? ''
@@ -1110,7 +1166,7 @@ export async function ensureShareManifest(): Promise<void> {
   if (deps === null) return
   try {
     const [inventory, bundles] = await Promise.all([host.readInventory(), loadBundles()])
-    setSync({ local: buildLocalEntries(inventory.items, bundles, deps.favorites) })
+    setSync({ local: buildLocalEntries(inventory.items, bundles, deps.favorites, state.sync.base ?? []) })
   } catch {
     /* keep the last known manifest */
   }

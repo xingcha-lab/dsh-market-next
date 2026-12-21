@@ -3,8 +3,8 @@
 /**
  * Bring somebody else's setup onto this machine.
  *
- * Two gestures mean the same thing — pasting a code or link, or accepting the clipboard
- * offer — so they share one path here: parse, resolve, diff, install. The state lives in
+ * A deep link, a pasted code or link, and the clipboard offer all mean the same thing, so
+ * they share one path here: parse, resolve, diff, install. The state lives in
  * this module rather than in the bar, because the sheet has to survive the reader
  * navigating away from the view that opened it.
  *
@@ -248,15 +248,66 @@ function formatWhen(iso: string): string {
 }
 
 /**
+ * Read the share code a deep link carries, when there is one.
+ *
+ * Only a well-formed code is returned: a `?share=` holding anything else must not reach
+ * the network, so the caller can open the sheet without asking whether it is real.
+ *
+ * @returns the upper-case code, or null.
+ */
+export function shareCodeFromLocation(): string | null {
+  return readShareCodeFromLocation() ?? initialShareCode
+}
+
+/**
+ * Drop the code captured at load, so reopening the panel does not replay a link that was
+ * already answered. The panel calls this once it has decided what to do with the code.
+ */
+export function forgetShareCodeFromLocation(): void {
+  initialShareCode = null
+}
+
+/**
+ * The code is read once while the bundle loads, because the shell normalises the address
+ * bar as soon as a panel opens and drops the query string on the way. Reading it only at
+ * panel mount would miss every deep link that opens the panel a moment later.
+ */
+let initialShareCode = readShareCodeFromLocation()
+
+function readShareCodeFromLocation(): string | null {
+  if (typeof window === 'undefined') return null
+  const fromSearch = new URLSearchParams(window.location?.search ?? '').get('share')
+  const raw = fromSearch ?? fromHashQuery(window.location?.hash ?? '', 'share')
+  if (raw === null) return null
+  const code = raw.trim().toUpperCase()
+  return isShareCode(code) ? code : null
+}
+
+/**
+ * Pull one parameter out of the hash's query string, when the router keeps state there.
+ *
+ * @param hash - `window.location.hash`, with or without the leading `#`.
+ * @param key - the parameter name.
+ * @returns the value, or null.
+ */
+function fromHashQuery(hash: string | undefined, key: string): string | null {
+  const at = typeof hash === 'string' ? hash.indexOf('?') : -1
+  if (at < 0) return null
+  return new URLSearchParams(String(hash).slice(at + 1)).get(key)
+}
+
+/**
  * Open the sheet for one share code.
  *
  * A close-then-reopen share, a deleted one and a typo all answer the same 404, and the
  * sheet says one thing for all three: this is the same page the share itself shows.
  *
  * @param raw - the code, in any case or spacing.
+ * @param preloaded - a snapshot the caller resolved already, so a deep link that had to
+ * be inspected for ownership does not fetch the same snapshot twice.
  * @returns nothing; the sheet updates when the answer arrives.
  */
-export async function openShareCode(raw: string): Promise<void> {
+export async function openShareCode(raw: string, preloaded?: ShareResolution): Promise<void> {
   const code = raw.trim().toUpperCase()
   if (!isShareCode(code)) return
   if (state.progress !== null) return
@@ -277,6 +328,10 @@ export async function openShareCode(raw: string): Promise<void> {
     result: null,
     barError: null,
   })
+  if (preloaded !== undefined && preloaded.code.trim().toUpperCase() === code) {
+    await applyResolution(preloaded)
+    return
+  }
   try {
     const resolution = await cloud.resolveShare(code)
     await applyResolution(resolution)

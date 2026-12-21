@@ -9210,25 +9210,43 @@ window.__ModuleLoader__.load({
         return bundleCache?.bundles ?? [];
       }
     }
-    function buildLocalEntries(rows, bundles, favorites) {
+    function buildLocalEntries(rows, bundles, favorites, base = [], now = () => (/* @__PURE__ */ new Date()).toISOString()) {
       const byName = /* @__PURE__ */ new Map();
       for (const bundle of bundles) byName.set(bundle.name, bundle);
-      const now = (/* @__PURE__ */ new Date()).toISOString();
+      const baseline = /* @__PURE__ */ new Map();
+      for (const entry of base) baseline.set(entry.name, entry);
+      const clock = now;
       const entries = [];
       for (const row of rows) {
         const bundle = byName.get(row.name);
-        entries.push({
+        const known = baseline.get(row.name);
+        const entry = {
           name: row.name,
           version: row.version !== "" ? row.version : bundle?.version ?? "",
           spec: row.spec,
           enabled: bundle?.enabled !== false,
           favorite: favorites.has(row.name),
           origin: row.origin,
-          updatedAt: now,
+          updatedAt: localStamp(row, bundle, clock),
           deleted: false
-        });
+        };
+        entries.push({ ...entry, updatedAt: settledStamp(entry, known) });
       }
       return entries;
+    }
+    function settledStamp(entry, known) {
+      if (known === void 0) return entry.updatedAt;
+      const unchanged = known.version === entry.version && known.spec === entry.spec && known.enabled === entry.enabled && known.favorite === entry.favorite && known.deleted !== true;
+      if (!unchanged) return entry.updatedAt;
+      const stamped = typeof known.updatedAt === "string" ? known.updatedAt.trim() : "";
+      return stamped !== "" ? stamped : entry.updatedAt;
+    }
+    function localStamp(row, bundle, now) {
+      const stamped = typeof row.updatedAt === "string" ? row.updatedAt.trim() : "";
+      if (stamped !== "") return stamped;
+      const fromBundle = typeof bundle?.updatedAt === "string" ? bundle.updatedAt.trim() : "";
+      if (fromBundle !== "") return fromBundle;
+      return now();
     }
     function withSelection(diff, id, selected) {
       const rows = diff.rows.map((row) => row.id === id && row.actionable ? { ...row, selected } : row);
@@ -9493,8 +9511,8 @@ window.__ModuleLoader__.load({
           readHostBase()
         ]);
         if (state.phase !== "signed-in") return null;
-        const local = buildLocalEntries(inventory.items, bundles, deps.favorites);
         const previous = base === null ? null : base.items;
+        const local = buildLocalEntries(inventory.items, bundles, deps.favorites, previous ?? []);
         const remote = manifest;
         const diff = diffManifests(previous, local, remote.items);
         setSync({
@@ -9559,7 +9577,7 @@ window.__ModuleLoader__.load({
       const applied2 = diff;
       try {
         const [inventory, bundles] = await Promise.all([readInventory(), loadBundles(true)]);
-        const local = buildLocalEntries(inventory.items, bundles, favorites);
+        const local = buildLocalEntries(inventory.items, bundles, favorites, state.sync.base ?? []);
         const merged = mergeApplied(local, applied2.rows, void 0, state.sync.remote);
         const trimmed = trimForUpload(merged, SYNC_LIMITS);
         const deviceId = inventory.device.id ?? state.deviceId ?? "";
@@ -9678,7 +9696,7 @@ window.__ModuleLoader__.load({
       if (deps === null) return;
       try {
         const [inventory, bundles] = await Promise.all([readInventory(), loadBundles()]);
-        setSync({ local: buildLocalEntries(inventory.items, bundles, deps.favorites) });
+        setSync({ local: buildLocalEntries(inventory.items, bundles, deps.favorites, state.sync.base ?? []) });
       } catch {
       }
     }
@@ -10564,17 +10582,24 @@ window.__ModuleLoader__.load({
       return at.getMonth() + 1 + "/" + at.getDate() + " " + time;
     }
     function shareCodeFromLocation() {
+      return readShareCodeFromLocation() ?? initialShareCode;
+    }
+    function forgetShareCodeFromLocation() {
+      initialShareCode = null;
+    }
+    var initialShareCode = readShareCodeFromLocation();
+    function readShareCodeFromLocation() {
       if (typeof window === "undefined") return null;
-      const fromSearch = new URLSearchParams(window.location.search).get("share");
-      const raw = fromSearch ?? fromHashQuery(window.location.hash, "share");
+      const fromSearch = new URLSearchParams(window.location?.search ?? "").get("share");
+      const raw = fromSearch ?? fromHashQuery(window.location?.hash ?? "", "share");
       if (raw === null) return null;
       const code = raw.trim().toUpperCase();
       return isShareCode(code) ? code : null;
     }
     function fromHashQuery(hash, key) {
-      const at = hash.indexOf("?");
+      const at = typeof hash === "string" ? hash.indexOf("?") : -1;
       if (at < 0) return null;
-      return new URLSearchParams(hash.slice(at + 1)).get(key);
+      return new URLSearchParams(String(hash).slice(at + 1)).get(key);
     }
     async function openShareCode(raw, preloaded) {
       const code = raw.trim().toUpperCase();
@@ -15017,10 +15042,12 @@ window.__ModuleLoader__.load({
         }
         if (isOwnShareCode(code)) {
           shareLinkHandledRef.current = true;
+          forgetShareCodeFromLocation();
           return;
         }
         if (account.phase === "loading") return;
         shareLinkHandledRef.current = true;
+        forgetShareCodeFromLocation();
         if (account.phase !== "signed-in") {
           void openShareCode(code);
           return;

@@ -29,6 +29,14 @@ export interface InventoryItem {
   version: string
   spec: string
   origin: 'registry' | 'git' | 'remote-tarball' | 'local'
+  /**
+   * When this machine last changed the plugin; null when nothing on disk could say.
+   *
+   * The merge compares it against the other device's stamp to tell 'you changed it here'
+   * from 'it changed over there', so a missing value must stay missing rather than be
+   * filled with the moment of the request.
+   */
+  updatedAt?: string | null
 }
 
 /** The stored three-way base. */

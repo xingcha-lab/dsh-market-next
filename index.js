@@ -337,6 +337,32 @@ export function apply(ctx, config) {
   }
 
   /**
+   * When each bundle this profile knows was last changed.
+   *
+   * The bundle list is the panel's source of truth for what is installed and when; the
+   * Host reads it here so the inventory can hand the merge a real timestamp instead of
+   * the moment of the request. A reader that cannot answer simply yields an empty map.
+   *
+   * @returns {Promise<Map<string, string>>} bundle name -> ISO timestamp.
+   */
+  async function bundleTimes() {
+    const times = new Map()
+    try {
+      const manager = ctx.get('pluginManager')
+      const bundles = (await manager?.listBundles?.()) ?? []
+      for (const bundle of Array.isArray(bundles) ? bundles : []) {
+        if (bundle === null || typeof bundle !== 'object') continue
+        if (typeof bundle.name !== 'string' || typeof bundle.updatedAt !== 'string') continue
+        if (bundle.updatedAt === '') continue
+        times.set(bundle.name, bundle.updatedAt)
+      }
+    } catch {
+      /* An unreadable bundle list downgrades every row to "age unknown". */
+    }
+    return times
+  }
+
+  /**
    * Read the profile's direct dependencies and their installed versions.
    *
    * Plain dependencies never reach pluginManager.listBundles(), so this manifest is the
@@ -354,19 +380,26 @@ export function apply(ctx, config) {
     }
     const recorded = manifest !== null && typeof manifest === 'object' ? manifest.dependencies : null
     if (recorded === null || typeof recorded !== 'object') return []
+    /* Read once per call: the sync merge asks for every row's age on each check. */
+    const bundles = await bundleTimes()
     const rows = []
     for (const [name, spec] of Object.entries(recorded)) {
       if (typeof name !== 'string' || typeof spec !== 'string') continue
       let version = null
+      let installedPath = null
       try {
-        const installed = JSON.parse(
-          await readFile(path.join(profileContext.dir, 'node_modules', name, 'package.json'), 'utf8'),
-        )
+        installedPath = path.join(profileContext.dir, 'node_modules', name)
+        const installed = JSON.parse(await readFile(path.join(installedPath, 'package.json'), 'utf8'))
         if (typeof installed?.version === 'string') version = installed.version
       } catch {
         // Keep the recorded spec; the package may be optional or not materialized yet.
       }
-      rows.push({ name, spec, version })
+      /*
+       * A bundle the manager already knows carries the time it was registered, which is
+       * what a user means by "when I installed this"; plain dependencies fall back to the
+       * copy on disk, and a package that never materialized stays unknown.
+       */
+      rows.push({ name, spec, version, path: installedPath, updatedAt: bundles.get(name) ?? null })
     }
     rows.sort((a, b) => a.name.localeCompare(b.name))
     return rows
@@ -374,6 +407,17 @@ export function apply(ctx, config) {
 
   const deps = {
     dependencies: readDependencies,
+    /*
+     * Where the inventory looks for a package's own age: the profile's node_modules. The
+     * account routes cannot import this file's knowledge of the profile, so they are
+     * handed the one directory that answers the question.
+     */
+    disk: {
+      packageDir: (name) =>
+        typeof profileContext?.dir === 'string' && typeof name === 'string' && name !== ''
+          ? path.join(profileContext.dir, 'node_modules', name)
+          : null,
+    },
     preflight: (spec, options = {}) =>
       preflight(spec, { ...options, profileDir: profileContext?.dir ?? null }),
     probeInstall: (name) => probeInstall(name, { profileDir: profileContext?.dir ?? null }),
