@@ -62,7 +62,7 @@ import { installedVersionOf, resolvePluginVersion, testedVersionOf, versionInSpe
 import { bootReleaseVersion } from '../src/plugin/runtime'
 import { compareVersions, levelNumberOf, newestFirst, scopeOf, standingOf } from '../src/plugin/version-scope'
 import { isEcosystem } from '../src/plugin/market-ui'
-import { displayNameOfEntry, displayNameOfRankRow, packageNameOfEntry } from '../src/plugin/package-name'
+import { displayNameOfEntry, packageNameOfEntry } from '../src/plugin/package-name'
 import { DEFAULT_LANG, categoryLabel, compact, formatDate, getLang, healthLabel, kindLabel, levelDetail, levelLabel, primaryCategory, resolveLang, riskLabel, setLang, t, formatRelative } from '../src/i18n'
 import { cloudChecks } from './client-checks-cloud'
 import { shareChecks } from './client-checks-share'
@@ -1434,10 +1434,24 @@ test('an entry resolves to the package name a dependency records', () => {
 })
 
 console.log('display name')
-test('an entry shows the npm package it installs from', () => {
-  // The real `dsh-cheso-design` case: the repository is scoped, the package is not, and
-  // a reader has to see the name the install command and `listBundles()` will report.
+test('an npm entry keeps the name the feed publishes', () => {
+  // 6,877 of the 9,404 npm entries disagree with their feed name; only the ids listed in
+  // `NPM_NAME_ENTRIES` switch to their package, so `modlens` stays `modlens`.
   const entry = {
+    id: 'modlens',
+    name: 'modlens',
+    alias: 'modlens',
+    displayName: 'modlens',
+    installSpec: '@liustack/modlens@0.6.2',
+  } as MarketEntry
+  assert.equal(displayNameOfEntry(entry), 'modlens')
+})
+
+test('dsh-cheso-design shows the npm package it installs from', () => {
+  // The one exception: the repository is scoped, the package is not, and a reader has to
+  // see the name the install command and `listBundles()` will report.
+  const entry = {
+    id: 'dsh-cheso-design',
     name: '@cheso-ai-platform/dsh-cheso-design',
     alias: '@cheso-ai-platform/dsh-cheso-design',
     displayName: '@cheso-ai-platform/dsh-cheso-design',
@@ -1456,9 +1470,9 @@ test('a renamed entry keeps the name its health block resolved', () => {
   assert.equal(displayNameOfEntry(entry), 'new-repo')
 })
 
-test('a leaderboard row installed from npm shows its package name', () => {
-  // The boards carry a hand-written title beside the package, and the row has to name the
-  // package a click on it installs, exactly like a catalogue card does.
+test('a leaderboard row keeps the title dsh.so wrote for it', () => {
+  // The boards name packages while showing hand-written names, so `dsh-market` must not
+  // read `dshmarket` one click later.
   const entry = {
     rankOnly: true,
     name: 'dshmarket',
@@ -1466,27 +1480,7 @@ test('a leaderboard row installed from npm shows its package name', () => {
     displayName: 'dsh-market',
     installSpec: 'dshmarket@1.0.0',
   } as MarketEntry
-  assert.equal(displayNameOfEntry(entry), 'dshmarket')
-})
-
-test('a leaderboard row installed from a repository keeps the title dsh.so wrote', () => {
-  // `github:` rows name no package — not even through the catalogue projection, which fills
-  // `packageName` with the row id lower-cased — so the human title has to win.
-  const row = { title: 'MemOS', name: '@memtensor/memos-local-plugin', installSpec: 'github:MemTensor/MemOS#3a16e5f' }
-  assert.equal(displayNameOfRankRow(row), 'MemOS')
-  const entry = {
-    rankOnly: true,
-    name: '@memtensor/memos-local-plugin',
-    alias: '',
-    displayName: 'MemOS',
-    packageName: '@memtensor/memos-local-plugin',
-    installSpec: 'github:MemTensor/MemOS#3a16e5f',
-  } as MarketEntry
-  assert.equal(displayNameOfEntry(entry), 'MemOS')
-})
-
-test('a leaderboard row with no title falls back to its id', () => {
-  assert.equal(displayNameOfRankRow({ title: '', name: 'deepseek-reasonix', installSpec: null }), 'deepseek-reasonix')
+  assert.equal(displayNameOfEntry(entry), 'dsh-market')
 })
 
 test('an entry with no name at all falls back to its alias', () => {

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * The curated leaderboard view.
  *
  * A different feed from the plugin catalogue: six hand-curated boards, each entry with
@@ -17,7 +17,6 @@ import { blurbOf } from './blurb'
 import { IconCheck, IconPackage } from './icons'
 import { useInfiniteScroll } from './infinite'
 import { orderRankEntries, type RankEntry } from './rank-data'
-import { displayNameOfRankRow } from './package-name'
 
 /** How long a wait must last before the loading line is worth showing. */
 const LOADING_LINE_DELAY_MS = 400
@@ -209,9 +208,8 @@ function RankRow({
   onInstall: () => void
 }) {
   // A third of the feed ships no localized title, so the repository name is the only
-  // label available, and a row installed from npm is named by its package rather than by
-  // a hand-written title.
-  const title = displayNameOfRankRow(entry)
+  // label available; showing an empty row would look broken.
+  const title = entry.title !== '' ? entry.title : entry.name
   // On a single board the count starts at 1; the feed's own number is global and would
   // begin at 201 on the second board.
   const shown = entry.boardRank ?? entry.rank

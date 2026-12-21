@@ -6023,32 +6023,19 @@ window.__ModuleLoader__.load({
       if (typeof entry.packageName === "string" && entry.packageName !== "") {
         return entry.packageName.toLowerCase();
       }
-      const fromSpec = npmPackageNameOf(entry.installSpec);
-      if (fromSpec !== "") return fromSpec;
+      const spec = entry.installSpec ?? "";
+      if (spec !== "" && !/^[a-z][a-z0-9+.-]*:/i.test(spec)) {
+        const at = spec.lastIndexOf("@");
+        return (at > 0 ? spec.slice(0, at) : spec).toLowerCase();
+      }
       return entry.alias.startsWith("@") ? entry.alias.toLowerCase() : "";
     }
+    var NPM_NAME_ENTRIES = /* @__PURE__ */ new Set(["dsh-cheso-design"]);
     function displayNameOfEntry(entry) {
-      if (entry.rankOnly === true) {
-        return displayNameOfRankRow({
-          title: entry.displayName,
-          name: entry.name,
-          installSpec: entry.installSpec
-        });
+      if (NPM_NAME_ENTRIES.has(entry.id)) {
+        return packageNameOfEntry(entry) || entry.name || entry.alias;
       }
-      const packageName = packageNameOfEntry(entry);
-      if (packageName !== "") return packageName;
       return entry.displayName || entry.name || entry.alias;
-    }
-    function npmPackageNameOf(spec) {
-      if (typeof spec !== "string" || spec === "") return "";
-      if (/^[a-z][a-z0-9+.-]*:/i.test(spec)) return "";
-      const at = spec.lastIndexOf("@");
-      return (at > 0 ? spec.slice(0, at) : spec).toLowerCase();
-    }
-    function displayNameOfRankRow(row) {
-      const packageName = npmPackageNameOf(row.installSpec);
-      if (packageName !== "") return packageName;
-      return row.title !== "" ? row.title : row.name;
     }
 
     // src/plugin/data.ts
@@ -7198,7 +7185,7 @@ window.__ModuleLoader__.load({
         if (text === "") return plain;
         return plain.filter(({ entry }) => {
           const summary = entry.summary?.text ?? "";
-          const haystack = `${entry.displayName} ${entry.name} ${entry.alias} ${packageNameOfEntry(entry)} ${entry.description} ${summary}`.toLowerCase();
+          const haystack = `${entry.displayName} ${entry.name} ${entry.alias} ${entry.description} ${summary}`.toLowerCase();
           return haystack.includes(text);
         });
       }, [needle, plain]);
@@ -14994,7 +14981,7 @@ window.__ModuleLoader__.load({
       onOpen,
       onInstall
     }) {
-      const title = displayNameOfRankRow(entry);
+      const title = entry.title !== "" ? entry.title : entry.name;
       const shown = entry.boardRank ?? entry.rank;
       const exactTotal = entry.category === "npm-total" && typeof entry.downloadsTotal === "number" ? entry.downloadsTotal : null;
       const cumulative = exactTotal === null ? cumulativeBucket(entry, labels) : null;
@@ -15621,7 +15608,7 @@ window.__ModuleLoader__.load({
       if (typeof uuid === "string") return uuid;
       return `mkt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
     }
-    function npmPackageNameOf2(spec) {
+    function npmPackageNameOf(spec) {
       if (/^(github:|https?:|git\+|git@|link:|file:|\.)/i.test(spec)) return null;
       if (spec.startsWith("@")) {
         const slash = spec.indexOf("/");
@@ -16020,7 +16007,7 @@ window.__ModuleLoader__.load({
         if (typeof spec !== "string" || spec === "") return;
         setInstallAccel({ registry: settings.registry, proxy: settings.proxy });
         subjectRef.current = {
-          title: displayNameOfRankRow(rankEntry),
+          title: rankEntry.title !== "" ? rankEntry.title : rankEntry.name,
           description: blurbOf(rankEntry).text,
           version: versionOf(spec),
           spec,
@@ -16028,7 +16015,7 @@ window.__ModuleLoader__.load({
         };
         setConfirm({
           kind: "install",
-          title: displayNameOfRankRow(rankEntry),
+          title: rankEntry.name,
           spec,
           risk: rankEntry.riskLevel ?? "unknown",
           health: rankEntry.healthStatus ?? "ok",
@@ -16125,7 +16112,7 @@ window.__ModuleLoader__.load({
             if (failed) {
               reportInstall({
                 spec: target,
-                name: result.bundle ?? packageName ?? npmPackageNameOf2(target),
+                name: result.bundle ?? packageName ?? npmPackageNameOf(target),
                 ok: false,
                 // The Host truncates this and turns the home directory into `~`.
                 error: result.error?.diagnostic ?? result.error?.code ?? result.application
@@ -16133,7 +16120,7 @@ window.__ModuleLoader__.load({
             } else if (result.application !== "cancelled") {
               reportInstall({
                 spec: target,
-                name: result.bundle ?? packageName ?? npmPackageNameOf2(target),
+                name: result.bundle ?? packageName ?? npmPackageNameOf(target),
                 ok: true,
                 // v2: only the installed copy's version may vote; the spec's target is
                 // not a substitute, so a missing observation is reported as unknown.
@@ -16141,7 +16128,7 @@ window.__ModuleLoader__.load({
               });
             }
             if (!failed && result.application !== "cancelled") {
-              const probeName = packageName ?? result.bundle ?? npmPackageNameOf2(target);
+              const probeName = packageName ?? result.bundle ?? npmPackageNameOf(target);
               if (probeName !== null && probeName !== "") {
                 const probe = await probeInstalled(controller, probeName);
                 patchRun(requestId, { probe });
@@ -16155,7 +16142,7 @@ window.__ModuleLoader__.load({
             patchRun(requestId, { phase: "failed", error: message, cancelling: false });
             reportInstall({
               spec: target,
-              name: packageName ?? npmPackageNameOf2(target),
+              name: packageName ?? npmPackageNameOf(target),
               ok: false,
               error: message
             });

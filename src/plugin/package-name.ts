@@ -14,74 +14,44 @@ export function packageNameOfEntry(entry: MarketEntry): string {
   if (typeof entry.packageName === 'string' && entry.packageName !== '') {
     return entry.packageName.toLowerCase()
   }
-  const fromSpec = npmPackageNameOf(entry.installSpec)
-  if (fromSpec !== '') return fromSpec
+  const spec = entry.installSpec ?? ''
+  if (spec !== '' && !/^[a-z][a-z0-9+.-]*:/i.test(spec)) {
+    const at = spec.lastIndexOf('@')
+    return (at > 0 ? spec.slice(0, at) : spec).toLowerCase()
+  }
   return entry.alias.startsWith('@') ? entry.alias.toLowerCase() : ''
 }
 
 /**
+ * Catalogue ids that are shown under their npm package name instead of their feed name.
+ *
+ * The two identities usually agree well enough that the feed's spelling is the one to
+ * show: it is what the repository is called and how people look for it. These are the
+ * exceptions — `dsh-cheso-design` is published as `@cheso-ai-platform/dsh-cheso-design`,
+ * while the package the install command adds is the unscoped `dsh-cheso-design`, so the
+ * card, the command line and `listBundles()` would otherwise print two names for one
+ * plugin.
+ *
+ * This is deliberately a list and not a rule: 6,877 of the 9,404 npm entries disagree with
+ * their feed name, and renaming all of them would rewrite most of the catalogue and most
+ * leaderboard rows for one kind of mismatch.
+ */
+const NPM_NAME_ENTRIES: ReadonlySet<string> = new Set(['dsh-cheso-design'])
+
+/**
  * The name one entry is shown under.
  *
- * Two identities reach the panel: the repository id the feed publishes (`name`, often
- * scoped as `@author/repo`) and the npm package its install spec resolves to. Where they
- * disagree the package wins, because it is the name the install button, the command line
- * and `listBundles()` all use — dsh-cheso-design is published as
- * `@cheso-ai-platform/dsh-cheso-design` but installs from the unscoped `dsh-cheso-design`.
- * Repository-only entries name no package and keep the feed's own spelling. Leaderboard
- * rows follow the same rule through displayNameOfRankRow.
+ * Entries keep the name the feed publishes — `displayName` once a rename has been
+ * resolved, then `name`, then `alias` — because that is the spelling their author chose
+ * and the one readers search for. The ids in {@link NPM_NAME_ENTRIES} are shown under
+ * their npm package instead, since that is what actually lands in the profile.
  *
  * @param entry - the catalogue entry.
  * @returns the name to show, or an empty string when the entry has no identity at all.
  */
 export function displayNameOfEntry(entry: MarketEntry): string {
-  if (entry.rankOnly === true) {
-    return displayNameOfRankRow({
-      title: entry.displayName,
-      name: entry.name,
-      installSpec: entry.installSpec,
-    })
+  if (NPM_NAME_ENTRIES.has(entry.id)) {
+    return packageNameOfEntry(entry) || entry.name || entry.alias
   }
-  const packageName = packageNameOfEntry(entry)
-  if (packageName !== '') return packageName
   return entry.displayName || entry.name || entry.alias
-}
-
-/**
- * The npm package an install spec names.
- *
- * A spec with a scheme (`github:`, `git+https:`, `file:`) installs from somewhere other
- * than the registry and names no package.
- *
- * @param spec - the install spec, when the entry has one.
- * @returns the lower-cased package name, or an empty string.
- */
-function npmPackageNameOf(spec: string | null | undefined): string {
-  if (typeof spec !== 'string' || spec === '') return ''
-  if (/^[a-z][a-z0-9+.-]*:/i.test(spec)) return ''
-  const at = spec.lastIndexOf('@')
-  return (at > 0 ? spec.slice(0, at) : spec).toLowerCase()
-}
-
-/**
- * The name a leaderboard row is shown under.
- *
- * Same rule as the catalogue: the npm package wins, because that is what installing the
- * row actually adds. A row installed from a repository has no package name, and then the
- * title dsh.so wrote is the only human name the feed publishes for it — `MemOS` and
- * `DeepSeek-Reasonix` are the readable names of `github:` rows, not `@memtensor/memos-local-plugin`
- * or `deepseek-reasonix`. The row's `name` is deliberately not consulted for a package:
- * `rankEntryAsCatalogueEntry` fills `packageName` with the row id lower-cased even when
- * the spec installs from git.
- *
- * @param row - a leaderboard row, or the catalogue entry projected from one.
- * @returns the name to show, never empty for a row that has a name.
- */
-export function displayNameOfRankRow(row: {
-  title: string
-  name: string
-  installSpec?: string | null
-}): string {
-  const packageName = npmPackageNameOf(row.installSpec)
-  if (packageName !== '') return packageName
-  return row.title !== '' ? row.title : row.name
 }
