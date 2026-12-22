@@ -250,6 +250,8 @@ export const ACC = {
   copyReasonLabelShort: 'shareCopyReasonLabelShort',
   copyPickedCount: 'shareCopyPickedCount',
   copyPickHint: 'shareCopyPickHint',
+  copyPickedLimit: 'shareCopyPickedLimit',
+  copyPickCap: 'shareCopyPickCap',
   copyUnpicked: 'shareCopyUnpicked',
   copyPick: 'shareCopyPick',
   copyReset: 'shareCopyReset',

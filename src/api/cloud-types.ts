@@ -162,6 +162,10 @@ export interface ShareResolution {
 /** How many links one account may keep at once (the 11th is a 409). */
 export const MAX_SHARE_LINKS = 10
 
+/** How many plugins one card deck may carry: the cover lists them as rows, and an 11th row
+ *  no longer fits the page. The server accepts a longer list; the deck would clip it. */
+export const MAX_SHARE_ITEMS = 10
+
 /** The label limit, counted in code points so an emoji is one character. */
 export const MAX_SHARE_LABEL = 40
 

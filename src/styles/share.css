@@ -1244,6 +1244,10 @@
   white-space: nowrap;
 }
 
+.dsh-market-next .dsm-share-phint.is-full{
+  color: #c2703c;
+}
+
 .dsh-market-next .dsm-share-pickbar .dsm-share-link{
   flex: 0 0 auto;
   margin-left: auto;

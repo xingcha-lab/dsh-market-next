@@ -281,9 +281,9 @@ const DICT: Record<string, Entry> = {
   shareCardLongPress: { zh: '长按图片保存到相册。', en: 'Long-press the image to save it.' },
   shareCardPrev: { zh: '上一页', en: 'Previous page' },
   shareCardNext: { zh: '下一页', en: 'Next page' },
-  shareCardQrLabel: { zh: '安装码', en: 'Install code' },
-  shareCardQrNone: { zh: '不带二维码', en: 'Without QR' },
-  shareCardQrWith: { zh: '带二维码', en: 'With QR' },
+  shareCardQrLabel: { zh: '分享码', en: 'Share code' },
+  shareCardQrNone: { zh: '分享码', en: 'Code' },
+  shareCardQrWith: { zh: '二维码', en: 'QR code' },
   copied: { zh: '已复制', en: 'Copied' },
   /** The npm board is computed from the catalogue, not curated — the line says so. */
   npmBoardHint: {
@@ -1326,6 +1326,8 @@ const DICT: Record<string, Entry> = {
   shareCopyReasonLabelShort: { zh: '分享理由', en: 'Why recommend it' },
   shareCopyPickedCount: { zh: '已选 {n} / {total}', en: '{n} of {total} selected' },
   shareCopyPickHint: { zh: '勾选加入快照 · 留空用模板', en: 'Pick to include · blank uses the template' },
+  shareCopyPickedLimit: { zh: '已选 {n} 个 · 上限 {cap}', en: '{n} picked · {cap} max' },
+  shareCopyPickCap: { zh: '一份最多 {cap} 个 · 其余请另开一份', en: '{cap} per card · split the rest into another share' },
   shareCopyUnpicked: { zh: '未选 {n}', en: '{n} not selected' },
   shareCopyPick: { zh: '选择 {name}', en: 'Select {name}' },
   shareCopyReset: { zh: '恢复模板文案', en: 'Use template copy' },

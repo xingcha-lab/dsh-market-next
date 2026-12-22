@@ -11,10 +11,11 @@
 import assert from 'node:assert/strict'
 
 import { CloudClient, CloudError } from '../src/api/cloud'
-import { HostCallError, generateHostAiCopyStream } from '../src/api/local-account'
+import { HostCallError, generateHostAiCopyBatch, generateHostAiCopyStream } from '../src/api/local-account'
 import type { ShareCopyFacts } from '../src/plugin/share-copy'
 import { CURATED_HOOKS, DOMAIN_HOOKS as EDITOR_HOOKS, templateCopyOf } from '../src/plugin/share-copy'
 import {
+  MAX_SHARE_ITEMS,
   MAX_SHARE_LINKS,
   MAX_SHARE_HOOK,
   MAX_SHARE_MANIFESTO,
@@ -33,7 +34,7 @@ import {
   parseShareInput,
   splitInstallSpec,
 } from '../src/plugin/share-parse'
-import { CARD_SIZE, DOMAIN_HOOKS as CARD_HOOKS, cardViewOf, splitHookClauses } from '../src/shared/share-card-render'
+import { CARD_SIZE, DOMAIN_HOOKS as CARD_HOOKS, cardPagesOf, cardViewOf, splitHookClauses } from '../src/shared/share-card-render'
 import { setLang, t } from '../src/i18n'
 import { SHARE_AI_STORAGE_KEY, readShareAiPref, shareAiModelKey, writeShareAiPref } from '../src/plugin/share-ai-pref'
 import { bannedTermsIn, findBannedTerm } from '../src/plugin/share-banned'
@@ -720,4 +721,72 @@ export async function shareChecks(test: Runner): Promise<void> {
     assert.deepEqual(splitHookClauses('分句，'), ['分句，'])
     assert.deepEqual(splitHookClauses('   '), [])
   })
+
+  await test('a share is a deck: an inventory cover, one page per plugin, and an ending', async () => {
+    assert.equal(MAX_SHARE_ITEMS, 10)
+    const items = Array.from({ length: 4 }, (_, index) => ({ name: 'p' + String(index), version: '1.0.0', domain: 'dev' }))
+    const input = {
+      label: '我的工作台',
+      handle: 'alice',
+      frozenAt: '2026-12-13T09:30:00.000Z',
+      dshVersion: '0.3.0',
+      itemCount: items.length,
+      items,
+      url: 'https://dsh.so/s/ABCD2345',
+      code: 'ABCD2345',
+    }
+    const command = 'dsh plugin add p0@1.0.0\ndsh plugin add p1@1.0.0'
+    const view = cardViewOf({ ...input, installCommand: command })
+    const pages = cardPagesOf(view)
+    // The cover lists the inventory, then each plugin gets a page, then the ending.
+    assert.equal(pages.length, 6)
+    assert.equal(pages[0].kind, 'cover')
+    assert.deepEqual(pages[0].rows.map((row) => row.name), ['p0', 'p1', 'p2', 'p3'])
+    assert.deepEqual(pages.map((page) => page.index), [0, 1, 2, 3, 4, 5])
+    assert.ok(pages.every((page) => page.total === pages.length))
+    assert.deepEqual(pages.slice(1, 5).map((page) => page.rows.map((row) => row.name)), [['p0'], ['p1'], ['p2'], ['p3']])
+    assert.equal(pages[5].kind, 'ending')
+    assert.deepEqual(pages[5].rows, [])
+    // An empty share is still a readable deck rather than a blank page.
+    const empty = cardPagesOf(cardViewOf({ ...input, items: [], itemCount: 0, url: '', code: 'ABCD2345' }))
+    assert.deepEqual(empty.map((page) => page.kind), ['cover', 'ending'])
+    // The ending prints the command it was handed, and has nothing to print without one.
+    assert.equal(view.installCommand, command)
+    assert.equal(cardViewOf(input).installCommand, '')
+  })
+
+  await test('the deck copy is one request, and a Host without the route says so', async () => {
+    const restore = withDocument()
+    const original = globalThis.fetch
+    const calls: Array<{ url: string; body: { plugins?: unknown[]; source?: string; consent?: boolean } }> = []
+    let status = 200
+    globalThis.fetch = (async (input: unknown, init: RequestInit = {}) => {
+      calls.push({ url: String(input), body: JSON.parse(String(init.body)) })
+      if (status === 404) {
+        return new Response(JSON.stringify({ ok: false, code: 'not-found', error: 'no such route' }), {
+          status: 404,
+          headers: { 'content-type': 'application/json' },
+        })
+      }
+      const data = { cards: [{ name: 'dsh-notes', hook: '侧栏写笔记', reason: '随手记下。' }] }
+      return new Response(JSON.stringify({ ok: true, data }), { status: 200, headers: { 'content-type': 'application/json' } })
+    }) as typeof fetch
+    try {
+      const cards = await generateHostAiCopyBatch([copyFacts, { ...copyFacts, name: 'dsh-sidebar' }], { engine: 'dsh', consent: true })
+      // One request carries the whole deck: this is the round-trip the batch exists to save.
+      assert.equal(calls.length, 1)
+      assert.ok(calls[0].url.includes('/account/ai/generate/batch'), calls[0].url)
+      assert.equal(calls[0].body.plugins?.length, 2)
+      assert.equal(calls[0].body.source, 'dsh')
+      assert.equal(calls[0].body.consent, true)
+      assert.deepEqual(cards, [{ name: 'dsh-notes', hook: '侧栏写笔记', reason: '随手记下。' }])
+      // A Host older than the route answers 404, which is 'not supported here', not a failure.
+      status = 404
+      assert.equal(await generateHostAiCopyBatch([copyFacts]), null)
+    } finally {
+      globalThis.fetch = original
+      restore()
+    }
+  })
 }
+

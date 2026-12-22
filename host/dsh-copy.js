@@ -7,7 +7,14 @@
  * never implied by the model simply being configured.
  */
 
-import { AI_SYSTEM_PROMPT, parseAiCopyText, snippetOf } from './ai-copy.js'
+import {
+  AI_BATCH_SYSTEM_PROMPT,
+  AI_SYSTEM_PROMPT,
+  parseAiCopyBatchText,
+  parseAiCopyText,
+  sanitizeCopyBatch,
+  snippetOf,
+} from './ai-copy.js'
 
 /** Bounds mirrored from the custom endpoint path. */
 const DEFAULT_TIMEOUT_MS = 30000
@@ -19,6 +26,11 @@ const DEFAULT_TIMEOUT_MS = 30000
 const MAX_OUTPUT_TOKENS = 5000
 /** One retry catches the empty answer a transient stop can produce. */
 const MAX_ATTEMPTS = 2
+/**
+ * A batch is one long answer instead of ten short ones, so it gets its own timeout: the
+ * single-card budget would cancel exactly the requests this route exists for.
+ */
+const BATCH_TIMEOUT_MS = 90000
 /** Provider/model pairs that rejected the effort level; they are asked without it. */
 const effortRefused = new Set()
 
@@ -127,15 +139,92 @@ function messageOf(error) {
  * @returns {Promise<{ok: true, hook: string, reason: string}|{ok: false, status: number, code: string, error: string}>} result.
  */
 export async function generateDshCopy(llm, selection, facts, options = {}) {
+  const outcome = await completeCopy(llm, selection, {
+    system: AI_SYSTEM_PROMPT,
+    user: JSON.stringify(facts),
+    maxTokens: MAX_OUTPUT_TOKENS,
+    timeoutMs: options.timeoutMs,
+    onDelta: options.onDelta,
+    parse: parseAiCopyText,
+  })
+  if (outcome.failure !== undefined) return outcome.failure
+  if (outcome.parsed !== null) return { ok: true, hook: outcome.parsed.hook, reason: outcome.parsed.reason }
+  /*
+   * An empty answer and an unusable answer are different problems for the reader: the
+   * first one is the model saying nothing (usually cut off), the second one is the model
+   * writing something that cannot fill a card. Only the second carries a snippet.
+   */
+  const snippet = snippetOf(outcome.text, 160)
+  debugCopy('unusable answer from ' + outcome.key, 'stop=' + String(outcome.stopReason) + ' chars=' + String(outcome.text.length) + ' ' + snippet)
+  if (snippet === '') {
+    const cut = outcome.stopReason === 'max-tokens'
+    return failure(502, 'ai-empty-output', cut
+      ? 'DSH model ran out of output tokens before writing any copy'
+      : 'DSH model returned an empty answer')
+  }
+  return failure(502, 'ai-bad-output', 'DSH model did not return usable copy: ' + snippet)
+}
+
+/**
+ * Ask the selected DSH model for a whole deck's copy in one request.
+ *
+ * One round-trip for ten cards instead of ten: the model writes the list as a single array,
+ * which keeps the cards coherent with each other. Missing cards are the caller's cue to ask
+ * for those individually.
+ *
+ * @param {any} llm - LLM runtime.
+ * @param {{provider: string, model: string, reasoningEffort?: string}} selection - route.
+ * @param {object[]} factsList - sanitized plugin facts, in display order.
+ * @param {{timeoutMs?: number}} [options] - timeout override.
+ * @returns {Promise<{ok: true, cards: {name: string, hook: string, reason: string}[]}|{ok: false, status: number, code: string, error: string}>} result.
+ */
+export async function generateDshCopyBatch(llm, selection, factsList, options = {}) {
+  const facts = sanitizeCopyBatch(factsList)
+  if (facts.length === 0) return failure(400, 'invalid-facts', 'plugin facts are required')
+  const outcome = await completeCopy(llm, selection, {
+    system: AI_BATCH_SYSTEM_PROMPT,
+    user: JSON.stringify(facts),
+    // The reasoning budget is the floor: a thinking model spends tokens before it writes.
+    maxTokens: Math.max(MAX_OUTPUT_TOKENS, 320 + 260 * facts.length),
+    timeoutMs: options.timeoutMs ?? BATCH_TIMEOUT_MS,
+    parse: (text) => {
+      const cards = parseAiCopyBatchText(text)
+      return cards.length > 0 ? cards : null
+    },
+  })
+  if (outcome.failure !== undefined) return outcome.failure
+  if (outcome.parsed !== null) return { ok: true, cards: outcome.parsed }
+  const snippet = snippetOf(outcome.text, 160)
+  debugCopy('unusable batch from ' + outcome.key, 'stop=' + String(outcome.stopReason) + ' chars=' + String(outcome.text.length) + ' ' + snippet)
+  if (snippet === '') {
+    const cut = outcome.stopReason === 'max-tokens'
+    return failure(502, 'ai-empty-output', cut
+      ? 'DSH model ran out of output tokens before writing any copy'
+      : 'DSH model returned an empty answer')
+  }
+  return failure(502, 'ai-bad-output', 'DSH model did not return usable copy: ' + snippet)
+}
+/**
+ * Run one copy request to completion, retrying an answer the parser rejects.
+ *
+ * The single card and the whole deck differ only in prompt, budget and parser, so the
+ * transport, the timeout and the thinking-level fallback live here once.
+ *
+ * @param {any} llm - LLM runtime.
+ * @param {any} selection - route carrying an optional reasoning effort.
+ * @param {{system: string, user: string, maxTokens: number, timeoutMs?: number, onDelta?: (text: string) => void, parse: (text: string) => any}} request - prompt, call shape and the parser that turns an answer into its result.
+ * @returns {Promise<{parsed: any, text: string, stopReason: string|null, key: string}|{text: string, stopReason: string|null, key: string, failure: object}>} the parsed answer, or the failure to report.
+ */
+async function completeCopy(llm, selection, request) {
   if (llm === null || typeof llm !== 'object' || typeof llm.stream !== 'function') {
-    return failure(503, 'dsh-model-unavailable', 'DSH model service is not available')
+    return { text: '', stopReason: null, key: '', failure: failure(503, 'dsh-model-unavailable', 'DSH model service is not available') }
   }
   const provider = typeof selection?.provider === 'string' ? selection.provider : ''
   const model = typeof selection?.model === 'string' ? selection.model : ''
   if (provider === '' || model === '') {
-    return failure(409, 'dsh-model-unavailable', 'no default DSH model is configured')
+    return { text: '', stopReason: null, key: '', failure: failure(409, 'dsh-model-unavailable', 'no default DSH model is configured') }
   }
-  const timeoutMs = Number.isFinite(options.timeoutMs) && options.timeoutMs > 0 ? options.timeoutMs : DEFAULT_TIMEOUT_MS
+  const timeoutMs = Number.isFinite(request.timeoutMs) && request.timeoutMs > 0 ? request.timeoutMs : DEFAULT_TIMEOUT_MS
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   const key = routeKey(provider, model)
@@ -148,12 +237,12 @@ export async function generateDshCopy(llm, selection, facts, options = {}) {
        * below nor the next card pays for the same rejection again.
        */
       const asked = effortRefused.has(key) ? { ...selection, reasoningEffort: undefined } : selection
-      let outcome = await streamCopy(llm, asked, facts, {
+      let outcome = await streamCopy(llm, asked, request, {
         provider,
         model,
-        maxTokens: MAX_OUTPUT_TOKENS,
+        maxTokens: request.maxTokens,
         signal: controller.signal,
-        onDelta: options.onDelta,
+        onDelta: request.onDelta,
       })
       /*
        * A model whose thinking level cannot be set rejects the whole request instead of
@@ -164,33 +253,20 @@ export async function generateDshCopy(llm, selection, facts, options = {}) {
       if (outcome.failure !== undefined && !effortRefused.has(key) && refusedEffort(outcome.failure)) {
         effortRefused.add(key)
         debugCopy('effort refused by ' + key, outcome.failure.error)
-        outcome = await streamCopy(llm, { ...selection, reasoningEffort: undefined }, facts, {
+        outcome = await streamCopy(llm, { ...selection, reasoningEffort: undefined }, request, {
           provider,
           model,
-          maxTokens: MAX_OUTPUT_TOKENS,
+          maxTokens: request.maxTokens,
           signal: controller.signal,
-          onDelta: options.onDelta,
+          onDelta: request.onDelta,
         })
       }
-      if (outcome.failure !== undefined) return outcome.failure
-      const parsed = parseAiCopyText(outcome.text)
-      if (parsed !== null) return { ok: true, hook: parsed.hook, reason: parsed.reason }
+      if (outcome.failure !== undefined) return { ...outcome, key }
+      const parsed = request.parse(outcome.text)
+      if (parsed !== null) return { parsed, text: outcome.text, stopReason: outcome.stopReason, key }
       last = outcome
     }
-    /*
-     * An empty answer and an unusable answer are different problems for the reader: the
-     * first one is the model saying nothing (usually cut off), the second one is the model
-     * writing something that cannot fill a card. Only the second carries a snippet.
-     */
-    const snippet = snippetOf(last.text, 160)
-    debugCopy('unusable answer from ' + key, 'stop=' + String(last.stopReason) + ' chars=' + String(last.text.length) + ' ' + snippet)
-    if (snippet === '') {
-      const cut = last.stopReason === 'max-tokens'
-      return failure(502, 'ai-empty-output', cut
-        ? 'DSH model ran out of output tokens before writing any copy'
-        : 'DSH model returned an empty answer')
-    }
-    return failure(502, 'ai-bad-output', 'DSH model did not return usable copy: ' + snippet)
+    return { parsed: null, text: last.text, stopReason: last.stopReason, key }
   } finally {
     clearTimeout(timer)
   }
@@ -201,16 +277,16 @@ export async function generateDshCopy(llm, selection, facts, options = {}) {
  *
  * @param {any} llm - LLM runtime.
  * @param {any} selection - route carrying an optional reasoning effort.
- * @param {object} facts - sanitized plugin facts.
+ * @param {{system: string, user: string, maxTokens: number}} prompt - system prompt, user payload and the output budget.
  * @param {{provider: string, model: string, maxTokens: number, signal: AbortSignal, onDelta?: (text: string) => void}} request - call shape.
  * @returns {Promise<{text: string, stopReason: string|null, failure?: object}>} collected text, or the failure to report.
  */
-async function streamCopy(llm, selection, facts, request) {
+async function streamCopy(llm, selection, prompt, request) {
   const body = {
     provider: request.provider,
     model: request.model,
-    system: AI_SYSTEM_PROMPT,
-    messages: [{ role: 'user', content: [{ type: 'text', text: JSON.stringify(facts) }] }],
+    system: prompt.system,
+    messages: [{ role: 'user', content: [{ type: 'text', text: prompt.user }] }],
     maxTokens: request.maxTokens,
     temperature: 0.7,
     signal: request.signal,

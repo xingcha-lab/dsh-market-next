@@ -297,6 +297,44 @@ export function generateHostAiCopy(plugin: ShareCopyFacts, options: HostAiGenera
   const body = dsh ? { plugin, source: 'dsh', consent: options.consent === true } : { plugin }
   return call<HostAiCopy>('/ai/generate', { method: 'POST', body: JSON.stringify(body) })
 }
+
+/** The copy of one card inside a batch answer, keyed by the plugin name it belongs to. */
+export interface HostAiCopyCard {
+  name: string
+  hook: string
+  reason: string
+}
+
+/**
+ * Ask the Host to write the copy for a whole deck in one request.
+ *
+ * Ten cards in one answer keeps them coherent with each other and costs one call instead
+ * of ten. The answer may be short: the caller asks again for whatever is missing.
+ *
+ * @param plugins - sanitized facts, in display order.
+ * @param options - engine and consent.
+ * @returns the cards the model wrote, or null when this Host has no batch route.
+ */
+export async function generateHostAiCopyBatch(
+  plugins: ShareCopyFacts[],
+  options: HostAiGenerateOptions = {},
+): Promise<HostAiCopyCard[] | null> {
+  const dsh = options.engine === 'dsh'
+  const body = dsh ? { plugins, source: 'dsh', consent: options.consent === true } : { plugins }
+  try {
+    const data = await call<{ cards: HostAiCopyCard[] }>('/ai/generate/batch', { method: 'POST', body: JSON.stringify(body) })
+    return Array.isArray(data?.cards) ? data.cards : []
+  } catch (error) {
+    /*
+     * A Host older than this route answers 404, and the panel can be new before the Host
+     * is: host code loads on restart while this bundle reloads on refresh. Null says
+     * 'not supported here', which is the caller's cue to ask card by card; every other
+     * failure is a real one and must surface.
+     */
+    if (error instanceof HostCallError && error.status === 404) return null
+    throw error
+  }
+}
 /** One live update from the streaming copy route. */
 export interface HostAiCopyPartial {
   hook: string

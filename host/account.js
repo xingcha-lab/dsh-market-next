@@ -16,7 +16,16 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, sta
 import { hostname } from 'node:os'
 import path from 'node:path'
 
-import { AI_COPY_REVISION, AI_FILE_NAME, aiStatusOf, buildAiConfig, generateAiCopy, sanitizePluginFacts } from './ai-copy.js'
+import {
+  AI_COPY_REVISION,
+  AI_FILE_NAME,
+  aiStatusOf,
+  buildAiConfig,
+  generateAiCopy,
+  generateAiCopyBatch,
+  sanitizeCopyBatch,
+  sanitizePluginFacts,
+} from './ai-copy.js'
 import { handleAiCopyStream } from './ai-stream.js'
 import { DEFAULT_CLOUD_BASE_URL, normalizeCloudBaseUrl, resolveCloudBaseUrl } from './cloud-base.js'
 import { STORE_DIR } from './paths.js'
@@ -843,6 +852,65 @@ export async function handleAccount(request, response, route, deps) {
       send(response, 200, {
         ok: true,
         data: { hook: outcome.hook, reason: outcome.reason, model: stored.model, engine: 'custom', source: 'ai' },
+      })
+      return
+    }
+    /*
+     * The deck twin: same engines and the same refusals, but one request carries the whole
+     * list. A short answer is not an error -- the caller asks again for the cards that came
+     * back missing, so a partial deck still fills itself in.
+     */
+    if (path_ === '/ai/generate/batch' && method === 'POST') {
+      const body = await readJsonRequest(request, MAX_ACCOUNT_BODY)
+      const factsList = sanitizeCopyBatch(body !== null && typeof body === 'object' ? body.plugins : null)
+      if (factsList.length === 0) {
+        send(response, 400, { ok: false, code: 'invalid-facts', error: 'plugin facts are required' })
+        return
+      }
+      if (body.source === 'dsh') {
+        if (body.consent !== true) {
+          send(response, 400, { ok: false, code: 'consent-required', error: 'using the DSH model needs explicit consent' })
+          return
+        }
+        if (typeof deps.dshCopy?.generateBatch !== 'function' || typeof deps.dshCopy?.route !== 'function') {
+          send(response, 503, { ok: false, code: 'dsh-model-unavailable', error: 'DSH model service is not available' })
+          return
+        }
+        const route = deps.dshCopy.route()
+        if (!route?.available) {
+          send(response, 409, {
+            ok: false,
+            code: 'dsh-model-unavailable',
+            error: route?.reason === 'provider-not-registered'
+              ? 'the selected DSH provider is not available'
+              : 'no default DSH model is configured',
+          })
+          return
+        }
+        const dshOutcome = await deps.dshCopy.generateBatch(factsList, route)
+        if (!dshOutcome.ok) {
+          send(response, dshOutcome.status, { ok: false, code: dshOutcome.code, error: dshOutcome.error })
+          return
+        }
+        send(response, 200, {
+          ok: true,
+          data: { cards: dshOutcome.cards, model: route.model, provider: route.provider, engine: 'dsh', source: 'ai' },
+        })
+        return
+      }
+      const stored = readAiConfig(dir)
+      if (!aiStatusOf(stored).enabled) {
+        send(response, 409, { ok: false, code: 'ai-not-configured', error: 'AI copy is not configured' })
+        return
+      }
+      const outcome = await generateAiCopyBatch(stored, factsList, { fetchImpl: deps.fetchImpl })
+      if (!outcome.ok) {
+        send(response, outcome.status, { ok: false, code: outcome.code, error: outcome.error })
+        return
+      }
+      send(response, 200, {
+        ok: true,
+        data: { cards: outcome.cards, model: stored.model, engine: 'custom', source: 'ai' },
       })
       return
     }

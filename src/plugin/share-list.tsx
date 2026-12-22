@@ -16,6 +16,7 @@ import { getLang, t } from '../i18n'
 import { ACC } from './cloud-i18n'
 import {
   MAX_SHARE_HOOK,
+  MAX_SHARE_ITEMS,
   MAX_SHARE_LABEL,
   MAX_SHARE_MANIFESTO,
   MAX_SHARE_REASON,
@@ -25,7 +26,13 @@ import {
   type ShareRow,
 } from '../api/cloud-types.js'
 import { apiGet } from '../api/client.js'
-import { generateHostAiCopyStream, hostErrorCode, readHostAiStatus, type HostAiStatus } from '../api/local-account.js'
+import {
+  generateHostAiCopyBatch,
+  generateHostAiCopyStream,
+  hostErrorCode,
+  readHostAiStatus,
+  type HostAiStatus,
+} from '../api/local-account.js'
 import type { MarketEntry } from '../api/types.js'
 import {
   capCopyText,
@@ -1216,6 +1223,29 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     })
   }
 
+  /**
+   * Commit one finished pair: same filter the user's typing passes, same caps, same
+   * memory. Shared by the per-card request and the deck request so the two cannot drift.
+   */
+  const commitCopy = (name: string, hook: string, reason: string): { ok: true } | { ok: false; message: string; bad: boolean } => {
+    /*
+     * Model text is published copy too: the finished pair is what would be shared, so a
+     * refusal here keeps the old draft.
+     */
+    const refused = [...bannedTermsIn(hook), ...bannedTermsIn(reason)]
+    if (refused.length > 0) return { ok: false, message: t(ACC.copyAiBanned, { term: refused[0] }), bad: false }
+    const finished: ShareCopyDraft = {
+      hook: capCopyText(hook, MAX_SHARE_HOOK),
+      reason: capCopyText(reason, MAX_SHARE_REASON),
+      source: 'ai',
+    }
+    // Remembered outside this dialog too: the next share of this plugin starts here.
+    rememberShareCopy(name, finished)
+    setCopy((previous) => ({ ...previous, [name]: finished }))
+    forgetFailure(name)
+    return { ok: true }
+  }
+
   /** One model request, shared by the per-card button, the batch run and its retries. */
   const requestCopy = async (
     name: string,
@@ -1240,27 +1270,10 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
         factsOfName(name),
         aiEngine === 'dsh' ? { engine: 'dsh', consent: true, onPartial } : { engine: 'custom', onPartial },
       )
-      /*
-       * Model text is published copy too, so it passes the same filter the user's typing does.
-       * The finished pair is what would be shared, so a refusal here keeps the old draft.
-       */
-      const refused = [...bannedTermsIn(result.hook), ...bannedTermsIn(result.reason)]
-      if (refused.length > 0) {
-        clearLive(name)
-        setActiveName(null)
-        return { ok: false, message: t(ACC.copyAiBanned, { term: refused[0] }), bad: false }
-      }
-      const finished: ShareCopyDraft = {
-        hook: capCopyText(result.hook, MAX_SHARE_HOOK),
-        reason: capCopyText(result.reason, MAX_SHARE_REASON),
-        source: 'ai',
-      }
-      // Remembered outside this dialog too: the next share of this plugin starts here.
-      rememberShareCopy(name, finished)
-      setCopy((previous) => ({ ...previous, [name]: finished }))
-      forgetFailure(name)
+      const outcome = commitCopy(name, result.hook, result.reason)
       clearLive(name)
       setActiveName(null)
+      if (!outcome.ok) return outcome
       return { ok: true, model: result.model }
     } catch (error) {
       clearLive(name)
@@ -1299,11 +1312,51 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   }
 
   /**
-   * Generate copy for a list of plugins, one at a time.
+   * Write as many cards as one deck request can, and report what is still missing.
    *
-   * A failure marks only that card, so the loop keeps going and every successful card is
-   * written. Stopping ends the queue after the request already in flight; it never throws
-   * away copy that is already on screen.
+   * Null from the Host means it predates the route; a thrown error means the request
+   * failed as a whole. Both return every target as missing, so the caller falls through to
+   * the per-card loop and the only difference is how many round-trips the deck costs.
+   */
+  const batchCopyOnce = async (
+    targets: string[],
+  ): Promise<{ written: string[]; failed: [string, CopyFailure][]; missing: string[] }> => {
+    try {
+      await factsBeforeCopy()
+      const cards = await generateHostAiCopyBatch(
+        targets.map((name) => factsOfName(name)),
+        aiEngine === 'dsh' ? { engine: 'dsh', consent: true } : { engine: 'custom' },
+      )
+      if (cards === null) return { written: [], failed: [], missing: targets.slice() }
+      const byName = new Map(cards.map((card) => [card.name, card]))
+      const written: string[] = []
+      const failed: [string, CopyFailure][] = []
+      const missing: string[] = []
+      for (const name of targets) {
+        const card = byName.get(name)
+        // A model that skips or renames an entry costs that card one more request, not the deck.
+        if (card === undefined) {
+          missing.push(name)
+          continue
+        }
+        const outcome = commitCopy(name, card.hook, card.reason)
+        if (outcome.ok) written.push(name)
+        else failed.push([name, { message: outcome.message, bad: outcome.bad }])
+      }
+      return { written, failed, missing }
+    } catch {
+      return { written: [], failed: [], missing: targets.slice() }
+    }
+  }
+
+  /**
+   * Generate copy for a list of plugins.
+   *
+   * The whole list is tried in one request first, because ten cards written together cost
+   * one round-trip and read as a set; whatever that answer leaves out is then asked card by
+   * card. A failure marks only that card, so the run keeps going and every successful card
+   * is written. Stopping ends the queue after the request already in flight; it never
+   * throws away copy that is already on screen.
    */
   const runBatch = async (targets: string[], retrying: boolean): Promise<void> => {
     if (targets.length === 0 || aiBusyName !== null || busy) return
@@ -1322,7 +1375,27 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     let ok = 0
     const succeeded: string[] = []
     const failed: CopyFailure[] = []
-    for (const name of targets) {
+    let remaining = targets.slice()
+    /*
+     * A single card gains nothing from the deck route, and a stopped run must not start the
+     * long request at all.
+     */
+    if (remaining.length > 1 && !stopRequested.current) {
+      const batched = await batchCopyOnce(remaining)
+      for (const name of batched.written) {
+        succeeded.push(name)
+        ok += 1
+        done += 1
+      }
+      for (const [name, failure] of batched.failed) {
+        failed.push(failure)
+        done += 1
+        setFailures((previous) => ({ ...previous, [name]: failure }))
+      }
+      remaining = batched.missing
+      setBatch({ total: targets.length, done, retrying })
+    }
+    for (const name of remaining) {
       if (stopRequested.current) break
       setAiBusyName(name)
       setBatch({ total: targets.length, done, retrying })
@@ -1398,22 +1471,33 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     node.indeterminate = pickedEnabled > 0 && pickedEnabled < enabledNames.length
   })
 
+  const atPickLimit = initial.length >= MAX_SHARE_ITEMS
+
   const toggle = (name: string): void => {
-    setPicked(chosen.has(name) ? initial.filter((value) => value !== name) : [...initial, name])
+    if (chosen.has(name)) {
+      setPicked(initial.filter((value) => value !== name))
+    } else if (initial.length < MAX_SHARE_ITEMS) {
+      setPicked([...initial, name])
+    }
     forgetFailure(name)
     setNotice(null)
   }
 
   const toggleAll = (): void => {
-    setPicked(all
-      ? initial.filter((name) => !enabledNames.includes(name))
-      : [...initial, ...enabledNames.filter((name) => !chosen.has(name))])
+    if (all) {
+      setPicked(initial.filter((name) => !enabledNames.includes(name)))
+    } else {
+      // Stop at the cap instead of silently overshooting it: the count beside the box has to
+      // match what the deck will carry.
+      const room = MAX_SHARE_ITEMS - initial.length
+      if (room > 0) setPicked([...initial, ...enabledNames.filter((name) => !chosen.has(name)).slice(0, room)])
+    }
     setFailures({})
     setNotice(null)
   }
 
   const submit = async (): Promise<void> => {
-    if (initial.length === 0 || tooLong || manifestoTooLong || bannedCount > 0 || busy || aiBusyName !== null) return
+    if (initial.length === 0 || initial.length > MAX_SHARE_ITEMS || tooLong || manifestoTooLong || bannedCount > 0 || busy || aiBusyName !== null) return
     setBusy(true)
     const clean = label.trim()
     const nextLabel = clean === '' ? null : clean
@@ -1445,8 +1529,9 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
       }
       return
     }
-    const onlyEnabled = initial.length === enabledNames.length && initial.every((name) => enabledNames.includes(name))
-    const created = await createShareLink(onlyEnabled ? null : initial.slice(), nextLabel, nextManifesto, meta)
+    // Always send the explicit list: `null` means "freeze the whole manifest", which would put
+    // plugins the user cleared straight back onto the card.
+    const created = await createShareLink(initial.slice(), nextLabel, nextManifesto, meta)
     setBusy(false)
     if (created === null) return
     rememberOwnShare(created.code)
@@ -1723,15 +1808,21 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
               onChange={toggleAll}
             />
             <span className="dsm-share-pickcount">
-              {t(ACC.copyPickedCount, { n: String(initial.length), total: String(catalogue.length) })}
+              {atPickLimit
+                ? t(ACC.copyPickedLimit, { n: String(initial.length), cap: String(MAX_SHARE_ITEMS) })
+                : t(ACC.copyPickedCount, { n: String(initial.length), total: String(catalogue.length) })}
             </span>
           </label>
-          <span className="dsm-share-phint">{t(ACC.copyPickHint)}</span>
+          <span className={atPickLimit ? 'dsm-share-phint is-full' : 'dsm-share-phint'}>
+            {atPickLimit
+              ? t(ACC.copyPickCap, { cap: String(MAX_SHARE_ITEMS) })
+              : t(ACC.copyPickHint)}
+          </span>
           <button
             type="button"
             className="dsm-share-link"
             onClick={toggleAll}
-            disabled={busy || aiBusyName !== null || catalogue.length === 0}
+            disabled={busy || aiBusyName !== null || catalogue.length === 0 || (atPickLimit && !all)}
           >
             {all ? t(ACC.pickNone) : t(ACC.pickAll)}
           </button>
@@ -1915,7 +2006,8 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                         <input
                           type="checkbox"
                           checked={false}
-                          disabled={busy || aiBusyName !== null}
+                          title={atPickLimit ? t(ACC.copyPickCap, { cap: String(MAX_SHARE_ITEMS) }) : undefined}
+                          disabled={busy || aiBusyName !== null || atPickLimit}
                           onChange={() => {
                             toggle(entry.name)
                           }}

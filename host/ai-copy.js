@@ -23,6 +23,9 @@ export const AI_COPY_REVISION = 3
 export const AI_MAX_HOOK = 18
 export const AI_MAX_REASON = 80
 
+/** How many plugins one batch prompt may carry: the share deck's own page limit. */
+export const AI_MAX_BATCH = 10
+
 /** Only http(s) endpoints without embedded credentials are accepted. */
 const ENDPOINT_LIMIT = 2048
 const MODEL_LIMIT = 120
@@ -173,6 +176,21 @@ export const AI_SYSTEM_PROMPT = [
   // name"), which reads as a broken card. It is told what to do instead.
   '资料里的 description 为空时，不要提资料缺失，也不要引用包名、字段名或资料不足这类说明；直接用插件名写一句克制的通用用途，宁短勿长。',
   'JSON 之后不要附加任何解释、道歉或追问。',
+].join('\n')
+
+/**
+ * Prompt for the batch route.
+ *
+ * The single-card rules are kept verbatim above and extended here, so a card written in a
+ * batch reads exactly like one written on its own; only the envelope changes.
+ */
+export const AI_BATCH_SYSTEM_PROMPT = [
+  AI_SYSTEM_PROMPT,
+  '',
+  '这次输入是一个 JSON 数组，每个元素是一份插件资料；你要为每一份各写一条安利卡文案。',
+  '只输出一个 JSON 对象，格式为 {"cards":[{"name":"...","hook":"...","reason":"..."}]}，不要 Markdown、注释或额外字段。',
+  'cards 的条数与输入一致，顺序也一致；name 必须原样复制输入里的 name，不要翻译、改写或省略。',
+  '每一条的 hook 和 reason 都遵守上面全部规则：hook 用逗号分成两小句、最多 18 字，reason 最多 80 字。',
 ].join('\n')
 
 function contentText(content) {
@@ -483,6 +501,69 @@ export function parseAiCopyText(text) {
   return looseAiCopy(raw)
 }
 
+/**
+ * Keep a bounded, de-duplicated list of plugin facts for one batch prompt.
+ *
+ * @param {unknown} raw - the panel's array of facts.
+ * @returns {object[]} sanitized facts, at most `AI_MAX_BATCH` of them.
+ */
+export function sanitizeCopyBatch(raw) {
+  if (!Array.isArray(raw)) return []
+  const list = []
+  for (const entry of raw) {
+    const facts = sanitizePluginFacts(entry)
+    if (facts === null) continue
+    if (list.some((item) => item.name === facts.name)) continue
+    list.push(facts)
+    if (list.length >= AI_MAX_BATCH) break
+  }
+  return list
+}
+
+/**
+ * Extract the batch envelope from plain or fenced model output.
+ *
+ * A bare array is accepted as well as the documented `{"cards": [...]}`: models drop the
+ * wrapper often enough that refusing it would waste the whole answer.
+ *
+ * @param {string} text - model text.
+ * @returns {{name: string, hook: string, reason: string}[]} the cards that parsed, in order.
+ */
+export function parseAiCopyBatchText(text) {
+  const raw = typeof text === 'string' ? text.trim() : ''
+  if (raw === '') return []
+  const candidates = [raw]
+  const fence = /```(?:json)?\s*([\s\S]*?)```/i.exec(raw)
+  if (fence !== null) candidates.push(fence[1].trim())
+  const first = raw.indexOf('{')
+  const last = raw.lastIndexOf('}')
+  if (first >= 0 && last > first) candidates.push(raw.slice(first, last + 1))
+  for (const candidate of candidates) {
+    let parsed
+    try {
+      parsed = JSON.parse(candidate)
+    } catch {
+      continue
+    }
+    const list = Array.isArray(parsed)
+      ? parsed
+      : parsed !== null && typeof parsed === 'object' && Array.isArray(parsed.cards)
+        ? parsed.cards
+        : null
+    if (list === null) continue
+    const cards = []
+    for (const entry of list) {
+      if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) continue
+      const name = textOf(entry.name).replace(/\s+/g, ' ').trim()
+      const copy = normalizeAiCopy(entry.hook, entry.reason)
+      if (name === '' || copy === null) continue
+      cards.push({ name, hook: copy.hook, reason: copy.reason })
+    }
+    if (cards.length > 0) return cards
+  }
+  return []
+}
+
 function redact(message, secret) {
   let text = typeof message === 'string' ? message : String(message)
   if (typeof secret === 'string' && secret.length >= 4) text = text.split(secret).join('[redacted]')
@@ -491,16 +572,20 @@ function redact(message, secret) {
 }
 
 /**
- * Ask the configured OpenAI-compatible chat endpoint for one card's copy.
+ * POST one chat completion and hand back the model's text.
  *
- * @param {any} config - stored config.
- * @param {object} facts - sanitized plugin facts.
+ * Both the single-card and the batch route go through here, so the timeout, the key
+ * redaction, and the wording of every refusal stay identical between them.
+ *
+ * @param {any} config - stored config (endpoint, model, key).
+ * @param {{messages: any[], temperature: number, maxTokens: number, timeoutMs?: number}} call - request shape.
  * @param {{fetchImpl?: any, timeoutMs?: number}} [options] - injectable network/timeout.
- * @returns {Promise<{ok: true, hook: string, reason: string}|{ok: false, status: number, code: string, error: string}>} result.
+ * @returns {Promise<{ok: true, content: string}|{ok: false, status: number, code: string, error: string}>} text, or the refusal to report.
  */
-export async function generateAiCopy(config, facts, options = {}) {
+async function chatJson(config, call, options = {}) {
   const fetchImpl = options.fetchImpl ?? globalThis.fetch
-  const timeoutMs = Number.isFinite(options.timeoutMs) && options.timeoutMs > 0 ? options.timeoutMs : 20000
+  const asked = call.timeoutMs ?? options.timeoutMs
+  const timeoutMs = Number.isFinite(asked) && asked > 0 ? asked : 20000
   if (typeof fetchImpl !== 'function') return { ok: false, status: 502, code: 'ai-upstream-failed', error: 'fetch is not available' }
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
@@ -517,12 +602,9 @@ export async function generateAiCopy(config, facts, options = {}) {
       },
       body: JSON.stringify({
         model: config.model,
-        messages: [
-          { role: 'system', content: AI_SYSTEM_PROMPT },
-          { role: 'user', content: JSON.stringify(facts) },
-        ],
-        temperature: 0.8,
-        max_tokens: 360,
+        messages: call.messages,
+        temperature: call.temperature,
+        max_tokens: call.maxTokens,
         stream: false,
       }),
     })
@@ -548,12 +630,7 @@ export async function generateAiCopy(config, facts, options = {}) {
       return { ok: false, status: 502, code: 'ai-response-invalid', error: '接口返回的不是合法 JSON' }
     }
     const choice = Array.isArray(envelope?.choices) ? envelope.choices[0] : null
-    const content = contentText(choice?.message?.content ?? choice?.text)
-    const parsed = parseAiCopyText(content)
-    if (parsed === null) {
-      return { ok: false, status: 502, code: 'ai-response-invalid', error: 'AI 返回的文案格式无法解析' + (snippetOf(content) === '' ? '' : ' · ' + snippetOf(content)) }
-    }
-    return { ok: true, ...parsed }
+    return { ok: true, content: contentText(choice?.message?.content ?? choice?.text) }
   } catch (error) {
     if (controller.signal.aborted) {
       return { ok: false, status: 504, code: 'ai-timeout', error: `AI 请求超时（${Math.round(timeoutMs / 1000)} 秒）` }
@@ -563,4 +640,65 @@ export async function generateAiCopy(config, facts, options = {}) {
   } finally {
     clearTimeout(timer)
   }
+}
+
+/**
+ * Ask the configured OpenAI-compatible chat endpoint for one card's copy.
+ *
+ * @param {any} config - stored config.
+ * @param {object} facts - sanitized plugin facts.
+ * @param {{fetchImpl?: any, timeoutMs?: number}} [options] - injectable network/timeout.
+ * @returns {Promise<{ok: true, hook: string, reason: string}|{ok: false, status: number, code: string, error: string}>} result.
+ */
+export async function generateAiCopy(config, facts, options = {}) {
+  const reply = await chatJson(config, {
+    messages: [
+      { role: 'system', content: AI_SYSTEM_PROMPT },
+      { role: 'user', content: JSON.stringify(facts) },
+    ],
+    temperature: 0.8,
+    maxTokens: 360,
+  }, options)
+  if (!reply.ok) return reply
+  const parsed = parseAiCopyText(reply.content)
+  if (parsed === null) {
+    return { ok: false, status: 502, code: 'ai-response-invalid', error: 'AI 返回的文案格式无法解析' + (snippetOf(reply.content) === '' ? '' : ' · ' + snippetOf(reply.content)) }
+  }
+  return { ok: true, ...parsed }
+}
+
+/**
+ * Ask the same endpoint for every card in one request.
+ *
+ * One round-trip for ten cards instead of ten: the model sees the whole list and writes it
+ * as a single array, which keeps the cards coherent with each other and costs a tenth of
+ * the latency. Cards it skips are the caller's cue to ask for those individually.
+ *
+ * @param {any} config - stored config.
+ * @param {object[]} factsList - sanitized plugin facts, in display order.
+ * @param {{fetchImpl?: any, timeoutMs?: number}} [options] - injectable network/timeout.
+ * @returns {Promise<{ok: true, cards: {name: string, hook: string, reason: string}[]}|{ok: false, status: number, code: string, error: string}>} result.
+ */
+export async function generateAiCopyBatch(config, factsList, options = {}) {
+  const facts = sanitizeCopyBatch(factsList)
+  if (facts.length === 0) return { ok: false, status: 400, code: 'invalid-facts', error: 'plugin facts are required' }
+  /*
+   * A batch is slower than one card by nature, and a ten-card answer is a long one: the
+   * default single-card timeout would cancel exactly the requests this route exists for.
+   */
+  const reply = await chatJson(config, {
+    messages: [
+      { role: 'system', content: AI_BATCH_SYSTEM_PROMPT },
+      { role: 'user', content: JSON.stringify(facts) },
+    ],
+    temperature: 0.7,
+    maxTokens: 320 + 260 * facts.length,
+    timeoutMs: 60000,
+  }, options)
+  if (!reply.ok) return reply
+  const cards = parseAiCopyBatchText(reply.content)
+  if (cards.length === 0) {
+    return { ok: false, status: 502, code: 'ai-response-invalid', error: 'AI 返回的文案格式无法解析' + (snippetOf(reply.content) === '' ? '' : ' · ' + snippetOf(reply.content)) }
+  }
+  return { ok: true, cards }
 }

@@ -15,7 +15,7 @@ import { Readable } from 'node:stream'
 
 import { AI_COPY_REVISION, AI_MAX_HOOK, AI_MAX_REASON, parseAiCopyText, partialAiCopy, sanitizePluginFacts } from '../host/ai-copy.js'
 import { handleAccount } from '../host/account.js'
-import { generateDshCopy } from '../host/dsh-copy.js'
+import { generateDshCopy, generateDshCopyBatch } from '../host/dsh-copy.js'
 
 const FACTS = {
   name: 'dsh-notes',
@@ -30,6 +30,8 @@ const FACTS = {
   verification: 'L5',
   security: 'clean',
 }
+
+const FACTS_B = { ...FACTS, name: 'dsh-sidebar', displayName: 'Sidebar' }
 
 /**
  * One request-like object that only carries a body.
@@ -273,6 +275,77 @@ export async function hostAiChecks(test) {
     }
   })
 
+  console.log('ai copy deck route')
+
+  test('the deck route writes every card in one request', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'dsh-ai-batch-'))
+    try {
+      const response = streamResponse()
+      let asked = null
+      await handleAccount(requestWith({ plugins: [FACTS, FACTS_B], source: 'dsh', consent: true }), response, '/ai/generate/batch', {
+        sendJson,
+        sameOrigin: () => true,
+        accountDir: dir,
+        dshCopy: {
+          route: () => ({ available: true, provider: 'p', model: 'm', providerName: 'P', reason: '' }),
+          generateBatch: async (factsList) => {
+            asked = factsList
+            return { ok: true, cards: factsList.map((facts) => ({ name: facts.name, hook: '钩子', reason: '理由。' })) }
+          },
+        },
+      })
+      assert.equal(response.statusCode, 200)
+      assert.equal(asked.length, 2)
+      assert.deepEqual(response.body.data.cards.map((card) => card.name), ['dsh-notes', 'dsh-sidebar'])
+      assert.equal(response.body.data.engine, 'dsh')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  /*
+   * Consent is per call, never inferred from a configured model: one request that carries
+   * ten cards is still one decision to spend the user's model.
+   */
+  test('the deck route refuses a DSH call without consent', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'dsh-ai-batch-'))
+    try {
+      const response = streamResponse()
+      let called = false
+      await handleAccount(requestWith({ plugins: [FACTS], source: 'dsh' }), response, '/ai/generate/batch', {
+        sendJson,
+        sameOrigin: () => true,
+        accountDir: dir,
+        dshCopy: {
+          route: () => ({ available: true }),
+          generateBatch: async () => { called = true; return { ok: true, cards: [] } },
+        },
+      })
+      assert.equal(response.statusCode, 400)
+      assert.equal(response.body.code, 'consent-required')
+      assert.equal(called, false)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test('a Host whose engine has no deck call reports it as unavailable', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'dsh-ai-batch-'))
+    try {
+      const response = streamResponse()
+      await handleAccount(requestWith({ plugins: [FACTS], source: 'dsh', consent: true }), response, '/ai/generate/batch', {
+        sendJson,
+        sameOrigin: () => true,
+        accountDir: dir,
+        dshCopy: { route: () => ({ available: true }), generate: async () => ({ ok: true }) },
+      })
+      assert.equal(response.statusCode, 503)
+      assert.equal(response.body.code, 'dsh-model-unavailable')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   /*
    * The Host keeps the pipeline it booted with, so a running panel can serve old copy logic
    * long after the fix landed in the repository. The status route names the revision the
@@ -429,5 +502,61 @@ export async function hostAiChecks(test) {
     assert.match(result.error, /UPSTREAM_BAD_GATEWAY/u)
     assert.match(result.error, /router exploded/u)
     assert.equal(result.error.includes('[object Object]'), false)
+  })
+
+  const DECK = [
+    '{"cards":[{"name":"dsh-notes","hook":"侧栏写笔记","reason":"不用切窗口。"},',
+    '{"name":"dsh-sidebar","hook":"文件、终端、Git","reason":"都收进侧栏。"}]}',
+  ]
+
+  test('a deck answer fills every card in one call', async () => {
+    const llm = scriptedLlm([[...DECK, DONE]])
+    const result = await generateDshCopyBatch(llm, selection, [FACTS, FACTS_B])
+    assert.equal(result.ok, true)
+    assert.equal(result.cards.length, 2)
+    assert.equal(result.cards[1].name, 'dsh-sidebar')
+    assert.equal(llm.calls, 1)
+    // One prompt for the list, not the single-card prompt repeated: the cards read as a set.
+    assert.match(llm.bodies[0].system, /cards/u)
+    // The thinking floor is untouched, so a long deck cannot squeeze reasoning out.
+    assert.equal(llm.bodies[0].maxTokens, 5000)
+  })
+
+  test('a deck answer that skips a card reports only what it wrote', async () => {
+    const llm = scriptedLlm([[
+      '{"cards":[{"name":"dsh-notes","hook":"侧栏写笔记","reason":"不用切窗口。"}]}',
+      DONE,
+    ]])
+    const result = await generateDshCopyBatch(llm, selection, [FACTS, FACTS_B])
+    assert.equal(result.ok, true)
+    // The missing card is the caller's cue to ask again for it alone, not a failed deck.
+    assert.deepEqual(result.cards.map((card) => card.name), ['dsh-notes'])
+  })
+
+  test('a deck answer that cannot be parsed is retried once and then reported', async () => {
+    const llm = scriptedLlm([['这里没有卡片', DONE]])
+    const result = await generateDshCopyBatch(llm, selection, [FACTS])
+    assert.equal(result.ok, false)
+    assert.equal(result.code, 'ai-bad-output')
+    assert.equal(llm.calls, 2)
+  })
+
+  test('an empty deck is refused before any model call', async () => {
+    const llm = scriptedLlm([[DONE]])
+    const result = await generateDshCopyBatch(llm, selection, [])
+    assert.equal(result.ok, false)
+    assert.equal(result.code, 'invalid-facts')
+    assert.equal(llm.calls, 0)
+  })
+
+  test('the deck asks once for a plugin that is listed twice', async () => {
+    const llm = scriptedLlm([[...DECK, DONE]])
+    const result = await generateDshCopyBatch(llm, selection, [FACTS, FACTS, FACTS_B])
+    assert.equal(result.ok, true)
+    // The user payload is the sanitized list, so a name repeated by a bundle and its
+    // dependency costs one card, not two.
+    const asked = JSON.parse(llm.bodies[0].messages[0].content[0].text)
+    assert.equal(asked.length, 2)
+    assert.deepEqual(asked.map((facts) => facts.name), ['dsh-notes', 'dsh-sidebar'])
   })
 }
