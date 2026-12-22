@@ -14448,16 +14448,25 @@ window.__ModuleLoader__.load({
           if (target instanceof Node && versionMenuRef.current?.contains(target) === true) return;
           setVersionMenu(false);
         };
-        const onKeyDown = (event) => {
-          if (event.key === "Escape") setVersionMenu(false);
-        };
         document.addEventListener("pointerdown", onPointerDown);
-        document.addEventListener("keydown", onKeyDown);
         return () => {
           document.removeEventListener("pointerdown", onPointerDown);
-          document.removeEventListener("keydown", onKeyDown);
         };
       }, [versionMenu]);
+      (0, import_react22.useEffect)(() => {
+        const onKeyDown = (event) => {
+          if (event.key !== "Escape" || event.defaultPrevented) return;
+          if (versionMenu) {
+            event.preventDefault();
+            setVersionMenu(false);
+            return;
+          }
+          if (document.querySelector(".dsh-market-next__modal-overlay, .dsh-market-next__overlay") !== null) return;
+          onBack();
+        };
+        document.addEventListener("keydown", onKeyDown);
+        return () => document.removeEventListener("keydown", onKeyDown);
+      }, [versionMenu, onBack]);
       const installed = state3.status !== "not-installed";
       const canInstall = entry.installSpec !== null && !installed;
       const canUninstall = state3.status === "installed";
@@ -14565,6 +14574,9 @@ window.__ModuleLoader__.load({
             {
               type: "button",
               className: "dsh-market-next__detail-close",
+              onPointerDown: (event) => {
+                event.currentTarget.setPointerCapture(event.pointerId);
+              },
               onClick: onBack,
               "aria-label": t("back"),
               title: t("back"),
@@ -16186,7 +16198,10 @@ window.__ModuleLoader__.load({
       }, []);
       (0, import_react29.useEffect)(() => {
         const wanted = query.peekId;
-        if (wanted === "") return void 0;
+        if (wanted === "") {
+          if (detailEntry !== null) setDetailEntry(null);
+          return void 0;
+        }
         if (detailEntry !== null && detailEntry.id === wanted) return void 0;
         let cancelled = false;
         apiGet("/entry", { id: wanted }).then((entry) => {
@@ -17213,42 +17228,54 @@ window.__ModuleLoader__.load({
                 /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(BackToTop, {})
               ] }) })
             ] }),
-            detailEntry !== null && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { className: "dsh-market-next__detail-overlay", role: "presentation", onClick: closeEntry, children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+            detailEntry !== null && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
               "div",
               {
-                className: "dsh-market-next__detail-sheet",
-                role: "dialog",
-                "aria-modal": "true",
-                "aria-label": nameOf(detailEntry),
-                onClick: (event) => event.stopPropagation(),
+                className: "dsh-market-next__detail-overlay",
+                role: "presentation",
+                onClick: closeEntry,
+                onPointerDown: (event) => {
+                  if (event.target !== event.currentTarget) return;
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                },
                 children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
-                  DetailView,
+                  "div",
                   {
-                    entry: detailEntry,
-                    state: stateForEntry(detailEntry),
-                    latest: latestFor(detailEntry),
-                    onUpdate: () => askUpdateEntry(detailEntry),
-                    onBack: closeEntry,
-                    onAuthor: (author) => {
-                      setDetailEntry(null);
-                      setQuery((current3) => ({ ...current3, author, peekId: "", offset: 0 }));
-                    },
-                    onInstall: () => askInstall(detailEntry),
-                    onUninstall: () => {
-                      const bundle = bundleForEntry(detailEntry);
-                      if (bundle !== void 0) askRemove(bundle);
-                    },
-                    onToggleEnabled: (enabled) => {
-                      const bundle = bundleForEntry(detailEntry);
-                      if (bundle !== void 0) void runToggle(bundle, enabled);
-                    },
-                    working: working !== null,
-                    runtimeVersion,
-                    updatedAt: updatedAtByAlias[detailEntry.alias]
+                    className: "dsh-market-next__detail-sheet",
+                    role: "dialog",
+                    "aria-modal": "true",
+                    "aria-label": nameOf(detailEntry),
+                    onClick: (event) => event.stopPropagation(),
+                    children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+                      DetailView,
+                      {
+                        entry: detailEntry,
+                        state: stateForEntry(detailEntry),
+                        latest: latestFor(detailEntry),
+                        onUpdate: () => askUpdateEntry(detailEntry),
+                        onBack: closeEntry,
+                        onAuthor: (author) => {
+                          setDetailEntry(null);
+                          setQuery((current3) => ({ ...current3, author, peekId: "", offset: 0 }));
+                        },
+                        onInstall: () => askInstall(detailEntry),
+                        onUninstall: () => {
+                          const bundle = bundleForEntry(detailEntry);
+                          if (bundle !== void 0) askRemove(bundle);
+                        },
+                        onToggleEnabled: (enabled) => {
+                          const bundle = bundleForEntry(detailEntry);
+                          if (bundle !== void 0) void runToggle(bundle, enabled);
+                        },
+                        working: working !== null,
+                        runtimeVersion,
+                        updatedAt: updatedAtByAlias[detailEntry.alias]
+                      }
+                    )
                   }
                 )
               }
-            ) }),
+            ),
             settingsOpen && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
               SettingsSheet,
               {

@@ -270,8 +270,8 @@ export function DetailView({
             ? 'missing'
             : 'ready'
 
-  // The verification history is a popover, so a click anywhere outside it (or Escape)
-  // closes it without also selecting a row.
+  // The verification history is a popover, so a click anywhere outside it closes it
+  // without also selecting a row. Escape is handled with the sheet, just below.
   useEffect(() => {
     if (!versionMenu) return undefined
     const onPointerDown = (event: PointerEvent): void => {
@@ -279,16 +279,35 @@ export function DetailView({
       if (target instanceof Node && versionMenuRef.current?.contains(target) === true) return
       setVersionMenu(false)
     }
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setVersionMenu(false)
-    }
     document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
     }
   }, [versionMenu])
+
+  /*
+   * Escape closes the sheet, the popover first: it is the innermost layer, and a reader
+   * who opened the verification history expects that key to put the history away rather
+   * than to lose the page under it.
+   *
+   * The confirmation dialog and the install sheet are siblings of this overlay in the
+   * panel and own their own Escape; they are in the DOM only while they are open, and
+   * while one of them is up this sheet must not close with it.
+   */
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (versionMenu) {
+        event.preventDefault()
+        setVersionMenu(false)
+        return
+      }
+      if (document.querySelector('.dsh-market-next__modal-overlay, .dsh-market-next__overlay') !== null) return
+      onBack()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [versionMenu, onBack])
 
   const installed = state.status !== 'not-installed'
   const canInstall = entry.installSpec !== null && !installed
@@ -510,6 +529,16 @@ export function DetailView({
         <button
           type="button"
           className="dsh-market-next__detail-close"
+          /*
+           * The press captures the pointer, so the click that follows still belongs to
+           * this button when the head has re-laid out underneath it. The byline grows as
+           * the version record and the document arrive, and a release that lands on the
+           * head instead of on 36 pixels of X used to drop the click: the button looked
+           * dead for exactly the render that moved it.
+           */
+          onPointerDown={(event) => {
+            event.currentTarget.setPointerCapture(event.pointerId)
+          }}
           onClick={onBack}
           aria-label={t('back')}
           title={t('back')}

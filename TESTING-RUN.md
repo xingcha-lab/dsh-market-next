@@ -276,3 +276,53 @@ Host checks           246 passed, 0 failed（含 /avatars 名单校验、清单 
 浏览器实测（`http://127.0.0.1:3080`）：已安装页 16 行 13 个头像全部加载成功、0 破图（第 3 个无 owner 的是 `rea`）；更新页 11 行里 8 行出发头像请求，其余 3 行（`dsh-image-gen`、`@furongjun1999/dsh-memory`、`dsh-context`）保持首字母块 —— `dsh-image-gen` 要等 Host 重启后才会用清单里的 owner，另外两个如设计所述。
 
 注意：Host 侧是 node 常驻代码，改完必须重启 DSH 才生效；客户端在旧 Host 上会走 `/entries` 兜底，所以重启前后都不会退回「全无色块」。
+
+## 10. 详情页关闭按钮「有时候无效」（2026-12-22）
+
+需求：用户报「详情页关闭按钮有时候会无效」。
+
+### 原因
+
+关闭只有 `onClick`：click 要求 press 与 release 落在同一个元素上。详情 head 在打开之后还会重排 —— 版本记录 `pluginVersion` 晚到（`kind !== 'unknown'` 才渲染版本 chip）、`updatedAt` 补上、语言切换后重读详情 —— 按下那一刻 X 在 36px 的格子里，松手时指针已经落在 head 或正文上，于是这次 click 根本不派发，按钮看上去「这一次没反应」。在本机 `http://127.0.0.1:3080` 上用真实指针序列复现：在 X 上按下、移动 75px 进 sheet 内部再松手 → 详情不关；只按下不移动 → 正常关闭，所以是「有时候」。
+
+用探针确认过补法：Chrome 里 `pointerdown` 上 `preventDefault()` 不能抑制后续 click；而在 `pointerdown` 里 `setPointerCapture(pointerId)` 之后，即使指针拖到 140px 外再松开，`pointerup` 与随后的 `click` 仍然派发给按钮。
+
+### 改动
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/plugin/detail.tsx` | 关闭按钮 `onPointerDown` 里 `setPointerCapture(event.pointerId)`，`onClick={onBack}` 保留（键盘 Enter / Space 走 click）：按下后指针滑出那 36px，click 依然算在按钮上 |
+| `src/plugin/detail.tsx` | 新增 deps 为 `[versionMenu, onBack]` 的 Escape 监听：版本下拉展开时只关下拉并 `event.preventDefault()`；确认弹窗 / 安装进度面板（`.dsh-market-next__overlay`、`.dsh-market-next__modal-overlay`）在 DOM 里时不动详情；都没有才 `onBack()`。用 DOM 探测而不是加 prop，是因为这两个层是面板的兄弟节点、只在打开时存在 |
+| `src/plugin/detail.tsx` | 原版本下拉 effect 里的 Escape 分支删掉，统一到上面一处，避免同一次按键连关两层 |
+| `src/plugin/panel.tsx` | 详情遮罩 `onPointerDown`：`event.target === event.currentTarget` 时 capture —— 在遮罩上按下、滑到 sheet 上再松手也仍然关闭（原来松手命中 sheet 就什么都不关） |
+| `src/plugin/panel.tsx` | 深链 effect 在 `query.peekId === ''` 而仍有 `detailEntry` 时清掉遮罩：哈希是「有详情打开」的唯一所有者，别的写入者清空哈希后遮罩不会残留 |
+| `TESTING.md` | DET-05（按下后滑开仍然关闭）、DET-06（Escape 分层） |
+
+### 自动化
+
+```
+node scripts/build.mjs --check-only   bundle ok (1098.7 KiB)
+node scripts/validate.mjs            typecheck / build / unit-client / unit-host / bundle-smoke /
+                                     static-css / static-design / bundle-badges 通过；
+                                     bundle-infinite 失败（既有问题，见下）
+```
+
+`bundle-infinite` 与本次改动无关：`scripts/check-infinite.mjs:26` 断言 bundle 里有字面量 `shouldLoad(hasMore, loading, visible.current)`，而当前源码是 `shouldLoad(hasMore, loading, visible)` + `shouldLoad(current3.hasMore, current3.loading, near())`，是上一条 fix(feed) 提交留下的断言漂移。把 `detail.tsx` / `panel.tsx` 还原到 HEAD 重新 build 后该 stage 同样失败，确认与本次改动无关。
+
+### 浏览器实测（`http://127.0.0.1:3080`，重建 client.js 后刷新，嵌入面板）
+
+| 操作 | 修复前 | 修复后 |
+| --- | --- | --- |
+| 在 X 上按下，移动 75px 进 sheet 再松手 | 详情不关 | 关闭，hash 回列表 |
+| 在 X 上按下，拖到 sheet 外松手 | 关闭 | 关闭 |
+| 普通点击 X | 关闭 | 关闭 |
+| 键盘：聚焦 X 按 Enter | 关闭 | 关闭 |
+| 点 sheet 正文 | 不关 | 不关 |
+| 点遮罩 | 关闭 | 关闭 |
+| 无弹层时按 Escape | 不关（完全没有监听） | 关闭，hash 回列表 |
+| 展开版本下拉后按 Escape | 只关下拉 | 只关下拉，详情不动；再按一次关详情 |
+| 确认弹窗打开时按 Escape | 只关弹窗 | 只关弹窗（新增的监听让位） |
+
+深链（`#dsh-market-next/entry?id=…`）刷新后仍能直接打开详情。
+
+一条没能在本机跑通的用例：外部把哈希改回列表地址后遮罩是否消失。嵌入面板里宿主并不把外部 hash 变化派发进面板（`installHashNavigation` 的 `window.location.hash === lastWritten` 让「改回面板自己写过的地址」被忽略），所以这条路径在这里既无法复现也无法反证；该分支只是把状态对齐到哈希，正常路径（点 X、点遮罩、Escape、深链）不受影响。

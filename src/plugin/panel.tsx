@@ -689,7 +689,13 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   // A deep link opens the overlay without a list click to seed it.
   useEffect(() => {
     const wanted = query.peekId
-    if (wanted === '') return undefined
+    if (wanted === '') {
+      // The hash is the one owner of "an entry is open": once it says nothing is open —
+      // a back gesture, another writer — an overlay left behind would contradict the URL
+      // the page is showing and could not be dismissed by going back again.
+      if (detailEntry !== null) setDetailEntry(null)
+      return undefined
+    }
     if (detailEntry !== null && detailEntry.id === wanted) return undefined
     let cancelled = false
     apiGet<MarketEntry>('/entry', { id: wanted })
@@ -2158,7 +2164,21 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
       </main>
 
       {detailEntry !== null && (
-        <div className="dsh-market-next__detail-overlay" role="presentation" onClick={closeEntry}>
+        <div
+          className="dsh-market-next__detail-overlay"
+          role="presentation"
+          onClick={closeEntry}
+          /*
+           * A press on the backdrop captures the pointer, so the click that follows still
+           * lands here when the pointer drifted off it in between. Without the capture the
+           * release picked the target, and a backdrop press that ended over the sheet
+           * closed nothing — the overlay stayed, and a second press was needed.
+           */
+          onPointerDown={(event) => {
+            if (event.target !== event.currentTarget) return
+            event.currentTarget.setPointerCapture(event.pointerId)
+          }}
+        >
           <div
             className="dsh-market-next__detail-sheet"
             role="dialog"
