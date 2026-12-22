@@ -340,7 +340,7 @@ $DSH_HOME/dsh-market-next/
 
 ```
 1. GET delta (stable key)                    // since / now / plugins / removed
-2. if delta.kind === 'plugins-index-delta' && schemaVersion === 1
+2. if delta.kind === 'plugins-index-delta' && schemaVersion ∈ {1, 2}
       && delta.since.{generatedAt,count,sha256} 全等于本地 identity:
        按 id 覆盖/插入 delta.plugins，按 removed 删除
        assert 条目数 === delta.now.count
@@ -349,6 +349,8 @@ $DSH_HOME/dsh-market-next/
        GET full；校验 schema + count；整体替换；identity := full.identity
 3. 任一环节失败 → 保留旧缓存，返回 error，**不半写**
 ```
+
+delta 从 2026-12 起发布 `schemaVersion: 2`（多了 `generated`、`counts`、`npmDownloads`、`delta`/`full` 源地址等发布元数据），补丁契约与 v1 相同（`since`/`now`/`plugins`/`removed`），因此 v1、v2 都接受；未知版本仍回退全量，不猜字段语义。
 
 语言 feed 与主索引各占一份 `<urlHash>`（同一套文件布局）；identity 里额外记录 `url` / `language` / `fallback`，回退期间主索引的 ETag 也从它读取，保证条件请求仍然免下载。语言 feed 只走条件请求，**不套 delta**（delta 的身份是主索引的 sha256，条目也不带 `summary`）。语言 feed 成功写入缓存后，冗余的主索引缓存文件被删除（三份约 77 MB → 两份约 55 MB，单语言约 28 MB）；主索引缺失时按需重下，只影响回退那一次。
 

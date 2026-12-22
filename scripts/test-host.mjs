@@ -154,7 +154,14 @@ console.log('delta validation')
 test('accepts the real delta', () => {
   const parsed = validateDelta(deltaFeed)
   assert.equal(parsed.plugins.length, deltaFeed.plugins.length)
-  assert.equal(parsed.removed.length, 0)
+  assert.equal(parsed.removed.length, Array.isArray(deltaFeed.removed) ? deltaFeed.removed.length : 0)
+})
+
+test('accepts a v2 delta, whose patch contract matches v1', () => {
+  const parsed = validateDelta({ ...deltaFeed, schemaVersion: 2 })
+  assert.equal(parsed.plugins.length, deltaFeed.plugins.length)
+  assert.deepEqual(parsed.since, deltaFeed.since)
+  assert.deepEqual(parsed.now, deltaFeed.now)
 })
 
 test('rejects a foreign kind', () => {
@@ -163,7 +170,7 @@ test('rejects a foreign kind', () => {
 
 test('rejects an unknown schemaVersion', () => {
   assert.throws(
-    () => validateDelta({ ...deltaFeed, schemaVersion: 2 }),
+    () => validateDelta({ ...deltaFeed, schemaVersion: 3 }),
     /unsupported delta schemaVersion/,
   )
 })
@@ -180,8 +187,8 @@ test('the real delta does NOT match the current full feed (since is older)', () 
 
 test('the real delta WOULD match the feed it was built against', () => {
   const identity = {
-    generatedAt: '2026-11-08T04:28:14.499Z',
-    count: 28621,
+    generatedAt: deltaFeed.since.generatedAt,
+    count: deltaFeed.since.count,
     sha256: deltaFeed.since.sha256,
   }
   assert.equal(deltaMatches(deltaFeed.since, identity), true)
