@@ -1,4 +1,4 @@
-﻿/**
+/**
  * The curated leaderboard view.
  *
  * A different feed from the plugin catalogue: six hand-curated boards, each entry with
@@ -114,7 +114,14 @@ export function RankView({
   onRetry,
   onLoadMore,
 }: RankViewProps) {
-  const sentinel = useInfiniteScroll({ hasMore, loading, onReach: onLoadMore })
+  // A failed page load must not be retried by the observer: the notice above offers
+  // the retry, and asking again on every render would flood the Host.
+  const sentinel = useInfiniteScroll({
+    hasMore,
+    loading,
+    failed: error !== null,
+    onReach: onLoadMore,
+  })
   // Rank 1 first, regardless of the order the feed happened to publish.
   const ordered = orderRankEntries(entries)
 

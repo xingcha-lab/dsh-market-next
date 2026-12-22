@@ -419,6 +419,9 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   const sentinel = useInfiniteScroll({
     hasMore: listing.page !== null && listing.page.nextOffset !== null,
     loading: listing.loading,
+    // A failed page is not a reason to ask again on every render: the notice below
+    // carries its own retry, and the reader decides when to spend the request.
+    failed: listing.error !== null,
     onReach: showMore,
   })
 

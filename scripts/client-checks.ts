@@ -49,7 +49,7 @@ import {
 } from '../src/plugin/install-runs'
 import { dshPageHref, localizedDshUrl, withDshUtm } from '../src/plugin/links'
 import { titleFromSpec } from '../src/plugin/spec-title'
-import { shouldLoad } from '../src/plugin/infinite'
+import { reached, shouldLoad } from '../src/plugin/infinite'
 import { blurbOf, descriptionLanguages, sentencesOf } from '../src/plugin/blurb'
 import { AiSummaryTag, HealthBadge, LevelBadge, PluginCard, RiskBadge } from '../src/plugin/badges'
 import { EditorialTag } from '../src/plugin/badges'
@@ -1045,6 +1045,41 @@ test('no load while a request is already in flight', () => {
 
 test('no load while the sentinel is off screen', () => {
   assert.equal(shouldLoad(true, false, false), false)
+})
+
+// The panel's scroll root, measured in viewport coordinates: 736px tall, top at 69.
+// The next page starts 600px early, so the band ends at 805 + 600 = 1405.
+const ROOT = { top: 69, bottom: 805 }
+
+test('a sentinel at the end of the list loads', () => {
+  // Where the sentinel sat when the list stalled: on screen, at the very bottom.
+  assert.equal(reached({ top: 650, bottom: 694 }, ROOT, 600), true)
+})
+
+test('a sentinel still a list away does not load', () => {
+  // 1600 cards below the fold: the geometric answer to why switching tabs never
+  // silently pulled a page.
+  assert.equal(reached({ top: 6998, bottom: 7042 }, ROOT, 600), false)
+})
+
+test('the preload band ends exactly one page early', () => {
+  // sentinel.top - 600 is compared against the root's bottom edge, so 1405 is the
+  // first position that does not count — one page early, not one card early.
+  assert.equal(reached({ top: 1404, bottom: 1448 }, ROOT, 600), true)
+  assert.equal(reached({ top: 1405, bottom: 1449 }, ROOT, 600), false)
+})
+
+test('a sentinel scrolled back up past the view does not load', () => {
+  // Off screen above the root is not "at the end": without the top edge check this
+  // would read as reached and pull a page while the reader scrolls upwards.
+  assert.equal(reached({ top: 20, bottom: 64 }, ROOT, 600), false)
+  // The margin must not reach around that either: 64 - 600 < 805 too.
+  assert.equal(reached({ top: 20, bottom: 64 }, ROOT, 0), false)
+})
+
+test('no margin means the sentinel must really be in view', () => {
+  assert.equal(reached({ top: 700, bottom: 744 }, ROOT, 0), true)
+  assert.equal(reached({ top: 806, bottom: 850 }, ROOT, 0), false)
 })
 
 console.log('add-plugin spec validation')

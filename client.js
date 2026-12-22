@@ -6395,54 +6395,82 @@ window.__ModuleLoader__.load({
 
     // src/plugin/infinite.ts
     var import_react9 = require("react");
-    var PRELOAD_MARGIN = "600px";
+    var PRELOAD_PX = 600;
+    var PRELOAD_MARGIN = `0px 0px ${PRELOAD_PX}px 0px`;
+    var MAX_CHAIN = 3;
     function shouldLoad(hasMore, loading, visible) {
       return hasMore && !loading && visible;
+    }
+    function reached(sentinel, root, margin) {
+      if (sentinel.bottom <= root.top) return false;
+      return sentinel.top - margin < root.bottom;
     }
     function useInfiniteScroll({
       hasMore,
       loading,
+      failed = false,
       onReach
     }) {
-      const sentinel = (0, import_react9.useRef)(null);
+      const [node, setNode] = (0, import_react9.useState)(null);
+      const chain = (0, import_react9.useRef)(0);
       const callback = (0, import_react9.useRef)(onReach);
-      const state3 = (0, import_react9.useRef)({ hasMore, loading });
-      const visible = (0, import_react9.useRef)(false);
+      const state3 = (0, import_react9.useRef)({ hasMore, loading, failed });
       callback.current = onReach;
-      state3.current = { hasMore, loading };
+      state3.current = { hasMore, loading, failed };
+      const sentinel = (0, import_react9.useCallback)((next) => {
+        setNode(next);
+      }, []);
+      const near = (0, import_react9.useCallback)(() => {
+        if (node === null) return false;
+        const scrollRoot = findScrollParent(node);
+        const rootBox = scrollRoot === null ? { top: 0, bottom: window.innerHeight } : scrollRoot.getBoundingClientRect();
+        return reached(node.getBoundingClientRect(), rootBox, PRELOAD_PX);
+      }, [node]);
+      const check2 = (0, import_react9.useCallback)(() => {
+        const current3 = state3.current;
+        if (current3.failed) return;
+        if (chain.current >= MAX_CHAIN) return;
+        if (!shouldLoad(current3.hasMore, current3.loading, near())) return;
+        chain.current += 1;
+        callback.current();
+      }, [near]);
       (0, import_react9.useEffect)(() => {
-        const node = sentinel.current;
         if (node === null) return void 0;
         if (typeof IntersectionObserver === "undefined") return void 0;
         const scrollRoot = findScrollParent(node);
         const observer = new IntersectionObserver(
           (entries) => {
-            const entry = entries[0];
-            if (entry === void 0) return;
-            visible.current = entry.isIntersecting;
-            if (!entry.isIntersecting) return;
-            if (!shouldLoad(state3.current.hasMore, state3.current.loading, true)) return;
-            callback.current();
+            if (!entries.some((entry) => entry.target === node && entry.isIntersecting)) return;
+            check2();
           },
-          { root: scrollRoot, rootMargin: `0px 0px ${PRELOAD_MARGIN} 0px`, threshold: 0 }
+          { root: scrollRoot, rootMargin: PRELOAD_MARGIN, threshold: 0 }
         );
         observer.observe(node);
-        const recompute = () => {
-          observer.unobserve(node);
-          observer.observe(node);
-        };
-        const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(recompute);
+        const onResize = () => check2();
+        const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onResize);
         if (resize !== null && scrollRoot !== null) resize.observe(scrollRoot);
         return () => {
-          visible.current = false;
           resize?.disconnect();
           observer.disconnect();
         };
-      }, [hasMore]);
+      }, [node, check2]);
       (0, import_react9.useEffect)(() => {
-        if (!shouldLoad(hasMore, loading, visible.current)) return;
-        callback.current();
-      }, [loading, hasMore]);
+        if (node === null) return void 0;
+        const target = findScrollParent(node) ?? node;
+        chain.current = 0;
+        const grant = () => {
+          chain.current = 0;
+          check2();
+        };
+        const gestures = ["wheel", "touchstart", "pointerdown", "keydown"];
+        for (const gesture of gestures) target.addEventListener(gesture, grant, { passive: true });
+        return () => {
+          for (const gesture of gestures) target.removeEventListener(gesture, grant);
+        };
+      }, [node, check2]);
+      (0, import_react9.useEffect)(() => {
+        check2();
+      }, [check2, loading, hasMore, failed]);
       return sentinel;
     }
     function findScrollParent(node) {
@@ -15154,7 +15182,12 @@ window.__ModuleLoader__.load({
       onRetry,
       onLoadMore
     }) {
-      const sentinel = useInfiniteScroll({ hasMore, loading, onReach: onLoadMore });
+      const sentinel = useInfiniteScroll({
+        hasMore,
+        loading,
+        failed: error !== null,
+        onReach: onLoadMore
+      });
       const ordered = orderRankEntries(entries);
       const showLoading = useDelayedFlag(loading, LOADING_LINE_DELAY_MS);
       return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "dsh-market-next__rank", children: [
@@ -15983,6 +16016,9 @@ window.__ModuleLoader__.load({
       const sentinel = useInfiniteScroll({
         hasMore: listing.page !== null && listing.page.nextOffset !== null,
         loading: listing.loading,
+        // A failed page is not a reason to ask again on every render: the notice below
+        // carries its own retry, and the reader decides when to spend the request.
+        failed: listing.error !== null,
         onReach: showMore
       });
       (0, import_react29.useEffect)(() => {
