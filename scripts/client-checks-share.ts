@@ -13,8 +13,10 @@ import assert from 'node:assert/strict'
 import { CloudClient, CloudError } from '../src/api/cloud'
 import { HostCallError, generateHostAiCopyStream } from '../src/api/local-account'
 import type { ShareCopyFacts } from '../src/plugin/share-copy'
+import { CURATED_HOOKS, DOMAIN_HOOKS as EDITOR_HOOKS, templateCopyOf } from '../src/plugin/share-copy'
 import {
   MAX_SHARE_LINKS,
+  MAX_SHARE_HOOK,
   MAX_SHARE_MANIFESTO,
   normalizeShareManifesto,
   normalizeShareResolution,
@@ -31,7 +33,7 @@ import {
   parseShareInput,
   splitInstallSpec,
 } from '../src/plugin/share-parse'
-import { CARD_SIZE, cardViewOf } from '../src/shared/share-card-render'
+import { CARD_SIZE, DOMAIN_HOOKS as CARD_HOOKS, cardViewOf, splitHookClauses } from '../src/shared/share-card-render'
 import { setLang, t } from '../src/i18n'
 import { SHARE_AI_STORAGE_KEY, readShareAiPref, shareAiModelKey, writeShareAiPref } from '../src/plugin/share-ai-pref'
 import { bannedTermsIn, findBannedTerm } from '../src/plugin/share-banned'
@@ -690,5 +692,32 @@ export async function shareChecks(test: Runner): Promise<void> {
     } finally {
       restore()
     }
+  })
+
+  await test('every cover hook is two clauses, and the card keeps the editor copy', async () => {
+    // The poster deck wrote every hook as two short clauses and a comma, because the
+    // cover sets the hook as a line pair: a break on the clause reads from a screenshot,
+    // a break on width does not. Both tables and the curated lines are held to it here.
+    for (const [domain, hook] of Object.entries(EDITOR_HOOKS)) {
+      assert.ok(Array.from(hook).length <= MAX_SHARE_HOOK, domain + ' hook is too long: ' + hook)
+      assert.equal(splitHookClauses(hook).length, 2, domain + ' hook has no clause comma: ' + hook)
+    }
+    // The painter carries its own copy: the two repositories must hold that file byte for
+    // byte, so it cannot import this one, and a divergence would draw a different card.
+    assert.deepEqual(CARD_HOOKS, EDITOR_HOOKS)
+    assert.ok(Object.keys(CURATED_HOOKS).length >= 6)
+    for (const [name, hook] of Object.entries(CURATED_HOOKS)) {
+      assert.ok(Array.from(hook).length <= MAX_SHARE_HOOK, name + ' hook is too long: ' + hook)
+      assert.equal(splitHookClauses(hook).length, 2, name + ' hook has no clause comma: ' + hook)
+    }
+    // A written hook wins over the domain default; the default is still the fallback.
+    const curated = Object.keys(CURATED_HOOKS)[0]
+    assert.equal(templateCopyOf({ ...copyFacts, name: curated }).hook, CURATED_HOOKS[curated])
+    assert.equal(templateCopyOf(copyFacts).hook, EDITOR_HOOKS[copyFacts.domain])
+    // Enumeration marks stay inline, a trailing comma does not split, blank is nothing.
+    assert.deepEqual(splitHookClauses('文件、终端、Git，都收进侧栏'), ['文件、终端、Git，', '都收进侧栏'])
+    assert.deepEqual(splitHookClauses('把工作台搬到桌面上'), ['把工作台搬到桌面上'])
+    assert.deepEqual(splitHookClauses('分句，'), ['分句，'])
+    assert.deepEqual(splitHookClauses('   '), [])
   })
 }

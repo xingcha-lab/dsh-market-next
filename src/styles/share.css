@@ -1383,6 +1383,15 @@
   font-weight: 400;
 }
 
+.dsh-market-next .dsm-share-pfhint{
+  overflow: hidden;
+  color: var(--dshm-text-3);
+  font-size: 9.5px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .dsh-market-next .dsm-share-pinput,
 .dsh-market-next .dsm-share-parea{
   box-sizing: border-box;

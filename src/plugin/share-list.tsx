@@ -65,6 +65,21 @@ import shareCss from '../styles/share.css'
 /** How long a copied button keeps its confirmation, in ms. */
 const COPY_FLASH_MS = 1600
 
+/**
+ * Whether a cover hook already splits into two clauses, the way the card sets it.
+ *
+ * Mirrors splitHookClauses in the card painter, which this module cannot import eagerly
+ * (the renderer stays behind a dynamic import): the card splits at the first comma that
+ * has text on both sides, so a trailing comma does not count.
+ */
+function hasHookClause(text: string): boolean {
+  const value = text.trim()
+  for (let index = 1; index < value.length - 1; index += 1) {
+    if (value.charAt(index) === '，' || value.charAt(index) === ',') return true
+  }
+  return false
+}
+
 /** Props for {@link ShareList}. */
 export interface ShareListProps {
   /** Extra class from the page's layout, appended to the section's own. */
@@ -1827,17 +1842,24 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                             <span>{t(ACC.copyHookLabelShort)}</span>
                             <span className="dsm-share-pfcount">{copyLengthOf(hookValue)}/{MAX_SHARE_HOOK}</span>
                           </span>
-                          <input
-                            className="dsm-share-pinput"
-                            value={hookValue}
-                            placeholder={template.hook}
-                            disabled={busy}
-                            readOnly={generating}
-                            onChange={(event) => {
-                              patchCopy(name, { hook: capCopyText(event.target.value, MAX_SHARE_HOOK) })
-                            }}
-                          />
-                        </label>
+                           <input
+                             className="dsm-share-pinput"
+                             value={hookValue}
+                             placeholder={template.hook}
+                             disabled={busy}
+                             readOnly={generating}
+                             onChange={(event) => {
+                               patchCopy(name, { hook: capCopyText(event.target.value, MAX_SHARE_HOOK) })
+                             }}
+                           />
+                           <span className="dsm-share-pfhint">
+                             {hookValue.trim() === ''
+                               ? t(ACC.copyHookHint)
+                               : hasHookClause(hookValue)
+                                 ? t(ACC.copyHookHintTwo)
+                                 : t(ACC.copyHookHintOne)}
+                           </span>
+                         </label>
                         <label className="dsm-share-pfield">
                           <span className="dsm-share-pflabel">
                             <span>{t(ACC.copyReasonLabelShort)}</span>

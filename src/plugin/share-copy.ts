@@ -61,23 +61,45 @@ function starLabel(stars: number): string {
   return String(rounded)
 }
 
-const HOOKS: Record<string, string> = {
-  knowledge: '把资料变成随取随用的知识库',
-  web: '让模型带上浏览器去查资料',
-  dev: '给日常开发搭把手',
-  desktop: '把工作台搬到桌面上',
-  office: '写文档、整表格少切窗口',
-  files: '让文件和数据有个好去处',
-  connect: '把常用服务接进同一张台',
-  runtime: '把运行环境收拾顺手一点',
-  appearance: '让工作台更顺眼一点',
-  ai: '给工作台添一个 AI 搭子',
-  interface: '把界面改成自己顺手的样子',
-  security: '给插件和账号多一层看护',
-  finance: '让账目和余额一眼看明白',
-  life: '把日常琐事交给工作台',
-  client: '给桌面客户端加点趁手功能',
-  creator: '让灵感更快变成作品',
+/**
+ * Cover hook per domain, the fallback when the catalogue facts say nothing more specific.
+ *
+ * Two short clauses and a comma is the house style (see splitHookClauses in the card
+ * painter): the cover sets the hook as a line pair, and the poster deck this card copies
+ * wrote every hook that way. Every entry fits MAX_SHARE_HOOK, and
+ * scripts/client-checks-share.ts holds the table to both rules.
+ */
+export const DOMAIN_HOOKS: Record<string, string> = {
+  knowledge: '资料丢进来，变成能搜的知识库',
+  web: '让模型自己上网，查完再回答',
+  dev: '写代码的杂活，交给它跑',
+  desktop: '把工作台，搬进桌面窗口',
+  office: '写文档整表格，少切几个窗口',
+  files: '文件堆成山，也能一眼找到',
+  connect: '常用服务，都接进同一张台',
+  runtime: '运行环境，收拾得干干净净',
+  appearance: '改两行颜色，工作台变顺眼',
+  ai: '给工作台，添一个 AI 搭子',
+  interface: '界面长什么样，你说了算',
+  security: '账号和插件，多一层看护',
+  finance: '账目和余额，一眼看明白',
+  life: '日常琐事，交给工作台',
+  client: '桌面客户端，加点趁手功能',
+  creator: '灵感来得快，作品出得也快',
+}
+
+/**
+ * Hooks written by hand for the plugins the poster deck actually recommended, keyed by
+ * package name. A written line beats a category default the way a person's
+ * recommendation beats a label, so it is tried first and DOMAIN_HOOKS is the fallback.
+ */
+export const CURATED_HOOKS: Record<string, string> = {
+  'deepseek-harness': '一切皆插件，先看懂再开工',
+  'dsh-desktop-97': '不想碰命令行，双击就能用',
+  'modlens': '让纯文本模型，长一双眼睛',
+  'dsh-better-sidebar': '文件、终端、Git，都收进侧栏',
+  'dsh-our-free-model-2': '不填 Key，也能用前沿模型',
+  'deepseek-balance-whale-widget': '让一只小鲸鱼，替你盯余额',
 }
 
 const DOMAIN_LEADS: Record<string, string> = {
@@ -117,7 +139,7 @@ function cleanDescription(value: unknown): string {
  * @returns the template draft.
  */
 export function templateCopyOf(facts: ShareCopyFacts): ShareCopyDraft {
-  const hook = capCopyText(HOOKS[facts.domain] ?? '工作台里的小帮手', MAX_SHARE_HOOK)
+  const hook = capCopyText(CURATED_HOOKS[facts.name] ?? DOMAIN_HOOKS[facts.domain] ?? '工作台里的小帮手', MAX_SHARE_HOOK)
   const desc = cleanDescription(facts.description)
   const lead = DOMAIN_LEADS[facts.domain] ?? '适合想给工作台添点顺手工具的人'
   const stars = starLabel(facts.stars)

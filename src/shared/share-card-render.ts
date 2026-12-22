@@ -140,23 +140,32 @@ const DOMAIN_MOTIFS: Record<string, string> = {
 const MOTIF_FALLBACK = ['orbit', 'window', 'eye', 'sidebar', 'spark', 'whale']
 
 /** Domain hooks, used only when the snapshot carries no hook of its own. */
-const HOOKS: Record<string, string> = {
-  knowledge: '把资料变成随取随用的知识库',
-  web: '让模型带上浏览器去查资料',
-  dev: '给日常开发搭把手',
-  desktop: '把工作台搬到桌面上',
-  office: '写文档、整表格少切窗口',
-  files: '让文件和数据有个好去处',
-  connect: '把常用服务接进同一张台',
-  runtime: '把运行环境收拾顺手一点',
-  appearance: '让工作台更顺眼一点',
-  ai: '给工作台添一个 AI 搭子',
-  interface: '把界面改成自己顺手的样子',
-  security: '给插件和账号多一层看护',
-  finance: '让账目和余额一眼看明白',
-  life: '把日常琐事交给工作台',
-  client: '给桌面客户端加点趁手功能',
-  creator: '让灵感更快变成作品',
+/**
+ * Cover hooks, used only when the snapshot carries no hook of its own.
+ *
+ * Every entry is two short clauses joined by a comma, because the cover sets the hook as
+ * a line pair (see splitHookClauses): a break on the clause reads from a screenshot, a
+ * break on width does not. The editor keeps the same table for its placeholder and
+ * scripts/client-checks-share.ts pins the two copies equal, so a hook cannot be written
+ * one way and drawn another.
+ */
+export const DOMAIN_HOOKS: Record<string, string> = {
+  knowledge: '资料丢进来，变成能搜的知识库',
+  web: '让模型自己上网，查完再回答',
+  dev: '写代码的杂活，交给它跑',
+  desktop: '把工作台，搬进桌面窗口',
+  office: '写文档整表格，少切几个窗口',
+  files: '文件堆成山，也能一眼找到',
+  connect: '常用服务，都接进同一张台',
+  runtime: '运行环境，收拾得干干净净',
+  appearance: '改两行颜色，工作台变顺眼',
+  ai: '给工作台，添一个 AI 搭子',
+  interface: '界面长什么样，你说了算',
+  security: '账号和插件，多一层看护',
+  finance: '账目和余额，一眼看明白',
+  life: '日常琐事，交给工作台',
+  client: '桌面客户端，加点趁手功能',
+  creator: '灵感来得快，作品出得也快',
 }
 
 const THEMES = [
@@ -206,6 +215,29 @@ const CLAUSE_BREAKS = '，。、：；！？,.;:!?）)」』'
 
 /** Closing marks a CJK line must never begin with. */
 const LEADING_MARKS = '，。、：；！？）)」』,.;:!?'
+
+/** The one mark a cover hook splits its two lines on. */
+const HOOK_CLAUSE_MARKS = '，,'
+
+/**
+ * Split a cover hook at its first clause mark, the way the cover sets it.
+ *
+ * 「文件、终端、Git，都收进侧栏」splits after 「Git，」: the enumeration marks stay inline
+ * and only the comma that ends a clause breaks the line. A hook with no clause mark, or
+ * one that ends on a comma, comes back as a single part and is wrapped as ordinary text.
+ *
+ * @param text - the hook as written, by the template, the model, or the user.
+ * @returns one part, or the two clauses with the comma left on the first.
+ */
+export function splitHookClauses(text: string): string[] {
+  const value = text.trim()
+  for (let index = 1; index < value.length - 1; index += 1) {
+    if (HOOK_CLAUSE_MARKS.includes(value.charAt(index))) {
+      return [value.slice(0, index + 1), value.slice(index + 1).trim()]
+    }
+  }
+  return value === '' ? [] : [value]
+}
 
 function abilitiesOf(items: CardItem[]): string[] {
   const counts = new Map<string, { count: number; first: number }>()
@@ -446,9 +478,9 @@ function drawCoverTop(
 function drawCoverMain(ctx: CanvasRenderingContext2D, item: CardItem, theme: Theme): void {
   const tag = DOMAIN_LABELS[item.domain] || '插件'
   const written = item.hook ?? ''
-  const hook = written.length > 0 ? written : HOOKS[item.domain] || '装上一个，立刻开工'
+  const hook = written.length > 0 ? written : DOMAIN_HOOKS[item.domain] || '装上一个，立刻开工'
   const maxWidth = CARD.width - PAD * 2 - 78
-  const lines = wrapLines(ctx, hook, F_HOOK, maxWidth, 3, 40, CLAUSE_WRAP)
+  const lines = hookLines(ctx, hook, maxWidth, 3)
   const blockHeight = F_TAG.lineHeight + 12 + lines.length * F_HOOK.lineHeight
   const top = 171
   const bottom = 741
@@ -1009,6 +1041,27 @@ export function wrapText(
   maxChars: number,
 ): string[] {
   return wrapLines(ctx, text, font, maxWidth, maxLines, maxChars, CLAUSE_WRAP)
+}
+
+/**
+ * Set the cover hook the way the poster deck does: a hook written as two clauses is drawn
+ * as two lines even when both would fit on one, because the cover's big type is a line
+ * pair and the reader scans it as one line pair. Anything else is wrapped per character,
+ * exactly as before — an AI hook with no comma, or a snapshot frozen from an older
+ * template, must not change how its card looks.
+ */
+function hookLines(
+  ctx: CanvasRenderingContext2D,
+  hook: string,
+  maxWidth: number,
+  maxLines: number,
+): string[] {
+  const clauses = splitHookClauses(hook)
+  if (clauses.length === 2 && maxLines >= 2) {
+    setFont(ctx, F_HOOK)
+    if (clauses.every((clause) => ctx.measureText(clause).width <= maxWidth)) return clauses
+  }
+  return wrapLines(ctx, hook, F_HOOK, maxWidth, maxLines, 40, CLAUSE_WRAP)
 }
 
 function wrapLines(
