@@ -14,7 +14,7 @@ import assert from 'node:assert/strict'
 import { CloudClient, CloudError } from '../src/api/cloud'
 import { HostCallError, generateHostAiCopyBatch, generateHostAiCopyStream } from '../src/api/local-account'
 import type { ShareCopyFacts } from '../src/plugin/share-copy'
-import { CURATED_HOOKS, DOMAIN_HOOKS as EDITOR_HOOKS, templateCopyOf } from '../src/plugin/share-copy'
+import { CURATED_HOOKS, DOMAIN_HOOKS as EDITOR_HOOKS, reasonIsThin, templateCopyOf } from '../src/plugin/share-copy'
 import {
   MAX_SHARE_ITEMS,
   MAX_SHARE_LINKS,
@@ -782,6 +782,18 @@ export async function shareChecks(test: Runner): Promise<void> {
     assert.deepEqual(splitHookClauses('   '), [])
   })
 
+  await test('a reason that came back as a label is treated as unwritten', async () => {
+    // The deck route writes ten cards in one answer and thins out towards the end. A
+    // reason that is no longer a recommendation costs that card one more request, so the
+    // floor sits below the 40 the prompt asks for and above a bare phrase.
+    assert.equal(reasonIsThin('很好用。'), true)
+    assert.equal(reasonIsThin(''), true)
+    assert.equal(reasonIsThin('  装一个，少开二十次终端  '), true)
+    assert.equal(reasonIsThin('一'.repeat(29)), true)
+    assert.equal(reasonIsThin('一'.repeat(30)), false)
+    // Whitespace is folded, not counted, so a wrapped line is not long by accident.
+    assert.equal(reasonIsThin('一'.repeat(20) + '\n\n' + '一'.repeat(20)), false)
+  })
   await test('a share is a deck: an inventory cover, one page per plugin, and an ending', async () => {
     assert.equal(MAX_SHARE_ITEMS, 10)
     const items = Array.from({ length: 4 }, (_, index) => ({ name: 'p' + String(index), version: '1.0.0', domain: 'dev' }))

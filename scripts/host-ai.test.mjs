@@ -13,7 +13,16 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { Readable } from 'node:stream'
 
-import { AI_COPY_REVISION, AI_MAX_HOOK, AI_MAX_REASON, parseAiCopyText, partialAiCopy, sanitizePluginFacts } from '../host/ai-copy.js'
+import {
+  AI_BATCH_SYSTEM_PROMPT,
+  AI_COPY_REVISION,
+  AI_MAX_HOOK,
+  AI_MAX_REASON,
+  AI_SYSTEM_PROMPT,
+  parseAiCopyText,
+  partialAiCopy,
+  sanitizePluginFacts,
+} from '../host/ai-copy.js'
 import { handleAccount } from '../host/account.js'
 import { generateDshCopy, generateDshCopyBatch } from '../host/dsh-copy.js'
 
@@ -518,6 +527,12 @@ export async function hostAiChecks(test) {
     assert.equal(llm.calls, 1)
     // One prompt for the list, not the single-card prompt repeated: the cards read as a set.
     assert.match(llm.bodies[0].system, /cards/u)
+    // The single-card rules travel verbatim, and a deck is told not to thin out: a card
+    // written tenth used to come back as a label while the first ones read at length.
+    assert.ok(llm.bodies[0].system.startsWith(AI_SYSTEM_PROMPT))
+    assert.match(AI_BATCH_SYSTEM_PROMPT, /40 到 70 个汉字/u)
+    assert.match(AI_BATCH_SYSTEM_PROMPT, /靠后的条目和第一条一样长/u)
+    assert.match(AI_BATCH_SYSTEM_PROMPT, /短于 30 个字会被判为不合格/u)
     // The thinking floor is untouched, so a long deck cannot squeeze reasoning out.
     assert.equal(llm.bodies[0].maxTokens, 5000)
   })

@@ -190,7 +190,12 @@ export const AI_BATCH_SYSTEM_PROMPT = [
   '这次输入是一个 JSON 数组，每个元素是一份插件资料；你要为每一份各写一条安利卡文案。',
   '只输出一个 JSON 对象，格式为 {"cards":[{"name":"...","hook":"...","reason":"..."}]}，不要 Markdown、注释或额外字段。',
   'cards 的条数与输入一致，顺序也一致；name 必须原样复制输入里的 name，不要翻译、改写或省略。',
-  '每一条的 hook 和 reason 都遵守上面全部规则：hook 用逗号分成两小句、最多 18 字，reason 最多 80 字。',
+  '每一条的 hook 和 reason 都遵守上面全部规则：hook 用逗号分成两小句、最多 18 字，reason 40 到 70 个汉字、最多 80 字。',
+  // A deck answered in one breath thins out towards the end: the first few cards read well
+  // and the last ones shrink to a phrase. Saying so, and telling the model what happens to
+  // a stub, keeps every card at the same length.
+  '每一条都要写满，靠后的条目和第一条一样长；不要越往后越短，也不要只用「很好用」「值得一试」这种一句话交差。',
+  'reason 短于 30 个字会被判为不合格并重写，所以宁可换一个更具体的事实，也不要为了省字写得含糊。',
 ].join('\n')
 
 function contentText(content) {

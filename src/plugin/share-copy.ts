@@ -47,6 +47,20 @@ export function capCopyText(value: unknown, max: number): string {
   return Array.from(textOf(value)).slice(0, max).join('').trim()
 }
 
+/**
+ * The shortest reason that still says something about the plugin.
+ *
+ * The prompt asks for 40 to 70 characters; 30 is the point below which a reason is no
+ * longer a recommendation but a label ("很好用"), so a deck answer that comes back that
+ * short is treated as unwritten and asked again on its own.
+ */
+export const SHARE_REASON_FLOOR = 30
+
+/** Whether a reason is too short to stand on a card. */
+export function reasonIsThin(reason: string): boolean {
+  return copyLengthOf(textOf(reason)) < SHARE_REASON_FLOOR
+}
+
 function clip(text: string, max: number): string {
   const chars = Array.from(text)
   if (chars.length <= max) return text

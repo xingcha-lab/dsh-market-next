@@ -39,6 +39,7 @@ import {
   capCopyText,
   copyLengthOf,
   factsFromEntry,
+  reasonIsThin,
   storedCopyOf,
   templateCopyOf,
   type ShareCopyDraft,
@@ -1338,6 +1339,15 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
         const card = byName.get(name)
         // A model that skips or renames an entry costs that card one more request, not the deck.
         if (card === undefined) {
+          missing.push(name)
+          continue
+        }
+        /*
+         * The same goes for a reason that came back as a label instead of a recommendation:
+         * asked on its own, the model writes the card at full length, so a thin one is
+         * retried there rather than written to the deck.
+         */
+        if (reasonIsThin(card.reason)) {
           missing.push(name)
           continue
         }

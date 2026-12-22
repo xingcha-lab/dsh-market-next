@@ -10805,6 +10805,10 @@ window.__ModuleLoader__.load({
     function capCopyText(value, max) {
       return Array.from(textOf2(value)).slice(0, max).join("").trim();
     }
+    var SHARE_REASON_FLOOR = 30;
+    function reasonIsThin(reason) {
+      return copyLengthOf(textOf2(reason)) < SHARE_REASON_FLOOR;
+    }
     function clip(text, max) {
       const chars = Array.from(text);
       if (chars.length <= max) return text;
@@ -13514,6 +13518,10 @@ window.__ModuleLoader__.load({
           for (const name of targets) {
             const card = byName.get(name);
             if (card === void 0) {
+              missing.push(name);
+              continue;
+            }
+            if (reasonIsThin(card.reason)) {
               missing.push(name);
               continue;
             }
