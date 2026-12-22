@@ -720,63 +720,62 @@ window.__ModuleLoader__.load({
       ctx.fillStyle = theme.bg;
       ctx.fillRect(0, 0, CARD.width, CARD.height);
       drawDotGrid(ctx, theme.ink, 620);
-      drawRing(ctx, theme.ink, CARD.width - 40, CARD.height - 90, 400);
       drawCoverTop(ctx, theme, STICKERS[0], page.index);
       drawText(ctx, "插件清单", PAD, 168, F_TAG, theme.ink, 0.86);
       setFont(ctx, F_COVER_TITLE);
       const title = fitText(ctx, view.label.length > 0 ? view.label : "DSH 工作台", CARD.width - PAD * 2, 14);
       drawText(ctx, title, PAD, 236, F_COVER_TITLE, theme.ink);
+      const rows = page.rows.slice(0, LIST_ROWS);
+      const hidden = page.rows.length - rows.length;
       const count = view.count > 0 ? view.count : view.items.length;
       const frozen = view.frozenAt.length > 0 ? " · 冻结于 " + view.frozenAt.slice(0, 10) : "";
-      drawText(ctx, "共 " + String(count) + " 个插件" + frozen, PAD, 352, F_SMALL, theme.ink, 0.72);
-      const rows = page.rows.slice(0, LIST_ROWS);
-      if (rows.length === 0) drawText(ctx, "这份清单还没有插件。", PAD, LIST_TOP + 22, F_SMALL, theme.ink, 0.72);
+      const shown = hidden > 0 ? " · 下列前 " + String(rows.length) + " 个" : "";
+      const band = LIST_BOTTOM - LIST_TOP;
+      const pitch = rows.length === 0 ? LIST_ROW_H : Math.min(LIST_ROW_H_MAX, Math.max(LIST_ROW_H, band / rows.length));
+      const top = LIST_TOP + Math.max(0, (band - pitch * rows.length) / 2);
+      if (rows.length === 0) drawText(ctx, "这份清单还没有插件。", PAD, top + 22, F_SMALL, theme.ink, 0.72);
       for (let index = 0; index < rows.length; index += 1) {
-        drawListRow(ctx, rows[index], index, LIST_TOP + index * LIST_ROW_H, theme);
+        drawListRow(ctx, rows[index], index, top + index * pitch, pitch - LIST_ROW_GAP, theme);
       }
-      const hidden = page.rows.length - rows.length;
-      if (hidden > 0) {
-        drawText(
-          ctx,
-          "还有 " + String(hidden) + " 个未列出",
-          PAD + 26,
-          LIST_TOP + rows.length * LIST_ROW_H + 14,
-          F_SMALL,
-          theme.ink,
-          0.6
-        );
-      }
+      drawText(
+        ctx,
+        fitText(ctx, "共 " + String(count) + " 个插件" + frozen + shown, CARD.width - PAD * 2 - 260, 26),
+        PAD,
+        CARD.height - 92,
+        F_SMALL,
+        theme.ink,
+        0.66
+      );
       drawCodeSlot(ctx, view, withQr, CARD.width - PAD, CARD.height - 40, theme.ink, theme.ink);
     }
-    function drawListRow(ctx, item, index, top, theme) {
-      const height = LIST_ROW_H - 10;
+    function drawListRow(ctx, item, index, top, height, theme) {
       const mid = top + height / 2;
-      fillRoundedRect(ctx, PAD, top, CARD.width - PAD * 2, height, 24, "rgba(255, 255, 255, 0.10)");
-      drawText(ctx, pad2(index + 1), PAD + 26, mid - 13, F_LIST_NO, theme.ink, 0.55);
-      const avatarX = PAD + 104;
+      fillRoundedRect(ctx, PAD, top, CARD.width - PAD * 2, height, 27, "rgba(255, 255, 255, 0.10)");
+      drawText(ctx, pad2(index + 1), PAD + 28, mid - 14, F_LIST_NO, theme.ink, 0.55);
+      const avatarX = PAD + 108;
       ctx.beginPath();
-      ctx.arc(avatarX, mid, 24, 0, Math.PI * 2);
+      ctx.arc(avatarX, mid, 27, 0, Math.PI * 2);
       ctx.fillStyle = theme.accent;
       ctx.fill();
       ctx.textBaseline = "middle";
       drawText(ctx, monogramOf(item), avatarX, mid, F_LIST_AVATAR, theme.accentInk, 1, "center");
       ctx.textBaseline = "top";
-      const nameX = PAD + 142;
-      const nameWidth = CARD.width - PAD - 300 - nameX;
+      const nameX = PAD + 154;
+      const nameWidth = CARD.width - PAD - 320 - nameX;
       setFont(ctx, F_LIST_NAME);
-      drawText(ctx, fitText(ctx, item.name, Math.max(80, nameWidth), 26), nameX, mid - 18, F_LIST_NAME, theme.ink);
-      const right = CARD.width - PAD - 26;
+      drawText(ctx, fitText(ctx, item.name, Math.max(80, nameWidth), 26), nameX, mid - 19, F_LIST_NAME, theme.ink);
+      const right = CARD.width - PAD - 28;
       const downloads = countLabel(item.downloads);
       setFont(ctx, F_LIST_NUM);
       const downloadsWidth = ctx.measureText(downloads).width;
-      drawText(ctx, downloads, right, mid - 13, F_LIST_NUM, theme.ink, 0.82, "right");
-      faded(ctx, 0.72, () => drawDownload(ctx, right - downloadsWidth - 30, mid - 11, 22, theme.ink));
+      drawText(ctx, downloads, right, mid - 14, F_LIST_NUM, theme.ink, 0.82, "right");
+      faded(ctx, 0.72, () => drawDownload(ctx, right - downloadsWidth - 32, mid - 12, 24, theme.ink));
       const stars = countLabel(item.stars);
       setFont(ctx, F_LIST_NUM);
       const starsWidth = ctx.measureText(stars).width;
-      const starsRight = right - downloadsWidth - 74;
-      drawText(ctx, stars, starsRight, mid - 13, F_LIST_NUM, theme.ink, 0.82, "right");
-      faded(ctx, 0.72, () => drawStar(ctx, starsRight - starsWidth - 28, mid - 11, 22, theme.ink));
+      const starsRight = right - downloadsWidth - 80;
+      drawText(ctx, stars, starsRight, mid - 14, F_LIST_NUM, theme.ink, 0.82, "right");
+      faded(ctx, 0.72, () => drawStar(ctx, starsRight - starsWidth - 30, mid - 12, 24, theme.ink));
     }
     function drawEndingPage(ctx, view, page, theme, withQr) {
       ctx.fillStyle = theme.bg;
@@ -1299,7 +1298,7 @@ window.__ModuleLoader__.load({
       while (index > 0 && /[A-Za-z0-9@._+-]/.test(value.charAt(index - 1))) index -= 1;
       return index === value.length ? 0 : index;
     }
-    var CARD_SIZE, BRAND, SANS2, SERIF, HAND, MONO2, FALLBACK_TITLE, FALLBACK_MANIFESTO, DOMAIN_LABELS, DOMAIN_MOTIFS, MOTIF_FALLBACK, DOMAIN_HOOKS2, THEMES, STICKERS, SOURCE_LABELS, FALLBACK_ABILITIES, NOTE_BG, NOTE_INK, NOTE_BRAND, PAD, COVER_H, CARD_RADIUS, BORDER, LIST_ROWS, LIST_ROW_H, LIST_TOP, F_NO, F_STICKER, F_TAG, F_HOOK, F_NAME, F_SMALL, F_STARS, F_MONOGRAM, F_LABEL, F_BADGE, F_REASON, F_FOOT, F_LIST_NO, F_LIST_AVATAR, F_LIST_NAME, F_LIST_NUM, F_COVER_TITLE, F_END_MARK, F_END_SUB, F_STEP_NO, F_STEP, F_STEP_NOTE, F_CMD, F_CODE, F_SLOT_LABEL, CLAUSE_BREAKS, LEADING_MARKS, HOOK_CLAUSE_MARKS, HEART_PATH, DOWNLOAD_DOWN_PATH, DOWNLOAD_TRAY_PATH, DOWNLOAD_LINE_PATH, STAR_PATH, CLAUSE_WRAP;
+    var CARD_SIZE, BRAND, SANS2, SERIF, HAND, MONO2, FALLBACK_TITLE, FALLBACK_MANIFESTO, DOMAIN_LABELS, DOMAIN_MOTIFS, MOTIF_FALLBACK, DOMAIN_HOOKS2, THEMES, STICKERS, SOURCE_LABELS, FALLBACK_ABILITIES, NOTE_BG, NOTE_INK, NOTE_BRAND, PAD, COVER_H, CARD_RADIUS, BORDER, LIST_ROWS, LIST_ROW_H, LIST_ROW_H_MAX, LIST_ROW_GAP, LIST_TOP, LIST_BOTTOM, F_NO, F_STICKER, F_TAG, F_HOOK, F_NAME, F_SMALL, F_STARS, F_MONOGRAM, F_LABEL, F_BADGE, F_REASON, F_FOOT, F_LIST_NO, F_LIST_AVATAR, F_LIST_NAME, F_LIST_NUM, F_COVER_TITLE, F_END_MARK, F_END_SUB, F_STEP_NO, F_STEP, F_STEP_NOTE, F_CMD, F_CODE, F_SLOT_LABEL, CLAUSE_BREAKS, LEADING_MARKS, HOOK_CLAUSE_MARKS, HEART_PATH, DOWNLOAD_DOWN_PATH, DOWNLOAD_TRAY_PATH, DOWNLOAD_LINE_PATH, STAR_PATH, CLAUSE_WRAP;
     var init_share_card_render = __esm({
       "src/shared/share-card-render.ts"() {
         "use strict";
@@ -1391,8 +1390,11 @@ window.__ModuleLoader__.load({
         CARD_RADIUS = 66;
         BORDER = 3;
         LIST_ROWS = 10;
-        LIST_ROW_H = 84;
-        LIST_TOP = 402;
+        LIST_ROW_H = 90;
+        LIST_ROW_H_MAX = 132;
+        LIST_ROW_GAP = 12;
+        LIST_TOP = 356;
+        LIST_BOTTOM = 1256;
         F_NO = { size: 31, weight: 800, family: SANS2, lineHeight: 31, letterSpacing: 4.4 };
         F_STICKER = { size: 45, weight: 700, family: HAND, lineHeight: 45 };
         F_TAG = { size: 42, weight: 700, family: HAND, lineHeight: 55 };
@@ -1405,10 +1407,10 @@ window.__ModuleLoader__.load({
         F_BADGE = { size: 27, weight: 800, family: SANS2, lineHeight: 36 };
         F_REASON = { size: 46, weight: 600, family: SERIF, lineHeight: 76, letterSpacing: 0.2 };
         F_FOOT = { size: 33, weight: 700, family: SANS2, lineHeight: 33 };
-        F_LIST_NO = { size: 26, weight: 800, family: SANS2, lineHeight: 26, letterSpacing: 2.4 };
-        F_LIST_AVATAR = { size: 27, weight: 900, family: SERIF, lineHeight: 27 };
-        F_LIST_NAME = { size: 36, weight: 800, family: SANS2, lineHeight: 36, letterSpacing: -0.4 };
-        F_LIST_NUM = { size: 27, weight: 700, family: SANS2, lineHeight: 27 };
+        F_LIST_NO = { size: 28, weight: 800, family: SANS2, lineHeight: 28, letterSpacing: 2.4 };
+        F_LIST_AVATAR = { size: 30, weight: 900, family: SERIF, lineHeight: 30 };
+        F_LIST_NAME = { size: 39, weight: 800, family: SANS2, lineHeight: 39, letterSpacing: -0.4 };
+        F_LIST_NUM = { size: 29, weight: 700, family: SANS2, lineHeight: 29 };
         F_COVER_TITLE = { size: 84, weight: 900, family: SERIF, lineHeight: 100, letterSpacing: -1.6 };
         F_END_MARK = { size: 150, weight: 900, family: SERIF, lineHeight: 150, letterSpacing: -4 };
         F_END_SUB = { size: 44, weight: 600, family: SERIF, lineHeight: 60, letterSpacing: 0.4 };

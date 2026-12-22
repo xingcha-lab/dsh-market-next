@@ -202,8 +202,15 @@ const BORDER = 3
 
 /** The inventory cover prints at most this many rows; the editor caps a share the same way. */
 const LIST_ROWS = 10
-const LIST_ROW_H = 84
-const LIST_TOP = 402
+const LIST_ROW_H = 90
+const LIST_ROW_H_MAX = 132
+const LIST_ROW_GAP = 12
+const LIST_TOP = 356
+/*
+ * The last row has to clear the code slot: with a QR code it is a 132px tile sitting on the
+ * bottom edge, and a ten-row list that ran to the footer used to have the tile land on row ten.
+ */
+const LIST_BOTTOM = 1256
 
 const F_NO: CardFont = { size: 31, weight: 800, family: SANS, lineHeight: 31, letterSpacing: 4.4 }
 const F_STICKER: CardFont = { size: 45, weight: 700, family: HAND, lineHeight: 45 }
@@ -217,10 +224,10 @@ const F_LABEL: CardFont = { size: 30, weight: 800, family: SANS, lineHeight: 42,
 const F_BADGE: CardFont = { size: 27, weight: 800, family: SANS, lineHeight: 36 }
 const F_REASON: CardFont = { size: 46, weight: 600, family: SERIF, lineHeight: 76, letterSpacing: 0.2 }
 const F_FOOT: CardFont = { size: 33, weight: 700, family: SANS, lineHeight: 33 }
-const F_LIST_NO: CardFont = { size: 26, weight: 800, family: SANS, lineHeight: 26, letterSpacing: 2.4 }
-const F_LIST_AVATAR: CardFont = { size: 27, weight: 900, family: SERIF, lineHeight: 27 }
-const F_LIST_NAME: CardFont = { size: 36, weight: 800, family: SANS, lineHeight: 36, letterSpacing: -0.4 }
-const F_LIST_NUM: CardFont = { size: 27, weight: 700, family: SANS, lineHeight: 27 }
+const F_LIST_NO: CardFont = { size: 28, weight: 800, family: SANS, lineHeight: 28, letterSpacing: 2.4 }
+const F_LIST_AVATAR: CardFont = { size: 30, weight: 900, family: SERIF, lineHeight: 30 }
+const F_LIST_NAME: CardFont = { size: 39, weight: 800, family: SANS, lineHeight: 39, letterSpacing: -0.4 }
+const F_LIST_NUM: CardFont = { size: 29, weight: 700, family: SANS, lineHeight: 29 }
 const F_COVER_TITLE: CardFont = { size: 84, weight: 900, family: SERIF, lineHeight: 100, letterSpacing: -1.6 }
 const F_END_MARK: CardFont = { size: 150, weight: 900, family: SERIF, lineHeight: 150, letterSpacing: -4 }
 const F_END_SUB: CardFont = { size: 44, weight: 600, family: SERIF, lineHeight: 60, letterSpacing: 0.4 }
@@ -572,7 +579,8 @@ function drawListPage(
   ctx.fillStyle = theme.bg
   ctx.fillRect(0, 0, CARD.width, CARD.height)
   drawDotGrid(ctx, theme.ink, 620)
-  drawRing(ctx, theme.ink, CARD.width - 40, CARD.height - 90, 400)
+  // The corner ring belongs on a single-plugin page. Under ten translucent rows it only
+  // cut across the star and download figures, so the inventory page keeps the dots alone.
 
   drawCoverTop(ctx, theme, STICKERS[0], page.index)
 
@@ -581,32 +589,44 @@ function drawListPage(
   const title = fitText(ctx, view.label.length > 0 ? view.label : 'DSH 工作台', CARD.width - PAD * 2, 14)
   drawText(ctx, title, PAD, 236, F_COVER_TITLE, theme.ink)
 
+  const rows = page.rows.slice(0, LIST_ROWS)
+  /*
+   * A share made before the ten-row cap can still hold more plugins than the page has rows
+   * for. The count says how many are shown, so the list never looks like it simply stops.
+   */
+  const hidden = page.rows.length - rows.length
   const count = view.count > 0 ? view.count : view.items.length
   const frozen = view.frozenAt.length > 0 ? ' · 冻结于 ' + view.frozenAt.slice(0, 10) : ''
-  drawText(ctx, '共 ' + String(count) + ' 个插件' + frozen, PAD, 352, F_SMALL, theme.ink, 0.72)
+  const shown = hidden > 0 ? ' · 下列前 ' + String(rows.length) + ' 个' : ''
 
-  const rows = page.rows.slice(0, LIST_ROWS)
-  if (rows.length === 0) drawText(ctx, '这份清单还没有插件。', PAD, LIST_TOP + 22, F_SMALL, theme.ink, 0.72)
+  /*
+   * Ten rows fill the band from the title to the footer; a two-item share would leave three
+   * quarters of the page empty, so a short list grows its rows and centres them instead.
+   */
+  const band = LIST_BOTTOM - LIST_TOP
+  const pitch = rows.length === 0
+    ? LIST_ROW_H
+    : Math.min(LIST_ROW_H_MAX, Math.max(LIST_ROW_H, band / rows.length))
+  const top = LIST_TOP + Math.max(0, (band - pitch * rows.length) / 2)
+
+  if (rows.length === 0) drawText(ctx, '这份清单还没有插件。', PAD, top + 22, F_SMALL, theme.ink, 0.72)
   for (let index = 0; index < rows.length; index += 1) {
-    drawListRow(ctx, rows[index], index, LIST_TOP + index * LIST_ROW_H, theme)
+    drawListRow(ctx, rows[index], index, top + index * pitch, pitch - LIST_ROW_GAP, theme)
   }
 
   /*
-   * A share made before the ten-item cap can still hold more plugins than the page has
-   * rows for. Saying how many were left out beats a list that silently stops early.
+   * The count rides in the footer instead of under the title: the rows are the page, and
+   * moving one line down there is what let every row grow by a tenth.
    */
-  const hidden = page.rows.length - rows.length
-  if (hidden > 0) {
-    drawText(
-      ctx,
-      '还有 ' + String(hidden) + ' 个未列出',
-      PAD + 26,
-      LIST_TOP + rows.length * LIST_ROW_H + 14,
-      F_SMALL,
-      theme.ink,
-      0.6,
-    )
-  }
+  drawText(
+    ctx,
+    fitText(ctx, '共 ' + String(count) + ' 个插件' + frozen + shown, CARD.width - PAD * 2 - 260, 26),
+    PAD,
+    CARD.height - 92,
+    F_SMALL,
+    theme.ink,
+    0.66,
+  )
 
   drawCodeSlot(ctx, view, withQr, CARD.width - PAD, CARD.height - 40, theme.ink, theme.ink)
 }
@@ -617,42 +637,42 @@ function drawListRow(
   item: CardItem,
   index: number,
   top: number,
+  height: number,
   theme: Theme,
 ): void {
-  const height = LIST_ROW_H - 10
   const mid = top + height / 2
-  fillRoundedRect(ctx, PAD, top, CARD.width - PAD * 2, height, 24, 'rgba(255, 255, 255, 0.10)')
-  drawText(ctx, pad2(index + 1), PAD + 26, mid - 13, F_LIST_NO, theme.ink, 0.55)
+  fillRoundedRect(ctx, PAD, top, CARD.width - PAD * 2, height, 27, 'rgba(255, 255, 255, 0.10)')
+  drawText(ctx, pad2(index + 1), PAD + 28, mid - 14, F_LIST_NO, theme.ink, 0.55)
 
-  const avatarX = PAD + 104
+  const avatarX = PAD + 108
   ctx.beginPath()
-  ctx.arc(avatarX, mid, 24, 0, Math.PI * 2)
+  ctx.arc(avatarX, mid, 27, 0, Math.PI * 2)
   ctx.fillStyle = theme.accent
   ctx.fill()
   ctx.textBaseline = 'middle'
   drawText(ctx, monogramOf(item), avatarX, mid, F_LIST_AVATAR, theme.accentInk, 1, 'center')
   ctx.textBaseline = 'top'
 
-  const nameX = PAD + 142
-  const nameWidth = CARD.width - PAD - 300 - nameX
+  const nameX = PAD + 154
+  const nameWidth = CARD.width - PAD - 320 - nameX
   setFont(ctx, F_LIST_NAME)
-  drawText(ctx, fitText(ctx, item.name, Math.max(80, nameWidth), 26), nameX, mid - 18, F_LIST_NAME, theme.ink)
+  drawText(ctx, fitText(ctx, item.name, Math.max(80, nameWidth), 26), nameX, mid - 19, F_LIST_NAME, theme.ink)
 
   // The two counts are right-aligned against the row's own right edge: a short number must
   // not drift away from the figure that shares its column.
-  const right = CARD.width - PAD - 26
+  const right = CARD.width - PAD - 28
   const downloads = countLabel(item.downloads)
   setFont(ctx, F_LIST_NUM)
   const downloadsWidth = ctx.measureText(downloads).width
-  drawText(ctx, downloads, right, mid - 13, F_LIST_NUM, theme.ink, 0.82, 'right')
-  faded(ctx, 0.72, () => drawDownload(ctx, right - downloadsWidth - 30, mid - 11, 22, theme.ink))
+  drawText(ctx, downloads, right, mid - 14, F_LIST_NUM, theme.ink, 0.82, 'right')
+  faded(ctx, 0.72, () => drawDownload(ctx, right - downloadsWidth - 32, mid - 12, 24, theme.ink))
 
   const stars = countLabel(item.stars)
   setFont(ctx, F_LIST_NUM)
   const starsWidth = ctx.measureText(stars).width
-  const starsRight = right - downloadsWidth - 74
-  drawText(ctx, stars, starsRight, mid - 13, F_LIST_NUM, theme.ink, 0.82, 'right')
-  faded(ctx, 0.72, () => drawStar(ctx, starsRight - starsWidth - 28, mid - 11, 22, theme.ink))
+  const starsRight = right - downloadsWidth - 80
+  drawText(ctx, stars, starsRight, mid - 14, F_LIST_NUM, theme.ink, 0.82, 'right')
+  faded(ctx, 0.72, () => drawStar(ctx, starsRight - starsWidth - 30, mid - 12, 24, theme.ink))
 }
 
 /**
