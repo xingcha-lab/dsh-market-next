@@ -574,12 +574,20 @@ function drawCoverId(
   const small = item.version.length > 0 ? 'v' + item.version + ' · 版本冻结' : '已收录 · 版本冻结'
   drawText(ctx, small, nameX, rowTop + 72, F_SMALL, theme.ink, 0.7)
 
+  // Both counts the catalogue ranks by stand together at the right edge, downloads first:
+  // the card page answers "is this worth installing" without turning the page.
   const stars = countLabel(item.stars)
+  const downloads = countLabel(item.downloads)
   setFont(ctx, F_STARS)
   const starsWidth = ctx.measureText(stars).width
+  const downloadsWidth = ctx.measureText(downloads).width
   const starsX = CARD.width - PAD - starsWidth
   drawText(ctx, stars, starsX, rowTop + 78, F_STARS, theme.ink, 0.92)
-  drawStar(ctx, starsX - 33 - 9, rowTop + 76, 33, theme.ink)
+  const starLeft = starsX - 33 - 9
+  drawStar(ctx, starLeft, rowTop + 76, 33, theme.ink)
+  const downloadsX = starLeft - 24 - downloadsWidth
+  drawText(ctx, downloads, downloadsX, rowTop + 78, F_STARS, theme.ink, 0.78)
+  drawDownload(ctx, downloadsX - 33 - 9, rowTop + 76, 33, theme.ink)
 }
 
 /**
@@ -948,7 +956,7 @@ function drawNote(
     y += font.lineHeight
   }
 
-  drawNoteFoot(ctx, view, item, theme, footTop, footHeight, withQr)
+  drawNoteFoot(ctx, view, theme, footTop, footHeight, withQr)
 }
 
 function drawNoteHead(ctx: CanvasRenderingContext2D, item: CardItem, top: number): void {
@@ -991,7 +999,6 @@ function drawNoteHead(ctx: CanvasRenderingContext2D, item: CardItem, top: number
 function drawNoteFoot(
   ctx: CanvasRenderingContext2D,
   view: CardView,
-  item: CardItem,
   theme: Theme,
   footTop: number,
   footHeight: number,
@@ -1016,19 +1023,9 @@ function drawNoteFoot(
   ctx.fill()
   drawText(ctx, avatar, PAD + 30, centerY - 15, { size: 30, weight: 900, family: SERIF, lineHeight: 30 }, theme.ink, 1, 'center')
 
+  // The footer credits the sharer only. Stars and downloads now sit with the plugin, on the
+  // row that carries its name, so they are not read as the sharer's own numbers.
   drawText(ctx, handle, PAD + 78, centerY - 16, F_FOOT, '#41342a')
-  setFont(ctx, F_FOOT)
-  let x = PAD + 78 + ctx.measureText(handle).width + 26
-
-  drawHeart(ctx, x, centerY - 17, 33, '#c16a4a')
-  x += 33 + 9
-  const stars = countLabel(item.stars)
-  drawText(ctx, stars, x, centerY - 16, F_FOOT, '#5a493b')
-  setFont(ctx, F_FOOT)
-  x += ctx.measureText(stars).width + 26
-
-  drawDownload(ctx, x, centerY - 17, 32, '#8c6d55')
-  drawText(ctx, countLabel(item.downloads), x + 41, centerY - 16, F_FOOT, '#7c6b5c')
 
   drawCodeSlot(ctx, view, withQr, CARD.width - PAD, footTop + footHeight, '#8c4b26', '#9b5b32')
 }
@@ -1350,8 +1347,6 @@ function strokeRoundedRect(
 }
 
 // Lucide icon geometry (24x24 viewBox), drawn as paths so the card needs no image assets.
-const HEART_PATH =
-  'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'
 const DOWNLOAD_DOWN_PATH = 'm7 10 5 5 5-5'
 const DOWNLOAD_TRAY_PATH = 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'
 const DOWNLOAD_LINE_PATH = 'M12 15V3'
@@ -1382,10 +1377,6 @@ function drawIcon(
     ctx.stroke(path)
   }
   ctx.restore()
-}
-
-function drawHeart(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string): void {
-  drawIcon(ctx, [HEART_PATH], x, y, size, color, true)
 }
 
 function drawDownload(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string): void {

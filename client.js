@@ -714,11 +714,17 @@ window.__ModuleLoader__.load({
       const small = item.version.length > 0 ? "v" + item.version + " · 版本冻结" : "已收录 · 版本冻结";
       drawText(ctx, small, nameX, rowTop + 72, F_SMALL, theme.ink, 0.7);
       const stars = countLabel(item.stars);
+      const downloads = countLabel(item.downloads);
       setFont(ctx, F_STARS);
       const starsWidth = ctx.measureText(stars).width;
+      const downloadsWidth = ctx.measureText(downloads).width;
       const starsX = CARD.width - PAD - starsWidth;
       drawText(ctx, stars, starsX, rowTop + 78, F_STARS, theme.ink, 0.92);
-      drawStar(ctx, starsX - 33 - 9, rowTop + 76, 33, theme.ink);
+      const starLeft = starsX - 33 - 9;
+      drawStar(ctx, starLeft, rowTop + 76, 33, theme.ink);
+      const downloadsX = starLeft - 24 - downloadsWidth;
+      drawText(ctx, downloads, downloadsX, rowTop + 78, F_STARS, theme.ink, 0.78);
+      drawDownload(ctx, downloadsX - 33 - 9, rowTop + 76, 33, theme.ink);
     }
     function drawListPage(ctx, view, page, theme, withQr, images) {
       ctx.fillStyle = theme.bg;
@@ -956,7 +962,7 @@ window.__ModuleLoader__.load({
         ctx.fillText(line, PAD, y);
         y += font.lineHeight;
       }
-      drawNoteFoot(ctx, view, item, theme, footTop, footHeight, withQr);
+      drawNoteFoot(ctx, view, theme, footTop, footHeight, withQr);
     }
     function drawNoteHead(ctx, item, top) {
       ctx.beginPath();
@@ -986,7 +992,7 @@ window.__ModuleLoader__.load({
       }
       drawText(ctx, source, left + width / 2, top + 4, F_BADGE, colors.text, 1, "center");
     }
-    function drawNoteFoot(ctx, view, item, theme, footTop, footHeight, withQr) {
+    function drawNoteFoot(ctx, view, theme, footTop, footHeight, withQr) {
       ctx.save();
       ctx.strokeStyle = "rgba(67, 44, 23, 0.1)";
       ctx.lineWidth = BORDER;
@@ -1004,16 +1010,6 @@ window.__ModuleLoader__.load({
       ctx.fill();
       drawText(ctx, avatar, PAD + 30, centerY - 15, { size: 30, weight: 900, family: SERIF, lineHeight: 30 }, theme.ink, 1, "center");
       drawText(ctx, handle, PAD + 78, centerY - 16, F_FOOT, "#41342a");
-      setFont(ctx, F_FOOT);
-      let x = PAD + 78 + ctx.measureText(handle).width + 26;
-      drawHeart(ctx, x, centerY - 17, 33, "#c16a4a");
-      x += 33 + 9;
-      const stars = countLabel(item.stars);
-      drawText(ctx, stars, x, centerY - 16, F_FOOT, "#5a493b");
-      setFont(ctx, F_FOOT);
-      x += ctx.measureText(stars).width + 26;
-      drawDownload(ctx, x, centerY - 17, 32, "#8c6d55");
-      drawText(ctx, countLabel(item.downloads), x + 41, centerY - 16, F_FOOT, "#7c6b5c");
       drawCodeSlot(ctx, view, withQr, CARD.width - PAD, footTop + footHeight, "#8c4b26", "#9b5b32");
     }
     function monogramOf(item) {
@@ -1266,9 +1262,6 @@ window.__ModuleLoader__.load({
       }
       ctx.restore();
     }
-    function drawHeart(ctx, x, y, size, color) {
-      drawIcon(ctx, [HEART_PATH], x, y, size, color, true);
-    }
     function drawDownload(ctx, x, y, size, color) {
       drawIcon(ctx, [DOWNLOAD_TRAY_PATH, DOWNLOAD_DOWN_PATH, DOWNLOAD_LINE_PATH], x, y, size, color, false);
     }
@@ -1349,7 +1342,7 @@ window.__ModuleLoader__.load({
       while (index > 0 && /[A-Za-z0-9@._+-]/.test(value.charAt(index - 1))) index -= 1;
       return index === value.length ? 0 : index;
     }
-    var CARD_SIZE, BRAND, SANS2, SERIF, HAND, MONO2, FALLBACK_TITLE, FALLBACK_MANIFESTO, DOMAIN_LABELS, DOMAIN_MOTIFS, MOTIF_FALLBACK, DOMAIN_HOOKS2, THEMES, STICKERS, SOURCE_LABELS, FALLBACK_ABILITIES, NOTE_BG, NOTE_INK, NOTE_BRAND, PAD, COVER_H, CARD_RADIUS, BORDER, LIST_ROWS, LIST_ROW_H, LIST_ROW_H_MAX, LIST_ROW_GAP, LIST_TOP, LIST_BOTTOM, F_NO, F_STICKER, F_TAG, F_HOOK, F_NAME, F_SMALL, F_STARS, F_MONOGRAM, F_LABEL, F_BADGE, F_REASON, F_FOOT, F_LIST_NO, F_LIST_AVATAR, F_LIST_NAME, F_LIST_NUM, F_COVER_TITLE, F_END_MARK, F_END_SUB, F_STEP_NO, F_STEP, F_STEP_NOTE, F_CMD, F_CODE, F_SLOT_LABEL, CLAUSE_BREAKS, LEADING_MARKS, HOOK_CLAUSE_MARKS, HEART_PATH, DOWNLOAD_DOWN_PATH, DOWNLOAD_TRAY_PATH, DOWNLOAD_LINE_PATH, STAR_PATH, CLAUSE_WRAP;
+    var CARD_SIZE, BRAND, SANS2, SERIF, HAND, MONO2, FALLBACK_TITLE, FALLBACK_MANIFESTO, DOMAIN_LABELS, DOMAIN_MOTIFS, MOTIF_FALLBACK, DOMAIN_HOOKS2, THEMES, STICKERS, SOURCE_LABELS, FALLBACK_ABILITIES, NOTE_BG, NOTE_INK, NOTE_BRAND, PAD, COVER_H, CARD_RADIUS, BORDER, LIST_ROWS, LIST_ROW_H, LIST_ROW_H_MAX, LIST_ROW_GAP, LIST_TOP, LIST_BOTTOM, F_NO, F_STICKER, F_TAG, F_HOOK, F_NAME, F_SMALL, F_STARS, F_MONOGRAM, F_LABEL, F_BADGE, F_REASON, F_FOOT, F_LIST_NO, F_LIST_AVATAR, F_LIST_NAME, F_LIST_NUM, F_COVER_TITLE, F_END_MARK, F_END_SUB, F_STEP_NO, F_STEP, F_STEP_NOTE, F_CMD, F_CODE, F_SLOT_LABEL, CLAUSE_BREAKS, LEADING_MARKS, HOOK_CLAUSE_MARKS, DOWNLOAD_DOWN_PATH, DOWNLOAD_TRAY_PATH, DOWNLOAD_LINE_PATH, STAR_PATH, CLAUSE_WRAP;
     var init_share_card_render = __esm({
       "src/shared/share-card-render.ts"() {
         "use strict";
@@ -1474,7 +1467,6 @@ window.__ModuleLoader__.load({
         CLAUSE_BREAKS = "，。、：；！？,.;:!?）)」』";
         LEADING_MARKS = "，。、：；！？）)」』,.;:!?";
         HOOK_CLAUSE_MARKS = "，,";
-        HEART_PATH = "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z";
         DOWNLOAD_DOWN_PATH = "m7 10 5 5 5-5";
         DOWNLOAD_TRAY_PATH = "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4";
         DOWNLOAD_LINE_PATH = "M12 15V3";
