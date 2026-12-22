@@ -191,7 +191,8 @@ const THEMES = [
   { bg: '#cfe0e7', ink: '#274b5b', accent: '#f0c65d', accentInk: '#2b2317' },
 ]
 
-const STICKERS = ['私藏清单', '真心安利', '已收藏', '常驻工具', '不踩雷', '值得一试']
+/** The tag the deck's own cover wears; plugin cards carry the brand seal instead. */
+const COVER_TICKET = '私藏清单'
 
 const SOURCE_LABELS: Record<string, string> = {
   template: '模板自动',
@@ -204,6 +205,22 @@ const FALLBACK_ABILITIES = ['一键装回', '版本冻结', '换机可用']
 const NOTE_BG = '#fffaf1'
 const NOTE_INK = '#2a211a'
 const NOTE_BRAND = '#9b5b32'
+
+// The brand seal a plugin card wears: the mark and wordmark printed on the card's own paper,
+// so one seal works on all six palettes instead of taking the theme's accent colour.
+const SEAL_HEIGHT = 84
+const SEAL_RADIUS = 20
+const SEAL_MARK = 46
+const SEAL_GAP = 12
+const SEAL_PAD_LEFT = 18
+const SEAL_PAD_RIGHT = 24
+const SEAL_INK = '#2b2317'
+const SEAL_BRAND = '#15803d'
+const MARK_STOCK = '#0b0f0a'
+const MARK_GREEN_FROM = '#16a34a'
+const MARK_GREEN_TO = '#22c55e'
+const MARK_CYAN = '#22d3ee'
+const MARK_LIGHT = '#4ade80'
 
 const PAD = 54
 const COVER_H = 911
@@ -224,6 +241,7 @@ const LIST_BOTTOM = 1256
 
 const F_NO: CardFont = { size: 31, weight: 800, family: SANS, lineHeight: 31, letterSpacing: 4.4 }
 const F_STICKER: CardFont = { size: 45, weight: 700, family: HAND, lineHeight: 45 }
+const F_SEAL: CardFont = { size: 41, weight: 800, family: SANS, lineHeight: 41, letterSpacing: -0.8 }
 const F_TAG: CardFont = { size: 42, weight: 700, family: HAND, lineHeight: 55 }
 const F_HOOK: CardFont = { size: 105, weight: 900, family: SERIF, lineHeight: 119, letterSpacing: -1.9 }
 const F_NAME: CardFont = { size: 51, weight: 800, family: SANS, lineHeight: 57, letterSpacing: -0.8 }
@@ -405,8 +423,7 @@ export function drawShareCardPage(
   } else {
     const item = page.rows.length > 0 ? page.rows[0] : emptyItemOf(view)
     const motifName = DOMAIN_MOTIFS[item.domain] || MOTIF_FALLBACK[index % MOTIF_FALLBACK.length]
-    const sticker = STICKERS[index % STICKERS.length]
-    drawCover(ctx, view, item, theme, motifName, sticker, index, options.images)
+    drawCover(ctx, view, item, theme, motifName, index, options.images)
     drawNote(ctx, view, item, theme, options.withQr)
   }
 
@@ -456,7 +473,6 @@ function drawCover(
   item: CardItem,
   theme: Theme,
   motifName: string,
-  sticker: string,
   index: number,
   images?: CardImages,
 ): void {
@@ -468,7 +484,7 @@ function drawCover(
   drawDotGrid(ctx, theme.ink, COVER_H * 0.62)
   drawRing(ctx, theme.ink, 972, 833, 388)
 
-  drawCoverTop(ctx, theme, sticker, index)
+  drawCoverTop(ctx, theme, null, index)
 
   // The motif paints before the words: the hook is allowed to run over it, as on the page.
   ctx.globalAlpha = 0.18
@@ -482,13 +498,19 @@ function drawCover(
 function drawCoverTop(
   ctx: CanvasRenderingContext2D,
   theme: Theme,
-  sticker: string,
+  ticket: string | null,
   index: number,
 ): void {
   drawText(ctx, 'NO. ' + pad2(index + 1), PAD, 63, F_NO, theme.ink, 0.84)
 
+  // A plugin card names its source; the deck's own pages keep their written tag.
+  if (ticket === null) {
+    drawBrandSeal(ctx)
+    return
+  }
+
   setFont(ctx, F_STICKER)
-  const label = ' ' + sticker + ' '
+  const label = ' ' + ticket + ' '
   const width = ctx.measureText(label).width + 36
   const height = 84
   const right = CARD.width - PAD + 6
@@ -516,6 +538,119 @@ function drawCoverTop(
   ctx.shadowOffsetY = 0
   drawText(ctx, label, width / 2, (height - 45) / 2, F_STICKER, theme.accentInk, 1, 'center')
   ctx.restore()
+}
+
+/**
+ * The brand seal a plugin card wears in its top-right corner.
+ *
+ * The corner used to rotate a handwritten sticker (私藏清单 / 真心安利 / 已收藏 …), which said how
+ * the sharer felt. This says where the card came from: dsh.so's own mark and wordmark on the
+ * card's paper, so a page forwarded on its own still names its source.
+ *
+ * It is laid out in the sticker's old box — 84 tall, right edge at CARD.width - PAD + 6, tilted
+ * the same 3° — so nothing else on the cover has to move.
+ */
+function drawBrandSeal(ctx: CanvasRenderingContext2D): void {
+  setFont(ctx, F_SEAL)
+  const word = 'dsh'
+  const suffix = '.so'
+  const wordWidth = ctx.measureText(word).width
+  const suffixWidth = ctx.measureText(suffix).width
+  const width = Math.round(
+    SEAL_PAD_LEFT + SEAL_MARK + SEAL_GAP + wordWidth + suffixWidth + SEAL_PAD_RIGHT,
+  )
+  const height = SEAL_HEIGHT
+  const right = CARD.width - PAD + 6
+  const top = 47
+
+  ctx.save()
+  ctx.translate(right - width / 2, top + height / 2)
+  ctx.rotate((3 * Math.PI) / 180)
+  ctx.translate(-width / 2, -height / 2)
+
+  // Shadow and paper in their own save: the mark paints on top of it, not inside its shadow.
+  ctx.save()
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.13)'
+  ctx.shadowBlur = 27
+  ctx.shadowOffsetY = 12
+  fillRoundedRect(ctx, 0, 0, width, height, SEAL_RADIUS, NOTE_BG)
+  ctx.restore()
+
+  // A hairline, so the paper still reads as a seal on the cream and sand palettes, where its
+  // own colour would otherwise melt into the cover.
+  strokeRoundedRect(
+    ctx,
+    BORDER / 2,
+    BORDER / 2,
+    width - BORDER,
+    height - BORDER,
+    SEAL_RADIUS,
+    1.5,
+    'rgba(43, 35, 23, 0.16)',
+  )
+
+  drawBrandMark(ctx, SEAL_PAD_LEFT, (height - SEAL_MARK) / 2, SEAL_MARK)
+
+  // Centred on the glyph middle, like the monogram: a top baseline leaves the wordmark low.
+  const textX = SEAL_PAD_LEFT + SEAL_MARK + SEAL_GAP
+  ctx.save()
+  ctx.textBaseline = 'middle'
+  drawText(ctx, word, textX, height / 2 + 1, F_SEAL, SEAL_INK, 1)
+  drawText(ctx, suffix, textX + wordWidth, height / 2 + 1, F_SEAL, SEAL_BRAND, 1)
+  ctx.textBaseline = 'top'
+  ctx.restore()
+
+  ctx.restore()
+}
+
+/**
+ * dsh.so's mark, drawn from its own geometry (a 140-unit tile, three squares) rather than an
+ * image: the renderer travels into both repositories and may not fetch assets.
+ */
+function drawBrandMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
+  const unit = size / 140
+  fillRoundedRect(ctx, x, y, size, size, 35 * unit, MARK_STOCK)
+  strokeRoundedRect(
+    ctx,
+    x + 4 * unit,
+    y + 4 * unit,
+    size - 8 * unit,
+    size - 8 * unit,
+    33 * unit,
+    8 * unit,
+    'rgba(34, 211, 238, 0.22)',
+  )
+
+  const gradient = markGradient(ctx, x, y, size)
+  roundedRectPath(ctx, x + 24.1 * unit, y + 35 * unit, 52.5 * unit, 52.5 * unit, 13.1 * unit)
+  ctx.fillStyle = gradient === null ? MARK_GREEN_FROM : gradient
+  ctx.fill()
+
+  ctx.save()
+  ctx.globalAlpha *= 0.9
+  fillRoundedRect(ctx, x + 65.6 * unit, y + 65.6 * unit, 52.5 * unit, 52.5 * unit, 13.1 * unit, MARK_CYAN)
+  ctx.restore()
+  ctx.save()
+  ctx.globalAlpha *= 0.6
+  fillRoundedRect(ctx, x + 39.4 * unit, y + 76.6 * unit, 26.3 * unit, 26.3 * unit, 8.8 * unit, MARK_LIGHT)
+  ctx.restore()
+}
+
+/**
+ * The mark's corner gradient, or null where the context cannot make one (the recording context
+ * the checks paint with); the square then falls back to the gradient's dark stop.
+ */
+function markGradient(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+): CanvasGradient | null {
+  const gradient = ctx.createLinearGradient(x, y, x + size, y + size)
+  if (gradient === null || typeof gradient !== 'object') return null
+  gradient.addColorStop(0, MARK_GREEN_FROM)
+  gradient.addColorStop(1, MARK_GREEN_TO)
+  return gradient
 }
 
 function drawCoverMain(ctx: CanvasRenderingContext2D, item: CardItem, theme: Theme): void {
@@ -611,7 +746,7 @@ function drawListPage(
   // The corner ring belongs on a single-plugin page. Under ten translucent rows it only
   // cut across the star and download figures, so the inventory page keeps the dots alone.
 
-  drawCoverTop(ctx, theme, STICKERS[0], page.index)
+  drawCoverTop(ctx, theme, COVER_TICKET, page.index)
 
   drawText(ctx, '插件清单', PAD, 168, F_TAG, theme.ink, 0.86)
   setFont(ctx, F_COVER_TITLE)

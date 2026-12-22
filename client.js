@@ -602,8 +602,7 @@ window.__ModuleLoader__.load({
       } else {
         const item = page.rows.length > 0 ? page.rows[0] : emptyItemOf(view);
         const motifName = DOMAIN_MOTIFS[item.domain] || MOTIF_FALLBACK[index % MOTIF_FALLBACK.length];
-        const sticker = STICKERS[index % STICKERS.length];
-        drawCover(ctx, view, item, theme, motifName, sticker, index, options.images);
+        drawCover(ctx, view, item, theme, motifName, index, options.images);
         drawNote(ctx, view, item, theme, options.withQr);
       }
       ctx.restore();
@@ -627,23 +626,27 @@ window.__ModuleLoader__.load({
         enabled: true
       };
     }
-    function drawCover(ctx, view, item, theme, motifName, sticker, index, images) {
+    function drawCover(ctx, view, item, theme, motifName, index, images) {
       void view;
       ctx.fillStyle = theme.bg;
       ctx.fillRect(0, 0, CARD.width, COVER_H);
       drawDotGrid(ctx, theme.ink, COVER_H * 0.62);
       drawRing(ctx, theme.ink, 972, 833, 388);
-      drawCoverTop(ctx, theme, sticker, index);
+      drawCoverTop(ctx, theme, null, index);
       ctx.globalAlpha = 0.18;
       drawMotif(ctx, motifName, CARD.width - PAD - 356, COVER_H - 155 - 356, 356, theme.ink, theme.accent, theme.accentInk);
       ctx.globalAlpha = 1;
       drawCoverMain(ctx, item, theme);
       drawCoverId(ctx, item, theme, imageOf(images, item));
     }
-    function drawCoverTop(ctx, theme, sticker, index) {
+    function drawCoverTop(ctx, theme, ticket, index) {
       drawText(ctx, "NO. " + pad2(index + 1), PAD, 63, F_NO, theme.ink, 0.84);
+      if (ticket === null) {
+        drawBrandSeal(ctx);
+        return;
+      }
       setFont(ctx, F_STICKER);
-      const label = " " + sticker + " ";
+      const label = " " + ticket + " ";
       const width = ctx.measureText(label).width + 36;
       const height = 84;
       const right = CARD.width - PAD + 6;
@@ -670,6 +673,81 @@ window.__ModuleLoader__.load({
       ctx.shadowOffsetY = 0;
       drawText(ctx, label, width / 2, (height - 45) / 2, F_STICKER, theme.accentInk, 1, "center");
       ctx.restore();
+    }
+    function drawBrandSeal(ctx) {
+      setFont(ctx, F_SEAL);
+      const word = "dsh";
+      const suffix = ".so";
+      const wordWidth = ctx.measureText(word).width;
+      const suffixWidth = ctx.measureText(suffix).width;
+      const width = Math.round(
+        SEAL_PAD_LEFT + SEAL_MARK + SEAL_GAP + wordWidth + suffixWidth + SEAL_PAD_RIGHT
+      );
+      const height = SEAL_HEIGHT;
+      const right = CARD.width - PAD + 6;
+      const top = 47;
+      ctx.save();
+      ctx.translate(right - width / 2, top + height / 2);
+      ctx.rotate(3 * Math.PI / 180);
+      ctx.translate(-width / 2, -height / 2);
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.13)";
+      ctx.shadowBlur = 27;
+      ctx.shadowOffsetY = 12;
+      fillRoundedRect(ctx, 0, 0, width, height, SEAL_RADIUS, NOTE_BG);
+      ctx.restore();
+      strokeRoundedRect(
+        ctx,
+        BORDER / 2,
+        BORDER / 2,
+        width - BORDER,
+        height - BORDER,
+        SEAL_RADIUS,
+        1.5,
+        "rgba(43, 35, 23, 0.16)"
+      );
+      drawBrandMark(ctx, SEAL_PAD_LEFT, (height - SEAL_MARK) / 2, SEAL_MARK);
+      const textX = SEAL_PAD_LEFT + SEAL_MARK + SEAL_GAP;
+      ctx.save();
+      ctx.textBaseline = "middle";
+      drawText(ctx, word, textX, height / 2 + 1, F_SEAL, SEAL_INK, 1);
+      drawText(ctx, suffix, textX + wordWidth, height / 2 + 1, F_SEAL, SEAL_BRAND, 1);
+      ctx.textBaseline = "top";
+      ctx.restore();
+      ctx.restore();
+    }
+    function drawBrandMark(ctx, x, y, size) {
+      const unit = size / 140;
+      fillRoundedRect(ctx, x, y, size, size, 35 * unit, MARK_STOCK);
+      strokeRoundedRect(
+        ctx,
+        x + 4 * unit,
+        y + 4 * unit,
+        size - 8 * unit,
+        size - 8 * unit,
+        33 * unit,
+        8 * unit,
+        "rgba(34, 211, 238, 0.22)"
+      );
+      const gradient = markGradient(ctx, x, y, size);
+      roundedRectPath(ctx, x + 24.1 * unit, y + 35 * unit, 52.5 * unit, 52.5 * unit, 13.1 * unit);
+      ctx.fillStyle = gradient === null ? MARK_GREEN_FROM : gradient;
+      ctx.fill();
+      ctx.save();
+      ctx.globalAlpha *= 0.9;
+      fillRoundedRect(ctx, x + 65.6 * unit, y + 65.6 * unit, 52.5 * unit, 52.5 * unit, 13.1 * unit, MARK_CYAN);
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha *= 0.6;
+      fillRoundedRect(ctx, x + 39.4 * unit, y + 76.6 * unit, 26.3 * unit, 26.3 * unit, 8.8 * unit, MARK_LIGHT);
+      ctx.restore();
+    }
+    function markGradient(ctx, x, y, size) {
+      const gradient = ctx.createLinearGradient(x, y, x + size, y + size);
+      if (gradient === null || typeof gradient !== "object") return null;
+      gradient.addColorStop(0, MARK_GREEN_FROM);
+      gradient.addColorStop(1, MARK_GREEN_TO);
+      return gradient;
     }
     function drawCoverMain(ctx, item, theme) {
       const tag = DOMAIN_LABELS[item.domain] || "插件";
@@ -730,7 +808,7 @@ window.__ModuleLoader__.load({
       ctx.fillStyle = theme.bg;
       ctx.fillRect(0, 0, CARD.width, CARD.height);
       drawDotGrid(ctx, theme.ink, 620);
-      drawCoverTop(ctx, theme, STICKERS[0], page.index);
+      drawCoverTop(ctx, theme, COVER_TICKET, page.index);
       drawText(ctx, "插件清单", PAD, 168, F_TAG, theme.ink, 0.86);
       setFont(ctx, F_COVER_TITLE);
       const title = fitText(ctx, view.label.length > 0 ? view.label : "DSH 工作台", CARD.width - PAD * 2, 14);
@@ -1342,7 +1420,7 @@ window.__ModuleLoader__.load({
       while (index > 0 && /[A-Za-z0-9@._+-]/.test(value.charAt(index - 1))) index -= 1;
       return index === value.length ? 0 : index;
     }
-    var CARD_SIZE, BRAND, SANS2, SERIF, HAND, MONO2, FALLBACK_TITLE, FALLBACK_MANIFESTO, DOMAIN_LABELS, DOMAIN_MOTIFS, MOTIF_FALLBACK, DOMAIN_HOOKS2, THEMES, STICKERS, SOURCE_LABELS, FALLBACK_ABILITIES, NOTE_BG, NOTE_INK, NOTE_BRAND, PAD, COVER_H, CARD_RADIUS, BORDER, LIST_ROWS, LIST_ROW_H, LIST_ROW_H_MAX, LIST_ROW_GAP, LIST_TOP, LIST_BOTTOM, F_NO, F_STICKER, F_TAG, F_HOOK, F_NAME, F_SMALL, F_STARS, F_MONOGRAM, F_LABEL, F_BADGE, F_REASON, F_FOOT, F_LIST_NO, F_LIST_AVATAR, F_LIST_NAME, F_LIST_NUM, F_COVER_TITLE, F_END_MARK, F_END_SUB, F_STEP_NO, F_STEP, F_STEP_NOTE, F_CMD, F_CODE, F_SLOT_LABEL, CLAUSE_BREAKS, LEADING_MARKS, HOOK_CLAUSE_MARKS, DOWNLOAD_DOWN_PATH, DOWNLOAD_TRAY_PATH, DOWNLOAD_LINE_PATH, STAR_PATH, CLAUSE_WRAP;
+    var CARD_SIZE, BRAND, SANS2, SERIF, HAND, MONO2, FALLBACK_TITLE, FALLBACK_MANIFESTO, DOMAIN_LABELS, DOMAIN_MOTIFS, MOTIF_FALLBACK, DOMAIN_HOOKS2, THEMES, COVER_TICKET, SOURCE_LABELS, FALLBACK_ABILITIES, NOTE_BG, NOTE_INK, NOTE_BRAND, SEAL_HEIGHT, SEAL_RADIUS, SEAL_MARK, SEAL_GAP, SEAL_PAD_LEFT, SEAL_PAD_RIGHT, SEAL_INK, SEAL_BRAND, MARK_STOCK, MARK_GREEN_FROM, MARK_GREEN_TO, MARK_CYAN, MARK_LIGHT, PAD, COVER_H, CARD_RADIUS, BORDER, LIST_ROWS, LIST_ROW_H, LIST_ROW_H_MAX, LIST_ROW_GAP, LIST_TOP, LIST_BOTTOM, F_NO, F_STICKER, F_SEAL, F_TAG, F_HOOK, F_NAME, F_SMALL, F_STARS, F_MONOGRAM, F_LABEL, F_BADGE, F_REASON, F_FOOT, F_LIST_NO, F_LIST_AVATAR, F_LIST_NAME, F_LIST_NUM, F_COVER_TITLE, F_END_MARK, F_END_SUB, F_STEP_NO, F_STEP, F_STEP_NOTE, F_CMD, F_CODE, F_SLOT_LABEL, CLAUSE_BREAKS, LEADING_MARKS, HOOK_CLAUSE_MARKS, DOWNLOAD_DOWN_PATH, DOWNLOAD_TRAY_PATH, DOWNLOAD_LINE_PATH, STAR_PATH, CLAUSE_WRAP;
     var init_share_card_render = __esm({
       "src/shared/share-card-render.ts"() {
         "use strict";
@@ -1419,7 +1497,7 @@ window.__ModuleLoader__.load({
           { bg: "#e9bd52", ink: "#33251a", accent: "#26392c", accentInk: "#f8efdd" },
           { bg: "#cfe0e7", ink: "#274b5b", accent: "#f0c65d", accentInk: "#2b2317" }
         ];
-        STICKERS = ["私藏清单", "真心安利", "已收藏", "常驻工具", "不踩雷", "值得一试"];
+        COVER_TICKET = "私藏清单";
         SOURCE_LABELS = {
           template: "模板自动",
           ai: "AI 生成",
@@ -1429,6 +1507,19 @@ window.__ModuleLoader__.load({
         NOTE_BG = "#fffaf1";
         NOTE_INK = "#2a211a";
         NOTE_BRAND = "#9b5b32";
+        SEAL_HEIGHT = 84;
+        SEAL_RADIUS = 20;
+        SEAL_MARK = 46;
+        SEAL_GAP = 12;
+        SEAL_PAD_LEFT = 18;
+        SEAL_PAD_RIGHT = 24;
+        SEAL_INK = "#2b2317";
+        SEAL_BRAND = "#15803d";
+        MARK_STOCK = "#0b0f0a";
+        MARK_GREEN_FROM = "#16a34a";
+        MARK_GREEN_TO = "#22c55e";
+        MARK_CYAN = "#22d3ee";
+        MARK_LIGHT = "#4ade80";
         PAD = 54;
         COVER_H = 911;
         CARD_RADIUS = 66;
@@ -1441,6 +1532,7 @@ window.__ModuleLoader__.load({
         LIST_BOTTOM = 1256;
         F_NO = { size: 31, weight: 800, family: SANS2, lineHeight: 31, letterSpacing: 4.4 };
         F_STICKER = { size: 45, weight: 700, family: HAND, lineHeight: 45 };
+        F_SEAL = { size: 41, weight: 800, family: SANS2, lineHeight: 41, letterSpacing: -0.8 };
         F_TAG = { size: 42, weight: 700, family: HAND, lineHeight: 55 };
         F_HOOK = { size: 105, weight: 900, family: SERIF, lineHeight: 119, letterSpacing: -1.9 };
         F_NAME = { size: 51, weight: 800, family: SANS2, lineHeight: 57, letterSpacing: -0.8 };

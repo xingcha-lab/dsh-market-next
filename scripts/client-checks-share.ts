@@ -160,8 +160,9 @@ function paintWith(
   page: CardPage,
   view: CardView,
   images?: CardImages,
-): { images: DrawnImage[] } {
+): { images: DrawnImage[]; fills: string[] } {
   const drawn: DrawnImage[] = []
+  const fills: string[] = []
   const state: Record<string, unknown> = {}
   const ctx = new Proxy(state, {
     get(target, key) {
@@ -172,6 +173,9 @@ function paintWith(
           drawn.push({ image, sx, sy, side })
         }
       }
+      // Every fill records the colour in force, which is how a check can tell which marks
+      // a page paints without asserting on coordinates.
+      if (name === 'fill') return () => fills.push(String(target.fillStyle ?? ''))
       if (name in target) return target[name]
       return () => undefined
     },
@@ -181,7 +185,7 @@ function paintWith(
     },
   }) as unknown as CanvasRenderingContext2D
   drawShareCardPage(ctx, view, page, { withQr: false, images })
-  return { images: drawn }
+  return { images: drawn, fills }
 }
 
 /** Facts for one plugin, as the card hands them to the copy route. */
@@ -891,6 +895,41 @@ export async function shareChecks(test: Runner): Promise<void> {
     assert.equal(paintWith(pages[0], view).images.length, 0)
     // A face for another plugin is not applied to this one.
     assert.equal(paintWith(pages[0], view, { other: { width: 32, height: 32 } }).images.length, 0)
+  })
+
+  await test('a plugin card carries the dsh.so seal, and the deck pages carry none', async () => {
+    // A plugin page is the unit that travels on its own, so the seal belongs there: it names
+    // the source. The deck's own cover and closing page keep the written tags they had.
+    const items = ['s0', 's1'].map((name) => ({ name, version: '1.0.0', domain: 'dev' }))
+    const view = cardViewOf({
+      label: '我的工作台',
+      handle: 'alice',
+      frozenAt: '2026-12-13T09:30:00.000Z',
+      dshVersion: '0.3.0',
+      itemCount: items.length,
+      items,
+      url: 'https://dsh.so/s/ABCD2345',
+      code: 'ABCD2345',
+      installCommand: 'dsh plugin add s0@1.0.0',
+    })
+    const pages = cardPagesOf(view)
+    assert.deepEqual(
+      pages.map((page) => page.kind),
+      ['cover', 'card', 'card', 'ending'],
+      'the deck is a cover, one page per plugin, then the closing page',
+    )
+
+    for (const page of pages) {
+      const { fills } = paintWith(page, view)
+      if (page.kind !== 'card') {
+        assert.ok(!fills.includes('#0b0f0a'), 'deck pages wear their written tag, not the seal')
+        continue
+      }
+      // The mark is a dark tile with the brand's green and cyan squares on the card's paper.
+      assert.equal(fills.filter((fill) => fill === '#0b0f0a').length, 1, 'one mark per plugin page')
+      assert.ok(fills.includes('#22d3ee'), 'the mark keeps its cyan square')
+      assert.ok(fills.includes('#fffaf1'), 'the seal is printed on the card paper')
+    }
   })
 
   await test('a published owner rides along only when it is a GitHub login', async () => {
