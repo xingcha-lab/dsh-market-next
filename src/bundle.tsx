@@ -26,6 +26,8 @@ import { getLang, loadSavedLang, resolveLang, setLang, subscribeLang, t } from '
 import { createController, type MarketController } from './plugin/controller'
 import { AddFromMarketAction } from './plugin/add-market-action'
 import { installHashNavigation } from './plugin/hash'
+import { subscribeInstallLog } from './plugin/install-actions'
+import { InstallDock } from './plugin/install-dock'
 import { MarketIcon } from './plugin/icon'
 import { MarketPanel } from './plugin/panel'
 import type { ClientContext } from './types/context'
@@ -166,6 +168,8 @@ export function apply(ctx: ClientContext): void {
     cancelInstall: (requestId) => live.cancelInstall(requestId),
     remove: (name) => live.remove(name),
     setEnabled: (name, enabled) => live.setEnabled(name, enabled),
+    listPlugins: () => live.listPlugins(),
+    setPluginEnabled: (entryId, enabled) => live.setPluginEnabled(entryId, enabled),
     listVersions: (name) => live.listVersions(name),
     updateBundle: (name, version) => live.updateBundle(name, version),
   }
@@ -298,6 +302,49 @@ export function apply(ctx: ClientContext): void {
     )
   } catch (error) {
     report('plugins page tab registration', error)
+  }
+
+  /*
+   * The install log has to be consumed for the plugin's whole lifetime, not the panel's.
+   *
+   * A background run outlives the panel by design: when the reader leaves the market the
+   * pnpm output still arrives, and the top-right dock still shows it once they come back.
+   * Subscribing from the panel would leave a background run without its log.
+   */
+  try {
+    ctx.effect(() => subscribeInstallLog(controller), 'dsh-market-next: install log')
+  } catch (error) {
+    report('install log subscription', error)
+  }
+
+  /*
+   * The background installation dock, in the shell's frame-wide overlay.
+   *
+   * It is the answer to "I closed the progress panel, where is my install?": the queue sits
+   * in the top-right corner, above every column, for as long as a run exists. While a
+   * MarketPanel is mounted the dock renders nothing, because that panel's top bar already
+   * carries the same queue — one run never appears twice.
+   */
+  try {
+    ctx.slots.inject('shell.overlay', () =>
+      ctx.slots.register(
+        { name: 'shell.overlay', id: `${PANEL_ID}.install-dock`, order: 100 },
+        () => (
+          <InstallDock
+            controller={controller}
+            onOpenPanel={() => {
+              try {
+                selectPanel?.(PANEL_ID)
+              } catch (error) {
+                report('open from the install dock', error)
+              }
+            }}
+          />
+        ),
+      ),
+    )
+  } catch (error) {
+    report('install dock registration', error)
   }
 
   try {

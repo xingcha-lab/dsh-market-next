@@ -1,6 +1,6 @@
 # DSH.SO 插件市场 · 测试计划、测试用例与验证系统
 
-版本：0.2.2  
+版本：0.1.1  
 包名：dsh-market-next  
 适用运行时：DSH Web 0.2.2-rc.5（Host + Client）  
 文档状态：可执行基线
@@ -136,7 +136,7 @@ npm 快捷入口：
 1. /status：cached 为布尔、count 为数字。
 2. /search?level=5&kind=plugin：条目全部 level=5、kind=plugin。
 3. /featured：返回数组；每条 `kind=plugin`、`level=5`、`riskLevel=low`，带 `editorial.reason` 与 `editorial.rank`，`seed=0` 顺序即 dsh.so 编辑清单顺序。
-4. /rank?board=all：boards 首项为 stars。
+4. /rank?board=all：boards 首项为 stars；每行 `riskLevel=low`（榜单只收录低风险的插件，不按验证等级过滤）。
 5. /dependencies：dependencies 与 entries 都是数组。
 6. /preflight?spec=@liustack/modlens：compatibility.state 存在。
 7. /probe-install?name=@liustack/modlens：installed 为布尔。
@@ -184,10 +184,11 @@ npm 快捷入口：
 | --- | --- | --- | --- | --- |
 | RNK-01 | 榜单顺序 | 打开榜单 | 全部、Star 总榜、Star 周榜、Npm 总榜、Npm 周榜、新上架榜、活跃榜 | client |
 | RNK-02 | 行号 | 切换各榜 | 从 1 开始 | manual |
-| RNK-03 | 头像 | 打开榜单 | 优先 GitHub owner/author，失败回退首字母 | manual |
+| RNK-03 | 头像 | 打开榜单 | 按顺序取 GitHub owner：`source` 仓库 → `github:` 安装串 → 作用域包名，失败回退首字母 | manual |
 | RNK-04 | 切换不闪 | 快速切换榜单 | 旧行保留到新页返回 | source-rank-ux |
 | RNK-05 | 分页 | 滚到底 | 200 条上限内继续加载 | live |
 | RNK-06 | npm 总量 | npm 总榜 | 显示累计下载或桶 | manual |
+| RNK-07 | 收录门槛 | 逐个切换榜单 | 只出现低风险的插件（L3/L4 的低风险条目也在，中高风险不在）；门槛后的空榜显示说明而不是错误 | source-rank-ux |
 
 ### 7.4 编辑精选（FEA）
 
@@ -234,11 +235,15 @@ npm 快捷入口：
 
 | ID | 场景 | 步骤 | 预期 | 自动化 |
 | --- | --- | --- | --- | --- |
-| QUE-01 | 关闭进度 | 安装中关闭进度窗口 | 顶部仍显示安装中，可重开 | client |
-| QUE-02 | 切换侧栏 | 安装中切换目的地 | 队列状态保留 | manual |
-| QUE-03 | 并发 | 同时安装两个 | 各自日志、取消互不串 | manual |
-| QUE-04 | 完成后移除 | 关闭已完成任务 | 队列减少 | client |
-| QUE-05 | 页面刷新 | 刷新页面 | Host 继续，实时日志无法恢复 | manual |
+| QUE-01 | 关闭进度 | 安装中按 X / Esc / 点遮罩 | 只是收起面板，安装继续，顶部仍显示安装中，可点开重开 | client |
+| QUE-02 | 后台运行按钮 | 安装中点「后台运行」 | 与关闭等价：面板收起、任务继续、队列保留 | manual |
+| QUE-03 | 切换侧栏 | 安装中切换目的地 | 队列状态保留 | manual |
+| QUE-04 | 离开面板 | 安装中切到 DSH 其它页面 | 市场面板卸载后窗口右上角出现 dock，显示同一队列；点它回到市场并打开进度 | manual |
+| QUE-05 | 并发 | 同时安装两个 | 各自日志、取消互不串；运行中的排在最前 | manual |
+| QUE-06 | 完成后移除 | 关闭已完成任务 | 队列减少 | client |
+| QUE-07 | 页面刷新 | 刷新页面 | Host 继续，实时日志无法恢复 | manual |
+| QUE-08 | 批量安装 | 分享清单点安装 | 一条任务里逐条装：显示「当前包名 3/7」与进度轨；某条失败继续其余并汇总原因；队列只有一条 | manual |
+| QUE-09 | 批量取消 | 批量安装中取消 | 当前条结束后停止，剩余不装，状态 cancelled | manual |
 
 ### 7.8 界面与主题（UI）
 
@@ -301,14 +306,15 @@ npm 快捷入口：
 | --- | --- | --- | --- | --- |
 | FEED-01 | 按语言取数 | zh 面板打开目录 | 请求带 `lang=zh`，Host 读 `plugins-index.zh.json` | host |
 | FEED-02 | 切换语言 | 顶栏语言按钮 → English | 列表/精选/详情换成英文摘要，请求带 `lang=en` | client/manual |
-| FEED-03 | 摘要优先 | 条目带 `summary` | 卡片与详情显示摘要，行首有 `AI` 标 | client/manual |
-| FEED-04 | 无摘要回退 | 条目无 `summary` | 显示作者原文，没有 `AI` 标 | client |
+| FEED-03 | 作者原文优先 | 条目的 `description` 是当前语言，同时带 `summary` | 卡片与详情显示作者原文，没有 `AI` 标，也不出现摘要 | client |
+| FEED-04 | 摘要补位 | 条目的 `description` 不是当前语言，带 `summary` | 显示该语言摘要，行首有 `AI` 标；详情页下方保留「作者原文」一段 | client/manual |
+| FEED-04b | 无摘要回退 | 条目无 `summary` | 显示作者原文，没有 `AI` 标 | client |
 | FEED-05 | 语言 feed 不可用 | CDN 404 | 回退主索引，`status.language.fallback=true`，页面不报错，显示作者原文并在下次打开时自动补刷 | host/manual |
 | FEED-06 | 自动切回 | 语言 feed 上线后再刷新 / 再打开面板 | 下一次刷新（或面板打开时的补刷）切到语言 feed，无需重启或升级 | host/manual |
 | FEED-07 | delta 隔离 | 语言 feed 已缓存 | 刷新不请求 delta | host |
 | FEED-08 | 缓存隔离 | 切语言再切回 | 第二次读本地缓存，不重复下载 | host |
 | FEED-11 | 缓存清理 | 回退后语言 feed 上线并刷新 | 主索引缓存被删除，只留语言 feed | host |
-| FEED-09 | 详情原文 | 打开带摘要的详情 | 摘要 + 「作者原文」两段都在 | manual |
+| FEED-09 | 详情原文 | 打开摘要补位的详情 / 打开原文即当前语言的详情 | 前者摘要 + 「作者原文」两段都在；后者只有原文一段，不重复 | manual |
 | FEED-10 | 搜索 | 搜只有摘要里出现的词 | 命中该条目 | host |
 
 ### 7.13 Live 契约（LIV，--live）
@@ -318,7 +324,7 @@ npm 快捷入口：
 | LIV-01 | /status | cached/count 类型正确 | live-api |
 | LIV-02 | /search | 默认 level/kind 生效 | live-api |
 | LIV-03 | /featured | 返回数组 | live-api |
-| LIV-04 | /rank | boards 包含六个固定榜单；展示顺序由客户端 orderBoards 保证 | live-api |
+| LIV-04 | /rank | boards 包含六个固定榜单；每行 level=5 且 riskLevel=low；展示顺序由客户端 orderBoards 保证 | live-api |
 | LIV-05 | /dependencies | 双数组 | live-api |
 | LIV-06 | /preflight | compatibility.state | live-api |
 | LIV-07 | /probe-install | installed 布尔 | live-api |

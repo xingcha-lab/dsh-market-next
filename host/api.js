@@ -8,8 +8,10 @@
 
 import { MAX_BODY_BYTES } from '../constants.js'
 import { API_PREFIX, REPORT_API_PREFIX } from '../constants.js'
+import { handleAccount } from './account.js'
 import { FeedError } from './feed.js'
 import { dshRuntime } from './preflight.js'
+import { RankError, rankEntryAsCatalogueEntry } from './rank.js'
 
 /**
  * Routes that answer from the catalogue feed.
@@ -42,6 +44,20 @@ export async function handle(request, response, deps) {
   const route = url.pathname.slice(API_PREFIX.length).replace(/\/+$/, '') || '/'
 
   try {
+    /*
+     * The account routes are the one place where a write belongs to a method rather than
+     * to a path: they are an exact table, checked before the catalogue dispatch so no
+     * existing read route changes behaviour.
+     */
+    if (route === '/account' || route.startsWith('/account/')) {
+      await handleAccount(request, response, route.slice('/account'.length), {
+        ...deps,
+        sendJson,
+        sameOrigin,
+        disk: deps.disk ?? {},
+      })
+      return
+    }
     if (request.method === 'GET' || request.method === 'HEAD') {
       await handleGet(route, url, response, deps)
       return
@@ -237,16 +253,29 @@ async function handleGet(route, url, response, deps) {
       return
     }
     const ready = await deps.feed.load()
+    const entry = ready ? catalogueEntryOf(deps.ensureIndex(), id) : null
+    if (entry !== null) {
+      sendJson(response, 200, { ok: true, data: entry })
+      return
+    }
+    /*
+     * No catalogue record: the leaderboard may still list this plugin.
+     *
+     * A board identifies a package by its npm name while the catalogue keys entries by a
+     * repository id, so the two names rarely coincide — clicking a ranked row asked for a
+     * name the index had never seen and the page silently stayed closed. The board can
+     * answer for its own rows, so the page opens on those facts instead of a 404.
+     */
+    const ranked = await rankEntryOf(deps, id)
+    if (ranked !== null) {
+      sendJson(response, 200, { ok: true, data: ranked })
+      return
+    }
     if (!ready) {
       sendJson(response, 404, { ok: false, code: 'not-cached', error: 'the index is not cached yet' })
       return
     }
-    const entry = deps.ensureIndex().byId.get(id)
-    if (!entry) {
-      sendJson(response, 404, { ok: false, code: 'unknown-entry', error: `no entry with id ${id}` })
-      return
-    }
-    sendJson(response, 200, { ok: true, data: entry })
+    sendJson(response, 404, { ok: false, code: 'unknown-entry', error: `no entry with id ${id}` })
     return
   }
 
@@ -271,21 +300,66 @@ async function handleGet(route, url, response, deps) {
     return
   }
 
+  if (route === '/avatars') {
+    /*
+     * Publisher avatars for the installed rows.
+     *
+     * A bundle's identity comes from the plugin manager, which never reports a
+     * repository, and the index only knows the packages the market published; an
+     * installation that never reached the catalogue therefore had no avatar anywhere. Each
+     * installed copy knows its own scope or repository, so this reads those manifests and
+     * answers by lowercase package name.
+     */
+    const names = (url.searchParams.get('names') || '')
+      .split(',')
+      .map((name) => name.trim())
+      .filter((name) => name !== '')
+    if (names.length === 0) {
+      sendJson(response, 200, { ok: true, data: { owners: {} } })
+      return
+    }
+    const owners = await deps.installedOwners(names)
+    /*
+     * The catalogue's answer wins over the copy's own repository field.
+     *
+     * A published plugin has one identity on this market — the one its card shows — while
+     * an installed manifest may name a stale repository, or the fork it was installed
+     * from. The manifest is what covers the packages the index never listed (an official
+     * bundle shipped with dsh, or a repository installed straight from git), so the two
+     * layers answer for different halves of the same list.
+     */
+    const ready = await deps.feed.load()
+    const byPackage = ready ? deps.ensureIndex().byPackage : undefined
+    if (byPackage !== undefined && byPackage !== null) {
+      for (const name of names) {
+        const entry = byPackage.get(name.toLowerCase())
+        const owner = entry === undefined ? null : entry.avatarOwner
+        if (typeof owner === 'string' && owner !== '') owners[name.toLowerCase()] = owner
+      }
+    }
+    sendJson(response, 200, { ok: true, data: { owners } })
+    return
+  }
+
   if (route === '/entries') {
     /*
-     * Read several catalogue entries by id, in the order asked.
+     * Read several catalogue entries by id or npm package name, in the order asked.
      *
      * The saved view keeps a local list of ids, so it cannot use /search: an id is not a
-     * query, and a bookmark may sit outside the default filters. Missing ids are simply
-     * absent from the answer; the panel explains that rather than inventing an entry.
+     * query, and a bookmark may sit outside the default filters. A share snapshot stores
+     * package names only (the manifest whitelist), so the panel asks by `names` to fill
+     * the card metadata. Missing keys are simply absent from the answer; the panel
+     * explains that rather than inventing an entry.
      */
-    const raw = url.searchParams.get('ids') || ''
-    const ids = raw
-      .split(',')
-      .map((id) => id.trim())
-      .filter((id) => id !== '')
-      .slice(0, 200)
-    if (ids.length === 0) {
+    const keysOf = (value) =>
+      value
+        .split(',')
+        .map((key) => key.trim())
+        .filter((key) => key !== '')
+        .slice(0, 200)
+    const ids = keysOf(url.searchParams.get('ids') || '')
+    const names = keysOf(url.searchParams.get('names') || '')
+    if (ids.length === 0 && names.length === 0) {
       sendJson(response, 200, { ok: true, data: { entries: [] } })
       return
     }
@@ -298,6 +372,10 @@ async function handleGet(route, url, response, deps) {
     const entries = []
     for (const id of ids) {
       const entry = index.byId.get(id)
+      if (entry !== undefined) entries.push(entry)
+    }
+    for (const name of names) {
+      const entry = index.byPackage.get(name.toLowerCase())
       if (entry !== undefined) entries.push(entry)
     }
     sendJson(response, 200, { ok: true, data: { entries } })
@@ -319,6 +397,22 @@ async function handleGet(route, url, response, deps) {
     return
   }
 
+  if (route === '/updated-at') {
+    /*
+     * Cards show the plugin source's last commit date, but the bulk index carries none.
+     * A card asks once for a batch of aliases; the Host reads the detail documents
+     * through their shared 24 hour cache, so opening the page afterwards agrees with the
+     * card and costs no extra request.
+     */
+    const list = url.searchParams.get('aliases') || ''
+    const aliases = list
+      .split(',')
+      .map((alias) => alias.trim())
+      .filter((alias) => alias !== '')
+    const updatedAt = await deps.details.updatedAt(aliases)
+    sendJson(response, 200, { ok: true, data: { updatedAt } })
+    return
+  }
 
   if (route === '/featured') {
     const ready = await deps.feed.load()
@@ -371,14 +465,24 @@ async function handleGet(route, url, response, deps) {
      * lookup per row keeps this cheap; a miss stays null and the row falls back to the
      * bucket.
      */
-    const page = deps.rankPage(document, { board, offset, limit })
+    const page = deps.rankPage(document, { board, offset, limit, eligible: deps.rankEligible?.() ?? null })
     const entries = page.entries.map((entry) => {
-      const facts = deps.rankFactsFor?.(entry.name) ?? null
+      /*
+       * A new-arrivals row files the bare repository name under `name` and the scoped
+       * package under `title`; the catalogue keys on the package, so the title is the
+       * second place to look for the same facts.
+       */
+      const scoped = typeof entry.title === 'string' && entry.title.startsWith('@') ? entry.title : ''
+      const facts = deps.rankFactsFor?.(entry.name) ?? (scoped === '' ? undefined : deps.rankFactsFor?.(scoped)) ?? null
       return {
         ...entry,
         // The feed publishes its own lifetime total now; the catalogue is the fallback for
         // entries it has not measured.
-        downloadsTotal: entry.downloadsTotal ?? deps.downloadsTotalFor?.(entry.name) ?? null,
+        downloadsTotal:
+          entry.downloadsTotal ??
+          deps.downloadsTotalFor?.(entry.name) ??
+          (scoped === '' ? undefined : deps.downloadsTotalFor?.(scoped)) ??
+          null,
         // Badges and the install action need the catalogue's view of the same package.
         level: facts?.level ?? null,
         levelLabel: facts?.levelLabel ?? '',
@@ -655,3 +759,44 @@ function readTextBody(request, limit) {
   })
 }
 
+/**
+ * The catalogue record behind any of the names a caller may hold.
+ *
+ * The panel links by id, a share manifest and the leaderboard name npm packages, and the
+ * install spec is built from the published alias. All three reach the same record, so one
+ * lookup answers for the three instead of a click falling through on a name it did not try.
+ *
+ * @param {any} index - the built index.
+ * @param {string} key - an id, an npm package name, or a published alias.
+ * @returns {any | null} the record, or null.
+ */
+function catalogueEntryOf(index, key) {
+  const exact = index.byId.get(key)
+  if (exact !== undefined) return exact
+  const folded = key.trim().toLowerCase()
+  return index.byPackage.get(folded) ?? index.byAlias?.get(folded) ?? null
+}
+
+/**
+ * The leaderboard row behind a name, shaped like a catalogue entry.
+ *
+ * The board is the fallback source, never the answer the catalogue could have given, so a
+ * board that is missing, empty or unreachable leaves the caller with the 404 it would have
+ * had anyway instead of turning one missing page into a server error.
+ *
+ * @param {any} deps - host dependencies.
+ * @param {string} name - the plugin name to look up.
+ * @returns {Promise<any | null>} the projection, or null.
+ */
+async function rankEntryOf(deps, name) {
+  if (typeof deps.rank?.ensure !== 'function' || typeof deps.findRankEntry !== 'function') return null
+  try {
+    const document = await deps.rank.ensure()
+    if (document === null) return null
+    const found = deps.findRankEntry(document, name)
+    return found === null ? null : rankEntryAsCatalogueEntry(found)
+  } catch (error) {
+    if (error instanceof RankError) return null
+    throw error
+  }
+}

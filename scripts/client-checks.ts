@@ -5,6 +5,9 @@
 
 import assert from 'node:assert/strict'
 
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
 import { KINDS, RISKS, SORTS, orderDomains, type DshRecord, type MarketEntry } from '../src/api/types'
 import {
   activeFilterCount,
@@ -12,26 +15,29 @@ import {
   defaultQuery,
   encodeHash,
   isWorkbench,
+  levelsDefaultFor,
   sameListing,
+  searchLevelPatch,
+  SEARCH_LEVELS,
   toSearchParams,
 } from '../src/api/query-state'
 import { findBundleForSpec, installStateOf, isLinked, linkedTarget, type BundleInfo } from '../src/api/installation'
 import { describeResult, isInstallableSpec } from '../src/plugin/dialogs'
 import { createController, unwrap } from '../src/plugin/controller'
-import { formatTestedAt, levelCell, levelCellHint, overallVerdict, pluginVersionOf, securityVerdict, verificationOutcome, verificationResultText, versionOf } from '../src/plugin/detail'
+import { detailUpdatedAt, formatTestedAt, levelCell, levelCellHint, overallVerdict, pluginVersionOf, securityVerdict, verificationOutcome, verificationResultText, versionOf } from '../src/plugin/detail'
 import { appendChunk } from '../src/plugin/install-progress'
 import { columnsFor } from '../src/plugin/measured'
 import { boardsAfter, orderRankEntries } from '../src/plugin/rank-data'
 import { FEATURED_SIZE } from '../src/plugin/featured'
-import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh } from '../src/plugin/data'
+import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh, knownUpdatedAt, rememberUpdatedAt } from '../src/plugin/data'
 import { DEFAULT_SETTINGS, loadSettings } from '../src/plugin/settings'
 import { THEME_STORAGE_KEY, getThemeMode, nextThemeMode, setThemeMode, subscribeThemeMode, themeModeKey } from '../src/plugin/theme'
 import { getLang, setLang, subscribeLang } from '../src/i18n'
 import { reportInstall } from '../src/api/report'
-import { DATA_LICENSE_ATTRIBUTION, DATA_LICENSE_NAME, DATA_LICENSE_SPDX, DATA_LICENSE_URL, NPMMIRROR_REGISTRY, REPORT_API_PREFIX } from '../constants.js'
+import { DATA_LICENSE_ATTRIBUTION, DATA_LICENSE_NAME, DATA_LICENSE_SPDX, DATA_LICENSE_URL, MARKET_WEBSITE, NPMMIRROR_REGISTRY, PUBLISH_URL, REPORT_API_PREFIX } from '../constants.js'
 import { licenceIdOf, licenceNameOf, licenceUrlOf } from '../src/plugin/links'
 import { isOfficialBundle } from '../src/api/installation'
-import { ownerOfBundle } from '../src/plugin/installed'
+import { ownerOfBundle, ownerOfInstalledBundle, ownerOfName, ownerOfNpmScope, ownerOfPackage, sourceKey } from '../src/plugin/installed'
 import { ownerOfRank } from '../src/plugin/rank-view'
 import { orderBoards } from '../src/plugin/rank-data'
 import {
@@ -41,21 +47,25 @@ import {
   patchInstallRun,
   startInstallRun,
 } from '../src/plugin/install-runs'
-import { withDshUtm } from '../src/plugin/links'
+import { dshPageHref, localizedDshUrl, withDshUtm } from '../src/plugin/links'
 import { titleFromSpec } from '../src/plugin/spec-title'
 import { shouldLoad } from '../src/plugin/infinite'
-import { blurbOf, sentencesOf } from '../src/plugin/blurb'
+import { blurbOf, descriptionLanguages, sentencesOf } from '../src/plugin/blurb'
 import { AiSummaryTag, HealthBadge, LevelBadge, PluginCard, RiskBadge } from '../src/plugin/badges'
 import { EditorialTag } from '../src/plugin/badges'
-import { FeatureHero, FeatureSpot, MarketCard, VerifiedBadge } from '../src/plugin/market-ui'
+import { FeatureHero, FeatureSpot, MarketCard, MarketTopBar, SORT_CHOICES, UpdateReminder, UpdatesView, VerifiedBadge, updatedOnLabel } from '../src/plugin/market-ui'
+import { offeredUpdates } from '../src/plugin/updates'
+import type { UpdateCheck } from '../src/plugin/updates'
 import { editorialReasonOf } from '../src/plugin/blurb'
 import { VersionTag } from '../src/plugin/badges'
 import { installedVersionOf, resolvePluginVersion, testedVersionOf, versionInSpec } from '../src/plugin/plugin-version'
 import { bootReleaseVersion } from '../src/plugin/runtime'
 import { compareVersions, levelNumberOf, newestFirst, scopeOf, standingOf } from '../src/plugin/version-scope'
 import { isEcosystem } from '../src/plugin/market-ui'
-import { packageNameOfEntry } from '../src/plugin/package-name'
-import { DEFAULT_LANG, categoryLabel, compact, getLang, healthLabel, kindLabel, levelDetail, levelLabel, primaryCategory, resolveLang, riskLabel, setLang, t, formatRelative } from '../src/i18n'
+import { displayNameOfEntry, packageNameOfEntry } from '../src/plugin/package-name'
+import { DEFAULT_LANG, categoryLabel, compact, formatDate, getLang, healthLabel, kindLabel, levelDetail, levelLabel, primaryCategory, resolveLang, riskLabel, setLang, t, formatRelative } from '../src/i18n'
+import { cloudChecks } from './client-checks-cloud'
+import { shareChecks } from './client-checks-share'
 
 let passed = 0
 let failed = 0
@@ -70,6 +80,25 @@ let failed = 0
 function test(name: string, body: () => void): void {
   try {
     body()
+    passed += 1
+    console.log(`  ok   ${name}`)
+  } catch (error) {
+    failed += 1
+    console.log(`  FAIL ${name}`)
+    console.log(`       ${error instanceof Error ? error.message : String(error)}`)
+  }
+}
+
+/**
+ * Run one async named check, awaited so failures are counted before the summary.
+ *
+ * @param name - check name.
+ * @param body - awaited assertions.
+ * @returns nothing.
+ */
+async function asyncTest(name: string, body: () => Promise<void>): Promise<void> {
+  try {
+    await body()
     passed += 1
     console.log(`  ok   ${name}`)
   } catch (error) {
@@ -240,6 +269,55 @@ test('a query with text asks for relevance', () => {
 test('an explicit order survives a search', () => {
   const state = { ...defaultQuery(), q: 'x', sort: 'stars', sortExplicit: true }
   assert.equal(toSearchParams(state, 50).sort, 'stars', 'the user choice must win')
+})
+
+console.log('verification rungs follow the mode')
+test('browsing starts at the run-tested rung only', () => {
+  assert.deepEqual(defaultQuery().levels, [5])
+  assert.equal(defaultQuery().levelsExplicit, false)
+  assert.deepEqual(levelsDefaultFor(''), [5])
+  assert.deepEqual(levelsDefaultFor('   '), [5], 'blank text is still browsing')
+})
+
+test('a search starts at L3 and up', () => {
+  // 2026-12-21: an L4 entry (dsh-cheso-design) could not be found by name, because the
+  // browse default hid every rung below L5. A lookup must not depend on a run record.
+  assert.deepEqual(SEARCH_LEVELS, [3, 4, 5])
+  assert.deepEqual(levelsDefaultFor('cheso'), SEARCH_LEVELS)
+})
+
+test('typing widens the rungs and clearing narrows them back', () => {
+  const browse = defaultQuery()
+  assert.deepEqual(searchLevelPatch(browse, 'cheso'), { levels: [3, 4, 5] })
+  const searching = { ...browse, q: 'cheso', levels: [...SEARCH_LEVELS] }
+  assert.deepEqual(searchLevelPatch(searching, ''), { levels: [5] })
+  assert.deepEqual(searchLevelPatch(searching, 'cheso'), {}, 'an unchanged default is no patch')
+})
+
+test('an explicit rung choice survives a search', () => {
+  const narrowed = { ...defaultQuery(), q: 'cheso', levels: [5], levelsExplicit: true }
+  assert.deepEqual(searchLevelPatch(narrowed, 'cheso2'), {}, 'the reader choice must win')
+  assert.equal(activeFilterCount(narrowed), 1, 'and it still counts as a filter')
+})
+
+test('the search rung default is not a filter', () => {
+  const searching = { ...defaultQuery(), q: 'cheso', levels: [...SEARCH_LEVELS] }
+  assert.equal(activeFilterCount(searching), 0)
+  assert.equal(toSearchParams(searching, 50).level, '3,4,5')
+})
+
+test('a plain search link stays short and restores the search rungs', () => {
+  const hash = encodeHash({ ...defaultQuery(), q: 'cheso', levels: [...SEARCH_LEVELS] })
+  assert.equal(hash.includes('level='), false)
+  assert.deepEqual(decodeHash(hash).state.levels, [3, 4, 5])
+})
+
+test('a chosen rung is written to the link', () => {
+  const hash = encodeHash({ ...defaultQuery(), q: 'cheso', levels: [5], levelsExplicit: true })
+  assert.ok(hash.includes('level=5'))
+  const decoded = decodeHash(hash).state
+  assert.deepEqual(decoded.levels, [5])
+  assert.equal(decoded.levelsExplicit, true)
 })
 
 test('an explicit order round trips through the hash', () => {
@@ -1355,6 +1433,87 @@ test('an entry resolves to the package name a dependency records', () => {
   )
 })
 
+console.log('display name')
+test('an npm entry keeps the name the feed publishes', () => {
+  // 6,877 of the 9,404 npm entries disagree with their feed name; only the ids listed in
+  // `NPM_NAME_ENTRIES` switch to their package, so `modlens` stays `modlens`.
+  const entry = {
+    id: 'modlens',
+    name: 'modlens',
+    alias: 'modlens',
+    displayName: 'modlens',
+    installSpec: '@liustack/modlens@0.6.2',
+  } as MarketEntry
+  assert.equal(displayNameOfEntry(entry), 'modlens')
+})
+
+test('dsh-cheso-design shows the npm package it installs from', () => {
+  // The one exception: the repository is scoped, the package is not, and a reader has to
+  // see the name the install command and `listBundles()` will report.
+  const entry = {
+    id: 'dsh-cheso-design',
+    name: '@cheso-ai-platform/dsh-cheso-design',
+    alias: '@cheso-ai-platform/dsh-cheso-design',
+    displayName: '@cheso-ai-platform/dsh-cheso-design',
+    installSpec: 'dsh-cheso-design',
+  } as MarketEntry
+  assert.equal(displayNameOfEntry(entry), 'dsh-cheso-design')
+})
+
+test('a repository-only entry keeps the name the feed publishes', () => {
+  const entry = { name: '@liustack/modlens', alias: '@liustack/modlens', displayName: '', installSpec: 'github:o/r' } as MarketEntry
+  assert.equal(displayNameOfEntry(entry), '@liustack/modlens')
+})
+
+test('a renamed entry keeps the name its health block resolved', () => {
+  const entry = { name: 'old-repo', alias: 'old-repo', displayName: 'new-repo', installSpec: null } as MarketEntry
+  assert.equal(displayNameOfEntry(entry), 'new-repo')
+})
+
+test('a leaderboard row keeps the title dsh.so wrote for it', () => {
+  // The boards name packages while showing hand-written names, so `dsh-market` must not
+  // read `dshmarket` one click later.
+  const entry = {
+    rankOnly: true,
+    name: 'dshmarket',
+    alias: 'dshmarket',
+    displayName: 'dsh-market',
+    installSpec: 'dshmarket@1.0.0',
+  } as MarketEntry
+  assert.equal(displayNameOfEntry(entry), 'dsh-market')
+})
+
+test('an entry with no name at all falls back to its alias', () => {
+  const entry = { name: '', alias: '@a/b', displayName: '', installSpec: null } as MarketEntry
+  assert.equal(displayNameOfEntry(entry), '@a/b')
+})
+
+test('the card names the package a reader will install', () => {
+  const entry = {
+    id: 'dsh-cheso-design', alias: '@cheso-ai-platform/dsh-cheso-design',
+    name: '@cheso-ai-platform/dsh-cheso-design', installSpec: 'dsh-cheso-design',
+    description: 'd', summary: null, stars: 97, topics: [], install: null, installProfile: null,
+    kind: 'plugin', source: null, download: null, url: '', level: 4, levelRank: 4,
+    levelLabel: 'L4 · Install tested', securityStatus: 'audited', riskLevel: 'low',
+    riskRank: 0, healthStatus: 'ok', renamedTo: null, avatarOwner: null,
+  } as unknown as MarketEntry
+  const html = renderToStaticMarkup(
+    MarketCard({
+      entry,
+      state: { status: 'not-installed' } as never,
+      latest: null,
+      favorite: false,
+      onOpen: () => {},
+      onToggleFavorite: () => {},
+      onInstall: () => {},
+      onUpdate: () => {},
+      runtimeVersion: null,
+    }),
+  )
+  assert.ok(html.includes('>dsh-cheso-design<'), 'the card title is the package name')
+  assert.ok(!html.includes('>@cheso-ai-platform/dsh-cheso-design<'), 'the scoped repository id is not the title')
+})
+
 console.log('ecosystem markers')
 test('ecosystem entries are recognised from kind or label', () => {
   assert.equal(isEcosystem({ kind: 'ecosystem-plugin', levelLabel: 'L4 · Ecosystem plugin' }), true)
@@ -1482,6 +1641,33 @@ test('a floating spec says so instead of pretending to have a number', () => {
   const commit = versionInSpec('github:owner/repo#b8c029b85503e5de')
   assert.equal(commit?.kind, 'floating')
   assert.equal(commit?.ref, 'b8c029b85503e5de')
+})
+
+test('a range names a set of versions, so it is not a pin', () => {
+  // Rendering `^1.0.0` as v1.0.0 claims a pin the publisher never made: the copy on
+  // disk can be any member of the range, and the panel must not pretend otherwise.
+  for (const spec of ['pkg@^1.0.0', 'pkg@~1.2.3', 'pkg@>=2.0.0', 'pkg@1.0.0 || 2.0.0', 'pkg@>=1.0.0 <2.0.0', 'pkg@1.0.0 - 2.0.0', 'pkg@1.x']) {
+    assert.equal(versionInSpec(spec)?.kind, 'floating', spec)
+    assert.equal(versionInSpec(spec)?.value, null, spec)
+  }
+  // The boundary: an exact version is still a pin.
+  assert.deepEqual(versionInSpec('pkg@1.0.0'), { kind: 'pinned', value: '1.0.0', ref: null })
+})
+
+console.log('installed rows')
+test('a linked bundle reads as a local link, not a local directory', () => {
+  // `link:` is a live directory: saying 「本地目录」 hides that a rebuild there is what
+  // the running copy is, which is the one thing a linked row has to convey.
+  assert.equal(sourceKey(bundle({ source: 'link:C:/work/plugin' })), 'localLink')
+  assert.equal(sourceKey(bundle({ availability: 'installation', source: 'link:C:/work/plugin' })), 'localLink')
+  assert.equal(sourceKey(bundle({ source: 'file:./pkg.tgz' })), 'sourceLocal')
+  assert.equal(sourceKey(bundle({ source: 'github:owner/repo' })), 'sourceGit')
+  assert.equal(sourceKey(bundle({ source: 'pkg@1.0.0' })), 'sourceRegistry')
+})
+
+test('the sort control offers every order the Host implements', () => {
+  assert.deepEqual([...SORT_CHOICES.map((choice) => choice.id)].sort(), [...SORTS].sort())
+  assert.equal(SORT_CHOICES.find((choice) => choice.id === 'risk')?.key, 'riskSort')
 })
 
 test('a local path or link names no version at all', () => {
@@ -1651,13 +1837,101 @@ test('the strip shows the editors reason and labels it, not as an AI summary', (
   const gridText = JSON.stringify(grid)
   assert.ok(!gridText.includes(t('editorialTag')), 'a grid card must not carry the editorial label')
 
-  // No editorial line: the old path is unchanged, AI label and summary.
+  // No editorial line: the hero falls back to blurbOf, which keeps the author's
+  // own copy when the reader can read it and never labels readable words as AI.
   const fallback = findByClass(FeatureHero({ entry: entryOf(null), ...props }), 'dsm-hero-desc')
   const fallbackChildren = fallback?.props.children as unknown[]
-  assert.equal((fallbackChildren[0] as { type?: unknown }).type, AiSummaryTag)
-  assert.equal(fallbackChildren[1], 'AI 摘要')
+  assert.equal(fallbackChildren[0], false, 'readable author copy must not carry the AI label')
+  assert.equal(fallbackChildren[1], '作者原文')
+
+  // The summary still fills in a language the author skipped, and keeps its label there.
+  const englishOnly = Object.assign(entryOf(null), {
+    description: 'Paste an image and it reads the text in it for you.',
+  })
+  const translated = findByClass(FeatureHero({ entry: englishOnly, ...props }), 'dsm-hero-desc')
+  const translatedChildren = translated?.props.children as unknown[]
+  assert.equal((translatedChildren[0] as { type?: unknown }).type, AiSummaryTag)
+  assert.equal(translatedChildren[1], 'AI 摘要')
   assert.equal(editorialReasonOf({ editorial: null }), '')
   assert.equal(editorialReasonOf({ editorial: { rank: 1, reason: '  ' } }), '')
+})
+
+test('a card dates itself from the source commit, and shows nothing when it cannot', () => {
+  setLang('zh')
+
+  /** Depth-first search for the element carrying one class name. */
+  const findByClass = (node: unknown, name: string): { props: Record<string, any> } | null => {
+    if (node === null || typeof node !== 'object') return null
+    const element = node as { props?: Record<string, any> }
+    const className = element.props?.className
+    if (typeof className === 'string' && className.split(' ').includes(name)) return element as { props: Record<string, any> }
+    const children = element.props?.children
+    for (const child of Array.isArray(children) ? children : [children]) {
+      const hit = findByClass(child, name)
+      if (hit !== null) return hit
+    }
+    return null
+  }
+
+  const iso = '2026-12-17T08:00:00.000Z'
+  const label = t('updatedOn', { date: formatDate(iso) })
+  assert.equal(updatedOnLabel(iso), label)
+  assert.equal(updatedOnLabel(null), '')
+  assert.equal(updatedOnLabel(undefined), '')
+  assert.equal(updatedOnLabel('not a date'), '', 'an unreadable date is not a stamp')
+
+  const entry = ({
+    id: 'modlens', alias: '@liustack/modlens', name: 'modlens', description: '作者原文', stars: 1,
+    topics: [], install: null, installProfile: null, installSpec: '@liustack/modlens', kind: 'plugin',
+    source: null, download: null, url: '', level: 5, levelRank: 5, levelLabel: 'L5 · Run tested',
+    securityStatus: 'audited', riskLevel: 'low', riskRank: 0, healthStatus: 'ok', renamedTo: null,
+    avatarOwner: 'liustack', summary: { text: 'AI 摘要' }, editorial: null,
+  }) as unknown as MarketEntry
+  const props = {
+    state: { status: 'not-installed' } as never,
+    latest: null,
+    onOpen: () => {},
+    onInstall: () => {},
+    onUpdate: () => {},
+  }
+  const gridProps = { ...props, favorite: false, onToggleFavorite: () => {}, runtimeVersion: null }
+
+  // The stamp is its own component, so what a card can be checked for here is the date it hands over.
+  const card = findByClass(MarketCard({ entry, ...gridProps, updatedAt: iso }), 'dsm-card-updated')
+  assert.ok(card !== null, 'a card with a date must show it')
+  assert.equal(card.props.updatedAt, iso)
+  // The stamp hides itself when it has nothing to say, so an absent date reads as undefined.
+  assert.equal(findByClass(MarketCard({ entry, ...gridProps }), 'dsm-card-updated')?.props.updatedAt, undefined, 'no date, no stamp')
+
+  const hero = findByClass(FeatureHero({ entry, ...props, updatedAt: iso }), 'dsm-hero-updated')
+  assert.equal(hero?.props.updatedAt, iso)
+  assert.equal(findByClass(FeatureHero({ entry, ...props }), 'dsm-hero-updated')?.props.updatedAt, undefined)
+
+  const spot = findByClass(FeatureSpot({ entry, runtimeVersion: null, ...props, updatedAt: iso }), 'dsm-spot-updated')
+  assert.equal(spot?.props.updatedAt, iso)
+  assert.equal(findByClass(FeatureSpot({ entry, runtimeVersion: null, ...props }), 'dsm-spot-updated')?.props.updatedAt, undefined)
+})
+
+test('the detail page and the cards read one date', () => {
+  const iso = '2026-12-17T08:00:00.000Z'
+  const older = '2026-09-18T00:00:00.000Z'
+  // The commit date describes the code; the registry date only describes when we indexed it.
+  assert.equal(detailUpdatedAt({ health: { lastCommitAt: iso }, registry: { updatedAt: older } } as never), iso)
+  assert.equal(detailUpdatedAt({ registry: { updatedAt: older } } as never, null), null)
+  assert.equal(detailUpdatedAt(null, iso), iso, 'a card date carries the page while it loads')
+  assert.equal(detailUpdatedAt({ health: { lastCommitAt: 'garbage' } } as never, null), null)
+})
+
+test('a date is asked for once, then remembered by the next view', () => {
+  const alias = '@checks/remembered-date'
+  const other = '@checks/other-date'
+  const iso = '2026-12-17T08:00:00.000Z'
+
+  assert.deepEqual(knownUpdatedAt([alias, other]), {}, 'nothing is known before the Host answers')
+  rememberUpdatedAt({ [alias]: iso })
+  assert.deepEqual(knownUpdatedAt([alias, other]), { [alias]: iso }, 'only the answered alias is known')
+  rememberUpdatedAt({ [alias]: '2026-12-18T08:00:00.000Z' })
+  assert.equal(knownUpdatedAt([alias])[alias], '2026-12-18T08:00:00.000Z', 'a newer answer replaces the older one')
 })
 
 console.log('version scope')
@@ -1825,6 +2099,31 @@ test('an unknown risk waits instead of claiming safe', () => {
   )
 })
 
+ test('a leaderboard-only row does not claim a verification it never had', () => {
+   // The board publishes risk labels but no release record and no rung, so the page must say
+   // where it read the row instead of reporting a missing level as a failed check.
+   setLang('zh')
+   const row = {
+     riskLevel: 'low' as const,
+     level: 0,
+     levelLabel: '',
+     healthStatus: 'ok' as const,
+     rankOnly: true,
+   }
+   const verdict = overallVerdict(row)
+   assert.equal(verdict.tone, 'info')
+   assert.equal(verdict.title, t('verdictRankOnly'))
+   assert.ok(verdict.detail !== undefined, 'the page must say where the facts came from')
+ 
+   const cell = levelCell(row, standingOf(0, [], null))
+   assert.deepEqual(cell, { level: 0, label: t('levelNotInIndex'), tone: 'plain' })
+   assert.equal(levelCellHint(row, standingOf(0, [], null), null), undefined)
+ 
+   // Risk still decides first: a high-risk row is not made excusable by its source.
+   assert.equal(overallVerdict({ ...row, riskLevel: 'high' }).tone, 'danger')
+   assert.equal(overallVerdict({ ...row, riskLevel: 'unknown' }).tone, 'pending')
+ })
+ 
 test('a pass on another release stays installable, without a scare', () => {
   // Just after a DSH upgrade this is the *normal* state: the plugin has never failed, it
   // simply has not been run on the new release. Warning copy here would deter installs.
@@ -2093,6 +2392,41 @@ test('bundle avatars use the GitHub owner and fall back to the scope', () => {
   assert.equal(ownerOfBundle({ name: 'dsh-pocket', source: '' }), null)
 })
 
+test('an installed row borrows the catalogue owner when its own source names none', () => {
+  const avatars = new Map([['dsh-ego-browser', 'omdsh-dev']])
+  // A registry install carries no repository, so the catalogue answers for the package.
+  assert.equal(ownerOfInstalledBundle({ name: 'dsh-ego-browser', source: '' }, avatars), 'omdsh-dev')
+  // The install source still wins: a fork must show the fork, not the indexed upstream.
+  assert.equal(
+    ownerOfInstalledBundle({ name: 'dsh-ego-browser', source: 'github:someone/fork' }, avatars),
+    'someone',
+  )
+  // Nothing on either side keeps the initial tile.
+  assert.equal(ownerOfInstalledBundle({ name: 'dsh-pocket', source: '' }, avatars), null)
+  assert.equal(ownerOfInstalledBundle({ name: 'dsh-ego-browser', source: '' }), null)
+})
+
+test('a package name resolves its publisher regardless of case', () => {
+  const avatars = new Map([['dsh-ego-browser', 'omdsh-dev']])
+  // The installed rows and the update rows share this lookup; npm names are matched
+  // case-insensitively because the Host answers by lowercase name.
+  assert.equal(ownerOfPackage('DSH-Ego-Browser', avatars), 'omdsh-dev')
+  assert.equal(ownerOfPackage('dsh-image-gen', avatars), null)
+  assert.equal(ownerOfPackage('dsh-image-gen'), null)
+})
+
+test('an update row reads a scoped name as its publisher', () => {
+  // An update row has no install source, so the scope is its only own hint: the same
+  // package shown as installed already gets that owner from ownerOfBundle, and the two
+  // must not disagree about the same row.
+  assert.equal(ownerOfNpmScope('@furongjun1999/dsh-memory'), 'furongjun1999')
+  assert.equal(ownerOfNpmScope('dsh-pocket'), null)
+  assert.equal(ownerOfName('@furongjun1999/dsh-memory'), 'furongjun1999')
+  // The map answers for an unscoped name, and an empty answer keeps the tile.
+  assert.equal(ownerOfName('dsh-pocket', new Map([['dsh-pocket', 'shaobeichen']])), 'shaobeichen')
+  assert.equal(ownerOfName('dsh-pocket'), null)
+})
+
 test('every finished attempt posts one fire-and-forget report', async () => {
   const original = globalThis.fetch
   const calls: Array<{ url: string; init?: RequestInit }> = []
@@ -2147,12 +2481,81 @@ test('a failed report request stays silent', async () => {
 })
 
 console.log('summary copy')
-test('the AI summary is the copy when the feed publishes one', () => {
+test("the author's own words win when they are written in the reader's language", () => {
   const entry = {
-    description: 'Author text',
+    description: '把图片粘进来就能读，读完还能直接复制。',
     summary: { text: 'AI 摘要', kind: 'ai', fresh: true },
   } as never
-  assert.deepEqual(blurbOf(entry), { text: 'AI 摘要', ai: true })
+  // A translation is a convenience, never a replacement for readable copy.
+  assert.deepEqual(blurbOf(entry, 'zh'), { text: '把图片粘进来就能读，读完还能直接复制。', ai: false })
+})
+
+test('the summary fills in a language the author did not write', () => {
+  const english = {
+    description: 'Paste an image and it reads the text in it for you.',
+    summary: { text: 'AI 摘要', kind: 'ai', fresh: true },
+  } as never
+  // A Chinese reader of an English-only description gets the Chinese summary.
+  assert.deepEqual(blurbOf(english, 'zh'), { text: 'AI 摘要', ai: true })
+
+  const chinese = {
+    description: '把图片粘进来就能读，读完还能直接复制。',
+    summary: { text: 'An AI summary written in English.', kind: 'ai', fresh: true },
+  } as never
+  assert.deepEqual(blurbOf(chinese, 'en'), { text: 'An AI summary written in English.', ai: true })
+})
+
+test('a description that already carries both languages is never replaced', () => {
+  const bilingual = {
+    description: 'Paste an image and it reads it. 把图片粘进来就能读。',
+    summary: { text: 'AI 摘要', kind: 'ai', fresh: true },
+  } as never
+  assert.deepEqual(blurbOf(bilingual, 'zh'), {
+    text: 'Paste an image and it reads it. 把图片粘进来就能读。',
+    ai: false,
+  })
+  assert.deepEqual(blurbOf(bilingual, 'en'), {
+    text: 'Paste an image and it reads it. 把图片粘进来就能读。',
+    ai: false,
+  })
+})
+
+test('the reader language decides, and defaults to the active one', () => {
+  const entry = {
+    description: 'Paste an image and it reads the text in it for you.',
+    summary: { text: 'AI 摘要', kind: 'ai', fresh: true },
+  } as never
+  const previous = getLang()
+  try {
+    setLang('zh')
+    assert.deepEqual(blurbOf(entry), { text: 'AI 摘要', ai: true })
+    setLang('en')
+    assert.deepEqual(blurbOf(entry), {
+      text: 'Paste an image and it reads the text in it for you.',
+      ai: false,
+    })
+  } finally {
+    setLang(previous)
+  }
+})
+
+test('a description language is read from the text, not from the summary', () => {
+  // Chinese copy that only quotes English technical terms is still Chinese-only.
+  assert.deepEqual(descriptionLanguages('把 PNG 粘进来，读取 EXIF 与 OCR 文本。'), {
+    zh: true,
+    en: false,
+  })
+  assert.deepEqual(descriptionLanguages('Paste an image and it reads the text in it.'), {
+    zh: false,
+    en: true,
+  })
+  assert.deepEqual(descriptionLanguages('Short'), { zh: false, en: true })
+  assert.deepEqual(descriptionLanguages(''), { zh: false, en: false })
+  // A GitHub link is language-neutral and must not make Chinese copy look bilingual.
+  assert.deepEqual(descriptionLanguages('本地图片转文字，见 https://github.com/foo/bar-baz 的说明。'), {
+    zh: true,
+    en: false,
+  })
 })
 
 test('the author description answers when there is no summary', () => {
@@ -2170,6 +2573,7 @@ test('the author description answers when there is no summary', () => {
 
 test('a missing description stays empty instead of becoming undefined', () => {
   assert.deepEqual(blurbOf({} as never), { text: '', ai: false })
+  assert.deepEqual(blurbOf({ description: '   ' } as never), { text: '', ai: false })
 })
 
 test('sentences keep their terminator and drop fragments', () => {
@@ -2325,6 +2729,63 @@ test('other hosts are left alone', () => {
   assert.equal(withDshUtm('not a url'), 'not a url')
 })
 
+console.log('links in the interface language')
+test('a Chinese interface opens the Chinese dsh.so page', () => {
+  assert.equal(
+    localizedDshUrl('https://www.dsh.so/artifact/foo/', 'zh'),
+    'https://www.dsh.so/zh/artifact/foo/',
+  )
+  assert.equal(
+    localizedDshUrl('https://www.dsh.so/artifact/foo/', 'en'),
+    'https://www.dsh.so/artifact/foo/',
+  )
+})
+
+test('the Chinese prefix is neither doubled nor left in the English tree', () => {
+  assert.equal(
+    localizedDshUrl('https://www.dsh.so/zh/artifact/foo/', 'zh'),
+    'https://www.dsh.so/zh/artifact/foo/',
+  )
+  assert.equal(
+    localizedDshUrl('https://www.dsh.so/zh/artifact/foo/', 'en'),
+    'https://www.dsh.so/artifact/foo/',
+  )
+  assert.equal(localizedDshUrl('https://www.dsh.so/', 'zh'), 'https://www.dsh.so/zh/')
+  assert.equal(localizedDshUrl('https://www.dsh.so/zh/', 'en'), 'https://www.dsh.so/')
+})
+
+test('query and hash survive the language move', () => {
+  assert.equal(
+    localizedDshUrl('https://www.dsh.so/artifact/foo/?tab=readme#top', 'zh'),
+    'https://www.dsh.so/zh/artifact/foo/?tab=readme#top',
+  )
+})
+
+test('only dsh.so links are moved', () => {
+  assert.equal(localizedDshUrl('https://github.com/owner/repo', 'zh'), 'https://github.com/owner/repo')
+  assert.equal(localizedDshUrl('not a url', 'zh'), 'not a url')
+})
+
+test('the page link carries both the language and the attribution', () => {
+  assert.equal(
+    withDshUtm(localizedDshUrl('https://www.dsh.so/artifact/foo/', 'zh')),
+    'https://www.dsh.so/zh/artifact/foo/?utm_source=xingcha-lab@dsh-market-next',
+  )
+})
+
+test('the publish and website links follow the same rule', () => {
+  assert.equal(
+    dshPageHref(PUBLISH_URL, 'zh'),
+    'https://www.dsh.so/zh/submit?utm_source=xingcha-lab@dsh-market-next',
+  )
+  assert.equal(
+    dshPageHref(PUBLISH_URL, 'en'),
+    'https://www.dsh.so/submit?utm_source=xingcha-lab@dsh-market-next',
+  )
+  assert.equal(dshPageHref(MARKET_WEBSITE, 'zh'), 'https://dsh.so/zh/?utm_source=xingcha-lab@dsh-market-next')
+  assert.equal(dshPageHref(MARKET_WEBSITE, 'en'), 'https://dsh.so/?utm_source=xingcha-lab@dsh-market-next')
+})
+
 console.log('featured columns')
 test('the strip fits as many cards as the width allows', () => {
   // 268px cards with 12px gaps: two fit at 548, three at 828, four at 1108.
@@ -2446,6 +2907,141 @@ test('the fallback credit is the one the publisher asks for', () => {
   setLang('zh')
   assert.equal(DATA_LICENSE_ATTRIBUTION, 'dsh.so — DSH Plugin Registry (https://www.dsh.so)')
 })
+
+test('the header reminder names the version it would install', () => {
+  /** Depth-first search for the element carrying one class name. */
+  const findByClass = (node: unknown, name: string): { props: Record<string, any> } | null => {
+    if (node === null || typeof node !== 'object') return null
+    const element = node as { props?: Record<string, any> }
+    const className = element.props?.className
+    if (typeof className === 'string' && className.split(' ').includes(name)) return element as { props: Record<string, any> }
+    const children = element.props?.children
+    for (const child of Array.isArray(children) ? children : [children]) {
+      const hit = findByClass(child, name)
+      if (hit !== null) return hit
+    }
+    return null
+  }
+  const textOf = (node: unknown): string => {
+    if (typeof node === 'string' || typeof node === 'number') return String(node)
+    if (node === null || typeof node !== 'object') return ''
+    const children = (node as { props?: { children?: unknown } }).props?.children
+    return Array.isArray(children) ? children.map(textOf).join('') : textOf(children)
+  }
+
+  setLang('zh')
+  let asked = 0
+  const pill = findByClass(UpdateReminder({ version: '0.2.2', onUpdate: () => { asked += 1 } }), 'dsm-update-alert')
+  assert.ok(pill !== null, 'a version that differs from the installed one is worth a pill')
+  // The title is the sentence the button says out loud, and it has to carry the version.
+  assert.equal(pill.props.title, '插件市场有新版本 v0.2.2，点击更新')
+  assert.equal(pill.props['aria-label'], pill.props.title)
+  // Both halves are visible: the promise, and the version it would install.
+  assert.equal(textOf(findByClass(pill, 'dsm-update-alert-label')), '有新版本')
+  assert.equal(textOf(findByClass(pill, 'dsm-update-alert-version')), 'v0.2.2')
+  ;(pill.props.onClick as () => void)()
+  assert.equal(asked, 1, 'the click opens the confirmation instead of updating on its own')
+
+  // An unchecked panel makes no claim: no version, no reminder.
+  assert.equal(UpdateReminder({ version: null, onUpdate: () => {} }), null)
+
+  setLang('en')
+  const english = findByClass(UpdateReminder({ version: '0.2.2', onUpdate: () => {} }), 'dsm-update-alert')
+  assert.equal(english?.props.title, 'A newer plugin market is available: v0.2.2 — click to update')
+  setLang('zh')
+})
+
+test('a published version equal to the installed one is not an update', () => {
+  // The Host's listing already drops everything but strictly newer releases; this filter
+  // states the panel's own promise instead of trusting it, so naming the running version
+  // could never turn the reminder and the rail count into decoration.
+  const row = (installed: string, latest: string | null) => ({ name: 'dsh-market-next', installed, latest, registry: null, failure: null })
+  assert.deepEqual(offeredUpdates([row('0.2.1', '0.2.1')]), [], 'the installed version is not news')
+  assert.deepEqual(offeredUpdates([row('0.2.1', null)]), [], 'a registry that cannot answer teaches nothing')
+  assert.deepEqual(
+    offeredUpdates([row('0.2.1', '0.2.2'), row('0.2.1', '0.2.1'), row('1.0.0', '1.1.0')]).map((item) => item.name),
+    ['dsh-market-next', 'dsh-market-next'],
+    'the rows that really differ are kept, and the rest are dropped',
+  )
+})
+
+
+test('an update row shows the publisher avatar its package name resolves to', () => {
+  // The update rows used to render a bare initial tile: unlike a card they have no
+  // catalogue entry behind them, so the owner map is the only way in. Render the real
+  // view and read the markup instead of trusting the tree by eye.
+  setLang('zh')
+  const row = (name: string): UpdateCheck => ({ name, installed: '0.2.0', latest: '0.3.0', registry: null, failure: null })
+  const html = (
+    avatars?: ReadonlyMap<string, string>,
+    items: UpdateCheck[] = [row('dsh-ego-browser'), row('dsh-image-gen')],
+  ): string =>
+    renderToStaticMarkup(
+      createElement(UpdatesView, {
+        items,
+        avatars,
+        checking: false,
+        checked: true,
+        error: null,
+        onCheck: () => {},
+        onUpdate: () => {},
+        working: null,
+      }),
+    )
+
+  const known = html(new Map([['dsh-ego-browser', 'omdsh-dev']]))
+  assert.ok(known.includes('https://github.com/omdsh-dev.png'), 'a known publisher is drawn from GitHub')
+  assert.ok(known.includes('dsh-image-gen'), 'the row itself still renders')
+  assert.ok(!html(new Map()).includes('github.com/'), 'an unknown publisher keeps the initial tile')
+  // A scoped name needs no map at all: the row derives the scope on its own.
+  assert.ok(
+    html(new Map(), [row('@furongjun1999/dsh-memory')]).includes('https://github.com/furongjun1999.png'),
+    'a scoped row shows its scope',
+  )
+})
+
+test('the reminder reaches the real header, before the language button', () => {
+  // The pill is its own component now, so the remaining risk is where it is mounted:
+  // render the actual header and read the markup instead of trusting the tree by eye.
+  const header = (selfVersion: string | null): string =>
+    renderToStaticMarkup(
+      createElement(MarketTopBar, {
+        value: '',
+        placeholder: '搜索 33,000+ 插件',
+        onChange: () => {},
+        onAdd: () => {},
+        onSettings: () => {},
+        onHome: () => {},
+        publishHref: 'https://example.invalid/publish',
+        themeMode: 'light',
+        onCycleTheme: () => {},
+        language: 'zh',
+        onToggleLanguage: () => {},
+        selfVersion,
+        onUpdateSelf: () => {},
+        children: createElement('span', { className: 'probe-queue' }, 'queue'),
+      }),
+    )
+
+  setLang('zh')
+  const withUpdate = header('0.2.2')
+  const languageLabel = t('languageToggle', { lang: t('languageNameEn') })
+  const recent = withUpdate.indexOf('probe-queue')
+  const pill = withUpdate.indexOf('class="dsm-update-alert"')
+  const language = withUpdate.indexOf(`aria-label="${languageLabel}"`)
+  assert.ok(recent >= 0 && pill > recent, 'the pill follows the queue it sits after')
+  assert.ok(language > pill, 'the pill is left of the language switch, not buried in the row')
+  assert.match(withUpdate, /dsm-update-alert-version">v0\.2\.2</, 'the header shows which version it would install')
+  assert.match(withUpdate, /dsm-update-alert-label">有新版本</)
+
+  // Nothing found (or nothing checked yet): the header must not grow a dead control.
+  const current = header(null)
+  assert.equal(current.includes('dsm-update-alert'), false)
+  assert.ok(current.includes('probe-queue'), 'the rest of the actions still render')
+})
+
+await cloudChecks(asyncTest)
+await shareChecks(asyncTest)
 
 console.log('')
 console.log(`${passed} passed, ${failed} failed`)

@@ -7,10 +7,6 @@
  * case falls back to the full feed, because the delta is a single-step patch
  * against one specific full index and is not a replayable chain.
  *
- * The delta document carries a `schemaVersion`: v1 is the original shape and v2 adds
- * publishing metadata, but both patch the same way (`since`/`now`/`plugins`/`removed`),
- * so both are accepted. An unrecognized version falls back to the full feed.
- *
  * Two feeds exist from 2026-11-24 on: the canonical index and one per language.
  * The language feeds are self-contained copies of the canonical one with an extra
  * `summary` on every entry, so the store treats "which feed" as part of its cache
@@ -188,17 +184,6 @@ function parseFullFeed(feed) {
 }
 
 /**
- * Delta schema versions this client can apply.
- *
- * v2 adds publishing metadata (`generated`, `counts`, `npmDownloads`, the delta/full
- * source URLs) to the document, but its apply contract is byte-for-byte the v1 one:
- * `since` / `now` identities, `plugins` records keyed by `id`, and a `removed` id list.
- * So both versions are accepted; a future v3 must be added here on purpose, and an
- * unknown version still falls back to the full feed instead of guessing.
- */
-const DELTA_SCHEMA_VERSIONS = new Set([1, 2])
-
-/**
  * Validate a delta document.
  *
  * @param {any} document - parsed JSON.
@@ -211,7 +196,9 @@ export function validateDelta(document) {
   if (document.kind !== 'plugins-index-delta') {
     throw new FeedError('invalid-delta', `unexpected delta kind: ${String(document.kind)}`)
   }
-  if (!DELTA_SCHEMA_VERSIONS.has(document.schemaVersion)) {
+  // v2 only adds optional provenance blocks (counts, npmDownloads, docs, delta/full);
+  // the since/now/plugins/removed contract this reader relies on is unchanged.
+  if (document.schemaVersion !== 1 && document.schemaVersion !== 2) {
     throw new FeedError('invalid-delta', `unsupported delta schemaVersion: ${String(document.schemaVersion)}`)
   }
   if (!document.since || !document.now) {

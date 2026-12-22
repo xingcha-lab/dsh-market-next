@@ -12,9 +12,10 @@ import { apiGet, isAbort } from '../api/client'
 import type { MarketEntry, MarketPage } from '../api/types'
 import type { InstallState } from '../api/installation'
 import { compact, t } from '../i18n'
-import { useLang } from './data'
+import { useLang, useUpdatedAt } from './data'
 import { IconChevronDown } from './icons'
 import { DataCredit, MarketCard, SkeletonMarketCard, isEcosystem } from './market-ui'
+import { displayNameOfEntry } from './package-name'
 
 /** How the author's entries are narrowed. */
 type AuthorFilter = 'all' | 'normal' | 'eco'
@@ -133,12 +134,15 @@ export function AuthorPage({
     })
     if (sort === 'stars') list.sort((a, b) => b.stars - a.stars)
     else if (sort === 'name') {
-      list.sort((a, b) => (a.displayName || a.name).localeCompare(b.displayName || b.name))
+      list.sort((a, b) => displayNameOfEntry(a).localeCompare(displayNameOfEntry(b)))
     } else {
       list.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
     }
     return list
   }, [entries, filter, order, sort])
+
+  /* One batched request for the dates of every card this page shows. */
+  const updatedAtByAlias = useUpdatedAt(visible.map((entry) => entry.alias))
 
   const handle = author.startsWith('@') ? author : `@${author}`
   const cover = (author.replace(/^@/, '').slice(0, 1) || '?').toUpperCase()
@@ -298,6 +302,7 @@ export function AuthorPage({
                   onToggleFavorite={() => onToggleFavorite(entry.id)}
                   onInstall={() => onInstall(entry)}
                   onUpdate={() => onUpdate(entry)}
+                  updatedAt={updatedAtByAlias[entry.alias]}
                 />
               ))}
             </div>

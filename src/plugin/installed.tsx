@@ -20,6 +20,7 @@ import type { MarketEntry } from '../api/types'
 import { t } from '../i18n'
 import { AiSummaryTag, ToggleSwitch } from './badges'
 import { blurbOf } from './blurb'
+import { displayNameOfEntry } from './package-name'
 
 /** Props for the installed view. */
 export interface InstalledProps {
@@ -38,6 +39,32 @@ export interface InstalledProps {
   /** Leaves for the catalogue, used by the empty state. */
   onBrowse: () => void
   working: string | null
+  /**
+   * GitHub owners the catalogue knows, keyed by lowercase package name.
+   *
+   * The plugin manager never reports a repository, so a registry install that names no
+   * owner anywhere falls back to the catalogue's answer for the same package. Absent or
+   * empty simply means the initial tile stays.
+   */
+  avatars?: ReadonlyMap<string, string>
+  /**
+   * The live Loader entries behind the rows, keyed by entry id.
+   *
+   * A bundle is a package, but what actually runs is one Loader entry per row; the
+   * manager can switch a single entry off without disabling the package. Absent means
+   * this Host does not report the inventory, and the rows stay read-only.
+   */
+  plugins?: ReadonlyMap<string, { enabled: boolean; fiberPhase: string | null; diagnostic?: string }>
+  /** Switch one Loader entry without touching the rest of its bundle. */
+  onTogglePlugin?: (entryId: string, label: string, enabled: boolean) => void
+  /**
+   * Opens the account page's sync plate, when one exists.
+   *
+   * The merge lives on the account page, but the question "are these the same plugins as
+   * my other machine?" is asked while looking at this list, so the way over to it belongs
+   * here. Undefined means no account is signed in on this Host and the entry is left out.
+   */
+  onSync?: () => void
 }
 
 /**
@@ -74,8 +101,72 @@ export function ownerOfBundle(bundle: Pick<BundleInfo, 'name' | 'source' | 'inst
     const fromUrl = /(?:github\.com[/:])([^/\s]+)\//i.exec(candidate)
     if (fromUrl !== null) return fromUrl[1]
   }
-  const scoped = /^@([^/]+)\//.exec(bundle.name)
+  return ownerOfNpmScope(bundle.name)
+}
+
+/**
+ * The GitHub owner an installed row should show, install source first.
+ *
+ * A registry install (`pkg@1.2.3`) and an unscoped name leave the bundle silent, which
+ * used to end as a bare initial tile even though the catalogue knew the publisher. The
+ * bundle's own source still wins: a fork installed from `github:someone/fork` must show
+ * that fork, not the upstream the index lists.
+ *
+ * @param bundle - the installed bundle.
+ * @param avatars - catalogue owners by lowercase package name.
+ * @returns the owner login, or null when nothing names one.
+ */
+export function ownerOfInstalledBundle(
+  bundle: Pick<BundleInfo, 'name' | 'source' | 'installTarget'>,
+  avatars?: ReadonlyMap<string, string>,
+): string | null {
+  const own = ownerOfBundle(bundle)
+  if (own !== null) return own
+  return ownerOfPackage(bundle.name, avatars)
+}
+
+/**
+ * The publisher an installed package name is known by.
+ *
+ * Both the installed rows and the update rows identify a package by name alone, so the
+ * lookup lives here rather than at either call site; packages are matched without regard
+ * to case because npm names are case-insensitive but not case-normalized on disk.
+ *
+ * @param name - the package name.
+ * @param avatars - publishers by lowercase package name.
+ * @returns the owner login, or null when nothing names one.
+ */
+export function ownerOfPackage(name: string, avatars?: ReadonlyMap<string, string>): string | null {
+  return avatars?.get(name.toLowerCase()) ?? null
+}
+
+/**
+ * The npm scope behind a package name, read as a publisher.
+ *
+ * A scoped package is published from the account its scope names, which is the only
+ * publisher hint a name carries on its own.
+ *
+ * @param name - the package name.
+ * @returns the scope without its `@`, or null for an unscoped name.
+ */
+export function ownerOfNpmScope(name: string): string | null {
+  const scoped = /^@([^/]+)\//.exec(name)
   return scoped === null ? null : scoped[1]
+}
+
+/**
+ * The publisher an update row shows for a package name.
+
+ * An update row knows a name and nothing else: unlike an installed row it has no
+ * install source to prefer. The scope is therefore tried first, matching what the
+ * installed row for the same package derives, and the owner map fills in the rest.
+ *
+ * @param name - the package name.
+ * @param avatars - publishers by lowercase package name.
+ * @returns the owner login, or null when nothing names one.
+ */
+export function ownerOfName(name: string, avatars?: ReadonlyMap<string, string>): string | null {
+  return ownerOfNpmScope(name) ?? ownerOfPackage(name, avatars)
 }
 
 /**
@@ -85,10 +176,11 @@ export function ownerOfBundle(bundle: Pick<BundleInfo, 'name' | 'source' | 'inst
  * empty square; an unknown owner or a failed request leaves the existing initial tile.
  *
  * @param bundle - the installed bundle.
+ * @param avatars - catalogue owners by lowercase package name.
  * @returns the avatar or the fallback tile.
  */
-function InstalledAvatar({ bundle }: { bundle: BundleInfo }) {
-  const owner = ownerOfBundle(bundle)
+function InstalledAvatar({ bundle, avatars }: { bundle: BundleInfo; avatars?: ReadonlyMap<string, string> }) {
+  const owner = ownerOfInstalledBundle(bundle, avatars)
   const [loaded, setLoaded] = useState(false)
   const [failed, setFailed] = useState(false)
   const tile = (
@@ -120,8 +212,12 @@ function InstalledAvatar({ bundle }: { bundle: BundleInfo }) {
  * @param bundle - the bundle metadata.
  * @returns a label key.
  */
-function sourceKey(bundle: BundleInfo): string {
-  if (isLinked(bundle)) return 'sourceLocal'
+export function sourceKey(bundle: BundleInfo): string {
+  /*
+   * A `link:` dependency is a live local directory, not a copy: the row says 「本地链接」
+   * so an editor reading it knows a rebuild in that directory changes what is running.
+   */
+  if (isLinked(bundle)) return 'localLink'
   if (bundle.availability === 'installation') return 'sourceBuiltIn'
   const source = bundle.source ?? ''
   if (/^github:|^gitlab:|^bitbucket:|^https?:\/\//i.test(source)) return 'sourceGit'
@@ -148,6 +244,10 @@ export function InstalledView({
   needle,
   onBrowse,
   working,
+  avatars,
+  plugins,
+  onTogglePlugin,
+  onSync,
 }: InstalledProps) {
   const [open, setOpen] = useState<string | null>(null)
   const [tab, setTab] = useState<'enabled' | 'disabled'>('enabled')
@@ -174,7 +274,7 @@ export function InstalledView({
     if (text === '') return plain
     return plain.filter(({ entry }) => {
       const summary = entry.summary?.text ?? ''
-      const haystack = `${entry.displayName} ${entry.name} ${entry.alias} ${entry.description} ${summary}`.toLowerCase()
+  const haystack = `${entry.displayName} ${entry.name} ${entry.alias} ${entry.description} ${summary}`.toLowerCase()
       return haystack.includes(text)
     })
   }, [needle, plain])
@@ -203,6 +303,12 @@ export function InstalledView({
         <button type="button" className="dsh-market-next__button dsh-market-next__button--primary" onClick={onBrowse}>
           {t('browseMarket')}
         </button>
+        {/* An empty machine is exactly the one a signed-in account can fill from its other one. */}
+        {onSync !== undefined && (
+          <button type="button" className="dsh-market-next__button" onClick={onSync}>
+            {t('installedSyncFromCloud')}
+          </button>
+        )}
       </div>
     )
   }
@@ -227,7 +333,7 @@ export function InstalledView({
         className={`dsh-market-next__bundle${bundle.enabled ? '' : ' dsh-market-next__bundle--off'}`}
       >
         <div className="dsh-market-next__bundle-head">
-          <InstalledAvatar bundle={bundle} />
+          <InstalledAvatar bundle={bundle} avatars={avatars} />
 
           <div className="dsh-market-next__bundle-identity">
             <div className="dsh-market-next__bundle-title">
@@ -262,6 +368,16 @@ export function InstalledView({
               <span className="dsh-market-next__bundle-source">{t(sourceKey(bundle))}</span>
               {target !== null && <span className="dsh-market-next__bundle-path">{target}</span>}
             </p>
+
+            {/*
+             * A row the profile cannot manage says why, in the place the reader is
+             * looking: 「不受管理」 alone reads as a bug, while the reason says whose it is.
+             */}
+            {protectedRow && (
+              <p className="dsh-market-next__bundle-reason">
+                {bundle.readOnlyReason === 'management-required' ? t('unmanagedExternal') : t('unmanagedUnaddressable')}
+              </p>
+            )}
           </div>
 
           <div className="dsh-market-next__bundle-actions">
@@ -292,11 +408,40 @@ export function InstalledView({
               <div className="dsh-market-next__bundle-part">
                 <span className="dsh-market-next__bundle-part-key">{t('rowsLabel')}</span>
                 <span className="dsh-market-next__bundle-chips">
-                  {bundle.rows.map((row) => (
-                    <span key={row.rowId} className="dsh-market-next__bundle-chip" title={row.moduleName}>
-                      {row.rowId}
-                    </span>
-                  ))}
+                  {bundle.rows.map((row) => {
+                    /*
+                     * One row is one Loader entry, and each can be switched on its own: a
+                     * bundle often ships several rows and turning one off must not take the
+                     * rest down. A row with no entry id has no identity to address, so it
+                     * stays a plain chip.
+                     */
+                    const entryId = row.entryId
+                    const live = entryId === undefined ? undefined : plugins?.get(entryId)
+                    if (entryId === undefined || live === undefined || onTogglePlugin === undefined) {
+                      return (
+                        <span key={row.rowId} className="dsh-market-next__bundle-chip" title={row.moduleName}>
+                          {row.rowId}
+                        </span>
+                      )
+                    }
+                    const failed = live.fiberPhase === 'failed'
+                    return (
+                      <span
+                        key={row.rowId}
+                        className={`dsh-market-next__bundle-chip dsh-market-next__bundle-chip--live${failed ? ' is-failed' : ''}`}
+                        title={live.diagnostic ?? row.moduleName}
+                      >
+                        <ToggleSwitch
+                          checked={live.enabled}
+                          label={live.enabled ? t('disableAction', { name: row.rowId }) : t('enableAction', { name: row.rowId })}
+                          disabled={busy}
+                          onChange={(next) => onTogglePlugin(entryId, row.rowId, next)}
+                        />
+                        <span className="dsh-market-next__bundle-chip-label">{row.rowId}</span>
+                        {failed && <span className="dsh-market-next__bundle-chip-failed">{t('fiberFailed')}</span>}
+                      </span>
+                    )
+                  })}
                 </span>
               </div>
             )}
@@ -316,7 +461,7 @@ export function InstalledView({
               <button type="button" className="dsh-market-next__button dsh-market-next__button--quiet" disabled={busy} onClick={() => onInspect(bundle)}>
                 {t('details')}
               </button>
-              {state.status !== 'provided' && bundle.removable && (
+              {state.status !== 'provided' && bundle.removable && !protectedRow && (
                 <button
                   type="button"
                   className="dsh-market-next__button dsh-market-next__button--quiet dsh-market-next__button--danger-text"
@@ -335,12 +480,31 @@ export function InstalledView({
 
   return (
     <div className="dsh-market-next__installed">
+      {/* A listing failure used to be reported only when the page had no rows at all, so a
+          broken `listBundles()` read as "everything here is a plain dependency": the
+          fallback rows filled the page and the error stayed invisible. Report it whenever
+          it happened. */}
+      {error !== null && (bundles.length > 0 || plain.length > 0) && (
+        <div className="dsh-market-next__notice dsh-market-next__notice--danger" role="alert">
+          <span>{t('bundlesReadFailed', { msg: error })}</span>
+          <button type="button" className="dsh-market-next__button" onClick={onReload} disabled={loading}>
+            {loading ? t('loading') : t('retry')}
+          </button>
+        </div>
+      )}
       {/* The title and the search live in the shared toolbar; this line carries the two
           facts about this list and the reload, in the same place the catalogue puts its
           count and revalidate controls. */}
       <div className="dsh-market-next__toolbar-meta">
         <span>{t('installedSummary', { n: bundles.length + plain.length, o: overrides })}</span>
         <div className="dsh-market-next__meta-actions">
+          {/* The question "is this the same set as my other machine?" is asked from this
+              list, so the way to the answer sits beside the count it would change. */}
+          {onSync !== undefined && (
+            <button type="button" className="dsh-market-next__button dsh-market-next__button--quiet" onClick={onSync}>
+              {t('installedSyncAction')}
+            </button>
+          )}
           <button type="button" className="dsh-market-next__icon-button" disabled={loading} onClick={onReload} title={t('refreshList')}>
             <IconRefresh className={loading ? 'dsh-market-next__spin' : undefined} size={15} strokeWidth={1.5} />
           </button>
@@ -411,7 +575,7 @@ export function InstalledView({
                 </span>
                 <div className="dsh-market-next__bundle-identity">
                   <div className="dsh-market-next__bundle-title">
-                    <span className="dsh-market-next__bundle-name">{entry.displayName || entry.alias || entry.name}</span>
+                     <span className="dsh-market-next__bundle-name">{displayNameOfEntry(entry)}</span>
                     {version !== null && <span className="dsh-market-next__version">v{version}</span>}
                     <span className="dsm-badge dsm-badge--eco">
                       {t('plainDependencyBadge')}

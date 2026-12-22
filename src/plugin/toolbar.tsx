@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from 'react'
 import { IconFilter, IconPlus, IconRefresh, IconSearch, IconSettings } from './icons'
 
 import { KINDS, LEVELS, RISKS, type FacetValue } from '../api/types'
-import { activeFilterCount, DEFAULT_KINDS, DEFAULT_LEVELS, type QueryState } from '../api/query-state'
+import { activeFilterCount, DEFAULT_KINDS, levelsDefaultFor, type QueryState } from '../api/query-state'
 import { domainLabel, kindLabel, riskLabel, t } from '../i18n'
 import { orderBoards } from './rank-data'
 import { InstallQueue, type RunSummary } from './install-queue'
@@ -297,7 +297,9 @@ export function Toolbar({
             <>
               <DomainPills query={query} domains={domains} onChange={onChange} />
 
-              {filtersOpen && <FilterPanel query={query} onChange={onChange} onReset={() => onChange(emptyFilters())} />}
+              {filtersOpen && (
+                <FilterPanel query={query} onChange={onChange} onReset={() => onChange(emptyFilters(query.q))} />
+              )}
 
               <div className="dsh-market-next__toolbar-meta">
                 {/* An author filter has no pill of its own, so it announces itself here
@@ -315,7 +317,7 @@ export function Toolbar({
                 )}
                 {defaultsOnly && (
                   <span className="dsh-market-next__muted dsh-market-next__default-filter">
-                    {t('defaultFilterHint')}
+                    {query.q === '' ? t('defaultFilterHint') : t('searchFilterHint')}
                   </span>
                 )}
                 <span>{t('pluginCount', { n: total.toLocaleString() })}</span>
@@ -456,7 +458,7 @@ export function FilterPanel({
             key={level}
             active={query.levels.includes(level)}
             label={`L${level}`}
-            onToggle={() => onChange({ levels: toggle(query.levels, level), offset: 0 })}
+            onToggle={() => onChange({ levels: toggle(query.levels, level), levelsExplicit: true, offset: 0 })}
           />
         ))}
       </FacetGroup>
@@ -561,12 +563,15 @@ function toggle<T>(list: T[], value: T): T[] {
 /**
  * The patch that clears every filter.
  *
+ * @param q - the search text the reset happens under; it decides the default rungs.
  * @returns a patch object.
  */
-function emptyFilters(): Partial<QueryState> {
+function emptyFilters(q: string): Partial<QueryState> {
   return {
-    // Reset returns to the shipped defaults: L4+ and no ecosystem apps.
-    levels: [...DEFAULT_LEVELS],
+    // Reset returns to the shipped defaults for this mode: L5 while browsing, L3+ while
+    // searching, and no ecosystem apps either way.
+    levels: [...levelsDefaultFor(q)],
+    levelsExplicit: false,
     risks: [],
     // Reset returns to the shipped default, not to "everything": ecosystem apps are opt-in.
     kinds: [...DEFAULT_KINDS],

@@ -1,0 +1,86 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1600px;height:1150px;background:#fff;color:#101114;font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.c{position:relative;width:1600px;height:1150px}
+.title{position:absolute;left:56px;top:40px;font-size:40px;font-weight:700;letter-spacing:-.5px}
+.sub{position:absolute;left:56px;top:98px;font-size:19px;color:#6B7280}
+.legend{position:absolute;right:56px;top:52px;display:flex;gap:24px;align-items:center;font-size:15px;color:#6B7280}
+.lg{display:flex;align-items:center;gap:8px}
+.solid{width:42px;height:2px;background:#101114;position:relative}.solid:after{content:"";position:absolute;right:-1px;top:-3px;border-left:8px solid #101114;border-top:4px solid transparent;border-bottom:4px solid transparent}
+.dash{width:42px;border-top:2px dashed #B0B7C3;position:relative}.dash:after{content:"";position:absolute;right:-1px;top:-4px;border-left:8px solid #B0B7C3;border-top:4px solid transparent;border-bottom:4px solid transparent}
+.card{position:absolute;top:172px;height:772px;border:1px solid #E4E7EC;border-radius:18px;background:#fff;box-shadow:0 1px 3px rgba(16,17,20,.05);display:flex;flex-direction:column}
+.chead{padding:22px 28px 16px;border-bottom:1px solid #EFF1F4}
+.eyebrow{font-size:13.5px;font-weight:700;letter-spacing:2px;color:#98A2B3}
+.cname{font-size:24px;font-weight:700;margin-top:6px}
+.cname span{font-weight:500;color:#667085;font-size:18px}
+.items{padding:6px 28px 0;flex:1;display:flex;flex-direction:column;justify-content:space-between}
+.item{padding:13px 0;border-bottom:1px dashed #EDEFF3}.item:last-child{border-bottom:0}
+.iname{font-size:20px;font-weight:600}
+code{font-family:"Cascadia Mono",Consolas,monospace;font-size:16px;font-weight:600;background:#F4F5F7;border-radius:5px;padding:2px 6px}
+.idesc{font-size:17px;color:#667085;margin-top:5px;line-height:1.5}
+.foot{padding:14px 28px 18px;border-top:1px solid #EFF1F4;font-size:15px;color:#98A2B3}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chip{font-family:"Cascadia Mono",Consolas,monospace;font-size:14px;color:#344054;background:#F4F5F7;border:1px solid #E7E9EE;border-radius:7px;padding:4px 9px}
+.flow{display:flex;align-items:center;gap:9px;margin-top:11px}
+.step{background:#F7F8FA;border:1px solid #E7E9EE;border-radius:8px;padding:5px 11px;font-size:15.5px;color:#344054;white-space:nowrap}
+.arr{color:#B0B7C3;font-size:15.5px}
+.band{position:absolute;left:56px;right:56px;top:970px;height:152px;border:1px solid #E4E7EC;border-radius:18px;background:#FAFBFC;display:flex;align-items:center;padding:0 24px;gap:11px}
+.blabel{width:118px;font-size:13.5px;font-weight:700;letter-spacing:1.8px;color:#98A2B3;line-height:1.4}
+.bbox{background:#fff;border:1px solid #E4E7EC;border-radius:11px;padding:13px 15px}
+.bbox .t{font-size:18px;font-weight:600}
+.bbox .d{font-size:14.5px;color:#7A8496;margin-top:4px}
+.bar-arr{color:#B0B7C3;font-size:18px}
+.bar-dash{width:38px;border-top:2px dashed #B0B7C3;position:relative}.bar-dash:after{content:"";position:absolute;right:-1px;top:-4px;border-left:8px solid #B0B7C3;border-top:4px solid transparent;border-bottom:4px solid transparent}
+.varr{position:absolute;top:410px;height:110px;width:2px;background:#101114;z-index:5}
+.varr:after{content:"";position:absolute;right:-4px;bottom:-1px;border-top:9px solid #101114;border-left:5px solid transparent;border-right:5px solid transparent}
+.pbadge{position:absolute;top:538px;z-index:6;background:#fff;border:1px solid #E4E7EC;border-radius:999px;padding:4px 10px;font-size:13px;color:#667085;white-space:nowrap;box-shadow:0 1px 2px rgba(16,17,20,.04)}
+</style></head><body><div class="c">
+<div class="title">Where every number comes from</div>
+<div class="sub">Upstream data shapes it, the host half owns it, the browser only renders what the host hands over</div>
+<div class="legend"><div class="lg"><div class="solid"></div>read path</div><div class="lg"><div class="dash"></div>write-back</div></div>
+<div class="card" style="left:56px;width:404px">
+  <div class="chead"><div class="eyebrow">UPSTREAM</div><div class="cname">cdn.dsh.so</div></div>
+  <div class="items">
+    <div class="item"><div class="iname">index.json</div><div class="idesc">Full index plus delta: 21.8 MB first run, incremental after. Carries generatedAt for the footer.</div></div>
+    <div class="item"><div class="iname">index.zh.json · index.en.json</div><div class="idesc">Language feed; falls back to the main index when missing.</div></div>
+    <div class="item"><div class="iname">top-rank.json</div><div class="idesc">GitHub and npm rankings, on dsh.so's own schedule.</div></div>
+    <div class="item"><div class="iname">plugin/&lt;name&gt;.json</div><div class="idesc">Per-plugin detail and health.lastCommitAt: the only source of the updated-on date.</div></div>
+    <div class="item"><div class="iname">editor-picks.json</div><div class="idesc">Curated picks, CC BY-NC 4.0. Curation, not verification.</div></div>
+  </div>
+  <div class="foot">The browser never calls the CDN directly.</div>
+</div>
+<div class="varr" style="left:489px"></div><div class="pbadge" style="left:467px">HTTP</div>
+<div class="card" style="left:520px;width:560px">
+  <div class="chead"><div class="eyebrow">HOST HALF</div><div class="cname">dsh-market-next <span>· own namespace, same origin</span></div></div>
+  <div class="items">
+    <div class="item"><div class="iname">Fetch once, keep one copy</div>
+      <div class="flow"><span class="step">fetch</span><span class="arr">→</span><span class="step">validate</span><span class="arr">→</span><span class="step">language</span><span class="arr">→</span><span class="step">delta</span><span class="arr">→</span><span class="step">swap cache</span></div>
+      <div class="idesc">The cache is replaced whole, never patched in place. Details stay 24 h, so a card and its detail page can never disagree.</div></div>
+    <div class="item"><div class="iname">Public API</div><div class="chips"><span class="chip">/search</span><span class="chip">/detail</span><span class="chip">/precheck</span><span class="chip">/probe</span><span class="chip">/refresh</span><span class="chip">/report</span><span class="chip">/updated-at</span><span class="chip">/account</span><span class="chip">/cloud</span></div></div>
+    <div class="item"><div class="iname">Local facts, read from this machine only</div><div class="idesc">Running DSH version · <code>listBundles()</code> · profile direct dependencies · the installed copy's <code>package.json</code>. Nothing about the machine is guessed from the network.</div></div>
+    <div class="item"><div class="iname">Account, sync and share</div><div class="idesc">Session, the plugin list under your account, and frozen share snapshots behind a short code. A public share page carries no identity.</div></div>
+  </div>
+  <div class="foot">If the network is down the panel still opens on the last good cache.</div>
+</div>
+<div class="varr" style="left:1101px"></div><div class="pbadge" style="left:1079px">JSON</div>
+<div class="card" style="left:1124px;width:420px">
+  <div class="chead"><div class="eyebrow">BROWSER</div><div class="cname">panel <span>· React</span></div></div>
+  <div class="items">
+    <div class="item"><div class="iname">Views</div><div class="chips"><span class="chip">Discover</span><span class="chip">Workbench</span><span class="chip">Ranking</span><span class="chip">Installed</span><span class="chip">Updates</span><span class="chip">Favorites</span><span class="chip">Account</span></div></div>
+    <div class="item"><div class="iname">Cards</div><div class="idesc">Downloads, stars, L5 run-passed, risk level and updated-on. The figures come from the index; the date from health.lastCommitAt.</div></div>
+    <div class="item"><div class="iname">Detail</div><div class="idesc">Safety grade, install level, what it does, and the install command. The author\'s original copy is kept; AI blurbs are labelled AI.</div></div>
+    <div class="item"><div class="iname">States</div><div class="idesc">First run downloads the index; loading, empty, error and stale-cache states are explicit — the panel never goes blank.</div></div>
+  </div>
+  <div class="foot">No keys, no direct calls: the panel only talks to its own namespace.</div>
+</div>
+<div class="band">
+  <div class="blabel">INSTALL<br>PATH</div>
+  <div class="bbox"><div class="t">npm · jsDelivr · GitHub</div><div class="d">candidate manifest + last commit</div></div>
+  <div class="bar-arr">→</div>
+  <div class="bbox"><div class="t">preflight</div><div class="d">a missing dsh.bundle is a hard stop</div></div>
+  <div class="bar-arr">→</div>
+  <div class="bbox"><div class="t">install</div><div class="d">pnpm runs it; failures roll back</div></div>
+  <div class="bar-dash" style="margin-left:8px"></div>
+  <div class="bbox" style="background:#F4F5F7"><div class="t">dsh.so account · sync · share</div><div class="d">installed list, frozen share snapshots</div></div>
+</div>
+</div></body></html>

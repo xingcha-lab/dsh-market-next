@@ -11,17 +11,21 @@ import { useEffect, useRef } from 'react'
 import { MARKET_REPOSITORY } from '../../constants.js'
 import type { InstallState } from '../api/installation'
 import { WORKBENCH_DOMAIN, type FacetValue, type MarketEntry } from '../api/types'
+import { displayNameOfEntry } from './package-name'
 import { compact, domainLabel, formatDate, levelLabel, riskLabel, scopeDetail, t, type Lang } from '../i18n'
 import { installedVersionOf, resolvePluginVersion } from './plugin-version'
 import { scopeOf } from './version-scope'
-import { AiSummaryTag, EditorialTag, PluginAvatar, PluginTile, VersionTag } from './badges'
+import { AiSummaryTag, EditorialTag, PluginAvatar, VersionTag } from './badges'
+import { ownerOfName } from './installed'
 import { blurbOf, editorialReasonOf } from './blurb'
-import { licenceIdOf, licenceNameOf, licenceUrlOf, withDshUtm } from './links'
+import { FeedbackMenu } from './feedback-menu'
+import { licenceIdOf, licenceNameOf, licenceUrlOf } from './links'
 
 /** Placeholder the licence id is cut out of `dataFrom` with. */
 const LICENCE_MARK = '\u2063'
 import {
   IconArrowRight,
+  IconArrowUp,
   IconBrandMark,
   IconChart,
   IconExternal,
@@ -42,6 +46,7 @@ import {
   IconSearch,
   IconSettings,
   IconStar,
+  IconUser,
   IconSun,
   IconWorkbench,
 } from './icons'
@@ -50,7 +55,7 @@ import { themeModeKey } from './theme'
 import type { UpdateCheck } from './updates'
 
 /** The six destinations the rail offers; 工作台 sits between 发现 and 榜单. */
-export type NavKey = 'discover' | 'workbench' | 'rank' | 'installed' | 'updates' | 'favorites'
+export type NavKey = 'discover' | 'workbench' | 'rank' | 'installed' | 'updates' | 'favorites' | 'account'
 
 /** One marketplace order choice. */
 export interface SortChoice {
@@ -65,6 +70,9 @@ export const SORT_CHOICES: SortChoice[] = [
   { id: 'relevance', key: 'bestMatch' },
   { id: 'name', key: 'az' },
   { id: 'level', key: 'verified' },
+  // The Host already orders by `risk` (lowest risk first, then stars); the control was
+  // the only thing missing, so the option is a label rather than new machinery.
+  { id: 'risk', key: 'riskSort' },
 ]
 
 /**
@@ -81,10 +89,11 @@ export function subtitleOf(entry: MarketEntry): string {
 
 /**
  * @param entry - the catalogue record.
- * @returns its display name, with the alias as the last resort.
+ * @returns the name to show: the npm package when the entry installs from one, else the
+ *   feed's name (renamed projects take theirs from the health block).
  */
 export function nameOf(entry: MarketEntry): string {
-  return entry.displayName || entry.name || entry.alias
+  return displayNameOfEntry(entry)
 }
 
 /**
@@ -135,6 +144,8 @@ export function MarketRail({
   generatedAt,
   entryCount,
   spdx,
+  accountName,
+  accountSub,
 }: {
   active: NavKey
   onNavigate: (key: NavKey) => void
@@ -153,6 +164,10 @@ export function MarketRail({
   entryCount: number | null
   /** The licence id the feed reported; null falls back to the current one. */
   spdx: string | null
+  /** The account block's first line: the handle, or the sign-in prompt. */
+  accountName: string
+  /** The account block's second line: the address, or what signing in buys. */
+  accountSub: string
 }) {
   // The Workbench carries its domain count like the other counted destinations, so the
   // shortcut also answers "how many client plugins are there".
@@ -164,13 +179,14 @@ export function MarketRail({
     { key: 'installed', label: t('navInstalled'), icon: <IconGrid size={18} strokeWidth={1.5} />, count: installedCount },
     { key: 'updates', label: t('navUpdates'), icon: <IconRefresh size={18} strokeWidth={1.5} />, count: updateCount },
     { key: 'favorites', label: t('navFavorites'), icon: <IconHeart className="dsm-nav-heart" size={18} strokeWidth={1.5} />, count: favoriteCount },
+    { key: 'account', label: t('navAccount'), icon: <IconUser size={18} strokeWidth={1.5} /> },
   ]
 
   return (
     <aside className="dsm-side" aria-label={t('panelLabel')}>
       <div className="dsm-brand">
         <span className="dsm-brand-mark" aria-hidden="true">
-          <IconBrandMark size={18} />
+          <IconBrandMark size={30} />
         </span>
         <div className="dsm-brand-text">
           <div className="dsm-brand-name">DSH.SO</div>
@@ -260,19 +276,30 @@ export function MarketRail({
           <span>{t('indexDate')}</span>
           <span className="dsm-mono">{generatedAt === null ? '—' : formatDate(generatedAt)}</span>
         </div>
-        <a className="dsm-account" href={withDshUtm('https://www.dsh.so/')} target="_blank" rel="noopener noreferrer">
-          <span className="dsm-avatar" aria-hidden="true">D</span>
+        <div className="dsm-index-line dsm-index-line--credit">
+          <span>
+            {t('railRegistrySub', {
+              n: entryCount === null ? '—' : compact(entryCount),
+              licence: licenceNameOf(spdx),
+            })}
+          </span>
+        </div>
+        <button
+          type="button"
+          className={'dsm-account' + (active === 'account' ? ' is-active' : '')}
+          onClick={() => onNavigate('account')}
+          aria-current={active === 'account' ? 'page' : undefined}
+          title={t('navAccountHint')}
+        >
+          <span className="dsm-avatar" aria-hidden="true">
+            <IconUser size={14} strokeWidth={1.6} />
+          </span>
           <span className="dsm-acc-copy">
-            <span className="dsm-acc-name">dsh.so</span>
-            <span className="dsm-acc-plan">
-              {t('railRegistrySub', {
-                n: entryCount === null ? '—' : compact(entryCount),
-                licence: licenceNameOf(spdx),
-              })}
-            </span>
+            <span className="dsm-acc-name">{accountName}</span>
+            <span className="dsm-acc-plan">{accountSub}</span>
           </span>
           <IconArrowRight size={12} strokeWidth={1.5} />
-        </a>
+        </button>
       </div>
     </aside>
   )
@@ -344,6 +371,7 @@ export function MarketMobileNav({
     { key: 'installed', label: t('navInstalled') },
     { key: 'updates', label: t('navUpdates') },
     { key: 'favorites', label: t('navFavorites') },
+    { key: 'account', label: t('navAccount') },
   ]
 
   return (
@@ -412,6 +440,35 @@ export function MarketMobileCats({
 }
 
 /**
+ * The one header control allowed to shout.
+ *
+ * A newer version of the market itself is a decision the reader has to make, not metadata
+ * to scan: the pill is filled with the accent colour, carries a pulsing ring and names the
+ * version it would install. It belongs in the header rather than the rail because the
+ * rail's own count disappears when the rail collapses; other plugins' updates stay in the
+ * Updates view, which this button does not replace — it opens the confirmation instead.
+ *
+ * @param props - the newer version, or null before a check has found one, and the handler.
+ * @returns the reminder, or null when there is nothing to claim.
+ */
+export function UpdateReminder({ version, onUpdate }: { version: string | null; onUpdate: () => void }) {
+  if (version === null) return null
+  return (
+    <button
+      type="button"
+      className="dsm-update-alert"
+      onClick={onUpdate}
+      title={t('updateReminderTitle', { version })}
+      aria-label={t('updateReminderTitle', { version })}
+    >
+      <IconArrowUp size={13} strokeWidth={2.4} />
+      <span className="dsm-update-alert-label">{t('updateReminderLabel')}</span>
+      <span className="dsm-update-alert-version">v{version}</span>
+    </button>
+  )
+}
+
+/**
  * The search header: one field, the add action, install settings, and publishing.
  *
  * @param props - the current search text and the actions.
@@ -430,6 +487,8 @@ export function MarketTopBar({
   onCycleTheme,
   language,
   onToggleLanguage,
+  selfVersion,
+  onUpdateSelf,
   children,
 }: {
   value: string
@@ -450,7 +509,16 @@ export function MarketTopBar({
   language: Lang
   /** Switch between 中文 and English. */
   onToggleLanguage: () => void
-  /** Extra controls, such as the installation queue, rendered before the actions. */
+  /**
+   * The newer published version of this plugin, or null before the first check finds
+   * one. The reminder is about the market itself: a checked-and-current panel gets no
+   * badge, an unchecked one makes no claim, and other plugins' updates stay in the
+   * Updates view.
+   */
+  selfVersion: string | null
+  /** Ask before replacing the market with that version. */
+  onUpdateSelf: () => void
+  /** Extra controls, such as the installation queue, rendered at the end of the actions. */
   children?: React.ReactNode
 }) {
   const input = useRef<HTMLInputElement | null>(null)
@@ -474,10 +542,7 @@ export function MarketTopBar({
       <div className="dsm-topbar-inner">
         <button type="button" className="dsm-mobile-brand" onClick={onHome}>
           <span className="dsm-brand-mark" aria-hidden="true">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-              <path d="M6 4h6.5a8 8 0 0 1 0 16H6V4Z" stroke="currentColor" strokeWidth="2" />
-              <path d="M10.5 9h2a3 3 0 0 1 0 6h-2V9Z" fill="currentColor" fillOpacity=".55" />
-            </svg>
+            <IconBrandMark size={26} />
           </span>
           <span>DSH.SO</span>
         </button>
@@ -512,6 +577,14 @@ export function MarketTopBar({
 
         <div className="dsm-top-actions">
           {children}
+          <UpdateReminder version={selfVersion} onUpdate={onUpdateSelf} />
+          {/*
+            Help has to be reachable from wherever the reader is stuck: the header is the one
+            row that survives rail collapse, narrow widths and an infinitely growing list.
+            Two routes behind one button, because a private report and a public issue are
+            the same question asked at different volumes.
+          */}
+          <FeedbackMenu />
           <button
             type="button"
             className="dsm-iconbtn"
@@ -800,6 +873,34 @@ export function Stats({
 }
 
 /**
+ * The standard "last updated" line every plugin card and the detail page share.
+ *
+ * @param updatedAt - the ISO timestamp from the plugin's detail document.
+ * @returns the localized label, or an empty string when there is no usable date.
+ */
+export function updatedOnLabel(updatedAt: string | null | undefined): string {
+  const date = formatDate(updatedAt)
+  return date === '—' ? '' : t('updatedOn', { date })
+}
+
+/**
+ * A small clock-and-date stamp, omitted until the Host knows a real timestamp.
+ *
+ * @param props - the timestamp and the layout class it belongs to.
+ * @returns the stamp, or null when the timestamp is missing or unreadable.
+ */
+function UpdatedStamp({ updatedAt, className }: { updatedAt?: string | null; className: string }) {
+  const label = updatedOnLabel(updatedAt)
+  if (label === '') return null
+  return (
+    <span className={`dsm-updated ${className}`} title={label}>
+      <IconClock size={11} strokeWidth={1.8} />
+      <span>{label}</span>
+    </span>
+  )
+}
+
+/**
  * The decorative graph on the featured card.
  *
  * Kept out of the text flow and hidden from assistive technology: it is artwork, not
@@ -838,6 +939,7 @@ export function FeatureHero({
   onOpen,
   onInstall,
   onUpdate,
+  updatedAt,
 }: {
   entry: MarketEntry
   state: InstallState
@@ -845,6 +947,8 @@ export function FeatureHero({
   onOpen: () => void
   onInstall: () => void
   onUpdate: () => void
+  /** The source repository's last commit date, when the Host knows it. */
+  updatedAt?: string | null
 }) {
   const installed = state.status !== 'not-installed'
   const pluginVersion = resolvePluginVersion({
@@ -903,6 +1007,7 @@ export function FeatureHero({
                 {`L${entry.level} ${levelLabel(entry.level, entry.levelLabel)}`}
               </span>
             ))}
+          <UpdatedStamp updatedAt={updatedAt} className="dsm-hero-updated" />
         </div>
 
         <div className="dsm-hero-actions">
@@ -944,6 +1049,7 @@ export function FeatureSpot({
   onInstall,
   onUpdate,
   runtimeVersion,
+  updatedAt,
 }: {
   entry: MarketEntry
   state: InstallState
@@ -952,6 +1058,8 @@ export function FeatureSpot({
   onInstall: () => void
   onUpdate: () => void
   runtimeVersion?: string | null
+  /** The source repository's last commit date, when the Host knows it. */
+  updatedAt?: string | null
 }) {
   const installed = state.status !== 'not-installed'
   const pluginVersion = resolvePluginVersion({
@@ -1004,6 +1112,7 @@ export function FeatureSpot({
             {t('downloadsCount', { n: compact(entry.downloadsTotal) })}
           </span>
         )}
+        <UpdatedStamp updatedAt={updatedAt} className="dsm-spot-updated" />
         {update !== null ? (
           <button
             type="button"
@@ -1056,6 +1165,7 @@ export function MarketCard({
   onInstall,
   onUpdate,
   runtimeVersion,
+  updatedAt,
 }: {
   entry: MarketEntry
   state: InstallState
@@ -1067,6 +1177,8 @@ export function MarketCard({
   onUpdate: () => void
   /** The DSH release this Host runs; scopes the verification badge. */
   runtimeVersion?: string | null
+  /** The source repository's last commit date, when the Host knows it. */
+  updatedAt?: string | null
 }) {
   const name = nameOf(entry)
   const installed = state.status !== 'not-installed'
@@ -1149,6 +1261,7 @@ export function MarketCard({
         <RiskBadgeV2 risk={entry.riskLevel} status={entry.securityStatus} />
         {update !== null && <UpdateBadge version={update} />}
         {entry.healthStatus === 'deleted' && <span className="dsm-badge dsm-badge--danger">{t('healthDeleted')}</span>}
+        <UpdatedStamp updatedAt={updatedAt} className="dsm-card-updated" />
       </div>
 
       <div className="dsm-card-foot">
@@ -1236,6 +1349,7 @@ export function SkeletonMarketCard() {
  */
 export function UpdatesView({
   items,
+  avatars,
   checking,
   checked,
   error,
@@ -1244,6 +1358,15 @@ export function UpdatesView({
   working,
 }: {
   items: UpdateCheck[]
+  /**
+   * Publisher owners by lowercase package name.
+   *
+   * A row used to show only its initial tile: unlike a card, it has no catalogue entry
+   * behind it, since an update can exist for a package the index never listed. The panel
+   * hands down the same owner map the installed view uses, and an unknown name keeps the
+   * tile.
+   */
+  avatars?: ReadonlyMap<string, string>
   checking: boolean
   checked: boolean
   error: string | null
@@ -1293,7 +1416,13 @@ export function UpdatesView({
         <div className="dsm-updates">
           {items.map((item) => (
             <div key={item.name} className="dsm-update-row">
-              <PluginTile id={item.name} name={item.name} alias={item.name} size={36} />
+              <PluginAvatar
+                id={item.name}
+                name={item.name}
+                alias={item.name}
+                owner={ownerOfName(item.name, avatars)}
+                size={36}
+              />
               <div className="dsm-update-body">
                 <div className="dsm-update-name" title={item.name}>{item.name}</div>
                 <div className="dsm-update-versions">

@@ -16,12 +16,14 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { apiGet, isAbort } from '../api/client'
-import type { DetailOutcome, MarketEntry } from '../api/types'
+import type { DetailOutcome, DetailPayload, MarketEntry } from '../api/types'
+import { displayNameOfEntry } from './package-name'
 import {
   compact,
   domainLabel,
   formatDate,
   formatShortDate,
+  getLang,
   healthLabel as healthText,
   levelLabel,
   riskLabel,
@@ -41,7 +43,7 @@ import {
 import { AiSummaryTag, PluginAvatar, ToggleSwitch } from './badges'
 import { installedVersionOf, resolvePluginVersion, versionInSpec } from './plugin-version'
 import { blurbOf, sentencesOf } from './blurb'
-import { withDshUtm } from './links'
+import { dshPageHref, withDshUtm } from './links'
 import {
   IconCheck,
   IconChevronDown,
@@ -107,6 +109,38 @@ export interface DetailProps {
   working: boolean
   /** The DSH release this Host runs; null when it cannot be resolved. */
   runtimeVersion: string | null
+  /** The date the card already knows, shown until the document arrives. */
+  updatedAt?: string | null
+}
+
+/**
+ * The first usable update timestamp.
+ *
+ * @param candidates - in priority order.
+ * @returns the timestamp, or null when none of them can be read.
+ */
+export function updateTimestamp(...candidates: Array<string | null | undefined>): string | null {
+  for (const candidate of candidates) {
+    if (typeof candidate !== 'string' || candidate.trim() === '') continue
+    if (Number.isNaN(Date.parse(candidate))) continue
+    return candidate
+  }
+  return null
+}
+
+/**
+ * The date the detail page shows: the source repository's last commit, falling back
+ * to the date the card already knows while the document is still loading.
+ *
+ * @param payload - the detail document, or null while it loads.
+ * @param fallback - the date the card knows.
+ * @returns the ISO timestamp, or null when neither knows one.
+ */
+export function detailUpdatedAt(
+  payload: DetailPayload | null | undefined,
+  fallback?: string | null,
+): string | null {
+  return updateTimestamp(payload?.health?.lastCommitAt, fallback)
 }
 
 /**
@@ -127,6 +161,7 @@ export function DetailView({
   onAuthor,
   working,
   runtimeVersion,
+  updatedAt: fallbackUpdatedAt,
 }: DetailProps) {
   const [outcome, setOutcome] = useState<DetailOutcome | null>(null)
   /** Removal is destructive, so it asks once before running. */
@@ -137,8 +172,27 @@ export function DetailView({
   const versionMenuRef = useRef<HTMLDivElement | null>(null)
   /** True for a moment after the install command was copied. */
   const [copiedCommand, setCopiedCommand] = useState(false)
+  /*
+   * The document read reports its own progress and failure: the index cells below stay
+   * readable throughout, but "no scan counts here" must never be mistaken for "dsh.so
+   * scanned nothing".
+   */
+  const [reading, setReading] = useState(false)
+  const [readError, setReadError] = useState<string | null>(null)
+  /** Bumped by the retry button; the load effect keys on it. */
+  const [readAttempt, setReadAttempt] = useState(0)
 
   useEffect(() => {
+    /*
+     * A leaderboard-only entry publishes no document: its alias is empty, and asking the
+     * Host for an empty alias is a rejected request. The page renders from what the board
+     * publishes instead of from a 404 it already knows it will get.
+     */
+    if (entry.alias === '') {
+      setOutcome(null)
+      return undefined
+    }
+
     let cancelled = false
     const controller = new AbortController()
     const signal = controller.signal
@@ -147,7 +201,11 @@ export function DetailView({
      * Cache first, always: paint the last document for this alias (if this session has
      * one) before the request leaves, instead of blanking the sheet and waiting.
      */
-    setOutcome(documentMemo.get(entry.alias) ?? null)
+    const cached = documentMemo.get(entry.alias) ?? null
+    setOutcome(cached)
+    setReadError(null)
+    // A remembered document paints at once; only a cold read waits for the answer.
+    setReading(cached === null)
 
     const load = async (): Promise<void> => {
       try {
@@ -174,8 +232,15 @@ export function DetailView({
         }
       } catch (failure: unknown) {
         if (cancelled || isAbort(failure)) return
-        // The page still works from the index projection and the memoized document: a
-        // failed read leaves the newest cells absent rather than the page broken.
+        /*
+         * The page still works from the index projection, so a failed read is reported
+         * rather than fatal — but it IS reported: an absent scan count has to be
+         * distinguishable from a scan that found nothing, and the same request can be
+         * asked for again from here.
+         */
+        setReadError(failure instanceof Error ? failure.message : String(failure))
+      } finally {
+        if (!cancelled) setReading(false)
       }
     }
 
@@ -185,9 +250,25 @@ export function DetailView({
       cancelled = true
       controller.abort()
     }
-  }, [entry.alias])
+  }, [entry.alias, readAttempt])
 
   const payload = outcome !== null && outcome.status === 'found' ? outcome.payload : null
+
+  /*
+   * Four states, one line of copy each: a document on screen, a cold read in flight, a
+   * record dsh.so does not have, and a read that failed. A leaderboard-only entry owns
+   * no document at all, so it says nothing here.
+   */
+  const documentState: 'ready' | 'reading' | 'missing' | 'failed' =
+    entry.alias === '' || payload !== null
+      ? 'ready'
+      : readError !== null
+        ? 'failed'
+        : reading || outcome === null
+          ? 'reading'
+          : outcome.status === 'not-found'
+            ? 'missing'
+            : 'ready'
 
   // The verification history is a popover, so a click anywhere outside it (or Escape)
   // closes it without also selecting a row.
@@ -264,6 +345,15 @@ export function DetailView({
    */
   const publishedCommand = (payload?.install?.command ?? entry.install ?? '').trim()
   const installCommand = publishedCommand === '' ? null : publishedCommand
+  /*
+   * A leaderboard-only entry publishes no command, but the board does publish the package
+   * it installs from, and that spec is exactly what the Install button hands the manager.
+   * Showing it is the honest half of the answer: the row is relabelled rather than dressed
+   * up as a command the publisher never wrote.
+   */
+  const commandText = installCommand ?? (entry.rankOnly === true ? entry.installSpec : null)
+  const commandLabel =
+    installCommand !== null ? t('installCommand') : commandText !== null ? t('installPackage') : t('installCommand')
 
   /** Copy the command, and say so briefly; a blocked clipboard is not an error. */
   const copyCommand = (): void => {
@@ -272,7 +362,7 @@ export function DetailView({
       window.setTimeout(() => setCopiedCommand(false), 1600)
     }
     try {
-      void navigator.clipboard.writeText(installCommand ?? '').then(done, () => undefined)
+      void navigator.clipboard.writeText(commandText ?? '').then(done, () => undefined)
     } catch {
       // Clipboards are unavailable in some embedded views; copying is optional.
     }
@@ -307,13 +397,18 @@ export function DetailView({
    * say the rung was earned elsewhere.
    */
   const overall = overallVerdict(entry, standing, runtimeVersion)
-  const updatedAt = payload?.registry?.updatedAt ?? payload?.health?.lastCommitAt
+  /*
+   * The source repository's last commit, not the registry's own publication timestamp:
+   * a plugin that keeps landing commits is exactly the case this date answers, and the
+   * registry's timestamp goes stale against it. The card's date covers the load gap.
+   */
+  const updatedAt = detailUpdatedAt(payload, fallbackUpdatedAt)
   const license = payload?.registry?.license ?? null
 
   /*
-   * "What it does" is written from the entry's copy, sentence by sentence: the reference
-   * fills this block with authored copy, and the only authored copy we hold is the language
-   * feed's summary (or, without one, the author's own description).
+   * "What it does" is written from the entry's copy, sentence by sentence: that copy is the
+   * author's own words whenever they are written in the reader's language, and the language
+   * feed's summary only when the author wrote in the other one.
    */
   const blurb = blurbOf(entry)
   const sentences = sentencesOf(blurb.text)
@@ -344,7 +439,7 @@ export function DetailView({
         <span className="dsh-market-next__detail-icon">
           <PluginAvatar
             id={entry.id}
-            name={entry.displayName || entry.name}
+            name={displayNameOfEntry(entry)}
             alias={entry.alias}
             owner={entry.avatarOwner}
             size={48}
@@ -353,7 +448,7 @@ export function DetailView({
 
         <div className="dsh-market-next__detail-head-main">
           <div className="dsh-market-next__detail-title-row">
-            <h2 className="dsh-market-next__detail-title">{entry.displayName || entry.name || entry.alias}</h2>
+            <h2 className="dsh-market-next__detail-title">{displayNameOfEntry(entry)}</h2>
             {entry.source !== null && /^https?:/.test(entry.source) && (
               <a
                 className="dsh-market-next__detail-gh"
@@ -403,7 +498,7 @@ export function DetailView({
                 </span>
               </>
             )}
-            {updatedAt !== undefined && (
+            {updatedAt !== null && (
               <>
                 <span className="dsh-market-next__detail-dot" aria-hidden="true" />
                 <span>{t('updatedOn', { date: formatDate(updatedAt) })}</span>
@@ -426,18 +521,46 @@ export function DetailView({
       </header>
 
       <div className="dsh-market-next__detail-body">
-        <p className="dsh-market-next__detail-desc">
-          {blurb.ai && <AiSummaryTag />}
-          {blurb.text === '' ? t('noDescription') : blurb.text}
-        </p>
-
-        {/* The summary is the registry's copy, so the author's own text stays readable. */}
-        {blurb.ai && entry.description !== '' && (
-          <p className="dsh-market-next__detail-raw">
-            <span className="dsh-market-next__detail-raw-label">{t('authorOriginal')}</span>
-            {entry.description}
-          </p>
+        {documentState !== 'ready' && (
+          <div
+            className={`dsh-market-next__notice${documentState === 'failed' ? ' dsh-market-next__notice--danger' : documentState === 'missing' ? ' dsh-market-next__notice--warn' : ''}`}
+            role={documentState === 'failed' ? 'alert' : 'status'}
+          >
+            <span>
+              {documentState === 'reading'
+                ? t('detailReading')
+                : documentState === 'missing'
+                  ? t('detailNoRecord')
+                  : t('detailFailed', { msg: readError ?? '' })}
+            </span>
+            {documentState === 'failed' && (
+              <button
+                type="button"
+                className="dsh-market-next__button"
+                onClick={() => setReadAttempt((attempt) => attempt + 1)}
+              >
+                {t('detailRetry')}
+              </button>
+            )}
+          </div>
         )}
+
+        {/* Summary and original are one statement: they share a block so the dashed rule
+            sits under the paragraph it annotates instead of a body gap away from it. */}
+        <div className="dsh-market-next__detail-lede">
+          <p className="dsh-market-next__detail-desc">
+            {blurb.ai && <AiSummaryTag />}
+            {blurb.text === '' ? t('noDescription') : blurb.text}
+          </p>
+
+          {/* A summary stood in for the other language, so the author's original stays readable. */}
+          {blurb.ai && entry.description.trim() !== '' && (
+            <p className="dsh-market-next__detail-raw">
+              <span className="dsh-market-next__detail-raw-label">{t('authorOriginal')}</span>
+              {entry.description.trim()}
+            </p>
+          )}
+        </div>
 
         {entry.healthStatus !== 'ok' && (
           <div className={`dsh-market-next__notice dsh-market-next__notice--${entry.healthStatus === 'deleted' ? 'danger' : 'warn'}`}>
@@ -535,18 +658,21 @@ export function DetailView({
               <p className="dsh-market-next__detail-audit-sub">{overall.detail}</p>
             )}
           </div>
-          <a
-            className="dsh-market-next__detail-audit-when"
-            href={withDshUtm(entry.url)}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={t('openOnDs')}
-          >
-            <span className="dsh-market-next__detail-audit-link">
-              {t('viewOnDs')}
-              <IconExternal size={11} strokeWidth={1.8} />
-            </span>
-          </a>
+          {/* A leaderboard-only entry has no dsh.so page to open, so the way out is absent. */}
+          {entry.url !== '' && (
+            <a
+              className="dsh-market-next__detail-audit-when"
+              href={dshPageHref(entry.url, getLang())}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={t('openOnDs')}
+            >
+              <span className="dsh-market-next__detail-audit-link">
+                {t('viewOnDs')}
+                <IconExternal size={11} strokeWidth={1.8} />
+              </span>
+            </a>
+          )}
         </div>
 
         {features.length > 0 && (
@@ -574,10 +700,13 @@ export function DetailView({
           a fact about the entry.
         */}
         <div className="dsh-market-next__detail-cmd">
-          <h3 className="dsh-market-next__detail-label dsh-market-next__detail-cmd-label">{t('installCommand')}</h3>
-          {installCommand !== null ? (
-            <div className="dsh-market-next__detail-cmd-row" title={t('installCommandHint')}>
-              <code className="dsh-market-next__detail-cmd-code">{installCommand}</code>
+          <h3 className="dsh-market-next__detail-label dsh-market-next__detail-cmd-label">{commandLabel}</h3>
+          {commandText !== null ? (
+            <div
+              className="dsh-market-next__detail-cmd-row"
+              title={installCommand !== null ? t('installCommandHint') : undefined}
+            >
+              <code className="dsh-market-next__detail-cmd-code">{commandText}</code>
               <button
                 type="button"
                 className={`dsh-market-next__detail-cmd-copy${copiedCommand ? ' is-done' : ''}`}
@@ -592,6 +721,28 @@ export function DetailView({
             <p className="dsh-market-next__detail-cmd-none">{t('noInstallCommand')}</p>
           )}
         </div>
+
+        {/*
+         * dsh.so's own three notes, verbatim, with a link to how it verifies: the page
+         * repeats its limitations instead of letting a badge imply an audit that does
+         * not exist.
+         */}
+        <p className="dsh-market-next__detail-disclaimers">
+          <span>{t('disclaimerScan')}</span>
+          <span className="dsh-market-next__detail-disclaimers-sep" aria-hidden="true" />
+          <span>{t('disclaimerCommunity')}</span>
+          <span className="dsh-market-next__detail-disclaimers-sep" aria-hidden="true" />
+          <span>{t('disclaimerStatic')}</span>
+          <a
+            className="dsh-market-next__detail-foot-link"
+            href="https://www.dsh.so/verification/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t('disclaimerHow')}
+            <IconExternal size={11} strokeWidth={1.8} />
+          </a>
+        </p>
       </div>
 
       <footer className="dsh-market-next__detail-foot">
@@ -600,10 +751,14 @@ export function DetailView({
           <span className="dsh-market-next__detail-src-sep" aria-hidden="true" />
           <span>
             {t('dataFromShort')}{' '}
-            <a href={withDshUtm(entry.url)} target="_blank" rel="noopener noreferrer">
-              dsh.so
-              <IconExternal size={11} strokeWidth={1.8} />
-            </a>
+            {entry.url === '' ? (
+              'dsh.so'
+            ) : (
+              <a href={dshPageHref(entry.url, getLang())} target="_blank" rel="noopener noreferrer">
+                dsh.so
+                <IconExternal size={11} strokeWidth={1.8} />
+              </a>
+            )}
           </span>
         </div>
 
@@ -611,7 +766,11 @@ export function DetailView({
           {canToggle && (
             <ToggleSwitch
               checked={running}
-              label={running ? t('disableAction', { name: entry.alias }) : t('enableAction', { name: entry.alias })}
+              label={
+                running
+                   ? t('disableAction', { name: displayNameOfEntry(entry) })
+                   : t('enableAction', { name: displayNameOfEntry(entry) })
+              }
               title={readOnly ? t('managedByConfig') : running ? t('disable') : t('enable')}
               disabled={working || readOnly}
               onChange={(next) => onToggleEnabled(next)}
@@ -869,9 +1028,14 @@ export interface LevelCell {
  * @returns the rung, its label and the tone the cell should take.
  */
 export function levelCell(
-  entry: Pick<MarketEntry, 'level' | 'levelLabel'>,
+  entry: Pick<MarketEntry, 'level' | 'levelLabel' | 'rankOnly'>,
   standing: Standing,
 ): LevelCell {
+  /*
+   * A leaderboard-only entry was never indexed, so it never climbed the ladder. Saying
+   * "unrated" would imply a rating is still coming; the cell says where the row came from.
+   */
+  if (entry.rankOnly === true) return { level: 0, label: t('levelNotInIndex'), tone: 'plain' }
   // An ecosystem entry's level names the package type, not a run-test result.
   if (/ecosystem/i.test(entry.levelLabel)) {
     return { level: entry.level, label: levelLabel(entry.level, entry.levelLabel), tone: 'plain' }
@@ -919,10 +1083,12 @@ export function verificationResultText(level: number | null, outcome: Verificati
  * @returns the explanation, or undefined when nothing needs explaining.
  */
 export function levelCellHint(
-  entry: Pick<MarketEntry, 'level' | 'levelLabel'>,
+  entry: Pick<MarketEntry, 'level' | 'levelLabel' | 'rankOnly'>,
   standing: Standing,
   runtimeVersion: string | null | undefined,
 ): string | undefined {
+  // Nothing to explain: the cell already says the index does not list this row.
+  if (entry.rankOnly === true) return undefined
   if (/ecosystem/i.test(entry.levelLabel) || standing.basis === 'index') return undefined
   /*
    * Only a failure on some *other* release needs the "index says X, the newest record says
@@ -970,7 +1136,7 @@ export interface OverallVerdict {
  * @returns the tone and the sentence.
  */
 export function overallVerdict(
-  entry: Pick<MarketEntry, 'riskLevel' | 'level' | 'levelLabel' | 'healthStatus'>,
+  entry: Pick<MarketEntry, 'riskLevel' | 'level' | 'levelLabel' | 'healthStatus' | 'rankOnly'>,
   standing?: Standing | null,
   runtimeVersion?: string | null,
 ): OverallVerdict {
@@ -980,6 +1146,15 @@ export function overallVerdict(
   }
   if (entry.riskLevel === 'medium') return { tone: 'warn', title: t('verdictCautionInstall') }
   if (entry.riskLevel === 'unknown') return { tone: 'pending', title: t('verdictRiskUnknown') }
+  /*
+   * A leaderboard-only row. Risk still decides above — a high-risk package is not to be
+   * installed whether or not the catalogue lists it — but nothing below can apply: there is
+   * no rung to green-tick and no release record to scope, and reading the missing level as
+   * "verification failed" would accuse a package of failing a test it never sat.
+   */
+  if (entry.rankOnly === true) {
+    return { tone: 'info', title: t('verdictRankOnly'), detail: t('verdictRankOnlyNote') }
+  }
   /*
    * L4 proves the install, not that the plugin runs. Only L5 (run tested) earns the
    * unqualified "safe" conclusion; L4 stays installable with the runtime caveat.

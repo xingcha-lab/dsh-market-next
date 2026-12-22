@@ -11,6 +11,8 @@ import { useState } from 'react'
 import {
   DATA_LICENSE_NAME,
   DATA_LICENSE_URL,
+  MARKET_FEEDBACK_EMAIL,
+  MARKET_ISSUES_URL,
   MARKET_PACKAGE,
   MARKET_REPOSITORY,
   MARKET_VERSION,
@@ -18,9 +20,9 @@ import {
   NPMMIRROR_REGISTRY,
 } from '../../constants.js'
 import { apiGet } from '../api/client'
-import { t } from '../i18n'
-import { IconBrandMark, IconClose, IconExternal, IconRefresh, IconShield } from './icons'
-import { withDshUtm } from './links'
+import { getLang, t } from '../i18n'
+import { IconBrandMark, IconClose, IconExternal, IconIssue, IconMail, IconRefresh, IconShield } from './icons'
+import { dshPageHref } from './links'
 import type { InstallSettings } from './settings'
 import { registryOption } from './settings'
 
@@ -306,7 +308,7 @@ export function SettingsSheet({
             <section className="dsm-set-sec dsm-about">
               <div className="dsm-about-brand">
                 <span className="dsm-about-mark" aria-hidden="true">
-                  <IconBrandMark size={24} />
+                  <IconBrandMark size={46} />
                 </span>
                 <div>
                   <strong>DSH.SO</strong>
@@ -326,7 +328,7 @@ export function SettingsSheet({
                 </div>
               </dl>
               <div className="dsm-about-links">
-                <a href={withDshUtm(MARKET_WEBSITE)} target="_blank" rel="noopener noreferrer">
+                <a href={dshPageHref(MARKET_WEBSITE, getLang())} target="_blank" rel="noopener noreferrer">
                   {t('aboutWebsite')}
                   <IconExternal size={11} strokeWidth={1.7} />
                 </a>
@@ -334,6 +336,31 @@ export function SettingsSheet({
                   {t('aboutRepository')}
                   <IconExternal size={11} strokeWidth={1.7} />
                 </a>
+              </div>
+              {/*
+               * Feedback is the one thing on this tab that is not about the package: a
+               * reader who hit a bad install or a wrong scan should not have to find the
+               * repository, then the issue tab, then write the report from scratch. Both
+               * routes sit here, and the mail subject is prefilled so the thread reads
+               * "plugin market" in a shared inbox.
+               */}
+              <div className="dsm-about-feedback">
+                <div className="dsm-about-feedback-h">{t('aboutFeedbackTitle')}</div>
+                <p className="dsm-about-feedback-d">{t('aboutFeedbackDesc')}</p>
+                <div className="dsm-about-links dsm-about-links--feedback">
+                  <a
+                    href={`mailto:${MARKET_FEEDBACK_EMAIL}?subject=${encodeURIComponent(
+                      t('aboutFeedbackMailSubject'),
+                    )}`}
+                  >
+                    <IconMail size={11} strokeWidth={1.7} />
+                    {t('aboutFeedbackEmail')}
+                  </a>
+                  <a href={MARKET_ISSUES_URL} target="_blank" rel="noopener noreferrer">
+                    <IconIssue size={11} strokeWidth={1.7} />
+                    {t('aboutFeedbackIssue')}
+                  </a>
+                </div>
               </div>
               <p className="dsm-set-note">
                 {t('aboutDataNote')}{' '}

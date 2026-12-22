@@ -177,3 +177,102 @@ zh 首次拉取     200  37,068 条  27,726,389 B  4.4 s  35,401 条摘要  serv
 
 - 15:49 落盘的回退缓存还指向主索引，需要一次刷新才会换成语言 feed。为此客户端补了一条：面板打开时若 `status.language.fallback === true`，静默补一次 `/refresh`（每个面板生命周期一次）。客户端是热加载的，**刷新页面后打开插件市场**即可看到摘要与 `AI` 标。
 - Live 契约（含 LIV-08：`/status?lang=en`）仍未在真实 Host 上跑过：`/dsh-market-next/api` 需要登录 Cookie，agent 浏览器未登录该 Host（会停在「连接到此 Host」页），因此无法从测试侧直接请求；由 Host 侧日志/端到端 FeedStore 运行代替。
+## 7. 作者原文优先的描述策略补回（2026-12-21）
+
+需求：卡片 / 列表 / 作者页 / 详情显示「读者能读的那一份」——作者的 `description` 若正是面板当前语言就直接用原文，只有作者没写这门语言时才用该语言 feed 的 `summary` 补位，补位才挂 `AI` 标。
+
+### 改动
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/plugin/blurb.ts` | `blurbOf(entry, lang = getLang())`：`descriptionLanguages(description)[lang]` 为真时返回作者原文（`ai: false`）；否则摘要补位（`ai: true`）；两者都没有时回退 `description`；原文与摘要都做 trim |
+| `src/plugin/detail.tsx` | 只显示原文时不再渲染空的「作者原文」段：`entry.description.trim() !== ''` 才渲染，且输出 trim 后的文本 |
+| `scripts/client-checks.ts` | 新增 6 条取文测试：同语言用原文、跨语言用摘要、双语原文不被替换、默认跟随 `getLang()`、描述语言识别（含 URL 中立）、无摘要与空摘要回退 |
+| `design.md`、`REQUIREMENTS.md`(FR-51)、`TESTING.md`(FEED-03 / 04 / 04b / 09)、`README.md` / `README.en.md` / `README.ja.md`、`RECOVERY.md`、`src/styles/market.css` 注释 | 把「摘要优先」的旧表述统一改成「作者原文优先 + 摘要只补缺失语言」 |
+
+### 自动化
+
+```
+node scripts/validate.mjs
+typecheck / build     通过（client.js 976.2 KiB）
+Client checks         299 passed, 0 failed
+Host checks           232 passed, 0 failed
+static-css / design / bundle / source  通过
+Validation            15/17 stages（source-health、static-cloud-contract 失败见下）
+```
+
+两个失败与本次改动无关：`source-health` 断言的是 CDN 当日条目计数（33258 条 vs 断言里的 30161 条健康条目），属线上数据漂移；`static-cloud-contract` 是 dsh-market 与 dsh.so 站点两份 `src/shared/*` 副本已漂移（install-command / share-card-render / 分享页缺安装块），属既有问题。
+
+### 行为对照
+
+| 条目 | zh 面板 | en 面板 |
+| --- | --- | --- |
+| 中文原文 + 中文摘要 | 作者原文，无 `AI` 标 | 英文摘要补位，带 `AI` 标，详情页下方保留「作者原文」 |
+| 英文原文 + 英文摘要 | 中文摘要补位，带 `AI` 标 | 作者原文，无 `AI` 标 |
+| 中英双语原文 + 任意摘要 | 作者原文 | 作者原文 |
+| 只有原文、没有摘要 | 原文（有该语言时）/ 原文兜底 | 同左 |
+
+## 8. 头像 owner 兜底补回（2026-12-21）
+
+需求：`@cheso-ai-platform/dsh-cheso-design` 这类**只有 npm 作用域、没有 `source`** 的条目，卡片和详情页一直是首字母色块，头像不跟随包发布者更新。
+
+### 原因
+
+`host/query.js` 的 `avatarOwner(source, installSpec)` 只认两处 owner：`source` 仓库 URL，或 `github:` 开头的安装串。该条目的 feed 里 `source` 为空、安装串是不带作用域的 `dsh plugin --profile web add dsh-cheso-design`，两个分支都不命中，于是 `avatarOwner` 返回 `null`，`PluginAvatar` 落到首字母色块。
+
+### 改动
+
+| 文件 | 改动 |
+| --- | --- |
+| `host/query.js` | `avatarOwner(source, installSpec, alias)` 增加第三参数与末位兜底：依次用 `alias`、`installSpec` 匹配 `/^@([^/\s]+)\//`，取作用域作为 owner；`normalize()` 传入 `alias`（空串传 `null`） |
+| `scripts/test-host.mjs` | 3 条用例：带作用域别名的无 source 条目有 owner（`@cheso-ai-platform/dsh-cheso-design` → `cheso-ai-platform`）；不带作用域时无 owner；`source` 仓库优先于 npm 作用域 |
+| `design.md`、`TESTING.md`(RNK-03)、`README.md` / `README.en.md` / `README.ja.md` | 把「头像只从 GitHub owner 推导」补成「`source` 仓库 → `github:` 安装串 → 作用域包名」的顺序 |
+
+### 自动化
+
+```
+node scripts/validate.mjs
+typecheck / build     通过（client.js 992.3 KiB，未变化）
+Client checks         300 passed, 0 failed
+Host checks           235 passed, 0 failed
+Validation            15/17 stages（source-health、static-cloud-contract 失败，与第 7 节同因、与本次改动无关）
+```
+
+另做了端到端核对：直接拿本机缓存的两份真实 feed（`%USERPROFILE%\.dsh\dsh-market-next\{781c394e250003f3,95517d442e50c284}.index.json`，zh/en 各 25.2 MB）过一遍 `normalize()`，`@cheso-ai-platform/dsh-cheso-design` 的 `avatarOwner` 输出 `cheso-ai-platform`。缓存存的是原始条目、`buildIndex()` 每次重建时才 `normalize()`，所以**不需要清缓存**，重启 DSH 让 Host 侧加载新代码即可。
+## 9. 已安装页 / 更新页头像：包名 → Host 清单（2026-12-21）
+
+需求：已安装页的插件图标一直是首字母色块（用户报「已安装页面的插件图标没有成功加载头像」），接着补充「更新页也有同样的问题」。
+
+### 原因
+
+`BundleInfo` 没有 repository 字段：`installed.tsx` 的 `ownerOfBundle()` 只能从 `source`、`github:` 安装串或包名作用域里找 owner，而市场装的包是 `dsh-ego-browser@0.9.13` 这种非作用域串，三处都不命中，`InstalledAvatar` 直接渲染首字母块 —— 即使索引里明明白白写着 `avatarOwner`（同一台机器上，发现页的 dsh-ego-browser 卡片头像是 `omdsh-dev`，已安装行却没有 `<img>`）。更新页更彻底：`UpdatesView` 的行只用 `PluginTile`，从来没有 owner 通路。
+
+### 改动
+
+| 文件 | 改动 |
+| --- | --- |
+| `host/installed.js` | 新增 `AVATAR_BATCH_LIMIT = 60` 与 `installedOwners(names)`：逐个校验包名、复用既有的 `installedPackage()` 读安装副本，返回 `{ 小写包名: author }`（`authorOf`：npm 作用域优先，其次 manifest `repository` 的 owner） |
+| `host/api.js` | 新增 `GET /avatars?names=a,b,c`：先拿清单结果，再用索引的 `avatarOwner` 覆盖（索引里有这个包时以索引为准），空名单直接回 `{owners:{}}` |
+| `index.js` | deps 注入 `installedOwners`（带 `profileDir`） |
+| `src/plugin/data.ts` | `useEntriesByNames` 删除，换成 `useInstalledOwners(names)`：读 `/avatars`，返回小写包名 → owner 的 Map；`/avatars` 不可用（旧 Host 还在跑）时 `readOwners()` 退回 `/entries?names=`，只丢清单那一层；空/失败共用同一个空 Map，不触发重渲染 |
+| `src/plugin/installed.tsx` | 新增 `ownerOfPackage` / `ownerOfNpmScope` / `ownerOfName`；`ownerOfInstalledBundle` 变成「自己的 source 优先，其次 owner 表」 |
+| `src/plugin/panel.tsx` | 一份 owner 表同时喂给 `InstalledView` 和 `UpdatesView`（`installedNames` → `useInstalledOwners`） |
+| `src/plugin/market-ui.tsx` | 更新行从 `PluginTile` 换成 `PluginAvatar`，owner 取 `ownerOfName(item.name, avatars)`（行上只有包名，所以先解作用域再查表） |
+
+### 优先级
+
+安装源（`github:someone/fork`）> 索引 `avatarOwner` > 安装副本 manifest。理由：市场上一个包只有一个身份，清单里的 `repository` 可能写的是它 fork 自谁（本机实测 dsh-ego-browser 的清单是 `fisfzy`，索引与卡片都是 `omdsh-dev`）；清单那一层的价值在于覆盖索引没有的包 —— 官方 `@deepseek-ai/*`、git 装的、以及被索引删掉的（dsh-image-gen、dsh-media-desk）。
+
+### 自动化
+
+```
+node scripts/build.mjs
+Client checks         311 passed, 0 failed（含 ownerOfPackage 大小写、作用域行、UpdatesView 静态标记）
+Host checks           246 passed, 0 failed（含 /avatars 名单校验、清单 owner、索引覆盖、批量上限）
+```
+
+另用真实索引 + 真实 profile 跑了一遍 `/avatars`：16 个已安装包里 12 个有 owner（`dsh-ego-browser`→`omdsh-dev` 由索引覆盖清单的 `fisfzy`；`dsh-image-gen`→`shanliuling`、`dsh-media-desk`→`woniuniuniu` 来自清单）；剩下 3 个官方 `@deepseek-ai/*` 由作用域在客户端兜底，`rea` 本机没有目录、索引也没有，保持首字母块。
+
+浏览器实测（`http://127.0.0.1:3080`）：已安装页 16 行 13 个头像全部加载成功、0 破图（第 3 个无 owner 的是 `rea`）；更新页 11 行里 8 行出发头像请求，其余 3 行（`dsh-image-gen`、`@furongjun1999/dsh-memory`、`dsh-context`）保持首字母块 —— `dsh-image-gen` 要等 Host 重启后才会用清单里的 owner，另外两个如设计所述。
+
+注意：Host 侧是 node 常驻代码，改完必须重启 DSH 才生效；客户端在旧 Host 上会走 `/entries` 兜底，所以重启前后都不会退回「全无色块」。

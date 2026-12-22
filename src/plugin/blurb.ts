@@ -2,13 +2,16 @@
  * Which copy a card, row or page shows for one plugin.
  *
  * The language feeds publish an AI-written `summary` beside the author's original
- * `description`. A reader of that language should see the summary — it is the registry's
- * display string for it — and a feed without one (the canonical fallback, or an entry with
- * no qualified summary) must still render, so every surface goes through this one choice
- * instead of reading `description` directly.
+ * `description`, but the author's own words win whenever they are written in the active
+ * language. The summary only fills in a missing language: a Chinese summary is shown in
+ * Chinese mode for an English-only description, and an English summary in English mode
+ * for a Chinese-only description. A feed without a summary still renders, so every
+ * surface goes through this one choice instead of reading `description` directly.
  */
 
 import type { MarketEntry } from '../api/types'
+import { getLang } from '../i18n'
+import type { Lang } from '../i18n'
 
 /** The copy for one entry, and whether it is the feed's summary. */
 export interface Blurb {
@@ -17,21 +20,88 @@ export interface Blurb {
   ai: boolean
 }
 
+/** What languages an author description is written in. */
+export interface DescriptionLanguages {
+  zh: boolean
+  en: boolean
+}
+
+const HAN_SOURCE = '[\\u3400-\\u4dbf\\u4e00-\\u9fff\\uf900-\\ufaff]'
+const HAN_RE = new RegExp(HAN_SOURCE, 'g')
+const LATIN_RE = /[A-Za-z]/g
+const EN_STOPWORD_RE = /\b(?:a|an|and|are|as|at|be|by|can|for|from|has|have|in|into|is|it|its|of|on|or|that|the|their|this|to|with|you|your)\b/gi
+/* URLs and bare domains are language-neutral: a GitHub link must not make a Chinese
+ * description look bilingual, and it must not dilute the Chinese character ratio. */
+const URL_RE = /(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:\/\S*)?/gi
+const SEGMENT_SPLIT_RE = /[|｜\n]+|[。！？!?]+/u
+
+function countMatches(text: string, pattern: RegExp): number {
+  return (text.match(pattern) ?? []).length
+}
+
+/**
+ * Detect whether an author description is written in Chinese, English or both.
+ *
+ * Feed entries carry no language tag, so this reads the text itself. Han characters
+ * dominate Chinese copy; Latin letters plus enough ordinary English words (or a
+ * standalone English sentence after a separator) mark English. Chinese copy that only
+ * quotes English technical terms stays Chinese-only.
+ *
+ * @param description - the author's original description.
+ * @returns which languages the description can be shown in.
+ */
+export function descriptionLanguages(description: string): DescriptionLanguages {
+  if (typeof description !== 'string') return { zh: false, en: false }
+  const text = description.replace(URL_RE, ' ')
+  const han = countMatches(text, HAN_RE)
+  const latin = countMatches(text, LATIN_RE)
+  if (han === 0 && latin === 0) return { zh: false, en: false }
+  const hanRatio = han / (han + latin)
+  const latinRatio = latin / (han + latin)
+  const zh = (han >= 6 && hanRatio >= 0.08) || (han >= 2 && hanRatio >= 0.2)
+  if (!zh) return { zh: false, en: latin >= 2 }
+  if (latin < 2) return { zh, en: false }
+  const pureEnglish = text.split(SEGMENT_SPLIT_RE).some((segment) => {
+    const segmentHan = countMatches(segment, HAN_RE)
+    const segmentLatin = countMatches(segment, LATIN_RE)
+    const words = segment.match(/[A-Za-z][A-Za-z'-]*/g) ?? []
+    /* A short tagline such as "Just for fun." is not a second language: a
+     * standalone English sentence needs enough words to carry the description. */
+    return segmentHan === 0 && segmentLatin >= 20 && words.length >= 3
+  })
+  const stopwords = countMatches(text, EN_STOPWORD_RE)
+  return { zh, en: pureEnglish || (latinRatio >= 0.5 && stopwords >= 2) }
+}
+
 /**
  * Choose the copy for one entry.
  *
  * @param entry - a catalogue entry, or any object with the same two fields.
+ * @param lang - the reader's language; defaults to the panel's active one.
  * @returns the text to render and whether it is an AI summary.
  */
-export function blurbOf(entry: Pick<MarketEntry, 'description'> & { summary?: MarketEntry['summary'] }): Blurb {
+export function blurbOf(
+  entry: Pick<MarketEntry, 'description'> & { summary?: MarketEntry['summary'] },
+  lang: Lang = getLang(),
+): Blurb {
+  const description = typeof entry.description === 'string' ? entry.description.trim() : ''
   const summary = entry.summary
-  if (summary !== null && summary !== undefined && typeof summary.text === 'string') {
-    const text = summary.text.trim()
-    if (text !== '') return { text, ai: true }
+  const summaryText =
+    summary !== null && summary !== undefined && typeof summary.text === 'string'
+      ? summary.text.trim()
+      : ''
+  /*
+   * The author's own words win whenever they are written in the reader's language: the
+   * summary is a convenience for a language the author skipped, never a replacement for
+   * copy the author wrote and the reader can read. A description in the other language
+   * still keeps its translation, flagged as AI so the detail page can show the original.
+   */
+  if (description !== '' && descriptionLanguages(description)[lang]) {
+    return { text: description, ai: false }
   }
-  return { text: typeof entry.description === 'string' ? entry.description : '', ai: false }
+  if (summaryText !== '') return { text: summaryText, ai: true }
+  return { text: description, ai: false }
 }
-
 /**
  * The editor's reason for a featured pick, when the Host sent one.
  *

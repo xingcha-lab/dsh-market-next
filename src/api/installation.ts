@@ -27,6 +27,8 @@ export interface BundleInfo {
    */
   update?: 'registry' | 'git'
   readOnlyReason?: 'management-required' | 'unaddressable'
+  /** When the Host last wrote this bundle's registration; absent on Hosts that do not say. */
+  updatedAt?: string
   error?: { code?: string; diagnostic?: string }
   rows: Array<{ rowId: string; moduleName: string; entryId?: string }>
   overrides: string[]

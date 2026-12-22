@@ -40,9 +40,31 @@ export interface InstallLogChunk {
   readonly exitCode?: number | null
 }
 
+/**
+ * One Loader entry the profile runs.
+ *
+ * A bundle is a package; an entry is one switchable plugin row inside it, which is why
+ * the installed page needs both: the bundle list says what is installed, this says what
+ * is running and whether it started.
+ */
+export interface PluginInventoryEntry {
+  entryId: string
+  moduleName: string
+  /** Effective enablement, including disabled ancestor groups. */
+  enabled: boolean
+  /** `pending`, `loading`, `active`, `failed` or `unloading`; null with no live fiber. */
+  fiberPhase: string | null
+  /** The startup failure message, when this entry's fiber failed. */
+  diagnostic?: string
+}
+
 /** The shipped Remote namespace this plugin drives. */
 export interface PluginManagerRemote {
-  listBundles(): Promise<RemoteResult<BundleInfo[]>>
+  /**
+   * @param options - `names` limits the listing to those packages.
+   * @returns the installed, installation-provided and offline catalogue bundles.
+   */
+  listBundles(options?: { names?: string[] }): Promise<RemoteResult<BundleInfo[]>>
   installBundle(
     spec: string,
     options?: { registry?: string; requestId?: string; approvedBuilds?: string[] },
@@ -50,6 +72,8 @@ export interface PluginManagerRemote {
   removeBundle(name: string): Promise<RemoteResult<ChangeResult>>
   setBundleEnabled(name: string, enabled: boolean): Promise<RemoteResult<ChangeResult>>
   setPluginEnabled(entryId: string, enabled: boolean): Promise<RemoteResult<ChangeResult>>
+  /** The live Loader entries of the profile: one per plugin row, with its phase. */
+  listPlugins(): Promise<RemoteResult<PluginInventoryEntry[]>>
   cancelInstall(
     requestId: string,
   ): Promise<RemoteResult<{ status: 'cancelled' | 'too-late' | 'not-running' }>>
@@ -89,6 +113,21 @@ export function unwrap<T>(result: RemoteResult<T>): T {
 /** The package name of this plugin; it refuses to uninstall or disable itself. */
 export const SELF_NAME = 'dsh-market-next'
 
+/**
+ * Whether a bundle is this plugin.
+ *
+ * The manager usually reports the package name as published, but a Host may carry the
+ * dependency under a scope (`@author/dsh-market-next`), so only the last segment is
+ * compared: matching the whole string would silently stop recognising the market — and
+ * the header reminder would then never appear.
+ *
+ * @param name - the bundle name the Host reported.
+ * @returns whether it is this plugin.
+ */
+export function isSelfBundle(name: string): boolean {
+  return name.slice(name.lastIndexOf('/') + 1) === SELF_NAME
+}
+
 /** What the panel calls. */
 export interface MarketController {
   /** Whether the Host exposes the plugin manager at all. */
@@ -108,6 +147,17 @@ export interface MarketController {
   registries(): Promise<{ registry: string | null; resolved: string | null }>
   remove(name: string): Promise<ChangeResult>
   setEnabled(name: string, enabled: boolean): Promise<ChangeResult>
+  /**
+   * The profile's live plugin entries.
+   *
+   * Separate from `listBundles()` because they answer different questions: a bundle is
+   * one package with a switch, an entry is one running plugin row with its own switch
+   * and its own startup state. Older Hosts expose only the first, so a failure here
+   * degrades the rows to read-only chips instead of breaking the page.
+   */
+  listPlugins(): Promise<PluginInventoryEntry[]>
+  /** Switch one Loader entry on or off, leaving the rest of its bundle alone. */
+  setPluginEnabled(entryId: string, enabled: boolean): Promise<ChangeResult>
   /** Newer published versions for an installed registry bundle. */
   listVersions(name: string): Promise<PluginVersionList>
   /** Replace an installed bundle with a published version. */
@@ -176,7 +226,19 @@ export function createController(ctx: unknown): MarketController {
     get available() {
       return resolve() !== undefined
     },
-    listBundles: async () => unwrap(await required().listBundles()),
+    listBundles: async () => {
+      /*
+       * Always pass the options argument, even when it is empty.
+       *
+       * `listBundles(options?)` declares one parameter, and the remote dispatcher checks a
+       * call against that declared total rather than against its required ones: a call with
+       * no argument is refused as "client api: pluginManager/listBundles expected 1
+       * argument(s), got 0". That refusal is what turned every installed bundle into a
+       * "普通依赖" row — the listing failed, this page fell back to the profile's raw
+       * dependencies, and the error stayed invisible while that fallback had rows.
+       */
+      return unwrap(await required().listBundles({}))
+    },
     install: async (spec, options) => {
       const remote = required()
       /*
@@ -232,6 +294,22 @@ export function createController(ctx: unknown): MarketController {
     },
     remove: async (name) => unwrap(await required().removeBundle(name)),
     setEnabled: async (name, enabled) => unwrap(await required().setBundleEnabled(name, enabled)),
+    listPlugins: async () => {
+      const remote = required()
+      if (typeof remote.listPlugins !== 'function') {
+        // A Host that predates the inventory endpoint: the rows stay read-only chips.
+        throw new Error('this build cannot list plugin entries')
+      }
+      const entries = unwrap(await remote.listPlugins())
+      return entries.map((entry) => ({
+        entryId: String(entry.entryId),
+        moduleName: entry.moduleName,
+        enabled: entry.enabled === true,
+        fiberPhase: entry.fiberPhase ?? null,
+        ...(entry.diagnostic === undefined ? {} : { diagnostic: entry.diagnostic }),
+      }))
+    },
+    setPluginEnabled: async (entryId, enabled) => unwrap(await required().setPluginEnabled(entryId, enabled)),
     listVersions: async (name) => {
       const remote = required()
       if (typeof remote.listVersions !== 'function') {
@@ -253,4 +331,3 @@ export function createController(ctx: unknown): MarketController {
     },
   }
 }
-

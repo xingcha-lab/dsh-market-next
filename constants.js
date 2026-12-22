@@ -5,6 +5,8 @@
  * and the cache directory cannot drift apart between the two bundles.
  */
 
+import manifest from './package.json' with { type: 'json' }
+
 /** Panel key shared by the sidebar entry and the `main` slot. */
 export const PANEL_ID = 'dsh-market-next'
 
@@ -71,23 +73,47 @@ export const MAX_BODY_BYTES = 64 * 1024
 /**
  * Where a GitHub repository's files can be read without cloning it.
  *
- * Used only to answer "is this repository also published to npm?" — reading `package.json`
- * through the CDN costs one small request, while a git clone would cost the whole install.
+ * Used to answer "is this repository also published to npm?" and, when every archive
+ * channel is unreachable, to rebuild an installable tarball file by file. Reading
+ * `package.json` through the CDN costs one small request, while a git clone would cost
+ * the whole install.
  */
 export const CDN_PLUGIN_BASE = 'https://cdn.jsdelivr.net/gh/'
 
-/** GitHub archive accelerators, tried in this order when acceleration is on. */
+/** jsDelivr's data API for GitHub repositories; lists every file at one ref. */
+export const JSDELIVR_API_BASE = 'https://data.jsdelivr.com/v1/packages/gh/'
+
+/** GitHub archive accelerators, tried in this order when direct GitHub does not answer. */
 export const GITHUB_ACCELERATORS = [
   'https://ghproxy.net/',
   'https://gh-proxy.com/',
   'https://ghfast.top/',
 ]
 
-/** Market identity shown on the About tab. Keep in sync with package.json. */
-export const MARKET_VERSION = '0.2.2'
+/**
+ * Market identity shown on the About tab.
+ *
+ * Read from the package manifest rather than typed here: a release bump is one edit in
+ * package.json, and the sheet can no longer drift from the version that npm published.
+ * The Host reads the installed manifest at load; the browser bundle inlines the same
+ * value at build time (scripts/build.mjs bundles this import).
+ */
+export const MARKET_VERSION = manifest.version
 export const MARKET_PACKAGE = 'dsh-market-next'
 export const MARKET_REPOSITORY = 'https://github.com/xingcha-lab/dsh-market-next'
 export const MARKET_WEBSITE = 'https://dsh.so'
+
+/**
+ * The two feedback routes, offered together wherever a reader needs to reach a human.
+ *
+ * Email is for anything a reader would rather not post in public — a private bug report,
+ * a licensing question, a security concern. The issue tracker is for everything that
+ * benefits from being searchable and answerable in the open. Both live here so the panel
+ * and the landing page cannot drift onto different addresses.
+ */
+export const MARKET_FEEDBACK_EMAIL = 'hello@dsh.so'
+/** Opens a new issue directly, instead of the issue list a reader must filter first. */
+export const MARKET_ISSUES_URL = 'https://github.com/xingcha-lab/dsh-market-next/issues/new'
 
 /**
  * The licence the dsh.so data feeds are published under.

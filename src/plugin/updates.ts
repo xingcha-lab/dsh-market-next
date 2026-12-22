@@ -79,6 +79,34 @@ async function mapLimit<T, R>(items: T[], limit: number, mapper: (item: T) => Pr
   return results
 }
 
+/** One lookup, before the failures are dropped. */
+export interface CheckResult {
+  name: string
+  installed: string
+  latest: string | null
+  registry: string | null
+  failure: string | null
+}
+
+/**
+ * The rows worth offering as an update.
+ *
+ * The Host already answers `pluginManager/listVersions` with versions strictly newer than
+ * the installed one (it filters with `semver.gt`), so this is not what makes a list "newer".
+ * It states the panel's own promise, so that promise cannot rot if the Host's answer ever
+ * changes: a version equal to the one already running is never offered, never counted in
+ * the rail and never turned into the header reminder (design.md — 不把「可更新」当装饰).
+ * Downgrades are not compared, because the panel never offers one.
+ *
+ * @param rows - one result per checked bundle.
+ * @returns the ones whose newest published version differs from the installed one.
+ */
+export function offeredUpdates(rows: readonly CheckResult[]): UpdateCheck[] {
+  return rows.filter(
+    (row): row is UpdateCheck & { failure: null } => row.latest !== null && row.latest !== row.installed,
+  )
+}
+
 /** What the Updates view and the rail read. */
 export interface UpdatesState {
   items: UpdateCheck[]
@@ -184,7 +212,7 @@ export function useUpdates({
         if (failures.length > 0 && failures.length === results.length) {
           setError(failures[0]?.failure ?? 'the update check failed')
         }
-        const available = results.filter((row): row is UpdateCheck & { failure: null } => row.latest !== null)
+        const available = offeredUpdates(results)
         setItems(available)
         setChecked(true)
       } catch (failure: unknown) {

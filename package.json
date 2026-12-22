@@ -15,7 +15,7 @@
     "url": "https://github.com/xingcha-lab/dsh-market-next/issues"
   },
   "type": "module",
-  "description": "A DSH plugin market without the guesswork: from 30,000+ plugins on dsh.so, only the ones tested to run get recommended, and every entry shows its security audit and risk level. Compatibility is checked before install, and DSH itself is untouched when an install fails.",
+  "description": "The DSH plugin market: the dsh.so trusted layer installs, runs and audits every plugin for you — only the safe ones make it on. GitHub and npm rankings then show you what everyone is actually using: not a list that will take anything, but a curated market you feel confident installing from.",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -31,13 +31,16 @@
     "host/",
     "cordis.patch.yml",
     "icon.svg",
+    "assets/",
     "locale/*.json",
-    "README.md"
+    "README.md",
+    "README.en.md",
+    "README.ja.md"
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "node scripts/build.mjs --check-only",
-    "test": "node scripts/test-client.mjs && node scripts/test-host.mjs",
+    "test": "node scripts/test-client.mjs && node scripts/test-host.mjs && node scripts/test-host-cache.mjs",
     "validate": "node scripts/validate.mjs",
     "validate:live": "node scripts/validate.mjs --live"
   },
@@ -49,6 +52,34 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "typescript": "^5.9.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "*",
+    "@deepseek-ai/dsh": "*",
+    "@deepseek-ai/dsh-client-locale": "*",
+    "@deepseek-ai/dsh-client-ui-layout": "*",
+    "@deepseek-ai/dsh-client-ui-sidebar": "*",
+    "@deepseek-ai/dsh-host-webserver": "*"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-locale": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-ui-layout": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-ui-sidebar": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-host-webserver": {
+      "optional": true
+    }
   },
   "dsh": {
     "bundle": {

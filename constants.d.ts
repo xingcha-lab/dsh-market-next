@@ -42,6 +42,10 @@ export const MARKET_PACKAGE: string
 export const MARKET_REPOSITORY: string
 export const MARKET_WEBSITE: string
 
+/** The two feedback routes offered on the header and in the settings sheet. */
+export const MARKET_FEEDBACK_EMAIL: string
+export const MARKET_ISSUES_URL: string
+
 /** The licence the dsh.so data feeds are published under, as SPDX and as prose. */
 export const DATA_LICENSE_SPDX: string
 export const DATA_LICENSE_NAME: string

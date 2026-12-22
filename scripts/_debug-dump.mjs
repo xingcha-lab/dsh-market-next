@@ -1,0 +1,11 @@
+import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+const chrome='C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const src='E:\\AgentsWs\\dsh-so-projects\\dsh-market\\landing\\index.html';
+const url=pathToFileURL(src).href+'?lang=zh';
+const r=spawnSync(chrome,['--headless=new','--disable-gpu','--no-sandbox','--virtual-time-budget=5000','--enable-logging=stderr','--log-level=0','--user-data-dir=E:\\AgentsWs\\dsh-so-projects\\dsh-market\\.tmp-chrome\\dbg2','--dump-dom',url],{encoding:'utf8',maxBuffer:64*1024*1024});
+const err=String(r.stderr||'');
+const lines=err.split(/\r?\n/).filter(l=>/CONSOLE|Uncaught|TypeError|ReferenceError|SyntaxError/.test(l));
+console.log('stderr lines matching:',lines.length);
+console.log(lines.slice(0,10).join('\n'));
+console.log('stdout bytes:', String(r.stdout||'').length);

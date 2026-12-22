@@ -18,6 +18,29 @@ import { DETAILS_DIR, detailPathFor } from './paths.js'
 
 /** Shape of one cached detail record. */
 const RECORD_VERSION = 1
+/** The most aliases one batch timestamp lookup accepts. */
+export const UPDATED_AT_BATCH_LIMIT = 60
+
+/** How many detail reads one batch keeps in flight at once. */
+const UPDATED_AT_CONCURRENCY = 4
+
+/**
+ * The timestamp a plugin card and its detail page show as "last updated".
+ *
+ * Only the source repository's most recent commit counts: `registry.updatedAt` is the
+ * registry's own publication timestamp and goes stale against a plugin that keeps
+ * landing commits, which is exactly the case a reader asks this question about.
+ * Invalid values are ignored so a card never prints a dash as an update date.
+ *
+ * @param {any} payload - one detail document.
+ * @returns {string | null} the newest usable timestamp, or null.
+ */
+export function latestUpdatedAt(payload) {
+  const candidate = payload?.health?.lastCommitAt
+  if (typeof candidate !== 'string' || candidate.trim() === '') return null
+  if (Number.isNaN(Date.parse(candidate))) return null
+  return candidate
+}
 
 /**
  * Read one cached record.
@@ -156,6 +179,47 @@ export class DetailStore {
     })
     this.inFlight.set(alias, request)
     return request
+  }
+
+  /**
+   * Read the last-updated timestamps for a batch of aliases.
+   *
+   * Cards need a date without opening every detail page one by one. The documents come
+   * from the same cached `read()` a detail page uses, so a card and the page it opens
+   * agree on the timestamp. A batch is capped and keeps some concurrency; a missing or
+   * failed document is omitted from the answer instead of failing the whole batch.
+   *
+   * @param {string[]} aliases - plugin addresses.
+   * @returns {Promise<Record<string, string>>} alias to ISO timestamp.
+   */
+  async updatedAt(aliases) {
+    const queue = [
+      ...new Set(
+        (Array.isArray(aliases) ? aliases : []).filter(
+          (alias) => typeof alias === 'string' && alias.trim() !== '',
+        ),
+      ),
+    ].slice(0, UPDATED_AT_BATCH_LIMIT)
+    /** @type {Array<[string, string]>} */
+    const found = []
+    let cursor = 0
+    const worker = async () => {
+      while (cursor < queue.length) {
+        const alias = queue[cursor]
+        cursor += 1
+        try {
+          const outcome = await this.read(alias)
+          if (outcome.status !== 'found') continue
+          const timestamp = latestUpdatedAt(outcome.payload)
+          if (timestamp !== null) found.push([alias, timestamp])
+        } catch (error) {
+          this.warn(`updated-at lookup failed for ${alias}: ${messageOf(error)}`)
+        }
+      }
+    }
+    const workers = Math.min(UPDATED_AT_CONCURRENCY, queue.length)
+    await Promise.all(Array.from({ length: workers }, () => worker()))
+    return Object.fromEntries(found)
   }
 
   /**

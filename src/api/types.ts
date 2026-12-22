@@ -59,6 +59,14 @@ export interface MarketEntry {
   /** The npm package name the install spec resolves to; empty for repository-only specs. */
   packageName?: string
   kind: string
+  /**
+   * Whether this entry is a plugin market itself.
+   *
+   * A market installs and then lists this same catalogue, so the directory grid keeps
+   * them out of the default view; the Host decides the flag and the panel only reads
+   * it, so the rule lives in one place.
+   */
+  isMarket?: boolean
   source: string | null
   download: string | null
   url: string
@@ -88,6 +96,15 @@ export interface MarketEntry {
   downloadsTotal: number | null
   /** Downloads in the last week, from the same block. */
   downloadsWeek: number | null
+  /**
+   * Whether this entry comes from the leaderboard alone.
+   *
+   * A board names npm packages while the catalogue keys entries by a repository id, and a
+   * third of the ranked rows are not in the index at all. Those rows still open a detail
+   * page, built from what the board publishes; this flag tells the page that there is no
+   * published document behind it, so it withholds what only a document can prove.
+   */
+  rankOnly?: boolean
   /**
    * The editorial line, on the featured strip only.
    *
@@ -368,4 +385,3 @@ export const KINDS = ['plugin', 'ecosystem-plugin', 'ecosystem-app'] as const
 
 /** Sort orders offered by the toolbar. */
 export const SORTS = ['relevance', 'stars', 'quality', 'name', 'level', 'risk'] as const
-

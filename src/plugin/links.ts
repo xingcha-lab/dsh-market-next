@@ -40,6 +40,59 @@ export function withDshUtm(href: string): string {
   }
 }
 
+/** The registry's Chinese tree sits under this one path segment. */
+const ZH_PREFIX = /^\/zh(?=\/|$)/i
+
+/**
+ * Point a dsh.so link at the tree that matches the interface language.
+ *
+ * dsh.so publishes one page per plugin in English (`/artifact/<slug>/`) and a
+ * translated page under `/zh`. The feed only carries the English address, so a
+ * Chinese reader who followed it landed on the English page. This moves the path
+ * under `/zh` for the Chinese interface and out of it for the English one, which
+ * keeps the state honest in both directions: a feed that ever starts shipping a
+ * `/zh` address is still rewritten correctly when the interface is English.
+ *
+ * Query and hash are preserved, and a link that is already in the wanted tree is
+ * returned untouched. Non-dsh.so links are left alone.
+ *
+ * @param href - the link as written.
+ * @param lang - the language the interface is showing.
+ * @returns the link in that language's tree.
+ */
+export function localizedDshUrl(href: string, lang: string): string {
+  try {
+    const url = new URL(href)
+    if (!/(^|\.)dsh\.so$/i.test(url.hostname)) return href
+    if (lang === 'zh') {
+      if (ZH_PREFIX.test(url.pathname)) return href
+      url.pathname = '/zh' + url.pathname
+    } else {
+      if (!ZH_PREFIX.test(url.pathname)) return href
+      url.pathname = url.pathname.replace(ZH_PREFIX, '') || '/'
+    }
+    return url.toString()
+  } catch {
+    return href
+  }
+}
+
+/**
+ * The attributed link to a dsh.so page, in the reader's language.
+ *
+ * Every user-facing dsh.so link needs both steps, and missing one is invisible: a link
+ * that skips the language sends a Chinese reader to the English page, and one that skips
+ * the attribution loses the visit in the registry's counts. Keeping the pair together
+ * means a new link cannot pick up one half by accident.
+ *
+ * @param href - the link as written.
+ * @param lang - the language the interface is showing.
+ * @returns the localized, attributed link.
+ */
+export function dshPageHref(href: string, lang: string): string {
+  return withDshUtm(localizedDshUrl(href, lang))
+}
+
 /**
  * The licence a feed reports, reduced to the id worth showing.
  *

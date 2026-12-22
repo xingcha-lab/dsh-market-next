@@ -126,7 +126,7 @@ source?, download?, url, verification{level,label}, security{status,riskLevel}, 
 - 官方说明：`https://www.dsh.so/data/plugins-index/` 的「Changed 2026-11-24」；三份文件同一 `generatedAt`（实测 `2026-11-25T01:18:57.130Z`），主索引不受影响。
 - 语言 feed 比主索引多约 6 MB（摘要本身）；CDN 边缘 brotli 后真实传输约 6.5 MB，落盘是解码后的 JSON（约 27.7 MB/份）。
 - `description` 保持作者原文（关键词检索语义不变）；`summary` 是**该语言的显示文案**，站点要求标注为 AI 生成、不是作者原文。
-- 条目没有 `summary` = 该语言没有合格摘要 → 回退 `description`。
+- 条目没有 `summary` = 该语言没有合格摘要 → 回退 `description`；反过来，作者的 `description` 本身就是该语言时直接用作者原文，不换成摘要（作者原文优先，见 FR-51）。
 - 2026-11-25 17:5x 之前这两个文件是 404；「语言 feed 不可用」仍必须按**正常状态**处理：回退主索引、如实上报，不报错，也不让市场不可用，并在下一次刷新 / 面板打开时重试。
 
 ## 2. 目标 / 非目标
@@ -255,7 +255,7 @@ source?, download?, url, verification{level,label}, security{status,riskLevel}, 
 ### 3.9 语言与双语摘要（v1 新增）
 
 - **FR-50 (P0)** 目录类请求必须携带面板当前语言（`lang=zh|en`，缺省 `zh`），Host 据此选 `plugins-index.<lang>.json`。语言偏好存在浏览器里，Host 不得自行猜测。
-- **FR-51 (P0)** `summary` 只作显示文案，并在每处渲染标 `AI`（悬停说明「AI 生成，不是作者原文」）；`description` 原样保留：搜索同时匹配两者，详情页在摘要下方保留「作者原文」一段。
+- **FR-51 (P0)** 取文顺序固定为「作者原文优先」：`description` 写的是面板当前语言时，卡片、列表、作者页与详情一律显示作者原文，不挂 `AI` 标、也不换摘要；只有当作者没写这门语言时，才用该语言 `summary` 补位，并在每处渲染标 `AI`（悬停说明「AI 生成，不是作者原文」）。`description` 原样保留：搜索同时匹配两者；用了摘要时详情页在摘要下方保留「作者原文」一段，只显示原文时不再重复该段。
 - **FR-52 (P0)** 语言 feed 不可用时回退主索引：`/status.language = { requested, served: 'canonical', fallback: true }`，设置 → 语言写明「当前语言的 AI 摘要暂未发布，正在显示作者原文」；下一次刷新重试语言 feed，面板打开时若仍是回退状态也补一次刷新（一次面板生命周期一次），成功即自动切回。
 - **FR-53 (P0)** 每种 feed 一份缓存（按 URL 分文件）；切换语言丢弃内存索引与 facet 计数；**delta 只对主索引生效**，语言 feed 不拉 delta。
 - **FR-54 (P1)** 空串 / 纯空白 / 非字符串的 `summary` 视同没有摘要，不得渲染空行。

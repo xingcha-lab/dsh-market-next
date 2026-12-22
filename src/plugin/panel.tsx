@@ -8,10 +8,11 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { IconChevronDown, IconFilter, IconRefresh } from './icons'
+import { IconChevronDown, IconClipboardPaste, IconFilter, IconRefresh } from './icons'
 import { getThemeMode, nextThemeMode, setThemeMode, subscribeThemeMode } from './theme'
 
 import { apiGet, apiPerf } from '../api/client'
+import { cloud } from '../api/cloud'
 import { reportInstall } from '../api/report'
 import { findBundleForSpec, installStateOf, isLinked, linkedTarget, type BundleInfo, type ChangeResult, type InstallState } from '../api/installation'
 import {
@@ -23,20 +24,22 @@ import {
   type PlainDependency,
 } from '../api/types'
 import { PANEL_ID, PUBLISH_URL } from '../../constants.js'
-import { withDshUtm } from './links'
-import { activeFilterCount, DEFAULT_KINDS, DEFAULT_LEVELS, isWorkbench, type QueryState } from '../api/query-state'
-import { SELF_NAME, type MarketController } from './controller'
-import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh, useEntries, useListing, useRefresh, useStatus } from './data'
+import { dshPageHref } from './links'
+import { activeFilterCount, DEFAULT_KINDS, isWorkbench, levelsDefaultFor, searchLevelPatch, type QueryState } from '../api/query-state'
+import { isSelfBundle, type MarketController, type PluginInventoryEntry } from './controller'
+import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh, useEntries, useInstalledOwners, useListing, useRefresh, useStatus, useUpdatedAt } from './data'
 import { useFavorites } from './favorites'
 import { bootReleaseVersion } from './runtime'
 import { useInfiniteScroll } from './infinite'
 import { ConfirmDialog, describeResult, type ConfirmRequest } from './dialogs'
 import { BackToTop } from './back-to-top'
 import { AuthorPage } from './author-page'
+import { AccountPage } from './account-page'
+import { autoSyncAfterInstall, useAccount } from './account-data'
 import { DetailView, versionOf } from './detail'
 import { blurbOf } from './blurb'
 import { useFeatured } from './featured'
-import { appendChunk, InstallProgressSheet, type InstallProgress } from './install-progress'
+import { InstallProgressSheet, type InstallProgress } from './install-progress'
 import {
   forgetInstallRun,
   getInstallRun,
@@ -45,7 +48,23 @@ import {
   startInstallRun,
   subscribeInstallRuns,
 } from './install-runs'
+import {
+  hideInstallSheet,
+  installSheetSnapshot,
+  mountInstallPanel,
+  showInstallSheet,
+  subscribeInstallSheet,
+  unmountInstallPanel,
+} from './install-sheet'
 import { InstallQueue } from './install-queue'
+import {
+  ShareImportSurfaces,
+  forgetShareCodeFromLocation,
+  openShareCode,
+  openShareImport,
+  shareCodeFromLocation,
+} from './share-import'
+import { isOwnShareCode } from './share-own'
 import { InstalledView } from './installed'
 import {
   DataCredit,
@@ -73,7 +92,7 @@ import { readHash, setPanelActive, subscribeHash, writeHash } from './hash'
 import { DEFAULT_SETTINGS, loadSettings, registryOption, saveSettings, type InstallSettings } from './settings'
 import { SettingsSheet } from './settings-sheet'
 import { titleFromSpec } from './spec-title'
-import { domainLabel, getLang, saveLang, setLang, t, type Lang } from '../i18n'
+import { domainLabel, formatRelative, getLang, saveLang, setLang, t, type Lang } from '../i18n'
 
 /** How long a bundle list stays reusable across panel mounts. */
 const BUNDLE_CACHE_TTL_MS = 30_000
@@ -248,6 +267,13 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   const [bundles, setBundles] = useState<BundleInfo[]>([])
   const [bundlesLoading, setBundlesLoading] = useState(true)
   const [bundlesError, setBundlesError] = useState<string | null>(null)
+  /**
+   * The live Loader entries behind those bundles, keyed by entry id.
+   *
+   * `undefined` means this Host did not report them; the installed page then keeps row
+   * switches read-only rather than guessing an enablement it cannot address.
+   */
+  const [plugins, setPlugins] = useState<ReadonlyMap<string, PluginInventoryEntry> | undefined>(undefined)
   /** Direct profile dependencies that are not profile layers (ecosystem installs). */
   const [plainDeps, setPlainDeps] = useState<PlainDependency[]>([])
   /** Catalogue entries matched to those dependencies, for cards and the installed view. */
@@ -284,14 +310,20 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
    * Installations that are running or have finished unread, keyed by request id.
    *
    * The runs outlive the sheet on purpose: an install takes tens of seconds and the reader
-   * must be able to keep browsing. Closing the sheet hides it; the run carries on, and a
-   * ticker in the panel reopens it.
+   * must be able to keep browsing. Closing the sheet hides it; the run carries on and stays
+   * reachable from the queue in the top bar — and, while no panel is mounted, from the
+   * shell-level dock in the top-right corner.
    */
   // Runs live in a module store, not component state: switching panels unmounts this
   // component while the Host install keeps running.
   const runList = useSyncExternalStore(subscribeInstallRuns, installRunsSnapshot, installRunsSnapshot)
-  /** Which run the sheet is showing; null means no sheet, not no run. */
-  const [openRun, setOpenRun] = useState<string | null>(null)
+  /**
+   * Which run the sheet is showing; null means no sheet, not no run.
+   *
+   * This lives in a module store too: the top-right dock opens the same sheet from outside
+   * the panel, so the answer cannot belong to one component instance.
+   */
+  const openRun = useSyncExternalStore(subscribeInstallSheet, installSheetSnapshot, installSheetSnapshot)
   /** The latest bundle loader, so the change listener can call it without re-subscribing. */
   const loadBundlesRef = useRef<((options: { force?: boolean }) => Promise<void>) | null>(null)
   /** When the last background index check ran, so visibility changes do not stampede. */
@@ -309,10 +341,57 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
    */
   const runtimeVersion = status?.dshVersion ?? bootReleaseVersion()
   const { state: listing, showMore, retry } = useListing(query, listToken)
-  const { refreshing, refresh } = useRefresh()
+  const { refreshing, refresh, error: refreshError } = useRefresh()
   /** Local bookmarks; the saved view reads their entries from the Host by id. */
   const favorites = useFavorites()
   const saved = useEntries(favorites.ids)
+  /** The account store, attached here so the rail can show who is signed in. */
+  const account = useAccount({ controller, favorites })
+  /** A deep link is handled once, even when account state re-renders this effect. */
+  const shareLinkHandledRef = useRef(false)
+  /*
+   * A link that carries a share code opens that share, unless it is one of ours.
+   *
+   * The URL only holds the code, so ownership comes from two places: the codes this
+   * browser minted (works signed out) and, when a session exists, the account's own share
+   * list or the handle in the resolved snapshot. A link from somebody else still opens the
+   * sheet; our own link never ambushes us with the install diff.
+   */
+  useEffect(() => {
+    if (shareLinkHandledRef.current) return
+    const code = shareCodeFromLocation()
+    if (code === null) {
+      shareLinkHandledRef.current = true
+      return
+    }
+    if (isOwnShareCode(code)) {
+      shareLinkHandledRef.current = true
+      forgetShareCodeFromLocation()
+      return
+    }
+    if (account.phase === 'loading') return
+    shareLinkHandledRef.current = true
+    forgetShareCodeFromLocation()
+    if (account.phase !== 'signed-in') {
+      void openShareCode(code)
+      return
+    }
+    if (account.sharesLoaded && account.shares.some((row) => row.code.trim().toUpperCase() === code)) return
+    const ownHandle = account.user?.handle?.trim() ?? ''
+    if (ownHandle === '') {
+      void openShareCode(code)
+      return
+    }
+    void (async () => {
+      try {
+        const resolution = await cloud.resolveShare(code)
+        if (resolution.handle.trim().toLowerCase() === ownHandle.toLowerCase()) return
+        await openShareCode(code, resolution)
+      } catch {
+        await openShareCode(code)
+      }
+    })()
+  }, [account.phase, account.shares, account.sharesLoaded, account.user?.handle])
   /**
    * Whether the panel has been idle long enough to look for updates.
    *
@@ -326,6 +405,14 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     bundles,
     enabled: query.view === 'updates' || allowUpdateCheck,
   })
+  /**
+   * The market's own update, if that check found one.
+   *
+   * The header reminder is about this plugin, not about every installed bundle: a newer
+   * market is the only update that changes the page the reader is on. The rest stay in
+   * the Updates view and its rail count.
+   */
+  const selfUpdate = updates.items.find((item) => isSelfBundle(item.name)) ?? null
 
   // Reaching the sentinel loads the next page, so the list grows as the reader
   // scrolls instead of needing a button.
@@ -358,38 +445,31 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   useEffect(() => {
     if (query.view !== 'market' || searchDraft === query.q) return undefined
     const timer = window.setTimeout(() => {
-      setQuery((current) => ({ ...current, view: 'market', rank: false, q: searchDraft, offset: 0 }))
+      // The rungs follow the mode: a search widens to L3+ unless the reader picked rungs.
+      setQuery((current) => ({
+        ...current,
+        view: 'market',
+        rank: false,
+        q: searchDraft,
+        offset: 0,
+        ...searchLevelPatch(current, searchDraft),
+      }))
     }, 250)
     return () => window.clearTimeout(timer)
   }, [searchDraft, query.q, query.view])
 
   /*
-   * Collect the installation log as the Host streams it.
-   *
-   * pnpm writes a lot, and the failure line is usually at the end, so the panel keeps the
-   * whole run rather than a tail — the reader's purpose is to hand it to a model, which
-   * needs the commands as much as the error.
+   * The shell-level dock steps aside while a panel is mounted, because this panel's top bar
+   * already carries the same queue. Leaving with a run still open also drops the sheet: the
+   * run keeps going, and the dock in the top-right corner becomes its only reachable surface.
    */
   useEffect(() => {
-    const off = controller.onInstallLog((chunk) => {
-      // The progress sheet owns the log now; this subscription only keeps it warm.
-      /*
-       * Route the chunk to its own run. The request id is what makes concurrency safe;
-       * a Host build that omits it falls back to the newest running run, which is the
-       * only one that can be producing output.
-       */
-      const current = installRunsSnapshot()
-      const target =
-        typeof chunk.requestId === 'string' && current.some((run) => run.requestId === chunk.requestId)
-          ? chunk.requestId
-          : current.find((run) => run.phase === 'running')?.requestId
-      if (target === undefined) return
-      const run = getInstallRun(target)
-      if (run === undefined) return
-      patchInstallRun(target, { log: appendChunk(run.log, chunk) })
-    })
-    return off
-  }, [controller])
+    mountInstallPanel()
+    return () => {
+      unmountInstallPanel()
+      hideInstallSheet()
+    }
+  }, [])
 
   /**
    * Read the profile's direct dependencies.
@@ -434,6 +514,34 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     }
   }, [controller, loadPlainDependencies])
 
+  /**
+   * Read the live Loader entries.
+   *
+   * The inventory answers a different question from the bundle list — which plugin rows
+   * are running, and which failed to start — so it is read separately and a Host without
+   * the endpoint simply leaves the rows read-only.
+   */
+  const refreshPlugins = useCallback(async () => {
+    if (!controller.available) return
+    try {
+      const entries = await controller.listPlugins()
+      setPlugins(new Map(entries.map((entry) => [entry.entryId, entry])))
+    } catch {
+      setPlugins(undefined)
+    }
+  }, [controller])
+
+  /** Patch one row's switch without rebuilding the whole map on every render. */
+  const setPluginState = useCallback((entryId: string, enabled: boolean) => {
+    setPlugins((current) => {
+      const existing = current?.get(entryId)
+      if (current === undefined || existing === undefined) return current
+      const next = new Map(current)
+      next.set(entryId, { ...existing, enabled })
+      return next
+    })
+  }, [])
+
   const loadBundles = useCallback(async (options: { force?: boolean } = {}) => {
     /*
      * The bundle list costs the Host about 2.5 seconds: it scans every package in the
@@ -448,6 +556,9 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
       setBundles(cached)
       setBundlesError(null)
       setBundlesLoading(false)
+      // The cached package list skips the slow scan, but the inventory is cheap and
+      // decides whether each row can be switched, so it is re-read in the background.
+      void refreshPlugins()
       return
     }
     if (!controller.available) {
@@ -459,7 +570,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     }
     setBundlesLoading(true)
     try {
-      const list = await controller.listBundles()
+      const [list] = await Promise.all([controller.listBundles(), refreshPlugins()])
       bundleCache.set(list)
       setBundles(list)
       setBundlesError(null)
@@ -468,7 +579,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     } finally {
       setBundlesLoading(false)
     }
-  }, [controller])
+  }, [controller, refreshPlugins])
 
   // The change listener calls through this ref, so it never needs the loader in its deps.
   useEffect(() => {
@@ -650,7 +761,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     setInstallAccel({ registry: settings.registry, proxy: settings.proxy })
     // The sheet names the plugin, so remember what the run is for.
     subjectRef.current = {
-      title: entry.displayName || entry.name || entry.alias,
+      title: nameOf(entry),
       description: blurbOf(entry).text,
       version: versionOf(entry.install ?? entry.installSpec),
       spec: entry.installSpec,
@@ -658,7 +769,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     }
     setConfirm({
       kind: 'install',
-      title: entry.name || entry.alias,
+      title: nameOf(entry),
       spec: entry.installSpec,
       risk: entry.riskLevel,
       health: entry.healthStatus,
@@ -711,7 +822,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   }, [])
 
   const askRemove = useCallback((bundle: BundleInfo) => {
-    if (bundle.name === SELF_NAME) {
+    if (isSelfBundle(bundle.name)) {
       setToast({ text: t('cannotUninstallSelf'), tone: 'warn' })
       return
     }
@@ -743,7 +854,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         cancelling: false,
         ecosystem: subject?.ecosystem ?? false,
       })
-      setOpenRun(requestId)
+      showInstallSheet(requestId)
       /*
        * The spec that is actually installed, kept outside the try so the failure path can
        * report the same spec the manager was handed even when it threw.
@@ -797,7 +908,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
           // The approval dialog is a sibling of the progress sheet; leaving the sheet open
           // would stack the progress overlay above it, so the user only found the prompt
           // after closing the sheet. Close it here and show the approval immediately.
-          setOpenRun(null)
+          hideInstallSheet()
           setConfirm({
             kind: 'pending-builds',
             title: spec,
@@ -857,6 +968,11 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
             patchRun(requestId, { probe })
             if (probe.state === 'fail') setToast({ text: probe.message, tone: 'danger' })
           }
+          /*
+           * The auto-sync switch only means something when an install actually triggers it:
+           * otherwise the favourite a reader just added never leaves this machine.
+           */
+          void autoSyncAfterInstall()
         }
       } catch (error: unknown) {
         const message = reasonOf(error)
@@ -946,16 +1062,25 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
 
   const runToggle = useCallback(
     async (bundle: BundleInfo, enabled: boolean) => {
-      if (bundle.name === SELF_NAME) {
+      if (isSelfBundle(bundle.name)) {
         setToast({ text: t('cannotDisableSelf'), tone: 'warn' })
         return
       }
       setWorking(bundle.name)
-      setBundles((current) => current.map((item) => (item.name === bundle.name ? { ...item, enabled } : item)))
+      const applyEnabled = (next: boolean) =>
+        setBundles((current) => current.map((item) => (item.name === bundle.name ? { ...item, enabled: next } : item)))
+      applyEnabled(enabled)
       try {
-        report(await controller.setEnabled(bundle.name, enabled), `${enabled ? 'Enable' : 'Disable'} ${bundle.name}`)
+        const result = await controller.setEnabled(bundle.name, enabled)
+        report(result, `${enabled ? 'Enable' : 'Disable'} ${bundle.name}`)
+        /*
+         * A refused switch is not a thrown error: the Host answers `overridden` or
+         * `failed` and reports the state it kept. The switch follows the Host, never the
+         * click — a switch that stays on after a refused disable is a lie about the profile.
+         */
+        if (result.application === 'overridden' || result.application === 'failed') applyEnabled(!enabled)
       } catch (error: unknown) {
-        setBundles((current) => current.map((item) => (item.name === bundle.name ? { ...item, enabled: !enabled } : item)))
+        applyEnabled(!enabled)
         setToast({ text: t('changeFailed', { msg: reasonOf(error) }), tone: 'danger' })
       } finally {
         setWorking(null)
@@ -963,6 +1088,30 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
       }
     },
     [controller, loadBundles, report],
+  )
+
+  /**
+   * Switch one Loader entry.
+   *
+   * Rows share a package but not a fate: switching off `my-plugin/http` leaves
+   * `my-plugin/ui` running. The optimistic flip is the same one the bundle switch uses,
+   * including its rollback, so a refused change never leaves the panel claiming success.
+   */
+  const runTogglePlugin = useCallback(
+    async (entryId: string, label: string, enabled: boolean) => {
+      setPluginState(entryId, enabled)
+      try {
+        const result = await controller.setPluginEnabled(entryId, enabled)
+        report(result, `${enabled ? 'Enable' : 'Disable'} ${label}`)
+        if (result.application === 'overridden' || result.application === 'failed') setPluginState(entryId, !enabled)
+      } catch (error: unknown) {
+        setPluginState(entryId, !enabled)
+        setToast({ text: t('changeFailed', { msg: reasonOf(error) }), tone: 'danger' })
+      } finally {
+        await refreshPlugins()
+      }
+    },
+    [controller, refreshPlugins, report, setPluginState],
   )
 
   const confirmNow = useCallback(
@@ -1111,6 +1260,21 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     [bundleForEntry, plainByName],
   )
 
+  /**
+   * Publisher avatars for every installed row, keyed by package name.
+   *
+   * `BundleInfo` carries no repository, so a registry install (`pkg@1.2.3`) whose name
+   * is unscoped showed only its initial tile even though the very same plugin has an
+   * avatar on the discovery cards. The Host reads each installed copy's own manifest
+   * (scope, then repository), which also covers plugins the index has no entry for —
+   * the installed and updates views share the one map.
+   */
+  const installedNames = useMemo(
+    () => Array.from(new Set(bundles.map((bundle) => bundle.name.toLowerCase()))).sort(),
+    [bundles],
+  )
+  const installedAvatars = useInstalledOwners(installedNames)
+
   /*
    * The featured strip is dsh.so's editorial list, not a recommendation of our own.
    *
@@ -1138,6 +1302,20 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     featuredState.entries.length > 0
   const heroEntry = featuredState.entries[0] ?? null
   const spotEntries = featuredState.entries.slice(1, 3)
+
+  /**
+   * Last-updated dates for every card on screen.
+   *
+   * The index carries no timestamp, so the dates come from one batched request per
+   * chunk of aliases; the Host answers from the detail cache, which means opening a
+   * card's page afterwards agrees with the card.
+   */
+  const updatedAtByAlias = useUpdatedAt([
+    ...listing.loaded.map((entry) => entry.alias),
+    ...saved.entries.map((entry) => entry.alias),
+    ...featuredState.entries.map((entry) => entry.alias),
+    ...plainEntries.map((entry) => entry.alias),
+  ])
 
   /** Newer versions keyed by bundle name, from the last update check. */
   const latestByBundle = useMemo(() => {
@@ -1181,7 +1359,19 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   const runSummaries = [...runList]
     .filter((run) => run.phase === 'running')
     .concat(runList.filter((run) => run.phase !== 'running'))
-    .map((run) => ({ requestId: run.requestId, title: run.title, spec: run.spec, phase: run.phase }))
+    .map((run) => ({
+      requestId: run.requestId,
+      title: run.title,
+      spec: run.spec,
+      phase: run.phase,
+      batch:
+        run.batch === undefined
+          ? undefined
+          : { index: run.batch.index, total: run.batch.total, current: run.batch.current },
+    }))
+
+  /** The run the sheet shows, or undefined when nothing is open. */
+  const shownRun = openRun === null ? undefined : getInstallRun(openRun)
 
   /** Apply a language immediately and persist it for the next boot. */
   const changeLanguage = useCallback((next: Lang) => {
@@ -1218,17 +1408,19 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
 
   /** Which rail destination the current query describes. */
   const activeNav: NavKey =
-    query.view === 'installed'
-      ? 'installed'
-      : query.view === 'updates'
-        ? 'updates'
-        : query.view === 'favorites'
-          ? 'favorites'
-          : query.rank
-            ? 'rank'
-            : isWorkbench(query)
-              ? 'workbench'
-              : 'discover'
+    query.view === 'account'
+      ? 'account'
+      : query.view === 'installed'
+        ? 'installed'
+        : query.view === 'updates'
+          ? 'updates'
+          : query.view === 'favorites'
+            ? 'favorites'
+            : query.rank
+              ? 'rank'
+              : isWorkbench(query)
+                ? 'workbench'
+                : 'discover'
   const installedCount = bundles.filter((bundle) => bundle.installed).length + plainCatalogue.length
   const installedOverrides = bundles.reduce((total, bundle) => total + bundle.overrides.length, 0)
   const generatedAt = status?.generatedAt ?? null
@@ -1252,7 +1444,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     if (key === 'discover') {
       setQuery((current) => ({
         ...current,
-        ...emptyFilters(),
+        ...emptyFilters(''),
         view: 'market',
         rank: false,
         q: '',
@@ -1267,7 +1459,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
       // filter state with the domain applied — a stale search must not follow the reader in.
       setQuery((current) => ({
         ...current,
-        ...emptyFilters(),
+        ...emptyFilters(''),
         view: 'market',
         rank: false,
         q: '',
@@ -1348,12 +1540,22 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   // The Workbench entry is the only destination whose list needs a sentence of context:
   // a category row is self-explanatory, a shortcut into one less so.
   const workbenchHint = isWorkbench(query) ? t('navWorkbenchHint') + ' · ' : ''
+  /*
+   * A cache past its age floor is still good data, so it stays on screen — but the line
+   * has to say how old it is, or yesterday's index reads as today's (FR-27). A bare
+   * 「已过期」 used to sit in a place nobody read; the age goes with the count.
+   */
+  const staleNote =
+    status !== null && status.stale && status.savedAt > 0
+      ? ' · ' + t('dataMayBeStale', { when: formatRelative(status.savedAt) })
+      : ''
   const sectionMeta =
     workbenchHint +
     t('pluginCount', { n: total.toLocaleString() }) +
     ' · ' +
     (generatedAt === null ? t('noDataYet') : t('indexOf', { date: generatedAt.slice(0, 10) })) +
-    (savedClock === null ? '' : ' · ' + t('dataUpdatedAt', { time: savedClock }))
+    (savedClock === null ? '' : ' · ' + t('dataUpdatedAt', { time: savedClock })) +
+    staleNote
   const sortValue = SORT_CHOICES.some((choice) => choice.id === query.sort) ? query.sort : 'quality'
 
   return (
@@ -1390,6 +1592,8 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         generatedAt={generatedAt}
         entryCount={status?.count ?? null}
         spdx={status?.spdx ?? null}
+        accountName={account.user !== null ? account.user.handle : t('navAccount')}
+        accountSub={account.user !== null ? account.user.email ?? t('accStatusIn') : t('navAccountHint')}
       />
 
       <main className="dsm-main">
@@ -1408,15 +1612,34 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
               () => setHostRegistry(null),
             )
           }}
-          publishHref={withDshUtm(PUBLISH_URL)}
+          publishHref={dshPageHref(PUBLISH_URL, language)}
           onHome={() => navigate('discover')}
           themeMode={themeMode}
           onCycleTheme={cycleTheme}
           language={language}
           onToggleLanguage={() => changeLanguage(language === 'zh' ? 'en' : 'zh')}
+          selfVersion={selfUpdate?.latest ?? null}
+          /*
+           * The reminder asks before replacing the market, through the same confirmation
+           * the Updates view uses: an update replaces the page the reader is looking at,
+           * so it is not something to do on one click without saying so. The check that
+           * produced the version runs in the background, so the sheet is safe to open.
+           */
+          onUpdateSelf={() => {
+            if (selfUpdate !== null) askUpdate(selfUpdate.name, selfUpdate.installed, selfUpdate.latest)
+          }}
           mobileNav={<MarketMobileNav active={activeNav} onNavigate={navigate} />}
         >
-          <InstallQueue runs={runSummaries} onOpenRun={setOpenRun} onCancelRun={cancelRun} />
+          <InstallQueue runs={runSummaries} onOpenRun={showInstallSheet} onCancelRun={cancelRun} />
+          <button
+            type="button"
+            className="dsm-iconbtn"
+            onClick={() => openShareImport()}
+            title={t('shareImportTitle')}
+            aria-label={t('shareImportTitle')}
+          >
+            <IconClipboardPaste size={17} strokeWidth={1.5} />
+          </button>
         </MarketTopBar>
 
         {query.author !== '' ? (
@@ -1445,6 +1668,25 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                 <span>{toast.text}</span>
                 <button type="button" className="dsh-market-next__dismiss" aria-label={t('dismiss')} onClick={() => setToast(null)}>
                   ×
+                </button>
+              </div>
+            )}
+
+            {/*
+             * A revalidation that failed must not read as a successful one: the cached
+             * numbers stay on screen, and this bar says they are the old ones and offers
+             * the same request again (FR-26).
+             */}
+            {refreshError !== null && (
+              <div className="dsh-market-next__notice dsh-market-next__notice--danger" role="alert">
+                <span>{t('refreshFailed', { msg: refreshError })}</span>
+                <button
+                  type="button"
+                  className="dsh-market-next__button"
+                  disabled={refreshing}
+                  onClick={() => void doRefresh(true, false)}
+                >
+                  {refreshing ? t('loading') : t('retry')}
                 </button>
               </div>
             )}
@@ -1482,6 +1724,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                 <InstalledView
                   bundles={bundles}
                   plain={plainCatalogue}
+                  avatars={installedAvatars}
                   onOpenPlain={openEntry}
                   loading={bundlesLoading}
                   error={bundlesError}
@@ -1501,6 +1744,20 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                   onBrowse={() => navigate('discover')}
                   needle={installedNeedle}
                   working={working}
+                  plugins={plugins}
+                  onTogglePlugin={(entryId, label, enabled) => void runTogglePlugin(entryId, label, enabled)}
+                  // The plate lives on the account page; the entry only exists once a
+                  // machine is signed in, since a diff needs both sides.
+                  onSync={
+                    account.user === null
+                      ? undefined
+                      : () => {
+                          navigate('account')
+                          window.setTimeout(() => {
+                            document.getElementById('dsm-acc-sync')?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+                          }, 0)
+                        }
+                  }
                 />
               </>
             )}
@@ -1509,6 +1766,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
               <>
                 <UpdatesView
                   items={updatesVisible}
+                  avatars={installedAvatars}
                   checking={updates.checking}
                   checked={updates.checked}
                   error={updates.error}
@@ -1562,6 +1820,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                           onInstall={() => askInstall(entry)}
                           onUpdate={() => askUpdateEntry(entry)}
                           runtimeVersion={runtimeVersion}
+                          updatedAt={updatedAtByAlias[entry.alias]}
                         />
                       )
                     })}
@@ -1573,13 +1832,16 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
               </>
             )}
 
+            {query.view === 'account' && <AccountPage controller={controller} favorites={favorites} />}
+
             {query.view === 'market' && query.rank && (
               <>
                 <div className="dsm-view-head">
                   <div>
                     <h2 className="dsm-list-title">{t('navRank')}</h2>
                     <p className="dsm-list-meta">
-                      {t('pluginCount', { n: rankState.total })} · {t('rankFeedHint')}
+                      {t('pluginCount', { n: rankState.total })} ·{' '}
+                      {rankBoard === 'npm-total' ? t('npmBoardHint') : t('rankFeedHint')}
                     </p>
                   </div>
                   <div className="dsm-view-head-actions">
@@ -1700,6 +1962,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                           onOpen={() => openEntry(heroEntry)}
                           onInstall={() => askInstall(heroEntry)}
                           onUpdate={() => askUpdateEntry(heroEntry)}
+                          updatedAt={updatedAtByAlias[heroEntry.alias]}
                         />
                       )}
                       <div className="dsm-spots">
@@ -1713,6 +1976,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                             onInstall={() => askInstall(entry)}
                             onUpdate={() => askUpdateEntry(entry)}
                             runtimeVersion={runtimeVersion}
+                            updatedAt={updatedAtByAlias[entry.alias]}
                           />
                         ))}
                       </div>
@@ -1791,7 +2055,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                   <FilterPanel
                     query={query}
                     onChange={change}
-                    onReset={() => change(emptyFilters())}
+                    onReset={() => change(emptyFilters(query.q))}
                     onRefresh={() => void doRefresh(false)}
                     refreshing={refreshing}
                   />
@@ -1842,6 +2106,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                           onInstall={() => askInstall(entry)}
                           onUpdate={() => askUpdateEntry(entry)}
                           runtimeVersion={runtimeVersion}
+                          updatedAt={updatedAtByAlias[entry.alias]}
                         />
                       )
                     })}
@@ -1864,6 +2129,11 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
 
             <div className="dsm-grow" aria-hidden="true" />
 
+            {/*
+             * The footer is the provenance corner — licence and index date — and nothing
+             * else: the way to reach us is the header's support button, where a reader
+             * with a broken install is already looking.
+             */}
             <footer className="dsh-market-next__footer">
               <span>
                 <DataCredit attribution={status?.attribution} spdx={status?.spdx} />
@@ -1890,7 +2160,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
             className="dsh-market-next__detail-sheet"
             role="dialog"
             aria-modal="true"
-            aria-label={detailEntry.displayName || detailEntry.name || detailEntry.alias}
+            aria-label={nameOf(detailEntry)}
             onClick={(event) => event.stopPropagation()}
           >
             <DetailView
@@ -1914,6 +2184,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
               }}
               working={working !== null}
               runtimeVersion={runtimeVersion}
+              updatedAt={updatedAtByAlias[detailEntry.alias]}
             />
           </div>
         </div>
@@ -1933,15 +2204,21 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         />
       )}
 
-      {openRun !== null && getInstallRun(openRun) !== undefined && (
+      {shownRun !== undefined && (
         <InstallProgressSheet
-          state={getInstallRun(openRun) as InstallProgress}
+          state={shownRun}
           onClose={() => {
-            forgetRun(openRun)
-            setOpenRun(null)
+            forgetRun(shownRun.requestId)
+            hideInstallSheet(shownRun.requestId)
           }}
-          onRetry={() => void runInstall((getInstallRun(openRun) as InstallProgress).spec)}
-          onCancel={() => cancelRun(openRun)}
+          /*
+           * A live run leaves through the background: the sheet closes, the run does not.
+           * Escape, the backdrop and X all take this path while it is running.
+           */
+          onBackground={() => hideInstallSheet(shownRun.requestId)}
+          /* A batch cannot be retried as one spec; the reader starts a new import instead. */
+          onRetry={shownRun.batch === undefined ? () => void runInstall(shownRun.spec) : undefined}
+          onCancel={() => cancelRun(shownRun.requestId)}
         />
       )}
 
@@ -1982,6 +2259,14 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
           onConfirm={(accepted, spec, packageName) => void confirmNow(accepted, spec, packageName)}
         />
       )}
+
+      <ShareImportSurfaces
+        controller={controller}
+        dshVersion={runtimeVersion}
+        onInstalled={() => {
+          void loadBundles({ force: true })
+        }}
+      />
     </div>
   )
 }
@@ -1989,11 +2274,13 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
 /**
  * The patch that clears every catalogue filter.
  *
+ * @param q - the search text the reset happens under; it decides the default rungs.
  * @returns a patch object.
  */
-function emptyFilters(): Partial<QueryState> {
+function emptyFilters(q: string): Partial<QueryState> {
   return {
-    levels: [...DEFAULT_LEVELS],
+    levels: [...levelsDefaultFor(q)],
+    levelsExplicit: false,
     risks: [],
     kinds: [...DEFAULT_KINDS],
     topics: [],

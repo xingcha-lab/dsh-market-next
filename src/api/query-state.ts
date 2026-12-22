@@ -20,16 +20,24 @@ import { DOMAINS, HEALTH, KINDS, LEVELS, RISKS, SORTS, TOPICS, WORKBENCH_DOMAIN 
  * underneath keeps its scroll position and its board. `peekId` carries which entry is
  * open.
  */
-export type View = 'market' | 'installed' | 'updates' | 'favorites'
+export type View = 'market' | 'installed' | 'updates' | 'favorites' | 'account'
 
 /** The views the hash may name; anything else falls back to the catalogue. */
-const VIEWS: readonly View[] = ['market', 'installed', 'updates', 'favorites']
+const VIEWS: readonly View[] = ['market', 'installed', 'updates', 'favorites', 'account']
 
 /** One query, as the toolbar and the hash express it. */
 export interface QueryState {
   view: View
   q: string
   levels: number[]
+  /**
+   * Whether the reader picked the rungs themselves.
+   *
+   * The shipped default depends on the mode — browsing recommends, searching looks an entry
+   * up — so typing a search widens the selection. Without this flag that widening would
+   * silently undo a deliberate L5-only list.
+   */
+  levelsExplicit: boolean
   risks: string[]
   kinds: string[]
   topics: string[]
@@ -46,6 +54,15 @@ export interface QueryState {
    */
   health: string[]
   installable: boolean
+  /**
+   * Whether the plugin markets are in the list.
+   *
+   * A market lists this same catalogue, so the directory leaves them out unless the
+   * reader asks: a search, a facet, or a link with `market=1` puts them back. The
+   * state stores an explicit choice only, and `null` is "the default rule decides",
+   * which keeps a plain link short and lets the Host apply the rule once.
+   */
+  market: boolean | null
   /**
    * Whether the list shows the curated leaderboard feed instead of the plugin
    * catalogue. Both live under the Plugins tab: one is the directory, the other a
@@ -97,11 +114,33 @@ export const DEFAULT_KINDS: readonly string[] = ['plugin']
  */
 export const DEFAULT_LEVELS: readonly number[] = [5]
 
+/**
+ * The rungs a search starts from: L3 and up.
+ *
+ * Browsing is a recommendation, so it stays on the run-tested rung. A search is a lookup: a
+ * reader who types a name is asking whether that plugin exists, and answering "no" because
+ * the entry stopped at L4 — install proven, run not repeated — is a false negative. L3 is the
+ * rung where a package has proved it installs as a bundle spec, so everything from there up is
+ * a real DSH plugin and is searchable without opening the filter first.
+ */
+export const SEARCH_LEVELS: readonly number[] = [...LEVELS].filter((level) => level >= 3).sort((a, b) => a - b)
+
+/**
+ * The rung selection a query starts from, given whether it searches.
+ *
+ * @param q - the search text.
+ * @returns the rungs to request when the reader has chosen none.
+ */
+export function levelsDefaultFor(q: string): readonly number[] {
+  return q.trim() === '' ? DEFAULT_LEVELS : SEARCH_LEVELS
+}
+
 export function defaultQuery(): QueryState {
   return {
     view: 'market',
     q: '',
     levels: [...DEFAULT_LEVELS],
+    levelsExplicit: false,
     risks: [],
     kinds: [...DEFAULT_KINDS],
     topics: [],
@@ -109,6 +148,7 @@ export function defaultQuery(): QueryState {
     author: '',
     health: [],
     installable: false,
+    market: null,
     rank: false,
     sort: 'quality',
     sortExplicit: false,
@@ -175,6 +215,23 @@ function sameLevels(levels: number[], fallback: readonly number[]): boolean {
 }
 
 /**
+ * The level patch a search-box change implies.
+ *
+ * Typing the first character widens the rungs to the search default and clearing the text
+ * narrows them back to the browsing one. An explicit choice is never overridden, so the patch
+ * is empty once the reader has touched the filter, and empty when the values already agree.
+ *
+ * @param state - the state before the text change.
+ * @param q - the search text being applied.
+ * @returns a patch to merge with that text change.
+ */
+export function searchLevelPatch(state: QueryState, q: string): Partial<QueryState> {
+  if (state.levelsExplicit) return {}
+  const next = levelsDefaultFor(q)
+  return sameLevels(state.levels, next) ? {} : { levels: [...next] }
+}
+
+/**
  * Whether a kind selection is the shipped default.
  *
  * Order-independent: `plugin,ecosystem-plugin` and `ecosystem-plugin,plugin` describe the
@@ -231,10 +288,17 @@ export function decodeHash(hash: string): { state: QueryState; owned: boolean } 
   if (view !== null && (VIEWS as readonly string[]).includes(view)) state.view = view as View
 
   state.q = (params.get('q') || '').slice(0, 200)
-  // Absent means the shipped default (L4+), not "no level filter".
-  state.levels = params.has('level')
-    ? keepKnown(splitList(params.get('level')), LEVELS).map(Number)
-    : [...DEFAULT_LEVELS]
+  /*
+   * Absent means the shipped default for this mode, not "no level filter": browsing shows the
+   * run-tested rung, a search starts at L3. A link that names rungs carries the reader's own
+   * choice, and that choice is what the next search must not widen.
+   */
+  if (params.has('level')) {
+    state.levels = keepKnown(splitList(params.get('level')), LEVELS).map(Number)
+    state.levelsExplicit = true
+  } else {
+    state.levels = [...levelsDefaultFor(state.q)]
+  }
   state.risks = keepKnown(splitList(params.get('risk')), RISKS)
   /*
    * Absent means "the default view of the catalogue", not "no filter": the defaults are
@@ -249,6 +313,7 @@ export function decodeHash(hash: string): { state: QueryState; owned: boolean } 
   state.author = (params.get('author') || '').slice(0, 80)
   state.health = keepKnown(splitList(params.get('health')), HEALTH)
   state.installable = params.get('installable') === '1'
+  state.market = params.get('market') === '1' ? true : params.get('market') === '0' ? false : null
   state.rank = params.get('feed') === 'rank'
 
   const sort = params.get('sort')
@@ -276,7 +341,11 @@ export function encodeHash(state: QueryState): string {
   const params = new URLSearchParams()
   if (state.view !== 'market') params.set('view', state.view)
   if (state.q !== '') params.set('q', state.q)
-  if (!sameLevels(state.levels, DEFAULT_LEVELS)) params.set('level', state.levels.join(','))
+  // Written when it differs from the mode default, or when the reader chose it: a link that
+  // names rungs has to reproduce them, and a default link stays short either way.
+  if (state.levelsExplicit || !sameLevels(state.levels, levelsDefaultFor(state.q))) {
+    params.set('level', state.levels.join(','))
+  }
   if (state.risks.length > 0) params.set('risk', state.risks.join(','))
   if (!sameKinds(state.kinds, DEFAULT_KINDS)) params.set('kind', state.kinds.join(','))
   if (state.topics.length > 0) params.set('topic', state.topics.join(','))
@@ -285,6 +354,8 @@ export function encodeHash(state: QueryState): string {
   // Only written when set, so an ordinary link keeps the healthy-only default.
   if (state.health.length > 0) params.set('health', state.health.join(','))
   if (state.installable) params.set('installable', '1')
+  if (state.market === true) params.set('market', '1')
+  if (state.market === false) params.set('market', '0')
   if (state.rank) params.set('feed', 'rank')
   // Only the cleared state is written, so a shared link reproduces the exact view.
   // A non-default order always carries information. A default order carries it
@@ -314,6 +385,7 @@ export function sameListing(a: QueryState, b: QueryState): boolean {
     a.view === b.view &&
     a.q === b.q &&
     a.installable === b.installable &&
+    a.market === b.market &&
     a.rank === b.rank &&
     a.sort === b.sort &&
     a.offset === b.offset &&
@@ -335,7 +407,7 @@ export function sameListing(a: QueryState, b: QueryState): boolean {
  */
 export function activeFilterCount(state: QueryState): number {
   let count = 0
-  if (!sameLevels(state.levels, DEFAULT_LEVELS)) count += 1
+  if (!sameLevels(state.levels, levelsDefaultFor(state.q))) count += 1
   if (state.risks.length > 0) count += 1
   if (!sameKinds(state.kinds, DEFAULT_KINDS)) count += 1
   if (state.topics.length > 0) count += 1
@@ -344,6 +416,7 @@ export function activeFilterCount(state: QueryState): number {
   // No UI control offers this, but a link that narrows to a health state is a filter.
   if (state.health.length > 0) count += 1
   if (state.installable) count += 1
+  if (state.market === true) count += 1
   return count
 }
 
@@ -368,6 +441,8 @@ export function toSearchParams(state: QueryState, limit: number): Record<string,
   if (state.author !== '') params.author = state.author
   if (state.health.length > 0) params.health = state.health.join(',')
   if (state.installable) params.installable = '1'
+  if (state.market === true) params.market = '1'
+  if (state.market === false) params.market = '0'
   params.sort = state.q !== '' && !state.sortExplicit ? 'relevance' : state.sort
   return params
 }

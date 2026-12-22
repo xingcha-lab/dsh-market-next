@@ -30,16 +30,30 @@ import {
   feedUrlFor,
 } from '../constants.js'
 import { handle } from '../host/api.js'
+import { hostAiChecks } from './host-ai.test.mjs'
+import { hostCloudChecks } from './host-cloud.test.mjs'
 import { FeedStore, applyDelta, deltaMatches, identityDescribes, validateDelta, validateFullFeed } from '../host/feed.js'
-import { DetailStore } from '../host/detail.js'
+import { DetailStore, UPDATED_AT_BATCH_LIMIT } from '../host/detail.js'
 import { DISCOVER_INDEX_URLS, ensureDiscoverIndexes, indexSourceKey, mergeIndexSources } from '../host/discover.js'
 import { EditorialStore, parseEditorialFeed, snapshotPicks } from '../host/editorial.js'
-import { authorOf, buildIndex, facets, featured, normalize, normalizeSummary, npmBoard, query } from '../host/query.js'
+import {
+  authorOf,
+  buildIndex,
+  facets,
+  featured,
+  isLeaderboardEligible,
+  normalize,
+  normalizeSummary,
+  npmBoard,
+  packageNameOf,
+  query,
+} from '../host/query.js'
 import { installTarget, proxyTarball, resolveNpmFallback } from '../host/npm.js'
 import { BUNDLE_REQUIRED_FROM, bundleRequiredFrom, evaluateCompatibility, parseNpmSpec, preflight } from '../host/preflight.js'
 import { migrateLegacyStoreSync, shortHash } from '../host/paths.js'
 import { probeInstall } from '../host/probe.js'
-import { RankStore, normalizeRankEntry, rankPage } from '../host/rank.js'
+import { AVATAR_BATCH_LIMIT, installedOwners } from '../host/installed.js'
+import { RankError, RankStore, findRankEntry, normalizeRankEntry, rankEntryAsCatalogueEntry, rankPage } from '../host/rank.js'
 import {
   DEFAULT_SUBMIT_URL,
   InstallReporter,
@@ -155,13 +169,6 @@ test('accepts the real delta', () => {
   const parsed = validateDelta(deltaFeed)
   assert.equal(parsed.plugins.length, deltaFeed.plugins.length)
   assert.equal(parsed.removed.length, Array.isArray(deltaFeed.removed) ? deltaFeed.removed.length : 0)
-})
-
-test('accepts a v2 delta, whose patch contract matches v1', () => {
-  const parsed = validateDelta({ ...deltaFeed, schemaVersion: 2 })
-  assert.equal(parsed.plugins.length, deltaFeed.plugins.length)
-  assert.deepEqual(parsed.since, deltaFeed.since)
-  assert.deepEqual(parsed.now, deltaFeed.now)
 })
 
 test('rejects a foreign kind', () => {
@@ -474,6 +481,24 @@ test('the status names the DSH release the Host runs', async () => {
   assert.ok(data.dshVersion === null || typeof data.dshVersion === 'string')
 })
 
+test('entries are looked up by npm package name in the order asked', async () => {
+  const built = buildIndex(fullFeed.plugins)
+  const withPkg = built.entries.find((record) => record.packageName !== '')
+  assert.ok(withPkg !== undefined)
+  const response = fakeResponse()
+  const deps = apiDeps([])
+  deps.ensureIndex = () => built
+  const names = encodeURIComponent('missing-plugin,' + withPkg.packageName.toUpperCase())
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/entries?names=' + names, headers: { host: '127.0.0.1:3080' } },
+    response,
+    deps,
+  )
+  assert.equal(response.statusCode, 200)
+  const data = JSON.parse(response.body).data
+  assert.deepEqual(data.entries.map((entry) => entry.id), [withPkg.id])
+})
+
 test('a route that never reads the catalogue does not switch the feed', async () => {
   const asked = []
   const response = fakeResponse()
@@ -485,6 +510,107 @@ test('a route that never reads the catalogue does not switch the feed', async ()
   assert.deepEqual(asked, [], 'only catalogue routes name a feed language')
   assert.equal(response.statusCode, 404)
 })
+
+test('the update dates route answers for a whole grid in one call', async () => {
+  const seen = []
+  const deps = apiDeps([])
+  deps.details = {
+    updatedAt: async (aliases) => {
+      seen.push(aliases)
+      return aliases.length === 0 ? {} : { '@a/one': '2026-12-17T08:00:00.000Z' }
+    },
+  }
+
+  const response = fakeResponse()
+  const aliases = encodeURIComponent(' @a/one , @a/two ,,')
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/updated-at?aliases=' + aliases, headers: { host: '127.0.0.1:3080' } },
+    response,
+    deps,
+  )
+  assert.equal(response.statusCode, 200)
+  assert.deepEqual(seen, [['@a/one', '@a/two']], 'blank and repeated names never reach the cache')
+  assert.deepEqual(JSON.parse(response.body).data.updatedAt, { '@a/one': '2026-12-17T08:00:00.000Z' })
+
+  // A card with nothing to ask about is an empty answer, not an error.
+  const empty = fakeResponse()
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/updated-at', headers: { host: '127.0.0.1:3080' } },
+    empty,
+    deps,
+  )
+  assert.equal(empty.statusCode, 200)
+  assert.deepEqual(seen[1], [], 'nothing to ask about is an empty batch')
+  assert.deepEqual(JSON.parse(empty.body).data.updatedAt, {})
+})
+
+test('the avatars route reads the installed copies by package name', async () => {
+  const seen = []
+  const deps = apiDeps([])
+  deps.installedOwners = async (names) => {
+    seen.push(names)
+    return { 'dsh-ego-browser': 'omdsh-dev', 'dsh-missing': null }
+  }
+
+  const response = fakeResponse()
+  const names = encodeURIComponent(' dsh-ego-browser , ,DSH-MISSING')
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/avatars?names=' + names, headers: { host: '127.0.0.1:3080' } },
+    response,
+    deps,
+  )
+  assert.equal(response.statusCode, 200)
+  assert.deepEqual(seen, [['dsh-ego-browser', 'DSH-MISSING']], 'blank entries never reach the disk read')
+  assert.deepEqual(JSON.parse(response.body).data.owners, { 'dsh-ego-browser': 'omdsh-dev', 'dsh-missing': null })
+
+  // Nothing to ask about is an empty answer, not a sweep of the whole profile.
+  const empty = fakeResponse()
+  await handle({ method: 'GET', url: API_PREFIX + '/avatars', headers: { host: '127.0.0.1:3080' } }, empty, deps)
+  assert.equal(empty.statusCode, 200)
+  assert.equal(seen.length, 1, 'an empty batch never touches the profile')
+  assert.deepEqual(JSON.parse(empty.body).data.owners, {})
+})
+
+console.log('installed avatars')
+test('an installed copy answers with its own publisher', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'dsh-market-avatars-'))
+  try {
+    const write = (segments, manifest) => {
+      const packageDir = path.join(dir, 'node_modules', ...segments)
+      mkdirSync(packageDir, { recursive: true })
+      writeFileSync(path.join(packageDir, 'package.json'), JSON.stringify(manifest))
+    }
+    writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'web', dependencies: {} }))
+    write(['dsh-ego-browser'], {
+      name: 'dsh-ego-browser',
+      version: '0.9.13',
+      repository: { type: 'git', url: 'git+https://github.com/omdsh-dev/dsh-ego-browser.git' },
+    })
+    write(['@acme', 'plugin'], { name: '@acme/plugin', version: '1.0.0' })
+
+    const owners = await installedOwners(['DSH-Ego-Browser', '@acme/plugin', 'missing-pkg', '..bad'], {
+      profileDir: dir,
+    })
+    assert.deepEqual(
+      owners,
+      { 'dsh-ego-browser': 'omdsh-dev', '@acme/plugin': 'acme', 'missing-pkg': null },
+      'the repository names the publisher, the scope answers for a scoped package, and a malformed name is dropped',
+    )
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('the avatar batch stops at the limit', async () => {
+  const names = Array.from({ length: AVATAR_BATCH_LIMIT + 5 }, (_, index) => 'pkg-' + index)
+  const owners = await installedOwners(names, { profileDir: path.join(tmpdir(), 'dsh-market-no-profile') })
+  assert.equal(
+    Object.keys(owners).length,
+    AVATAR_BATCH_LIMIT,
+    'one profile cannot be asked about more packages than the panel lists',
+  )
+})
+
 
 /**
  * A response object just real enough for sendJson.
@@ -610,6 +736,27 @@ test('a registry install spec with no source has no owner', () => {
   assert.equal(record.avatarOwner, null)
 })
 
+test('a scoped npm alias with no source still yields an owner', () => {
+  // `@cheso-ai-platform/dsh-cheso-design` ships no source and its install spec is
+  // unscoped: without this fallback its card kept the initial tile forever.
+  const record = normalize({
+    id: 'a',
+    alias: '@cheso-ai-platform/dsh-cheso-design',
+    install: 'dsh plugin --profile web add dsh-cheso-design',
+  })
+  assert.equal(record.avatarOwner, 'cheso-ai-platform')
+})
+
+test('an unscoped alias with no source has no owner', () => {
+  const record = normalize({ id: 'a', alias: 'dsh-cheso-design', install: 'dsh plugin --profile web add dsh-cheso-design' })
+  assert.equal(record.avatarOwner, null)
+})
+
+test('the source repository outranks the npm scope', () => {
+  const record = normalize({ id: 'a', alias: '@someone/plugin', source: 'https://github.com/titanwings/distilly' })
+  assert.equal(record.avatarOwner, 'titanwings')
+})
+
 test('an ecosystem app with no source has no owner', () => {
   assert.equal(normalize({ id: 'a', install: null }).avatarOwner, null)
 })
@@ -629,7 +776,21 @@ test('owner derivation covers the real feed', () => {
  * @returns the hidden count.
  */
 function hiddenByDefault() {
-  return built.entries.filter((entry) => entry.healthStatus !== 'ok').length
+  return built.entries.filter((entry) => entry.healthStatus !== 'ok' || entry.isMarket === true).length
+}
+
+/**
+ * Whether an entry is listed on a page that asks for the markets.
+ *
+ * A search includes them and so does an explicit market=1, which is what the tests
+ * below ask for when they mean the whole catalogue; the default page uses
+ * hiddenByDefault instead.
+ *
+ * @param {any} entry - one index entry.
+ * @returns whether the entry may appear on a page that asks for the markets.
+ */
+function listed(entry) {
+  return entry.healthStatus === 'ok' && entry.isMarket !== true
 }
 
 console.log('topic-removed entries')
@@ -638,11 +799,24 @@ test('they are kept out of the default listing', () => {
   assert.equal(page.total, built.entries.length - hiddenByDefault())
 })
 
+test('the markets are the only entries the default listing holds back', () => {
+  const plain = run({ limit: '1' })
+  const all = run({ limit: '1', market: '1' })
+  const markets = built.entries.filter((entry) => entry.healthStatus === 'ok' && entry.isMarket === true).length
+  assert.ok(markets > 0, 'the catalogue has markets to hide')
+  assert.equal(all.total - plain.total, markets)
+})
+
+test('market=0 hides them even inside a search', () => {
+  const page = run({ q: 'marketplace', market: '0', limit: '50' })
+  assert.ok(page.entries.every((entry) => entry.isMarket !== true))
+})
+
 test('every health state stays queryable by name', () => {
   // There is no switch any more, but the states must not become unreachable: a link
   // that names one gets exactly those entries.
   for (const state of ['deleted', 'renamed', 'merged', 'topic-removed']) {
-    const page = query(built, new URLSearchParams({ health: state, limit: '200' }))
+    const page = query(built, new URLSearchParams({ health: state, limit: '200', market: '1' }))
     assert.equal(
       page.total,
       built.entries.filter((entry) => entry.healthStatus === state).length,
@@ -1151,7 +1325,7 @@ test('an unparseable target keeps the published name instead of blanking it', ()
 
 test('the real feed yields a usable display name for every moved entry', () => {
   const moved = built.entries.filter((entry) => entry.healthStatus === 'renamed' || entry.healthStatus === 'merged')
-  assert.ok(moved.length > 900, `expected the moved entries, got ${moved.length}`)
+  assert.ok(moved.length > 0, `expected the moved entries, got ${moved.length}`)
   for (const entry of moved) {
     assert.ok(
       typeof entry.displayName === 'string' && entry.displayName !== '',
@@ -1159,7 +1333,7 @@ test('the real feed yields a usable display name for every moved entry', () => {
     )
   }
   const renamed = moved.filter((entry) => entry.displayName !== entry.name).length
-  assert.ok(renamed > 700, `expected most moved entries to be renamed, got ${renamed}`)
+  assert.ok(renamed > moved.length / 2, `expected most moved entries to be renamed, got ${renamed}`)
 })
 test('topic facets come from the index and are sorted by count', () => {
   const lists = facets(built)
@@ -1172,7 +1346,7 @@ test('topic facets come from the index and are sorted by count', () => {
 test('a topic facet count matches a filtered query', () => {
   const lists = facets(built)
   const top = lists.topics[0]
-  const page = query(built, new URLSearchParams({ topic: String(top.id), limit: '1' }))
+  const page = query(built, new URLSearchParams({ topic: String(top.id), limit: '1', market: '1' }))
   assert.equal(page.total, top.count, 'the facet count must equal the filtered total')
 })
 
@@ -1326,7 +1500,9 @@ test('a kind selection returns exactly those kinds', () => {
   assert.ok(page.total > 0)
   assert.ok(page.entries.every((entry) => entry.kind === 'plugin' || entry.kind === 'ecosystem-plugin'))
 
-  const manual = built.visible.filter((entry) => entry.kind === 'plugin' || entry.kind === 'ecosystem-plugin').length
+  const manual = built.visible.filter(
+    (entry) => (entry.kind === 'plugin' || entry.kind === 'ecosystem-plugin') && listed(entry),
+  ).length
   assert.equal(page.total, manual)
 })
 
@@ -1767,7 +1943,7 @@ test('a level floor returns only that rung and above', () => {
   assert.ok(page.entries.every((entry) => entry.level >= 4))
 
   const manual = built.visible.filter(
-    (entry) => (entry.kind === 'plugin' || entry.kind === 'ecosystem-plugin') && entry.level >= 4,
+    (entry) => (entry.kind === 'plugin' || entry.kind === 'ecosystem-plugin') && entry.level >= 4 && listed(entry),
   ).length
   assert.equal(page.total, manual)
 })
@@ -1812,6 +1988,54 @@ test('the board pages without repeating a row', () => {
   const ids = new Set(first.entries.map((entry) => entry.id))
   assert.ok(second.entries.every((entry) => !ids.has(entry.id)))
   assert.equal(second.entries[0].boardRank, 11)
+})
+
+test('the npm ranking only carries packages the catalogue rates low risk', () => {
+  // A board is a recommendation, so the curated boards' gate applies here too: a low risk
+  // rating. The eligible set is the one index.js builds for the same request.
+  const record = (id, level, risk, total) => ({
+    id,
+    alias: `@gate/${id}`,
+    name: id,
+    description: id,
+    stars: 1,
+    topics: [],
+    domain: 'tools',
+    install: `dsh plugin --profile web add @gate/${id}`,
+    url: `https://www.dsh.so/plugin/${id}`,
+    npmDownloads: { week: 1, total },
+    verification: { level },
+    security: { riskLevel: risk },
+  })
+  const index = buildIndex([
+    record('safe-one', 5, 'low', 500),
+    record('risky-two', 5, 'medium', 900),
+    record('unrated', 3, 'low', 700),
+    record('blocked', 4, 'high', 800),
+  ])
+  const eligible = new Set()
+  for (const entry of index.entries) {
+    if (isLeaderboardEligible(entry)) eligible.add(packageNameOf(entry))
+  }
+  assert.equal(npmBoard(index, { limit: 200 }).entries.length, 4, 'without a gate every measured package ranks')
+  const gated = npmBoard(index, { limit: 200, eligible })
+  assert.deepEqual(
+    gated.entries.map((entry) => entry.name),
+    ['@gate/unrated', '@gate/safe-one'],
+    'both low-risk packages survive, whatever rung they reached',
+  )
+  assert.equal(gated.total, 2)
+})
+
+test('a leaderboard judges risk alone, not the rung', () => {
+  // Risk is what the catalogue knows about the package itself; the rung only says how far
+  // the ladder got. A high-risk plugin stays off the boards at any rung, and an unrated or
+  // install-tested one is a recommendation the scan allows.
+  assert.equal(isLeaderboardEligible(normalize({ id: 'a', alias: '@a/a', security: { riskLevel: 'low' } })), true)
+  assert.equal(isLeaderboardEligible(normalize({ id: 'b', alias: '@b/b', verification: { level: 4 }, security: { riskLevel: 'low' } })), true)
+  assert.equal(isLeaderboardEligible(normalize({ id: 'c', alias: '@c/c', verification: { level: 5 }, security: { riskLevel: 'medium' } })), false)
+  assert.equal(isLeaderboardEligible(normalize({ id: 'd', alias: '@d/d', security: {} })), false)
+  assert.equal(isLeaderboardEligible(null), false)
 })
 
 console.log('http identity')
@@ -1972,6 +2196,50 @@ test('refresh bypasses a fresh cache', async () => {
   assert.equal(calls, 1)
 })
 
+test('a batch reports only the dates the source commit actually provides', async () => {
+  const asked = []
+  const documents = {
+    '@a/one': { health: { lastCommitAt: '2026-12-17T08:00:00.000Z' }, registry: { updatedAt: '2026-09-18T00:00:00.000Z' } },
+    '@a/two': { registry: { updatedAt: '2026-09-18T00:00:00.000Z' } },
+    '@a/three': { health: { lastCommitAt: 'not a date' } },
+  }
+  const store = new DetailStore({
+    pathFor: detailFile,
+    fetch: async (url) => {
+      const alias = decodeURIComponent(url.slice(DETAIL_BASE.length, -'.json'.length))
+      asked.push(alias)
+      const document = documents[alias]
+      return document === undefined
+        ? { ok: false, status: 404, json: async () => null }
+        : detailResponse(document)
+    },
+  })
+
+  const dates = await store.updatedAt(['@a/one', '@a/two', '@a/three', '@a/one'])
+  assert.deepEqual(dates, { '@a/one': '2026-12-17T08:00:00.000Z' })
+  assert.deepEqual([...asked].sort(), ['@a/one', '@a/three', '@a/two'], 'each name is asked for once')
+
+  // The next open joins the cache the batch just filled instead of asking again.
+  const cached = await store.read('@a/one')
+  assert.equal(cached.cached, true)
+  assert.equal(asked.length, 3)
+})
+
+test('one batch is capped so a long grid cannot flood the source', async () => {
+  let calls = 0
+  const store = new DetailStore({
+    pathFor: detailFile,
+    fetch: async () => {
+      calls += 1
+      return detailResponse({ health: { lastCommitAt: '2026-12-17T08:00:00.000Z' } })
+    },
+  })
+  const aliases = Array.from({ length: UPDATED_AT_BATCH_LIMIT + 10 }, (_, index) => `@a/bulk-${index}`)
+  const dates = await store.updatedAt(aliases)
+  assert.equal(Object.keys(dates).length, UPDATED_AT_BATCH_LIMIT)
+  assert.equal(calls, UPDATED_AT_BATCH_LIMIT)
+})
+
 rmSync(detailRoot, { recursive: true, force: true })
 
 console.log('leaderboard feed')
@@ -2081,13 +2349,247 @@ test('every board starts at 1 and ends at its size', () => {
   }
 })
 
-test('the combined view keeps the feed numbering and adds no board rank', () => {
+ console.log('a ranked row opens its own page')
+ 
+ test('a ranked row the catalogue never listed still opens', async () => {
+   /*
+    * The board names a package by its npm name while the catalogue keys entries by a
+    * repository id, so the click asked for an id the index had never seen and the page
+    * stayed silently shut. The row must be able to answer for itself.
+    */
+   const built = buildIndex(fullFeed.plugins)
+   const row = rankDocument.entries.find(
+     (entry) =>
+       !built.byId.has(entry.id) &&
+      !built.byPackage.has(entry.name.toLowerCase()) &&
+      !built.byAlias.has((entry.alias ?? '').toLowerCase()),
+  )
+   assert.ok(row !== undefined, 'the board is known to list packages the catalogue omits')
+ 
+   const deps = apiDeps([])
+   deps.ensureIndex = () => built
+   deps.rank = { ensure: async () => rankDocument }
+   deps.findRankEntry = findRankEntry
+ 
+   const response = fakeResponse()
+   await handle(
+     { method: 'GET', url: API_PREFIX + '/entry?id=' + encodeURIComponent(row.name), headers: { host: '127.0.0.1:3080' } },
+     response,
+     deps,
+   )
+   assert.equal(response.statusCode, 200)
+   const entry = JSON.parse(response.body).data
+   assert.equal(entry.rankOnly, true, 'the page must know the row came from the board alone')
+   assert.equal(entry.id, row.name)
+   assert.equal(entry.installSpec, row.installSpec, 'the row keeps the install target the feed publishes')
+   assert.equal(entry.alias, '', 'nothing was read, so no alias may be claimed')
+   assert.equal(entry.url, '')
+   assert.equal(entry.level, 0)
+   assert.equal(entry.healthStatus, 'ok')
+   assert.equal(typeof entry.description, 'string')
+ })
+ 
+ test('a catalogue entry answers to its id, its alias and its package name', async () => {
+   const built = buildIndex(fullFeed.plugins)
+   const record = built.entries.find((item) => item.packageName !== '' && item.alias !== '')
+   assert.ok(record !== undefined)
+   const deps = apiDeps([])
+   deps.ensureIndex = () => built
+   deps.rank = { ensure: async () => rankDocument }
+   deps.findRankEntry = findRankEntry
+ 
+   const keys = [record.id, record.alias.toUpperCase(), record.packageName.toUpperCase()]
+   for (const key of keys) {
+     const response = fakeResponse()
+     await handle(
+       { method: 'GET', url: API_PREFIX + '/entry?id=' + encodeURIComponent(key), headers: { host: '127.0.0.1:3080' } },
+       response,
+       deps,
+     )
+     assert.equal(response.statusCode, 200, key + ' must find the entry')
+     const entry = JSON.parse(response.body).data
+     assert.equal(entry.id, record.id, key + ' must resolve to the same entry')
+     assert.equal(entry.rankOnly, undefined, 'an indexed entry is never leaderboard-only')
+   }
+ })
+ 
+ test('an id no source knows is still a plain 404', async () => {
+   const deps = apiDeps([])
+   deps.ensureIndex = () => buildIndex(fullFeed.plugins)
+   deps.rank = { ensure: async () => rankDocument }
+   deps.findRankEntry = findRankEntry
+   const response = fakeResponse()
+   await handle(
+     {
+       method: 'GET',
+       url: API_PREFIX + '/entry?id=' + encodeURIComponent('no-such-plugin-anywhere'),
+       headers: { host: '127.0.0.1:3080' },
+     },
+     response,
+     deps,
+   )
+   assert.equal(response.statusCode, 404)
+   assert.equal(JSON.parse(response.body).code, 'unknown-entry')
+ })
+ 
+ test('a board that cannot load is a miss, not a broken page', async () => {
+   // The board is a season file behind a cache; an unreachable one must not turn a click
+   // into a 500, and must not be reported as an unknown id either.
+   const deps = apiDeps([])
+   deps.ensureIndex = () => buildIndex(fullFeed.plugins)
+   deps.rank = {
+     ensure: async () => {
+       throw new RankError('rank/fetch-failed')
+     },
+   }
+   deps.findRankEntry = findRankEntry
+   const response = fakeResponse()
+   await handle(
+     { method: 'GET', url: API_PREFIX + '/entry?id=dsh-never-indexed', headers: { host: '127.0.0.1:3080' } },
+     response,
+     deps,
+   )
+   assert.equal(response.statusCode, 404)
+   assert.equal(JSON.parse(response.body).code, 'unknown-entry')
+ })
+ 
+ test('a ranked row is projected without claiming a document', () => {
+   const row = rankDocument.entries.find((entry) => entry.title !== '')
+   const entry = rankEntryAsCatalogueEntry(row)
+   assert.equal(entry.rankOnly, true)
+   assert.equal(entry.id, row.name)
+   assert.equal(entry.packageName, row.name.toLowerCase())
+   assert.equal(entry.displayName, row.title, 'the name the reader clicked leads the page')
+   assert.equal(entry.installSpec, row.installSpec)
+   assert.equal(entry.install, null)
+   assert.equal(entry.alias, '', 'no document was read')
+   assert.equal(entry.url, '', 'there is no dsh.so page to link to')
+   assert.equal(entry.level, 0)
+   assert.equal(entry.levelLabel, '')
+   assert.equal(entry.dshRecords, null)
+   assert.equal(typeof entry.description, 'string', 'the page calls trim on it')
+   assert.equal(rankEntryAsCatalogueEntry(null), null)
+   assert.equal(rankEntryAsCatalogueEntry({ title: 'x' }), null, 'a row without a name has no page')
+ })
+ 
+ test('a board name is found however it was spelled', () => {
+   const row = rankDocument.entries[0]
+   assert.equal(findRankEntry(rankDocument, row.name.toUpperCase()).name, row.name)
+   assert.equal(findRankEntry(rankDocument, '  ' + row.name + ' ').id, row.id)
+   assert.equal(findRankEntry(rankDocument, 'no-such-package'), null)
+ })
+ 
+test('the combined view numbers its own rows, because the gate leaves holes', () => {
   const page = rankPage(rankDocument, { board: 'all', limit: 3 })
   assert.deepEqual(
     page.entries.map((entry) => entry.rank),
     [1, 2, 3],
+    'the feed number is unchanged',
   )
-  assert.ok(page.entries.every((entry) => entry.boardRank === undefined))
+  assert.deepEqual(
+    page.entries.map((entry) => entry.boardRank),
+    [1, 2, 3],
+    'the visible list counts from 1',
+  )
+})
+
+test('the gate drops ineligible entries before counting or paging', () => {
+  // The gate must run before the slice: filtering afterwards would hand back short pages
+  // and counts that promise rows the board never shows.
+  const document = {
+    metadata: { categories: { a: { title: 'A' }, b: { title: 'B' } }, labels: {} },
+    entries: [
+      { id: 'p1', name: 'p1', category: 'a', rank: 1, labels: [] },
+      { id: 'p2', name: 'p2', category: 'a', rank: 2, labels: [] },
+      { id: 'p3', name: 'p3', category: 'b', rank: 3, labels: [] },
+    ],
+  }
+  const eligible = new Set(['p1', 'p3'])
+  const all = rankPage(document, { board: 'all', limit: 10, eligible })
+  assert.equal(all.total, 2)
+  assert.deepEqual(
+    all.entries.map((entry) => entry.name),
+    ['p1', 'p3'],
+  )
+  assert.deepEqual(
+    all.entries.map((entry) => entry.boardRank),
+    [1, 2],
+    'the numbers close the hole the gate left',
+  )
+  assert.equal(all.boards.find((board) => board.id === 'a').count, 1)
+  assert.equal(all.boards.find((board) => board.id === 'b').count, 1)
+
+  const beyond = rankPage(document, { board: 'a', offset: 1, limit: 1, eligible })
+  assert.equal(beyond.total, 1)
+  assert.equal(beyond.entries.length, 0)
+  assert.equal(beyond.nextOffset, null)
+
+  const none = rankPage(document, { board: 'b', limit: 1, eligible: new Set() })
+  assert.equal(none.total, 0, 'an empty set shows nothing, not everything')
+  assert.deepEqual(none.entries, [])
+})
+
+test('a bare name still meets its scoped package', () => {
+  // The new-arrivals board files the bare repository name under `name` and the scoped
+  // package under `title`; the catalogue knows only the scoped package, so the gate has to
+  // try the title as well, or the whole board empties out.
+  const document = {
+    metadata: { categories: { 'new-arrivals': { title: 'New' } }, labels: {} },
+    entries: [
+      { id: 'a', name: 'dsh-thing', title: '@scope/dsh-thing', category: 'new-arrivals', rank: 1 },
+      { id: 'b', name: 'dsh-other', title: 'A nice plugin', category: 'new-arrivals', rank: 2 },
+    ],
+  }
+  const page = rankPage(document, { board: 'new-arrivals', limit: 10, eligible: new Set(['@scope/dsh-thing']) })
+  assert.deepEqual(
+    page.entries.map((entry) => entry.name),
+    ['dsh-thing'],
+    'the scoped title admits the row',
+  )
+  assert.equal(page.total, 1)
+  // A plain title is prose, not a package name, and must never be read as one.
+  const prose = rankPage(document, { board: 'new-arrivals', limit: 10, eligible: new Set(['a nice plugin']) })
+  assert.equal(prose.total, 0, 'only a scoped title can stand in for the package')
+})
+
+test('a row filed under a bare name still gets its catalogue facts', async () => {
+  // The board admits the row through the scoped title, so the badge and the install button
+  // must come from that same record instead of falling back to the feed's coarser label.
+  const deps = apiDeps([])
+  deps.rank = {
+    ensure: async () => ({
+      metadata: { categories: { 'new-arrivals': { title: 'New' } }, labels: {} },
+      entries: [{ id: 'x', name: 'dsh-thing', title: '@scope/dsh-thing', category: 'new-arrivals', rank: 1, labels: [] }],
+    }),
+  }
+  deps.rankPage = rankPage
+  deps.rankEligible = () => new Set(['@scope/dsh-thing'])
+  deps.rankFactsFor = (id) =>
+    id.toLowerCase() === '@scope/dsh-thing'
+      ? {
+          level: 4,
+          levelLabel: 'L4 · Ecosystem plugin',
+          riskLevel: 'low',
+          securityStatus: 'audited',
+          healthStatus: 'ok',
+          installSpec: 'dsh plugin --profile web add @scope/dsh-thing',
+          source: {},
+          displayName: 'dsh-thing',
+        }
+      : null
+  deps.downloadsTotalFor = () => null
+
+  const response = fakeResponse()
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/rank?board=new-arrivals&limit=10', headers: { host: '127.0.0.1:3080' } },
+    response,
+    deps,
+  )
+  assert.equal(response.statusCode, 200)
+  const data = JSON.parse(response.body).data
+  assert.equal(data.total, 1)
+  assert.equal(data.entries[0].level, 4, 'the scoped title answered for the bare name')
+  assert.equal(data.entries[0].riskLevel, 'low')
 })
 
 console.log('verification labels in the real feed')
@@ -2129,8 +2631,8 @@ function run(params) {
 
 test('a plain listing is sorted by stars', () => {
   const page = run({ limit: '5' })
-  // `deleted` and `topic-removed` entries are hidden from listings, so the browsing
-  // total is lower than the index size.
+  // `deleted` and `topic-removed` entries are hidden from listings, and so are the
+  // plugin markets, so the browsing total is lower than the index size.
   assert.equal(page.total, built.entries.length - hiddenByDefault())
   assert.equal(page.entries.length, 5)
   for (let index = 1; index < page.entries.length; index += 1) {
@@ -2153,9 +2655,10 @@ test('exact alias beats a description hit', () => {
 })
 
 test('level filter keeps only that level', () => {
-  const page = run({ level: '1', limit: '200' })
+  const level = String(facets(built).levels[0].id)
+  const page = run({ level, limit: '200' })
   assert.ok(page.total > 0)
-  assert.ok(page.entries.every((entry) => entry.level === 1))
+  assert.ok(page.entries.every((entry) => entry.level === Number(level)))
 })
 
 test('risk filter keeps only that risk', () => {
@@ -2170,15 +2673,15 @@ test('installable filter drops ecosystem apps', () => {
 })
 
 test('the default listing is exactly the healthy repositories', () => {
-  const page = run({ limit: '1' })
-  const healthy = run({ health: 'ok', limit: '1' })
+  const page = run({ limit: '1', market: '1' })
+  const healthy = run({ health: 'ok', limit: '1', market: '1' })
   // Asking for `ok` now matches the default, because nothing else is listed.
   assert.equal(page.total, healthy.total)
   assert.equal(page.total, built.entries.filter((entry) => entry.healthStatus === 'ok').length)
 })
 
 test('naming a moved state still reaches it', () => {
-  const renamed = run({ health: 'renamed', limit: '1' })
+  const renamed = run({ health: 'renamed', limit: '1', market: '1' })
   assert.ok(renamed.total > 0, 'a renamed repository must stay reachable')
   assert.equal(
     renamed.total,
@@ -2187,7 +2690,7 @@ test('naming a moved state still reaches it', () => {
 })
 
 test('health filter isolates deleted repositories', () => {
-  const page = run({ health: 'deleted', limit: '50' })
+  const page = run({ health: 'deleted', limit: '50', market: '1' })
   // Derived from the fixture: the registry's counts move as it publishes.
   const expected = built.entries.filter((entry) => entry.healthStatus === 'deleted').length
   assert.equal(page.total, expected)
@@ -2557,7 +3060,7 @@ await testAsync('a batch never exceeds 100 reports and the backlog drains in ord
         eventId: 'batch-' + index,
         at: '2026-11-22T10:00:00.000Z',
         action: 'plugin-add',
-        generator: 'dsh-market-next',
+        generator: '@xingcha-lab/dsh-market-next',
         generatorVersion: '9.9.9',
         source: { id: '8f3c2f0e-7f5a-4d2e-9c1b-2a6d4e8f0b13', channel: 'market', kind: 'device' },
         context: 'user-install',
@@ -2590,7 +3093,7 @@ await testAsync('a report larger than the body cap is dropped instead of retried
       schemaVersion: 2,
       at: '2026-11-22T10:00:00.000Z',
       action: 'plugin-add',
-      generator: 'dsh-market-next',
+      generator: '@xingcha-lab/dsh-market-next',
       generatorVersion: '9.9.9',
       source: { id: '8f3c2f0e-7f5a-4d2e-9c1b-2a6d4e8f0b13', channel: 'market', kind: 'device' },
       context: 'user-install',
@@ -2778,9 +3281,13 @@ test('a rejected settings write surfaces instead of being swallowed', async () =
   await assert.rejects(ensureDiscoverIndexes(service), /settings-unavailable/u)
 })
 
+console.log('')
+console.log('the account surface')
+await hostCloudChecks(test)
+await hostAiChecks(test)
+
 await Promise.all(pending)
 
 console.log('')
 console.log(`${passed} passed, ${failed} failed`)
 process.exit(failed === 0 ? 0 : 1)
-

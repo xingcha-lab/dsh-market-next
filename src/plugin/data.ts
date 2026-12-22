@@ -12,6 +12,7 @@ import { apiGet, apiRefresh, isAbort } from '../api/client'
 import { toSearchParams, type QueryState } from '../api/query-state'
 import type { MarketEntry, MarketPage, MarketStatus, RefreshOutcome } from '../api/types'
 import { getLang, subscribeLang, type Lang } from '../i18n'
+import { packageNameOfEntry } from './package-name'
 
 /** Page size the panel asks for. */
 export const PAGE_SIZE = 50
@@ -207,10 +208,102 @@ export function useEntries(ids: string[]): {
   loading: boolean
   error: string | null
 } {
+  return useEntryQuery(ids.join(','))
+}
+
+/** The owner map before any answer arrives; shared so an empty read never re-renders. */
+const EMPTY_OWNERS: ReadonlyMap<string, string> = new Map()
+
+/**
+ * Read installed owners, falling back to the catalogue when the Host lacks the route.
+ *
+ * `/avatars` is newer than the panel that calls it: a Host left running from an earlier
+ * release answers `unknown-route`. The catalogue still knows the publisher of most
+ * published packages, so a failed read there degrades to a name lookup instead of
+ * dropping every avatar until the Host is restarted.
+ *
+ * @param names - the joined package names.
+ * @param signal - aborts the request when the query changes.
+ * @returns owners by lowercase package name.
+ */
+async function readOwners(names: string, signal: AbortSignal): Promise<ReadonlyMap<string, string>> {
+  const next = new Map<string, string>()
+  try {
+    const data = await apiGet<{ owners?: Record<string, string | null> }>('/avatars', { names }, { signal })
+    for (const [name, owner] of Object.entries(data.owners || {})) {
+      if (typeof owner === 'string' && owner !== '') next.set(name.toLowerCase(), owner)
+    }
+    return next
+  } catch (failure: unknown) {
+    if (isAbort(failure)) throw failure
+  }
+  const data = await apiGet<{ entries?: MarketEntry[] }>('/entries', { names }, { signal })
+  for (const entry of Array.isArray(data.entries) ? data.entries : []) {
+    if (typeof entry.avatarOwner !== 'string' || entry.avatarOwner === '') continue
+    next.set(packageNameOfEntry(entry), entry.avatarOwner)
+  }
+  return next
+}
+
+/**
+ * Publisher avatars for a set of installed package names.
+ *
+ * The installed and updates views know package names, not catalogue entries: the plugin
+ * manager never carries a repository, and an installation that the index has dropped (or
+ * never listed) has no entry to borrow an owner from. The Host reads each installed copy's
+ * own manifest instead, so the answer covers registry, git and local installs alike.
+ *
+ * A failed read leaves the map empty rather than surfacing an error: an avatar is
+ * decoration, and the letter tile is the documented fallback.
+ *
+ * @param names - the package names to ask about.
+ * @returns owners by lowercase package name.
+ */
+export function useInstalledOwners(names: string[]): ReadonlyMap<string, string> {
+  const key = names.join(',')
+  const [owners, setOwners] = useState<ReadonlyMap<string, string>>(EMPTY_OWNERS)
+
+  useEffect(() => {
+    if (key === '') {
+      setOwners(EMPTY_OWNERS)
+      return undefined
+    }
+    let cancelled = false
+    const controller = new AbortController()
+    readOwners(key, controller.signal)
+      .then((next) => {
+        if (cancelled) return
+        setOwners(next)
+      })
+      .catch((failure: unknown) => {
+        if (cancelled || isAbort(failure)) return
+        setOwners(EMPTY_OWNERS)
+      })
+    return () => {
+      cancelled = true
+      controller.abort()
+    }
+  }, [key])
+
+  return owners
+}
+
+/**
+ * One `/entries` read, keyed by the joined ids.
+ *
+ * The request, the language refetch and the abort live here once.
+ *
+ * @param key - the joined keys; empty means there is nothing to ask for.
+ * @returns the entries, plus loading and error state.
+ */
+function useEntryQuery(key: string): {
+  entries: MarketEntry[]
+  loading: boolean
+  error: string | null
+} {
   const [entries, setEntries] = useState<MarketEntry[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const key = ids.join(',')
   const lang = useLang()
 
   useEffect(() => {
@@ -242,6 +335,144 @@ export function useEntries(ids: string[]): {
   }, [key, lang])
 
   return { entries, loading, error }
+}
+
+/** Most aliases one timestamp request carries; the Host caps a batch at 60. */
+export const UPDATED_AT_CHUNK_SIZE = 40
+
+/** How many answered dates this page keeps before it forgets the ones it saw first. */
+export const UPDATED_AT_CACHE_LIMIT = 4096
+
+/**
+ * Dates already answered in this page's lifetime, keyed by alias.
+ *
+ * A timestamp describes a commit, not the view that asked for it, so switching category,
+ * paging the catalogue, or closing the panel and coming back never changes it. Keeping
+ * the answers here is what lets a card be dated on its very first paint instead of blank
+ * for the seconds a cold Host batch takes.
+ */
+const updatedAtCache = new Map<string, string>()
+
+/**
+ * The dates already known for a set of aliases.
+ *
+ * @param aliases - aliases to look up.
+ * @returns the known dates, omitting every alias that has not been answered yet.
+ */
+export function knownUpdatedAt(aliases: string[]): Record<string, string> {
+  const known: Record<string, string> = {}
+  for (const alias of aliases) {
+    const date = updatedAtCache.get(alias)
+    if (date !== undefined) known[alias] = date
+  }
+  return known
+}
+
+/**
+ * Remember dates the Host has answered.
+ *
+ * Re-inserting a known alias moves it to the end of the map, so the limit below drops the
+ * dates this page has gone longest without asking for rather than the newest ones.
+ *
+ * @param found - map from alias to the ISO timestamp published for it.
+ */
+export function rememberUpdatedAt(found: Record<string, string>): void {
+  for (const [alias, date] of Object.entries(found)) {
+    updatedAtCache.delete(alias)
+    updatedAtCache.set(alias, date)
+  }
+  for (const alias of updatedAtCache.keys()) {
+    if (updatedAtCache.size <= UPDATED_AT_CACHE_LIMIT) break
+    updatedAtCache.delete(alias)
+  }
+}
+
+/** The timestamps worth reading out of one Host answer. */
+function datesOf(raw: unknown): [string, string][] {
+  if (raw === null || raw === undefined || typeof raw !== 'object') return []
+  return Object.entries(raw as Record<string, unknown>).filter(
+    (entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== '',
+  )
+}
+
+/** Fold freshly answered dates into the current map, keeping the object when nothing moved. */
+function withDates(current: Record<string, string>, dates: [string, string][]): Record<string, string> {
+  let changed = false
+  const next = { ...current }
+  for (const [alias, date] of dates) {
+    if (next[alias] === date) continue
+    next[alias] = date
+    changed = true
+  }
+  return changed ? next : current
+}
+
+/**
+ * Read the last-updated timestamp for every alias currently on screen.
+ *
+ * The bulk index carries no timestamp per plugin, so cards ask the Host for the dates
+ * behind the detail documents. The Host reads through the same 24 hour cache as the
+ * detail page, so opening a card afterwards costs nothing extra there, and the answers
+ * arrive in batches instead of one request per card.
+ *
+ * Each batch is folded in the moment it lands, and every alias already answered in this
+ * page's lifetime is skipped: a reader who switches view or reopens the panel sees the
+ * dates straight away instead of waiting for the whole catalogue to be asked again. A
+ * failed batch is ignored: a card that cannot be dated yet keeps its current look rather
+ * than inventing a date.
+ *
+ * @param aliases - the aliases of every visible card, in the order they appear.
+ * @returns map from alias to the ISO timestamp published for it.
+ */
+export function useUpdatedAt(aliases: string[]): Record<string, string> {
+  // The caller passes cards in the order they are laid out, and batches keep that order,
+  // so the row a reader is looking at is the one asked for first. The key only has to
+  // change when the set changes, which is what the effect watches.
+  const seen = new Set<string>()
+  const wanted: string[] = []
+  for (const alias of aliases) {
+    if (typeof alias !== 'string' || alias === '' || seen.has(alias)) continue
+    seen.add(alias)
+    wanted.push(alias)
+  }
+  const aliasKey = wanted.join('\n')
+  const [timestamps, setTimestamps] = useState<Record<string, string>>(() => knownUpdatedAt(wanted))
+
+  useEffect(() => {
+    if (aliasKey === '') return undefined
+    const asked = aliasKey.split('\n')
+    const known = knownUpdatedAt(asked)
+    const knownDates = Object.entries(known)
+    if (knownDates.length > 0) setTimestamps((current) => withDates(current, knownDates))
+    const missing = asked.filter((alias) => known[alias] === undefined)
+    if (missing.length === 0) return undefined
+
+    let cancelled = false
+    const controller = new AbortController()
+    for (let index = 0; index < missing.length; index += UPDATED_AT_CHUNK_SIZE) {
+      const chunk = missing.slice(index, index + UPDATED_AT_CHUNK_SIZE)
+      void apiGet<{ updatedAt?: Record<string, unknown> }>(
+        '/updated-at',
+        { aliases: chunk.join(',') },
+        { signal: controller.signal },
+      )
+        .then((data) => {
+          if (cancelled) return
+          const dates = datesOf(data.updatedAt)
+          if (dates.length === 0) return
+          rememberUpdatedAt(Object.fromEntries(dates))
+          setTimestamps((current) => withDates(current, dates))
+        })
+        .catch(() => undefined)
+    }
+
+    return () => {
+      cancelled = true
+      controller.abort()
+    }
+  }, [aliasKey])
+
+  return timestamps
 }
 
 /**

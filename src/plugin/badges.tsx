@@ -12,6 +12,7 @@ import { IconCheck, IconDownload, IconStar } from './icons'
 
 import type { MarketEntry } from '../api/types'
 import type { InstallState } from '../api/installation'
+import { displayNameOfEntry } from './package-name'
 import { compact, healthLabel as healthText, levelDetail, levelLabel, riskLabel, t, versionDetail, versionLabel } from '../i18n'
 import type { PluginVersion } from './plugin-version'
 import { blurbOf } from './blurb'
@@ -450,6 +451,7 @@ export function PluginCard({
   const installed = state.status !== 'not-installed'
   const installable = entry.installSpec !== null
   const blurb = blurbOf(entry)
+  const title = displayNameOfEntry(entry)
 
   return (
     <article
@@ -464,10 +466,10 @@ export function PluginCard({
         <PluginAvatar id={entry.id} name={entry.name} alias={entry.alias} owner={entry.avatarOwner} />
         <div className="dsh-market-next__card-body">
           <div className="dsh-market-next__card-title-row">
-            <h3 className="dsh-market-next__card-title" title={entry.displayName || entry.name || entry.alias}>
-              {entry.displayName || entry.name || entry.alias}
+            <h3 className="dsh-market-next__card-title" title={title}>
+              {title}
             </h3>
-            {installable && <AddAction name={entry.displayName || entry.name || entry.alias} installed={installed} onInstall={onInstall} />}
+            {installable && <AddAction name={title} installed={installed} onInstall={onInstall} />}
           </div>
           <p className="dsh-market-next__card-desc">
             {blurb.ai && <AiSummaryTag />}
@@ -504,6 +506,7 @@ export function FeaturedCard({
 }) {
   const installed = state.status !== 'not-installed'
   const blurb = blurbOf(entry)
+  const title = displayNameOfEntry(entry)
   return (
     <article
       className={`dsh-market-next__card dsh-market-next__card--featured${state.status === 'not-installed' ? '' : ' dsh-market-next__card--marked'}`}
@@ -517,11 +520,11 @@ export function FeaturedCard({
         <PluginAvatar id={entry.id} name={entry.name} alias={entry.alias} owner={entry.avatarOwner} size={48} />
         <div className="dsh-market-next__card-body">
           <div className="dsh-market-next__card-title-row">
-            <h3 className="dsh-market-next__card-title" title={entry.displayName || entry.name || entry.alias}>
-              {entry.displayName || entry.name || entry.alias}
+            <h3 className="dsh-market-next__card-title" title={title}>
+              {title}
             </h3>
             {entry.installSpec !== null && (
-              <AddAction name={entry.displayName || entry.name || entry.alias} installed={installed} onInstall={onInstall} />
+              <AddAction name={title} installed={installed} onInstall={onInstall} />
             )}
           </div>
           <p className="dsh-market-next__card-desc">

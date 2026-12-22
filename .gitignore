@@ -7,3 +7,15 @@ dist/
 *.tsbuildinfo
 .chrome-*/
 dist-landing/
+# Working notes and screenshots: kept locally, never published.
+docs/
+# Local secrets and machine keys: never published.
+.env
+.env.local
+*.pem
+# Local git worktrees: never tracked.
+.worktrees/
+# TeamFlow run scratch (checkers/logs): transient, never committed.
+logs/
+# 宣传物料工作区（脚本/关键帧/导出片）：本地保留，不入版本控制。
+/宣传/
