@@ -302,21 +302,6 @@ dsh plugin --profile web add link:<本仓库的绝对路径>
 
 更细的测试计划见 [TESTING.md](TESTING.md)、[TESTING-RUN.md](TESTING-RUN.md)，需求与端点契约见 [REQUIREMENTS.md](REQUIREMENTS.md)，视觉规范见 [design.md](design.md)。
 
-## 💬 社区与联系
-
-有问题、想提需求，或者想和其他 DSH 插件开发者交流，欢迎扫码：
-
-<p align="center">
-  <img src="assets/community-qr.png" alt="DSH 插件开发交流群二维码" width="260">
-  <br>
-  <strong>DSH 插件开发交流群</strong>
-  <br>
-  扫码打开交流群页面：飞书群与作者微信的二维码都在里面
-</p>
-
-- **邮箱**：[hello@dsh.so](mailto:hello@dsh.so)
-- **GitHub Issues**：[提交 Issue / 需求](https://github.com/xingcha-lab/dsh-market-next/issues)
-
 <!-- sponsors:start -->
 ## 🤝 赞助商
 
@@ -334,6 +319,21 @@ dsh plugin --profile web add link:<本仓库的绝对路径>
 
 </details>
 <!-- sponsors:end -->
+
+## 💬 社区与联系
+
+有问题、想提需求，或者想和其他 DSH 插件开发者交流，欢迎扫码：
+
+<p align="center">
+  <img src="assets/community-qr.png" alt="DSH 插件开发交流群二维码" width="260">
+  <br>
+  <strong>DSH 插件开发交流群</strong>
+  <br>
+  扫码打开交流群页面：飞书群与作者微信的二维码都在里面
+</p>
+
+- **邮箱**：[hello@dsh.so](mailto:hello@dsh.so)
+- **GitHub Issues**：[提交 Issue / 需求](https://github.com/xingcha-lab/dsh-market-next/issues)
 
 ## 📄 许可与数据
 

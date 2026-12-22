@@ -301,21 +301,6 @@ dsh plugin --profile web add link:<このリポジトリの絶対パス>
 
 より詳しいテスト計画は [TESTING.md](TESTING.md)、[TESTING-RUN.md](TESTING-RUN.md)、要件とエンドポイント契約は [REQUIREMENTS.md](REQUIREMENTS.md)、ビジュアル規範は [design.md](design.md) を参照してください。
 
-## 💬 コミュニティと連絡先
-
-質問、要望、あるいは他の DSH プラグイン開発者と交流したい方は、以下の QR コードを読み取ってください：
-
-<p align="center">
-  <img src="assets/community-qr.png" alt="DSH プラグイン開発交流グループの QR コード" width="260">
-  <br>
-  <strong>DSH プラグイン開発交流グループ</strong>
-  <br>
-  読み取って交流グループのページを開きます：Feishu グループと作者の WeChat QR コードが載っています
-</p>
-
-- **メール**：[hello@dsh.so](mailto:hello@dsh.so)
-- **GitHub Issues**：[Issue / 要望を送る](https://github.com/xingcha-lab/dsh-market-next/issues)
-
 <!-- sponsors:start -->
 ## 🤝 スポンサー
 
@@ -333,6 +318,21 @@ dsh plugin --profile web add link:<このリポジトリの絶対パス>
 
 </details>
 <!-- sponsors:end -->
+
+## 💬 コミュニティと連絡先
+
+質問、要望、あるいは他の DSH プラグイン開発者と交流したい方は、以下の QR コードを読み取ってください：
+
+<p align="center">
+  <img src="assets/community-qr.png" alt="DSH プラグイン開発交流グループの QR コード" width="260">
+  <br>
+  <strong>DSH プラグイン開発交流グループ</strong>
+  <br>
+  読み取って交流グループのページを開きます：Feishu グループと作者の WeChat QR コードが載っています
+</p>
+
+- **メール**：[hello@dsh.so](mailto:hello@dsh.so)
+- **GitHub Issues**：[Issue / 要望を送る](https://github.com/xingcha-lab/dsh-market-next/issues)
 
 ## 📄 ライセンスとデータ
 

@@ -302,21 +302,6 @@ dsh plugin --profile web add link:<absolute path to this repo>
 
 For detailed test plans see [TESTING.md](TESTING.md) and [TESTING-RUN.md](TESTING-RUN.md), requirements and endpoint contracts in [REQUIREMENTS.md](REQUIREMENTS.md), and visual guidelines in [design.md](design.md).
 
-## 💬 Community & contact
-
-Questions, feature requests, or want to talk with other DSH plugin developers? Scan either code below:
-
-<p align="center">
-  <img src="assets/community-qr.png" alt="DSH Plugin Developers community QR code" width="260">
-  <br>
-  <strong>DSH Plugin Developers group</strong>
-  <br>
-  Scan to open the community page — it carries both the Feishu group and the author's WeChat code
-</p>
-
-- **Email**: [hello@dsh.so](mailto:hello@dsh.so)
-- **GitHub Issues**: [submit an issue / request](https://github.com/xingcha-lab/dsh-market-next/issues)
-
 <!-- sponsors:start -->
 ## 🤝 Sponsors
 
@@ -334,6 +319,21 @@ Questions, feature requests, or want to talk with other DSH plugin developers? S
 
 </details>
 <!-- sponsors:end -->
+
+## 💬 Community & contact
+
+Questions, feature requests, or want to talk with other DSH plugin developers? Scan either code below:
+
+<p align="center">
+  <img src="assets/community-qr.png" alt="DSH Plugin Developers community QR code" width="260">
+  <br>
+  <strong>DSH Plugin Developers group</strong>
+  <br>
+  Scan to open the community page — it carries both the Feishu group and the author's WeChat code
+</p>
+
+- **Email**: [hello@dsh.so](mailto:hello@dsh.so)
+- **GitHub Issues**: [submit an issue / request](https://github.com/xingcha-lab/dsh-market-next/issues)
 
 ## 📄 Licence and data
 
