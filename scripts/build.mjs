@@ -31,7 +31,16 @@ const cssText = {
   name: 'dsh-market-next-css',
   setup(builder) {
     builder.onLoad({ filter: /\.css$/ }, async (args) => {
-      const raw = await readFileSync(args.path, 'utf8')
+      /*
+       * Normalize newlines before the stylesheet is embedded as a string literal.
+       *
+       * The stylesheet ships as raw text inside the bundle, so a CRLF checkout (git
+       * `core.autocrlf=true` on Windows) would otherwise be baked into the artifact and
+       * a Linux CI build of the same commit would produce different bytes. CSS itself
+       * treats CRLF and LF the same, so collapsing to LF keeps the bundle identical
+       * everywhere without changing what the browser parses.
+       */
+      const raw = (await readFileSync(args.path, 'utf8')).replace(/\r\n/g, '\n')
       const scoped = scopeCss(raw, SCOPE)
       return {
         contents: `export default ${JSON.stringify(scoped)};`,
