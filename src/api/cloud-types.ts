@@ -197,6 +197,23 @@ export const MAX_SHARE_REASON = 80
  */
 export const AVATAR_OWNER_RE = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/
 
+/**
+ * The plugin name the server blamed when it refused a share's `items`.
+ *
+ * A share is frozen server-side from the account's manifest, so a plugin this machine
+ * installed but never synced is refused with 400 `validation` and that plugin's name as the
+ * whole message. Reading it back is what turns "操作失败，请稍后重试" into a name the reader can
+ * act on; every other `items` refusal is a sentence, which is why a bare token is the test.
+ */
+export function refusedShareItem(body: unknown): string {
+  const error = body !== null && typeof body === 'object' ? (body as { error?: unknown }).error : null
+  if (error === null || typeof error !== 'object') return ''
+  const record = error as { field?: unknown; message?: unknown }
+  if (record.field !== 'items' || typeof record.message !== 'string') return ''
+  const message = record.message.trim()
+  return message !== '' && !/\s/.test(message) ? message : ''
+}
+
 /** What `POST /shares` accepts: omitted means "the whole manifest". */
 export interface CreateShareInput {
   items?: string[] | null

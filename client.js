@@ -3066,6 +3066,10 @@ window.__ModuleLoader__.load({
       shareCreate: { zh: "新建分享", en: "New share" },
       shareListEmpty: { zh: "还没有分享链接。", en: "No share links yet." },
       shareLimit: { zh: "已保存 {n} 条分享链接（上限 {cap} 条），删掉不用的再新建。", en: "You have {n} share links saved (limit {cap}); remove one to create another." },
+      shareItemsUnknown: {
+        zh: "云端清单里还没有「{name}」，这次分享被拒绝了。先到「账户 → 同步」推一次，再回来分享。",
+        en: '"{name}" is not in your cloud manifest yet, so the share was refused. Sync from Account → Sync, then share again.'
+      },
       shareRowFallback: { zh: "创建于 {time} · 已选 {n} / {total}", en: "Created {time} · {n} of {total}" },
       shareRowCount: { zh: "{n} 个插件", en: "{n} plugins" },
       shareFrozenAt: { zh: "冻结于 {time}", en: "Frozen {time}" },
@@ -5390,6 +5394,14 @@ window.__ModuleLoader__.load({
     var MAX_SHARE_HOOK = 18;
     var MAX_SHARE_REASON = 80;
     var AVATAR_OWNER_RE = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/;
+    function refusedShareItem(body) {
+      const error = body !== null && typeof body === "object" ? body.error : null;
+      if (error === null || typeof error !== "object") return "";
+      const record = error;
+      if (record.field !== "items" || typeof record.message !== "string") return "";
+      const message = record.message.trim();
+      return message !== "" && !/\s/.test(message) ? message : "";
+    }
     var TOMBSTONE_DAYS = 30;
     var MAX_MANIFEST_ITEMS = 500;
     var MAX_MANIFEST_BYTES = 512 * 1024;
@@ -9787,6 +9799,11 @@ window.__ModuleLoader__.load({
         if (error.code === "network") return { key: "accErrorNetwork" };
         if (error.code === "unauthorized" || error.code === "forbidden") return { key: "accErrorUnauthorized" };
         if (error.code === "rate_limited") return { key: "accErrorRateLimited" };
+        if (error.code === "validation") {
+          const refused = refusedShareItem(error.body);
+          if (refused !== "") return { key: "shareItemsUnknown", vars: { name: refused } };
+          return { key: "accErrorGeneric" };
+        }
         if (error.code === "conflict") return { key: "shareLimit" };
         return { key: "accErrorGeneric" };
       }
@@ -10359,6 +10376,51 @@ window.__ModuleLoader__.load({
       });
       return shareManifestInFlight;
     }
+    async function pushManifestUnion(entries) {
+      if (entries.length === 0) return;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const manifest = await cloud.getManifest();
+        const known = new Set(manifest.items.filter((item) => item.deleted !== true).map((item) => item.name.trim()));
+        const additions = entries.filter((entry) => !known.has(entry.name));
+        if (additions.length === 0) return;
+        const names = new Set(additions.map((entry) => entry.name));
+        const items = [...manifest.items.filter((item) => !names.has(item.name)), ...additions];
+        try {
+          const put = await cloud.putManifest(items, state.deviceId ?? "", manifest.etag);
+          try {
+            await writeHostBase({ etag: put.etag, syncedAt: (/* @__PURE__ */ new Date()).toISOString(), items });
+          } catch {
+          }
+          setSync({ etag: put.etag, base: items });
+          return;
+        } catch (error) {
+          if (!(error instanceof CloudError) || error.code !== "conflict" || attempt === 1) throw error;
+        }
+      }
+    }
+    async function publishSharePicks(names) {
+      const local = /* @__PURE__ */ new Map();
+      for (const entry of state.sync.local) local.set(entry.name, entry);
+      const push2 = [];
+      const unknown = [];
+      for (const name of names) {
+        const entry = local.get(name);
+        if (entry === void 0 || entry.deleted) unknown.push(name);
+        else push2.push(entry);
+      }
+      await pushManifestUnion(push2);
+      return unknown;
+    }
+    async function withPicksPublished(names, write2) {
+      try {
+        return await write2();
+      } catch (error) {
+        const refused = error instanceof CloudError && error.code === "validation" ? refusedShareItem(error.body) : "";
+        if (refused === "") throw error;
+        await publishSharePicks(names);
+        return await write2();
+      }
+    }
     async function loadShareItems(code) {
       const row = state.shares.find((candidate) => candidate.code === code);
       if (row === void 0) return;
@@ -10386,7 +10448,8 @@ window.__ModuleLoader__.load({
         };
         if (names !== null) input.items = names;
         if (meta !== null && Object.keys(meta).length > 0) input.meta = meta;
-        const row = await cloud.createShare(input);
+        const freezes = () => cloud.createShare(input);
+        const row = names === null ? await freezes() : await withPicksPublished(names, freezes);
         set({
           shares: [row, ...state.shares],
           sharesLoaded: true,
@@ -10454,7 +10517,7 @@ window.__ModuleLoader__.load({
         if (label !== void 0) patch.label = label;
         if (manifesto !== void 0) patch.manifesto = manifesto;
         if (meta !== void 0) patch.meta = meta ?? {};
-        const row = await cloud.updateShare(id, patch);
+        const row = await withPicksPublished(names, () => cloud.updateShare(id, patch));
         replaceShare(row);
         const shareItems = { ...state.shareItems };
         if (previous !== void 0) delete shareItems[previous.code];
@@ -13733,7 +13796,12 @@ window.__ModuleLoader__.load({
         setBusy(true);
         const clean = label.trim();
         const nextLabel = clean === "" ? null : clean;
-        const owners = await loadShareOwners(initial);
+        let owners = {};
+        try {
+          owners = await loadShareOwners(initial);
+        } catch {
+          owners = {};
+        }
         const meta = {};
         for (const name of initial) {
           const entry = {};

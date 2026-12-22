@@ -1247,6 +1247,10 @@ const DICT: Record<string, Entry> = {
   shareCreate: { zh: '新建分享', en: 'New share' },
   shareListEmpty: { zh: '还没有分享链接。', en: 'No share links yet.' },
   shareLimit: { zh: '已保存 {n} 条分享链接（上限 {cap} 条），删掉不用的再新建。', en: 'You have {n} share links saved (limit {cap}); remove one to create another.' },
+  shareItemsUnknown: {
+    zh: '云端清单里还没有「{name}」，这次分享被拒绝了。先到「账户 → 同步」推一次，再回来分享。',
+    en: '"{name}" is not in your cloud manifest yet, so the share was refused. Sync from Account → Sync, then share again.',
+  },
   shareRowFallback: { zh: '创建于 {time} · 已选 {n} / {total}', en: 'Created {time} · {n} of {total}' },
   shareRowCount: { zh: '{n} 个插件', en: '{n} plugins' },
   shareFrozenAt: { zh: '冻结于 {time}', en: 'Frozen {time}' },

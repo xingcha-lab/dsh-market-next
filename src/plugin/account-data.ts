@@ -21,6 +21,7 @@ import {
 import {
   MAX_SHARE_LINKS,
   SYNC_LIMITS,
+  refusedShareItem,
   type AccountUser,
   type DeviceInfo,
   type Manifest,
@@ -343,6 +344,13 @@ function shareErrorOf(error: unknown, options: { limit?: boolean } = {}): ShareE
     if (error.code === 'network') return { key: 'accErrorNetwork' }
     if (error.code === 'unauthorized' || error.code === 'forbidden') return { key: 'accErrorUnauthorized' }
     if (error.code === 'rate_limited') return { key: 'accErrorRateLimited' }
+    // A refused plugin is named in the body: the account's cloud manifest does not know it
+    // yet, which is a fixable state and not "try again later".
+    if (error.code === 'validation') {
+      const refused = refusedShareItem(error.body)
+      if (refused !== '') return { key: 'shareItemsUnknown', vars: { name: refused } }
+      return { key: 'accErrorGeneric' }
+    }
     if (error.code === 'conflict') return { key: 'shareLimit' }
     return { key: 'accErrorGeneric' }
   }
@@ -1308,6 +1316,82 @@ export async function ensureShareManifest(): Promise<void> {
 }
 
 /**
+ * Push rows the cloud manifest has not seen, so a share can name them.
+ *
+ * A share is frozen server-side from the account's manifest, so a plugin this machine
+ * installed but never uploaded is refused with 400 `validation` — and its name is the whole
+ * detail. Sending the union is what keeps "share what I ticked" true without sending the
+ * reader off to the sync page mid-task; the merge only ever adds rows, so it cannot delete
+ * another device's plugin.
+ *
+ * @param entries - the rows to add, keyed by name.
+ * @returns nothing.
+ */
+async function pushManifestUnion(entries: readonly SyncEntry[]): Promise<void> {
+  if (entries.length === 0) return
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const manifest: Manifest = await cloud.getManifest()
+    const known = new Set(manifest.items.filter((item) => item.deleted !== true).map((item) => item.name.trim()))
+    const additions = entries.filter((entry) => !known.has(entry.name))
+    if (additions.length === 0) return
+    const names = new Set(additions.map((entry) => entry.name))
+    const items = [...manifest.items.filter((item) => !names.has(item.name)), ...additions]
+    try {
+      const put = await cloud.putManifest(items, state.deviceId ?? '', manifest.etag)
+      try {
+        await host.writeHostBase({ etag: put.etag, syncedAt: new Date().toISOString(), items })
+      } catch {
+        /* the base is a shortcut for the next diff, not the manifest itself */
+      }
+      setSync({ etag: put.etag, base: items })
+      return
+    } catch (error) {
+      // Another device wrote between our read and our write; the second pass re-reads its
+      // revision instead of overwriting it.
+      if (!(error instanceof CloudError) || error.code !== 'conflict' || attempt === 1) throw error
+    }
+  }
+}
+
+/**
+ * Look up the local rows behind a share's picks and publish the ones the cloud lacks.
+ *
+ * @param names - the plugin names the deck will name.
+ * @returns the names this machine cannot describe (no local row), which no upload can fix.
+ */
+async function publishSharePicks(names: readonly string[]): Promise<string[]> {
+  const local = new Map<string, SyncEntry>()
+  for (const entry of state.sync.local) local.set(entry.name, entry)
+  const push: SyncEntry[] = []
+  const unknown: string[] = []
+  for (const name of names) {
+    const entry = local.get(name)
+    if (entry === undefined || entry.deleted) unknown.push(name)
+    else push.push(entry)
+  }
+  await pushManifestUnion(push)
+  return unknown
+}
+
+/**
+ * Run one share write, publishing newly installed picks when the server refuses them.
+ *
+ * @param names - the selection the write freezes.
+ * @param write - the call itself; run at most twice.
+ * @returns its result.
+ */
+async function withPicksPublished<T>(names: readonly string[], write: () => Promise<T>): Promise<T> {
+  try {
+    return await write()
+  } catch (error) {
+    const refused = error instanceof CloudError && error.code === 'validation' ? refusedShareItem(error.body) : ''
+    if (refused === '') throw error
+    await publishSharePicks(names)
+    return await write()
+  }
+}
+
+/**
  * Resolve the frozen items of one share code, cached in the store by code.
  *
  * @param code - the short code.
@@ -1355,7 +1439,10 @@ export async function createShareLink(
     }
     if (names !== null) input.items = names
     if (meta !== null && Object.keys(meta).length > 0) input.meta = meta
-    const row = await cloud.createShare(input)
+    // The frozen snapshot is built server-side from the account's manifest, so a plugin
+    // installed after the last sync is refused until it is published: publish and retry.
+    const freezes = (): Promise<ShareRow> => cloud.createShare(input)
+    const row = names === null ? await freezes() : await withPicksPublished(names, freezes)
     set({
       shares: [row, ...state.shares],
       sharesLoaded: true,
@@ -1471,7 +1558,7 @@ export async function updateShareItems(
     if (label !== undefined) patch.label = label
     if (manifesto !== undefined) patch.manifesto = manifesto
     if (meta !== undefined) patch.meta = meta ?? {}
-    const row = await cloud.updateShare(id, patch)
+    const row = await withPicksPublished(names, () => cloud.updateShare(id, patch))
     replaceShare(row)
     const shareItems = { ...state.shareItems }
     if (previous !== undefined) delete shareItems[previous.code]

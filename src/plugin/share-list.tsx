@@ -1511,7 +1511,14 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     const nextLabel = clean === '' ? null : clean
     // The publisher travels with the item: the share page is served by another origin and
     // cannot look up who owns a package, so an unowned item keeps the letter tile there too.
-    const owners = await loadShareOwners(initial)
+    // An avatar lookup is decoration: a Host that cannot answer must not leave the dialog
+    // spinning with no error, so the deck is built without faces instead.
+    let owners: Record<string, string> = {}
+    try {
+      owners = await loadShareOwners(initial)
+    } catch {
+      owners = {}
+    }
     const meta: ShareMetaMap = {}
     for (const name of initial) {
       const entry: ShareItemMeta = {}

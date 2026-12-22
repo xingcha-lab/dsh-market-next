@@ -24,6 +24,7 @@ import {
   normalizeShareManifesto,
   normalizeShareResolution,
   normalizeShareRow,
+  refusedShareItem,
   shareManifestoLength,
 } from '../src/api/cloud-types'
 import { ACC } from '../src/plugin/cloud-i18n'
@@ -958,6 +959,32 @@ export async function shareChecks(test: Runner): Promise<void> {
     })
     assert.equal(both?.items[0]?.avatarOwner, 'alice')
     assert.equal(both?.items[0]?.hook, '一句话')
+  })
+
+  await test('a refused plugin is named, not swallowed as try-again-later', async () => {
+    // `POST /shares` freezes the account's cloud manifest, so a plugin installed after the
+    // last sync comes back as 400 validation whose message is the plugin's own name.
+    assert.equal(
+      refusedShareItem({ error: { code: 'validation', field: 'items', message: '@dsh-so/dsh-plugin-finder' } }),
+      '@dsh-so/dsh-plugin-finder',
+    )
+    // Every other items refusal is a sentence, and no sentence is a plugin anyone could sync.
+    assert.equal(refusedShareItem({ error: { code: 'validation', field: 'items', message: 'select at least one plugin' } }), '')
+    assert.equal(refusedShareItem({ error: { code: 'validation', field: 'label', message: 'too long' } }), '')
+    assert.equal(refusedShareItem({ error: { code: 'conflict', message: '"m9"' } }), '')
+    assert.equal(refusedShareItem(null), '')
+    assert.equal(refusedShareItem('nope'), '')
+    const lang = getLang()
+    try {
+      for (const language of ['zh', 'en'] as const) {
+        setLang(language)
+        const said = t('shareItemsUnknown', { name: '@dsh-so/dsh-plugin-finder' })
+        assert.ok(said.includes('@dsh-so/dsh-plugin-finder'), language + ': ' + said)
+        assert.ok(!said.includes('{'), language + ' left a placeholder: ' + said)
+      }
+    } finally {
+      setLang(lang)
+    }
   })
 
   await test('the link ceiling names how many links are saved, in both languages', async () => {
