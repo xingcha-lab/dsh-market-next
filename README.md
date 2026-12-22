@@ -22,24 +22,6 @@
   ⭐ 顺手留颗 Star，作者能高兴一整天 · <a href="https://github.com/xingcha-lab/dsh-market-next">行，给你一颗 Star</a>
 </p>
 
-<!-- sponsors:start -->
-## 🤝 赞助商
-
-> 想出现在这里？请联系 [hello@dsh.so](mailto:hello@dsh.so?subject=DSH.SO%20插件市场%20赞助)
-
-<details open>
-<summary>点击收起</summary>
-
-<table>
-<tr>
-<td width="180" align="center"><a href="https://modelgo.ai/?utm_source=dsh-so&utm_medium=sponsorship&utm_content=readme&campaign_id=dsh-so&ad_group_id=readme"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/partners/modelgo-dark.svg"><img src="assets/partners/modelgo.svg" alt="ModelGo" width="180"></picture></a></td>
-<td>感谢 <strong>ModelGo</strong> 赞助本项目！<br>ModelGo 是一站式 AI 模型聚合平台，提供 Claude、GPT、Gemini、DeepSeek 等热门模型和图片、语音、视频最新多模态模型。兼容 OpenAI 和 Anthropic 协议，服务可用性 99.99%，并提供 7×24 小时技术支持。<strong>注册即享 5 折 DeepSeek V4.1 Flash，首次充值最高可享 25 美元奖励。</strong> 立即体验：<a href="https://modelgo.ai/?utm_source=dsh-so&utm_medium=sponsorship&utm_content=readme&campaign_id=dsh-so&ad_group_id=readme">ModelGo 官网</a></td>
-</tr>
-</table>
-
-</details>
-<!-- sponsors:end -->
-
 ## 这是什么
 
 **DSH 插件索引已有 38,000+ 条，但到底能不能装、装完会不会让 dsh 跑不起来，多数时候没人说得清。**
@@ -334,6 +316,24 @@ dsh plugin --profile web add link:<本仓库的绝对路径>
 
 - **邮箱**：[hello@dsh.so](mailto:hello@dsh.so)
 - **GitHub Issues**：[提交 Issue / 需求](https://github.com/xingcha-lab/dsh-market-next/issues)
+
+<!-- sponsors:start -->
+## 🤝 赞助商
+
+> 想出现在这里？请联系 [hello@dsh.so](mailto:hello@dsh.so?subject=DSH.SO%20插件市场%20赞助)
+
+<details open>
+<summary>点击收起</summary>
+
+<table>
+<tr>
+<td width="180" align="center"><a href="https://modelgo.ai/?utm_source=dsh-so&utm_medium=sponsorship&utm_content=readme&campaign_id=dsh-so&ad_group_id=readme"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/partners/modelgo-dark.svg"><img src="assets/partners/modelgo.svg" alt="ModelGo" width="180"></picture></a></td>
+<td>感谢 <strong>ModelGo</strong> 赞助本项目！<br>ModelGo 是一站式 AI 模型聚合平台，提供 Claude、GPT、Gemini、DeepSeek 等热门模型和图片、语音、视频最新多模态模型。兼容 OpenAI 和 Anthropic 协议，服务可用性 99.99%，并提供 7×24 小时技术支持。<strong>注册即享 5 折 DeepSeek V4.1 Flash，首次充值最高可享 25 美元奖励。</strong> 立即体验：<a href="https://modelgo.ai/?utm_source=dsh-so&utm_medium=sponsorship&utm_content=readme&campaign_id=dsh-so&ad_group_id=readme">ModelGo 官网</a></td>
+</tr>
+</table>
+
+</details>
+<!-- sponsors:end -->
 
 ## 📄 许可与数据
 

@@ -22,24 +22,6 @@
   ⭐ Leave a Star — it makes the author's day · <a href="https://github.com/xingcha-lab/dsh-market-next">Sure, here's a Star</a>
 </p>
 
-<!-- sponsors:start -->
-## 🤝 Sponsors
-
-> Want to appear here? Email [hello@dsh.so](mailto:hello@dsh.so?subject=DSH.SO%20Plugin%20Market%20Sponsorship)
-
-<details open>
-<summary>Click to collapse</summary>
-
-<table>
-<tr>
-<td width="180" align="center"><a href="https://modelgo.ai/?utm_source=dsh-so&utm_medium=sponsorship&utm_content=readme&campaign_id=dsh-so&ad_group_id=readme"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/partners/modelgo-dark.svg"><img src="assets/partners/modelgo.svg" alt="ModelGo" width="180"></picture></a></td>
-<td>Thanks to <strong>ModelGo</strong> for sponsoring this project!<br>ModelGo is a one-stop AI model aggregation platform offering popular models such as Claude, GPT, Gemini and DeepSeek, along with the latest multimodal models for images, audio and video. It is compatible with both the OpenAI and Anthropic protocols, offers 99.99% service availability, and provides 24/7 technical support. <strong>Sign up for 50% off DeepSeek V4.1 Flash, and get up to $25 in bonus on your first top-up.</strong> Try it: <a href="https://modelgo.ai/?utm_source=dsh-so&utm_medium=sponsorship&utm_content=readme&campaign_id=dsh-so&ad_group_id=readme">ModelGo website</a></td>
-</tr>
-</table>
-
-</details>
-<!-- sponsors:end -->
-
 ## What is this
 
 **There are already 38,000+ plugin entries indexed for DSH, but whether one can actually be installed — and whether installing it will break DSH — is usually anyone's guess.**
@@ -334,6 +316,24 @@ Questions, feature requests, or want to talk with other DSH plugin developers? S
 
 - **Email**: [hello@dsh.so](mailto:hello@dsh.so)
 - **GitHub Issues**: [submit an issue / request](https://github.com/xingcha-lab/dsh-market-next/issues)
+
+<!-- sponsors:start -->
+## 🤝 Sponsors
+
+> Want to appear here? Email [hello@dsh.so](mailto:hello@dsh.so?subject=DSH.SO%20Plugin%20Market%20Sponsorship)
+
+<details open>
+<summary>Click to collapse</summary>
+
+<table>
+<tr>
+<td width="180" align="center"><a href="https://modelgo.ai/?utm_source=dsh-so&utm_medium=sponsorship&utm_content=readme&campaign_id=dsh-so&ad_group_id=readme"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/partners/modelgo-dark.svg"><img src="assets/partners/modelgo.svg" alt="ModelGo" width="180"></picture></a></td>
+<td>Thanks to <strong>ModelGo</strong> for sponsoring this project!<br>ModelGo is a one-stop AI model aggregation platform offering popular models such as Claude, GPT, Gemini and DeepSeek, along with the latest multimodal models for images, audio and video. It is compatible with both the OpenAI and Anthropic protocols, offers 99.99% service availability, and provides 24/7 technical support. <strong>Sign up for 50% off DeepSeek V4.1 Flash, and get up to $25 in bonus on your first top-up.</strong> Try it: <a href="https://modelgo.ai/?utm_source=dsh-so&utm_medium=sponsorship&utm_content=readme&campaign_id=dsh-so&ad_group_id=readme">ModelGo website</a></td>
+</tr>
+</table>
+
+</details>
+<!-- sponsors:end -->
 
 ## 📄 Licence and data
 

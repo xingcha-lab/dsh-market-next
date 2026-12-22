@@ -22,24 +22,6 @@
   ⭐ Star をひとつお願いします。作者が一日中うれしくなります · <a href="https://github.com/xingcha-lab/dsh-market-next">はい、Star をあげます</a>
 </p>
 
-<!-- sponsors:start -->
-## 🤝 スポンサー
-
-> ここに掲載されたい方は [hello@dsh.so](mailto:hello@dsh.so?subject=DSH.SO%20Plugin%20Market%20Sponsorship) までご連絡ください。
-
-<details open>
-<summary>クリックで折りたたむ</summary>
-
-<table>
-<tr>
-<td width="180" align="center"><a href="https://modelgo.ai/?utm_source=dsh-so&utm_medium=sponsorship&utm_content=readme&campaign_id=dsh-so&ad_group_id=readme"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/partners/modelgo-dark.svg"><img src="assets/partners/modelgo.svg" alt="ModelGo" width="180"></picture></a></td>
-<td><strong>ModelGo</strong> のご協賛に感謝します！<br>ModelGo はワンストップの AI モデル集約プラットフォームで、Claude、GPT、Gemini、DeepSeek などの人気モデルに加え、画像・音声・動画の最新マルチモーダルモデルを提供しています。OpenAI と Anthropic の両プロトコルに対応し、サービス可用性 99.99%、7×24 時間の技術サポートを提供しています。<strong>新規登録で DeepSeek V4.1 Flash が 50% オフ、初回チャージで最大 25 米ドルの特典付き。</strong> 今すぐ試す：<a href="https://modelgo.ai/?utm_source=dsh-so&utm_medium=sponsorship&utm_content=readme&campaign_id=dsh-so&ad_group_id=readme">ModelGo 公式サイト</a></td>
-</tr>
-</table>
-
-</details>
-<!-- sponsors:end -->
-
 ## これは何か
 
 **DSH のプラグイン索引にはすでに 3 万 8 千件以上ありますが、本当にインストールできるのか、インストールしたら dsh が起動しなくなるのではないか——多くの場合は誰にも確かめようがありません。**
@@ -333,6 +315,24 @@ dsh plugin --profile web add link:<このリポジトリの絶対パス>
 
 - **メール**：[hello@dsh.so](mailto:hello@dsh.so)
 - **GitHub Issues**：[Issue / 要望を送る](https://github.com/xingcha-lab/dsh-market-next/issues)
+
+<!-- sponsors:start -->
+## 🤝 スポンサー
+
+> ここに掲載されたい方は [hello@dsh.so](mailto:hello@dsh.so?subject=DSH.SO%20Plugin%20Market%20Sponsorship) までご連絡ください。
+
+<details open>
+<summary>クリックで折りたたむ</summary>
+
+<table>
+<tr>
+<td width="180" align="center"><a href="https://modelgo.ai/?utm_source=dsh-so&utm_medium=sponsorship&utm_content=readme&campaign_id=dsh-so&ad_group_id=readme"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/partners/modelgo-dark.svg"><img src="assets/partners/modelgo.svg" alt="ModelGo" width="180"></picture></a></td>
+<td><strong>ModelGo</strong> のご協賛に感謝します！<br>ModelGo はワンストップの AI モデル集約プラットフォームで、Claude、GPT、Gemini、DeepSeek などの人気モデルに加え、画像・音声・動画の最新マルチモーダルモデルを提供しています。OpenAI と Anthropic の両プロトコルに対応し、サービス可用性 99.99%、7×24 時間の技術サポートを提供しています。<strong>新規登録で DeepSeek V4.1 Flash が 50% オフ、初回チャージで最大 25 米ドルの特典付き。</strong> 今すぐ試す：<a href="https://modelgo.ai/?utm_source=dsh-so&utm_medium=sponsorship&utm_content=readme&campaign_id=dsh-so&ad_group_id=readme">ModelGo 公式サイト</a></td>
+</tr>
+</table>
+
+</details>
+<!-- sponsors:end -->
 
 ## 📄 ライセンスとデータ
 
