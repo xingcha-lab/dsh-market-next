@@ -9860,20 +9860,26 @@ window.__ModuleLoader__.load({
     }
     async function bootstrap() {
       try {
-        const [session, inventory] = await Promise.all([readHostSession(), readInventory()]);
-        const deviceName = inventory.device.name;
+        const inventoryPending = readInventory();
+        const fillDevice = (fallbackId) => {
+          void inventoryPending.then(
+            (inventory) => set({ deviceId: inventory.device.id ?? fallbackId, deviceName: inventory.device.name }),
+            () => void 0
+          );
+        };
+        const session = await readHostSession();
         const effective = resolveCloudBaseUrl(readStoredCloudBase());
         const sessionBase = resolveCloudBaseUrl(session.cloudBase ?? DEFAULT_CLOUD_BASE_URL).url;
         if (session.signedIn !== true || typeof session.accessToken !== "string" || session.accessToken === "") {
           set({
             phase: "signed-out",
             user: null,
-            deviceId: inventory.device.id,
-            deviceName,
+            deviceId: session.deviceId ?? null,
             error: null,
             cloudBase: effective,
             sessionBaseUrl: null
           });
+          fillDevice(session.deviceId ?? null);
           await loadSyncSettings();
           return;
         }
@@ -9881,14 +9887,14 @@ window.__ModuleLoader__.load({
           set({
             phase: "signed-out",
             user: null,
-            deviceId: inventory.device.id ?? session.deviceId ?? null,
-            deviceName,
+            deviceId: session.deviceId ?? null,
             accessExpiresAt: null,
             publicComputer: session.publicComputer === true,
             error: null,
             cloudBase: effective,
             sessionBaseUrl: sessionBase
           });
+          fillDevice(session.deviceId ?? null);
           await loadSyncSettings();
           return;
         }
@@ -9901,14 +9907,14 @@ window.__ModuleLoader__.load({
             avatarUrl: session.user.avatarUrl ?? null,
             createdAt: session.user.createdAt ?? ""
           } : null,
-          deviceId: inventory.device.id ?? session.deviceId ?? null,
-          deviceName,
+          deviceId: session.deviceId ?? null,
           accessExpiresAt: session.accessExpiresAt ?? null,
           publicComputer: session.publicComputer === true,
           error: null,
           cloudBase: effective,
           sessionBaseUrl: sessionBase
         });
+        fillDevice(session.deviceId ?? null);
         await Promise.all([loadAccount(), loadDevices(), loadShare(), loadSyncSettings()]);
       } catch (error) {
         set({ phase: "error", error: describe(error) });

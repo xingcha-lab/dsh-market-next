@@ -496,20 +496,32 @@ function withSelection(diff: DiffResult, id: string, selected: boolean): DiffRes
  */
 async function bootstrap(): Promise<void> {
   try {
-    const [session, inventory] = await Promise.all([host.readHostSession(), host.readInventory()])
-    const deviceName = inventory.device.name
+    /*
+     * The inventory is the slow half of the first load: besides the profile's direct
+     * dependencies it asks the plugin manager when every bundle was registered, which takes
+     * seconds on a cold start. Nothing on this screen needs it to draw, so the session
+     * alone decides the phase and the device rows fill in when the inventory lands.
+     */
+    const inventoryPending = host.readInventory()
+    const fillDevice = (fallbackId: string | null): void => {
+      void inventoryPending.then(
+        (inventory) => set({ deviceId: inventory.device.id ?? fallbackId, deviceName: inventory.device.name }),
+        () => undefined,
+      )
+    }
+    const session = await host.readHostSession()
     const effective = resolveCloudBaseUrl(readStoredCloudBase())
     const sessionBase = resolveCloudBaseUrl(session.cloudBase ?? DEFAULT_CLOUD_BASE_URL).url
     if (session.signedIn !== true || typeof session.accessToken !== 'string' || session.accessToken === '') {
       set({
         phase: 'signed-out',
         user: null,
-        deviceId: inventory.device.id,
-        deviceName,
+        deviceId: session.deviceId ?? null,
         error: null,
         cloudBase: effective,
         sessionBaseUrl: null,
       })
+      fillDevice(session.deviceId ?? null)
       await loadSyncSettings()
       return
     }
@@ -517,14 +529,14 @@ async function bootstrap(): Promise<void> {
       set({
         phase: 'signed-out',
         user: null,
-        deviceId: inventory.device.id ?? session.deviceId ?? null,
-        deviceName,
+        deviceId: session.deviceId ?? null,
         accessExpiresAt: null,
         publicComputer: session.publicComputer === true,
         error: null,
         cloudBase: effective,
         sessionBaseUrl: sessionBase,
       })
+      fillDevice(session.deviceId ?? null)
       await loadSyncSettings()
       return
     }
@@ -539,14 +551,14 @@ async function bootstrap(): Promise<void> {
             createdAt: session.user.createdAt ?? '',
           }
         : null,
-      deviceId: inventory.device.id ?? session.deviceId ?? null,
-      deviceName,
+      deviceId: session.deviceId ?? null,
       accessExpiresAt: session.accessExpiresAt ?? null,
       publicComputer: session.publicComputer === true,
       error: null,
       cloudBase: effective,
       sessionBaseUrl: sessionBase,
     })
+    fillDevice(session.deviceId ?? null)
     await Promise.all([loadAccount(), loadDevices(), loadShare(), loadSyncSettings()])
   } catch (error) {
     set({ phase: 'error', error: describe(error) })
