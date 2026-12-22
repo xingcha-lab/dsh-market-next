@@ -23,7 +23,10 @@ const checks = [
   ['an observer is created', /new IntersectionObserver\(/],
   ['it observes the sentinel', /observer\.observe\(/],
   ['the scroll ancestor is resolved', /findScrollParent/],
-  ['the settled-load re-check exists', /shouldLoad\(hasMore, loading, visible\.current\)/],
+  // The re-check that runs once a load settles measures again through `near()` instead of
+  // trusting the visibility the observer last reported; the argument names are mangled with
+  // a numeric suffix in the bundle, so the pattern allows one.
+  ['the settled-load re-check exists', /shouldLoad\(current\d*\.hasMore, current\d*\.loading, near\(\)\)/],
   ['the preload margin is set', /600px/],
 ]
 
