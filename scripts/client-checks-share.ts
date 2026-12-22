@@ -12,6 +12,7 @@
 import assert from 'node:assert/strict'
 
 import { CloudClient, CloudError } from '../src/api/cloud'
+import { getLang, setLang, t } from '../src/i18n'
 import { HostCallError, generateHostAiCopyBatch, generateHostAiCopyStream } from '../src/api/local-account'
 import type { ShareCopyFacts } from '../src/plugin/share-copy'
 import { CURATED_HOOKS, DOMAIN_HOOKS as EDITOR_HOOKS, reasonIsThin, templateCopyOf } from '../src/plugin/share-copy'
@@ -957,5 +958,21 @@ export async function shareChecks(test: Runner): Promise<void> {
     })
     assert.equal(both?.items[0]?.avatarOwner, 'alice')
     assert.equal(both?.items[0]?.hook, '一句话')
+  })
+
+  await test('the link ceiling names how many links are saved, in both languages', async () => {
+    // "Keep at most 10 share links" was read as "you picked ten plugins". The sentence now
+    // reports the count itself, so both placeholders have to be filled in both dictionaries.
+    const lang = getLang()
+    try {
+      for (const language of ['zh', 'en'] as const) {
+        setLang(language)
+        const said = t('shareLimit', { n: '7', cap: '10' })
+        assert.ok(said.includes('7') && said.includes('10'), language + ': ' + said)
+        assert.ok(!said.includes('{'), language + ' left a placeholder: ' + said)
+      }
+    } finally {
+      setLang(lang)
+    }
   })
 }

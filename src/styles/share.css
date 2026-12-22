@@ -743,7 +743,11 @@
   transition: background-color 120ms ease, border-color 120ms ease;
 }
 
-.dsm-share-check input:checked, .dsm-share-pickrow input:checked, .dsm-share-phead input:checked, .dsm-share-check input:indeterminate {
+/* The tick is drawn on the accent fill, so it is painted with --dshm-accent-on: a light
+   accent-text tick on a light accent fill was invisible in both themes. */
+.dsm-share-check input:checked, .dsm-share-pickrow input:checked, .dsm-share-phead input:checked,
+.dsm-share-check input:indeterminate, .dsm-share-pickrow input:indeterminate,
+.dsm-share-phead input:indeterminate {
   border-color: var(--dshm-accent);
   background: var(--dshm-accent);
 }
@@ -754,18 +758,19 @@
   width: 3px;
   height: 7px;
   margin: 2px auto 0;
-  border-right: 1.6px solid var(--dshm-accent-text);
-  border-bottom: 1.6px solid var(--dshm-accent-text);
+  border-right: 1.6px solid var(--dshm-accent-on);
+  border-bottom: 1.6px solid var(--dshm-accent-on);
   transform: rotate(45deg);
 }
 
-.dsm-share-check input:indeterminate::after {
+.dsm-share-check input:indeterminate::after, .dsm-share-pickrow input:indeterminate::after,
+.dsm-share-phead input:indeterminate::after {
   content: "";
   display: block;
   width: 8px;
   height: 1.6px;
   margin: 6px auto 0;
-  background: var(--dshm-accent-text);
+  background: var(--dshm-accent-on);
 }
 
 .dsm-share-check input:focus-visible, .dsm-share-pickrow input:focus-visible, .dsm-share-phead input:focus-visible,

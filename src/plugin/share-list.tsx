@@ -18,9 +18,8 @@ import {
   MAX_SHARE_HOOK,
   MAX_SHARE_ITEMS,
   MAX_SHARE_LABEL,
-  MAX_SHARE_MANIFESTO,
+  MAX_SHARE_LINKS,
   MAX_SHARE_REASON,
-  shareManifestoLength,
   type ShareItem,
   type ShareItemMeta,
   type ShareMetaMap,
@@ -238,7 +237,7 @@ export function ShareList({ className, commandOf }: ShareListProps) {
       <div className="dsm-share-body">
       {limitReached && (
         <p className="dsm-share-limit" role="status">
-          {t(ACC.limit)}
+          {t(ACC.limit, { n: String(account.shares.length), cap: String(MAX_SHARE_LINKS) })}
         </p>
       )}
       {failure !== null && (
@@ -899,11 +898,11 @@ const FACTS_DELAY_MS = 350
  * @returns the modal.
  */
 function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
+  const account = useAccount()
   const manifest = shareableItems()
   const snapshot = row === null ? undefined : frozenItemsOf(row.code)
   const [picked, setPicked] = useState<string[] | null>(null)
   const [label, setLabel] = useState(row === null ? '' : row.label ?? '')
-  const [manifesto, setManifesto] = useState(row === null ? '' : row.manifesto ?? '')
   const [busy, setBusy] = useState(false)
   /*
    * Whether this machine's list is still being read. The dialog opens at once and the list
@@ -1052,8 +1051,6 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   const unpickedEntries = catalogue.filter((entry) => !chosen.has(entry.name))
   const length = labelLength(label)
   const tooLong = length > MAX_SHARE_LABEL
-  const manifestoLength = shareManifestoLength(manifesto)
-  const manifestoTooLong = manifestoLength > MAX_SHARE_MANIFESTO
   const filledCopies = initial.filter((name) => {
     const draft = copy[name]
     return draft !== undefined && (draft.hook !== '' || draft.reason !== '')
@@ -1070,8 +1067,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     if (terms.length > 0) bannedCards.set(name, [...new Set(terms)])
   }
   const labelBanned = bannedTermsIn(label)
-  const manifestoBanned = bannedTermsIn(manifesto)
-  const bannedCount = bannedCards.size + (labelBanned.length > 0 ? 1 : 0) + (manifestoBanned.length > 0 ? 1 : 0)
+  const bannedCount = bannedCards.size + (labelBanned.length > 0 ? 1 : 0)
   const failedPicked = initial.filter((name) => failures[name] !== undefined)
   const dsh = aiStatus?.dsh ?? null
   const dshReady = dsh?.available === true
@@ -1509,12 +1505,10 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   }
 
   const submit = async (): Promise<void> => {
-    if (initial.length === 0 || initial.length > MAX_SHARE_ITEMS || tooLong || manifestoTooLong || bannedCount > 0 || busy || aiBusyName !== null) return
+    if (initial.length === 0 || initial.length > MAX_SHARE_ITEMS || tooLong || bannedCount > 0 || busy || aiBusyName !== null) return
     setBusy(true)
     const clean = label.trim()
     const nextLabel = clean === '' ? null : clean
-    const cleanManifesto = manifesto.replace(/\r\n?/g, '\n').trim()
-    const nextManifesto = cleanManifesto === '' ? null : cleanManifesto
     // The publisher travels with the item: the share page is served by another origin and
     // cannot look up who owns a package, so an unowned item keeps the letter tile there too.
     const owners = await loadShareOwners(initial)
@@ -1537,14 +1531,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     }
     if (mode === 'update' && row !== null) {
       const changed = nextLabel !== (row.label === '' ? null : row.label)
-      const manifestoChanged = nextManifesto !== (row.manifesto ?? null)
-      const ok = await updateShareItems(
-        row.id,
-        initial.slice(),
-        changed ? nextLabel : undefined,
-        manifestoChanged ? nextManifesto : undefined,
-        meta,
-      )
+      const ok = await updateShareItems(row.id, initial.slice(), changed ? nextLabel : undefined, undefined, meta)
       setBusy(false)
       if (ok) {
         rememberOwnShare(row.code)
@@ -1554,7 +1541,9 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     }
     // Always send the explicit list: `null` means "freeze the whole manifest", which would put
     // plugins the user cleared straight back onto the card.
-    const created = await createShareLink(initial.slice(), nextLabel, nextManifesto, meta)
+    // The cover note is no longer edited here; the deck never drew it, and the card list needs
+    // the room. Old links keep whatever note they were frozen with.
+    const created = await createShareLink(initial.slice(), nextLabel, null, meta)
     setBusy(false)
     if (created === null) return
     rememberOwnShare(created.code)
@@ -1595,7 +1584,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
           <button
             type="button"
             className="dsm-acc-btn dsm-acc-btn--primary"
-            disabled={initial.length === 0 || tooLong || manifestoTooLong || bannedCount > 0 || busy || aiBusyName !== null}
+            disabled={initial.length === 0 || tooLong || bannedCount > 0 || busy || aiBusyName !== null}
             onClick={() => {
               void submit()
             }}
@@ -1639,30 +1628,15 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
       {labelBanned.length > 0 && (
         <p className="dsm-share-note is-error" role="alert">{t(ACC.copyBanned, { term: labelBanned.join('、') })}</p>
       )}
-      <label className="dsm-share-field">
-        <span className="dsm-share-field-label">{t(ACC.selectManifesto)}</span>
-        <span className="dsm-share-inputrow dsm-share-inputrow--multi">
-          <textarea
-            className={'dsm-share-input dsm-share-manifesto' + (manifestoTooLong ? ' is-invalid' : '')}
-            value={manifesto}
-            rows={2}
-            placeholder={t(ACC.selectManifestoHint)}
-            disabled={busy}
-            aria-invalid={manifestoTooLong}
-            onChange={(event) => {
-              setManifesto(event.target.value.replace(/\r\n?/g, '\n'))
-            }}
-          />
-          <span className={'dsm-share-rename-count' + (manifestoTooLong ? ' is-invalid' : '')}>
-            {manifestoLength}/{MAX_SHARE_MANIFESTO}
-          </span>
-        </span>
-      </label>
-      {manifestoTooLong && (
-        <p className="dsm-share-note is-error" role="alert">{t(ACC.manifestoTooLong)}</p>
+      {/* The banner lives behind this dialog, so a refused create used to look like a dead
+          button. Say it here, next to the fields that just went in. */}
+      {account.shares.length >= MAX_SHARE_LINKS && (
+        <p className="dsm-share-warn" role="status">
+          {t(ACC.limit, { n: String(account.shares.length), cap: String(MAX_SHARE_LINKS) })}
+        </p>
       )}
-      {manifestoBanned.length > 0 && (
-        <p className="dsm-share-note is-error" role="alert">{t(ACC.copyBanned, { term: manifestoBanned.join('、') })}</p>
+      {account.sharesError !== null && (
+        <p className="dsm-share-note is-error" role="alert">{t(account.sharesError.key, account.sharesError.vars)}</p>
       )}
       <section className="dsm-share-copy" aria-labelledby={copyTitleId}>
         <div className="dsm-share-copy-head">

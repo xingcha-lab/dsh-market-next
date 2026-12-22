@@ -31,6 +31,8 @@
   --dshm-line-hi: #cdd3dc;
   --dshm-accent: #2a46c4;
   --dshm-accent-text: #1d36a2;
+  /* Sits on --dshm-accent, so it has to be the far end of the ramp, not a neighbour. */
+  --dshm-accent-on: #ffffff;
   --dshm-accent-soft: #eef1fc;
   --dshm-success: #0f6b4f;
   --dshm-success-soft: #e9f4ef;
@@ -112,6 +114,7 @@
   --dshm-line-hi: #323a46;
   --dshm-accent: #7c8cff;
   --dshm-accent-text: #a3afff;
+  --dshm-accent-on: #11151c;
   --dshm-accent-soft: #1c2340;
   --dshm-success: #4bc79a;
   --dshm-success-soft: #122a22;

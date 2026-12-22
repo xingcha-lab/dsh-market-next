@@ -317,6 +317,16 @@ export function describe(error: unknown): string {
 }
 
 /**
+ * The share-link ceiling, spelled out: the count reads the current list, so the sentence says
+ * how many links are actually saved instead of a bare "10".
+ *
+ * @returns the placeholders for the `shareLimit` dictionary key.
+ */
+function limitVarsOf(): Record<string, string> {
+  return { n: String(state.shares.length), cap: String(MAX_SHARE_LINKS) }
+}
+
+/**
  * Turn a share failure into a dictionary key the share UI can render in either language.
  *
  * @param error - the thrown value.
@@ -325,8 +335,10 @@ export function describe(error: unknown): string {
  */
 function shareErrorOf(error: unknown, options: { limit?: boolean } = {}): ShareError {
   if (error instanceof CloudError) {
-    if (options.limit === true && (error.code === 'conflict' || error.code === 'validation')) {
-      return { key: 'shareLimit' }
+    // Only a real 409 is the link ceiling. A 400 here means the payload was refused, and
+    // blaming the ten-link limit sent people off deleting links that were not in the way.
+    if (options.limit === true && error.code === 'conflict') {
+      return { key: 'shareLimit', vars: limitVarsOf() }
     }
     if (error.code === 'network') return { key: 'accErrorNetwork' }
     if (error.code === 'unauthorized' || error.code === 'forbidden') return { key: 'accErrorUnauthorized' }
@@ -1233,9 +1245,14 @@ export function frozenItemsOf(code: string): ShareItem[] | undefined {
   return state.shareItems[code]
 }
 
-/** Open one of the share dialogs, or close the current one with {@link closeShareDialog}. */
+/**
+ * Open one of the share dialogs, or close the current one with {@link closeShareDialog}.
+ *
+ * The previous failure is cleared on the way in: the dialog reports its own refusals now, and
+ * an error left over from an earlier attempt would read as if this one had already failed.
+ */
 export function openShareDialog(dialog: ShareDialogState): void {
-  set({ shareDialog: dialog })
+  set({ shareDialog: dialog, sharesError: null })
 }
 
 /** Close whatever share dialog is open. */
