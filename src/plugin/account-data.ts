@@ -33,6 +33,7 @@ import {
 } from '../api/cloud-types.js'
 import type { BundleInfo } from '../api/installation.js'
 import * as host from '../api/local-account.js'
+import { getLang } from '../i18n'
 import type { MarketController } from './controller.js'
 import type { Favorites } from './favorites.js'
 import {
@@ -747,7 +748,11 @@ export async function startEmailLogin(email: string): Promise<void> {
   }
   setLogin({ step: 'email', provider: 'email', email: address, error: null })
   try {
-    const start = await cloud.startEmailLogin(address, { name: state.deviceName, publicComputer: state.publicComputer })
+    const start = await cloud.startEmailLogin(
+      address,
+      { name: state.deviceName, publicComputer: state.publicComputer },
+      getLang(),
+    )
     setLogin({
       step: 'waiting',
       provider: 'email',

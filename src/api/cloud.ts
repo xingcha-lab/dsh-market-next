@@ -313,10 +313,15 @@ export class CloudClient {
    *
    * @param email - the address to send the link to.
    * @param device - the device label and whether it is a public computer.
+   * @param lang - the panel's language, so the mail and its pages match it.
    * @returns the attempt.
    */
-  async startEmailLogin(email: string, device: { name: string; publicComputer: boolean }): Promise<LoginStart> {
-    const response = await this.request('/auth/email/start', { method: 'POST', json: { email, device } })
+  async startEmailLogin(
+    email: string,
+    device: { name: string; publicComputer: boolean },
+    lang: string,
+  ): Promise<LoginStart> {
+    const response = await this.request('/auth/email/start', { method: 'POST', json: { email, device, lang } })
     return this.unwrap<LoginStart>(response)
   }
 

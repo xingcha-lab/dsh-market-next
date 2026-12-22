@@ -6062,10 +6062,11 @@ window.__ModuleLoader__.load({
        *
        * @param email - the address to send the link to.
        * @param device - the device label and whether it is a public computer.
+       * @param lang - the panel's language, so the mail and its pages match it.
        * @returns the attempt.
        */
-      async startEmailLogin(email, device) {
-        const response = await this.request("/auth/email/start", { method: "POST", json: { email, device } });
+      async startEmailLogin(email, device, lang) {
+        const response = await this.request("/auth/email/start", { method: "POST", json: { email, device, lang } });
         return this.unwrap(response);
       }
       /**
@@ -10047,7 +10048,11 @@ window.__ModuleLoader__.load({
       }
       setLogin({ step: "email", provider: "email", email: address, error: null });
       try {
-        const start = await cloud.startEmailLogin(address, { name: state.deviceName, publicComputer: state.publicComputer });
+        const start = await cloud.startEmailLogin(
+          address,
+          { name: state.deviceName, publicComputer: state.publicComputer },
+          getLang()
+        );
         setLogin({
           step: "waiting",
           provider: "email",

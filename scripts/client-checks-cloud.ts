@@ -371,12 +371,18 @@ export async function cloudChecks(test: Runner): Promise<void> {
     assert.equal(client.signedIn, false)
   })
 
-  await test('the email login posts the address with the device', async () => {
+  await test('the email login posts the address, the device and the panel language', async () => {
     const fake = fakeFetch(() => ({ body: { attemptId: 'at2', attemptSecret: 's', authorizeUrl: 'x', expiresAt: 'y' } }))
     const client = new CloudClient({ fetchImpl: fake.fetchImpl })
-    await client.startEmailLogin('me@example.com', { name: 'pc', publicComputer: true })
+    await client.startEmailLogin('me@example.com', { name: 'pc', publicComputer: true }, 'zh')
     assert.equal(fake.calls[0]?.url, 'https://www.dsh.so/api/v1/auth/email/start')
-    assert.deepEqual(fake.calls[0]?.body, { email: 'me@example.com', device: { name: 'pc', publicComputer: true } })
+    assert.deepEqual(fake.calls[0]?.body, {
+      email: 'me@example.com',
+      device: { name: 'pc', publicComputer: true },
+      lang: 'zh',
+    })
+    await client.startEmailLogin('me@example.com', { name: 'pc', publicComputer: true }, 'en')
+    assert.equal(fake.calls[1]?.body?.lang, 'en', 'the panel language travels on every start, not just Chinese')
   })
 
   await test('a poll sends the attempt secret as the bearer', async () => {
