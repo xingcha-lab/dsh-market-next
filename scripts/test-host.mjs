@@ -31,6 +31,7 @@ import {
 } from '../constants.js'
 import { handle } from '../host/api.js'
 import { hostAiChecks } from './host-ai.test.mjs'
+import { hostAvatarChecks } from './host-avatar.test.mjs'
 import { hostCloudChecks } from './host-cloud.test.mjs'
 import { FeedStore, applyDelta, deltaMatches, identityDescribes, validateDelta, validateFullFeed } from '../host/feed.js'
 import { DetailStore, UPDATED_AT_BATCH_LIMIT } from '../host/detail.js'
@@ -53,6 +54,7 @@ import { BUNDLE_REQUIRED_FROM, bundleRequiredFrom, evaluateCompatibility, parseN
 import { migrateLegacyStoreSync, shortHash } from '../host/paths.js'
 import { probeInstall } from '../host/probe.js'
 import { AVATAR_BATCH_LIMIT, installedOwners } from '../host/installed.js'
+import { clearAvatarCache } from '../host/avatar.js'
 import { RankError, RankStore, findRankEntry, normalizeRankEntry, rankEntryAsCatalogueEntry, rankPage } from '../host/rank.js'
 import {
   DEFAULT_SUBMIT_URL,
@@ -571,6 +573,65 @@ test('the avatars route reads the installed copies by package name', async () =>
   assert.deepEqual(JSON.parse(empty.body).data.owners, {})
 })
 
+console.log('publisher avatar bytes')
+test('the avatar route answers with the publisher image, not a link to it', async () => {
+  // The card is painted on a canvas in a page whose policy has no `img-src`, so the bytes
+  // have to arrive from the panel's own origin; this route is that origin.
+  clearAvatarCache()
+  const png = Buffer.from('89504e470d0a1a0a', 'hex')
+  const asked = []
+  const deps = apiDeps([])
+  deps.fetchImpl = async (url) => {
+    asked.push(String(url))
+    return new Response(png, { status: 200, headers: { 'content-type': 'image/png' } })
+  }
+
+  const response = fakeBytesResponse()
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/avatars/torvalds.png', headers: { host: '127.0.0.1:3080' } },
+    response,
+    deps,
+  )
+  assert.equal(response.statusCode, 200)
+  assert.equal(response.headers['content-type'], 'image/png')
+  assert.match(String(response.headers['cache-control']), /max-age=86400/)
+  assert.ok(Buffer.isBuffer(response.raw), 'the body is the image itself')
+  assert.equal(response.raw.equals(png), true)
+  assert.deepEqual(asked, ['https://github.com/torvalds.png?size=160'])
+  clearAvatarCache()
+})
+
+test('an avatar route that names a path or an absent publisher is a 404', async () => {
+  clearAvatarCache()
+  const asked = []
+  const deps = apiDeps([])
+  deps.fetchImpl = async (url) => {
+    asked.push(String(url))
+    return new Response('nope', { status: 404, headers: { 'content-type': 'text/plain' } })
+  }
+
+  // A traversal attempt is refused before anything is fetched.
+  const evil = fakeBytesResponse()
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/avatars/..%2Fetc.png', headers: { host: '127.0.0.1:3080' } },
+    evil,
+    deps,
+  )
+  assert.equal(evil.statusCode, 404)
+  assert.equal(JSON.parse(String(evil.raw)).code, 'avatar-unavailable')
+  assert.deepEqual(asked, [], 'a rejected login never reaches GitHub')
+
+  const missing = fakeBytesResponse()
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/avatars/ghost.png', headers: { host: '127.0.0.1:3080' } },
+    missing,
+    deps,
+  )
+  assert.equal(missing.statusCode, 404)
+  assert.deepEqual(asked, ['https://github.com/ghost.png?size=160'])
+  clearAvatarCache()
+})
+
 console.log('installed avatars')
 test('an installed copy answers with its own publisher', async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'dsh-market-avatars-'))
@@ -624,6 +685,23 @@ function fakeResponse() {
   }
   target.end = (chunk) => {
     target.body = chunk === undefined ? '' : String(chunk)
+    target.writableEnded = true
+  }
+  return target
+}
+
+/**
+ * A response recorder that keeps the raw chunk, for routes that send bytes.
+ *
+ * @returns the recorder.
+ */
+function fakeBytesResponse() {
+  const target = { statusCode: 0, headers: {}, raw: null, writableEnded: false }
+  target.setHeader = (key, value) => {
+    target.headers[String(key).toLowerCase()] = value
+  }
+  target.end = (chunk) => {
+    target.raw = chunk === undefined ? Buffer.alloc(0) : chunk
     target.writableEnded = true
   }
   return target
@@ -3361,6 +3439,7 @@ console.log('')
 console.log('the account surface')
 await hostCloudChecks(test)
 await hostAiChecks(test)
+await hostAvatarChecks(test)
 
 await Promise.all(pending)
 

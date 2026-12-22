@@ -116,6 +116,14 @@ export interface ShareItemMeta {
   downloads?: number
   /** Catalog domain id (e.g. "dev"), used to aggregate the cover's abilities. */
   domain?: string
+  /**
+   * GitHub login of the publisher, so the card and the share page can draw a face.
+   *
+   * The frozen snapshot names plugins but never their repositories, and the share page is
+   * served by another origin that cannot read this machine's installs: the owner travels
+   * with the meta, or the deck falls back to the letter tile.
+   */
+  avatarOwner?: string
   /** Optional per-card hook copy; absent on older shares. */
   hook?: string
   /** Optional per-card recommendation reason. */
@@ -180,6 +188,14 @@ export const MAX_SHARE_HOOK = 18
 
 /** Per-card recommendation reason ceiling (code points). */
 export const MAX_SHARE_REASON = 80
+
+/**
+ * A GitHub login, as both avatar routes accept it.
+ *
+ * Snapshot metadata is written by an older or hostile client too, so the owner is validated
+ * here rather than assembled into a URL unchecked.
+ */
+export const AVATAR_OWNER_RE = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/
 
 /** What `POST /shares` accepts: omitted means "the whole manifest". */
 export interface CreateShareInput {
@@ -604,6 +620,10 @@ export function shareMetaOf(raw: Record<string, unknown>): ShareItemMeta {
   if (typeof raw.domain === 'string') {
     const domain = raw.domain.trim().toLowerCase()
     if (/^[a-z][a-z0-9-]{0,31}$/.test(domain)) meta.domain = domain
+  }
+  if (typeof raw.avatarOwner === 'string') {
+    const owner = raw.avatarOwner.trim()
+    if (AVATAR_OWNER_RE.test(owner)) meta.avatarOwner = owner
   }
   if (typeof raw.hook === 'string') {
     const hook = Array.from(raw.hook.trim()).slice(0, MAX_SHARE_HOOK).join('')

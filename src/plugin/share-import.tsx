@@ -38,6 +38,7 @@ import {
   IconWarning,
 } from './icons'
 import { canSaveWithDownload, renderShareCards, saveCardBlob } from './share-card'
+import { loadShareAvatars } from './share-avatars'
 import {
   diffShare,
   shareInstallItems,
@@ -642,7 +643,11 @@ async function drawCard(view: CardViewInput, withQr: boolean): Promise<void> {
   const token = (cardToken += 1)
   try {
     const render = await import('../shared/share-card-render')
-    const blobs = await renderShareCards(render.cardViewOf(view), withQr)
+    // Faces are decoration: a failed load leaves the letter tile, so this never throws and
+    // the card is drawn either way.
+    const images = await loadShareAvatars(view.items.map((item) => item.name))
+    if (token !== cardToken) return
+    const blobs = await renderShareCards(render.cardViewOf(view), withQr, images)
     if (token !== cardToken) return
     cardBlobs = blobs
     set({ card: state.card === null ? null : { ...state.card, total: blobs.length, page: 0, busy: false, failed: false } })
@@ -978,6 +983,8 @@ function ShareCardSheet() {
       const render = await import('../shared/share-card-render')
       if (cancelled) return
       const view = render.cardViewOf(cardView)
+      const images = await loadShareAvatars(view.items.map((item) => item.name))
+      if (cancelled) return
       const pages = render.cardPagesOf(view)
       const page = pages[Math.max(0, Math.min(cardPage, pages.length - 1))]
       if (page === undefined) return
@@ -987,7 +994,7 @@ function ShareCardSheet() {
       const ctx = canvas.getContext('2d')
       if (ctx === null) return
       ctx.clearRect(0, 0, width, height)
-      render.drawShareCardPage(ctx, view, page, { withQr: cardWithQr })
+      render.drawShareCardPage(ctx, view, page, { withQr: cardWithQr, images })
     })().catch(() => {
       // The store already owns the failure path: a draw that throws leaves `card.failed` set,
       // and the sheet shows its retry affordance instead of an empty frame.

@@ -11,7 +11,7 @@
  * panel's first paint should not pay for a feature most readers never open.
  */
 
-import type { CardView } from '../shared/share-card-render'
+import type { CardImages, CardView } from '../shared/share-card-render'
 
 /**
  * Draw the whole carousel and hand back one PNG per page, in page order.
@@ -23,9 +23,15 @@ import type { CardView } from '../shared/share-card-render'
  *
  * @param view - the frozen view model from `cardViewOf`, resolved by the caller.
  * @param withQr - whether the install page draws the QR; off by default.
+ * @param images - publisher avatars by package name; omitted when none could be loaded, in
+ * which case each plugin keeps its letter tile.
  * @returns the encoded PNGs: cover, list pages, install page.
  */
-export async function renderShareCards(view: CardView, withQr = false): Promise<Blob[]> {
+export async function renderShareCards(
+  view: CardView,
+  withQr = false,
+  images?: CardImages,
+): Promise<Blob[]> {
   const render = await import('../shared/share-card-render')
   const pages = render.cardPagesOf(view)
   const blobs: Blob[] = []
@@ -35,7 +41,7 @@ export async function renderShareCards(view: CardView, withQr = false): Promise<
     canvas.height = render.CARD_SIZE.height
     const ctx = canvas.getContext('2d')
     if (ctx === null) throw new Error('this browser cannot draw a canvas')
-    render.drawShareCardPage(ctx, view, page, { withQr })
+    render.drawShareCardPage(ctx, view, page, { withQr, images })
     const blob = await new Promise<Blob | null>((resolve) => {
       canvas.toBlob(resolve, 'image/png')
     })

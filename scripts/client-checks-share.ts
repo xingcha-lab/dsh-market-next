@@ -4,8 +4,9 @@
  * and the six HTTP calls the panel makes.
  *
  * Everything is offline. The cloud client takes a fake `fetch`, so the request shapes
- * are asserted against a recorder instead of a server, and the card is never painted
- * (only its view model is read, which is the part with the fallbacks).
+ * are asserted against a recorder instead of a server. The card is read through its view
+ * model, which is the part with the fallbacks, and painted once against a recording
+ * context so the avatar seam is exercised without a browser.
  */
 
 import assert from 'node:assert/strict'
@@ -34,7 +35,15 @@ import {
   parseShareInput,
   splitInstallSpec,
 } from '../src/plugin/share-parse'
-import { CARD_SIZE, DOMAIN_HOOKS as CARD_HOOKS, cardPagesOf, cardViewOf, splitHookClauses } from '../src/shared/share-card-render'
+import type { CardImages, CardPage, CardView } from '../src/shared/share-card-render'
+import {
+  CARD_SIZE,
+  DOMAIN_HOOKS as CARD_HOOKS,
+  cardPagesOf,
+  cardViewOf,
+  drawShareCardPage,
+  splitHookClauses,
+} from '../src/shared/share-card-render'
 import { setLang, t } from '../src/i18n'
 import { SHARE_AI_STORAGE_KEY, readShareAiPref, shareAiModelKey, writeShareAiPref } from '../src/plugin/share-ai-pref'
 import { bannedTermsIn, findBannedTerm } from '../src/plugin/share-banned'
@@ -122,6 +131,57 @@ function withStorage(): () => void {
     if (before === undefined) delete scope.window
     else scope.window = before
   }
+}
+
+/** One image draw, as the recording context saw it. */
+interface DrawnImage {
+  image: unknown
+  /** Left edge of the source rectangle, in the avatar's own pixels. */
+  sx: number
+  /** Top edge of the source rectangle. */
+  sy: number
+  /** Width of the square source rectangle. */
+  side: number
+}
+
+/**
+ * Paint one page with a context that only records image draws.
+ *
+ * The renderer asks for a canvas it cannot get in Node, so every method is a no-op that
+ * returns nothing and `measureText` answers a width; what the checks need is which image
+ * was drawn and from which part of it.
+ *
+ * @param page - the page to paint.
+ * @param view - the frozen view model.
+ * @param images - decoded publisher faces, if any.
+ * @returns every image draw, in call order.
+ */
+function paintWith(
+  page: CardPage,
+  view: CardView,
+  images?: CardImages,
+): { images: DrawnImage[] } {
+  const drawn: DrawnImage[] = []
+  const state: Record<string, unknown> = {}
+  const ctx = new Proxy(state, {
+    get(target, key) {
+      const name = String(key)
+      if (name === 'measureText') return (text: string) => ({ width: Array.from(String(text)).length * 20 })
+      if (name === 'drawImage') {
+        return (image: unknown, sx: number, sy: number, side: number) => {
+          drawn.push({ image, sx, sy, side })
+        }
+      }
+      if (name in target) return target[name]
+      return () => undefined
+    },
+    set(target, key, value) {
+      target[String(key)] = value
+      return true
+    },
+  }) as unknown as CanvasRenderingContext2D
+  drawShareCardPage(ctx, view, page, { withQr: false, images })
+  return { images: drawn }
 }
 
 /** Facts for one plugin, as the card hands them to the copy route. */
@@ -788,5 +848,63 @@ export async function shareChecks(test: Runner): Promise<void> {
       restore()
     }
   })
-}
 
+  await test('a plugin with a publisher face is drawn with it, and keeps the letter without one', async () => {
+    // The painter cannot request an image: the page it runs in refuses every image. So the
+    // faces arrive as decoded bitmaps and this is the seam that proves they land on the
+    // canvas — and that a plugin without one still gets the letter tile it always had.
+    const items = ['p0', 'p1'].map((name) => ({ name, version: '1.0.0', domain: 'dev' }))
+    const input = {
+      label: '我的工作台',
+      handle: 'alice',
+      frozenAt: '2026-12-13T09:30:00.000Z',
+      dshVersion: '0.3.0',
+      itemCount: items.length,
+      items,
+      url: 'https://dsh.so/s/ABCD2345',
+      code: 'ABCD2345',
+      installCommand: 'dsh plugin add p0@1.0.0',
+    }
+    const view = cardViewOf(input)
+    const pages = cardPagesOf(view)
+
+    const painted = paintWith(pages[0], view, { p0: { width: 64, height: 48, source: 'avatar' } })
+    assert.equal(painted.images.length, 1, 'only the plugin with a face draws an image')
+    const call = painted.images[0] as unknown as { image: { source: string }; sx: number; sy: number; side: number }
+    assert.equal(call.image.source, 'avatar')
+    // A circle takes the centre square, so a wide or tall avatar is cropped, never squashed.
+    assert.deepEqual([call.sx, call.sy, call.side], [8, 0, 48])
+
+    // Without faces the cover is the letter tile, and no image is drawn at all.
+    assert.equal(paintWith(pages[0], view).images.length, 0)
+    // A face for another plugin is not applied to this one.
+    assert.equal(paintWith(pages[0], view, { other: { width: 32, height: 32 } }).images.length, 0)
+  })
+
+  await test('a published owner rides along only when it is a GitHub login', async () => {
+    // The face on a card comes from the snapshot: the page that draws it lives on another
+    // origin and cannot read this machine's installs. So an owner that is not a plain login
+    // must be dropped here rather than repaired downstream, where it would become a URL.
+    const resolved = normalizeShareResolution({
+      code: 'ABCD2345',
+      items: [
+        { name: 'a', version: '1.0.0', enabled: true, avatarOwner: 'alice' },
+        { name: 'b', version: '1.0.0', enabled: true, avatarOwner: ' omdsh-dev ' },
+        { name: 'c', version: '1.0.0', enabled: true, avatarOwner: 'a/../b' },
+        { name: 'd', version: '1.0.0', enabled: true, avatarOwner: '-lead' },
+        { name: 'e', version: '1.0.0', enabled: true, avatarOwner: 42 },
+      ],
+    })
+    assert.deepEqual(
+      resolved?.items.map((item) => item.avatarOwner ?? null),
+      ['alice', 'omdsh-dev', null, null, null],
+    )
+    // Copy and face share one item record, so keeping the owner never costs the text.
+    const both = normalizeShareResolution({
+      code: 'ABCD2345',
+      items: [{ name: 'a', version: '1.0.0', enabled: true, avatarOwner: 'alice', hook: '一句话', reason: '一条理由' }],
+    })
+    assert.equal(both?.items[0]?.avatarOwner, 'alice')
+    assert.equal(both?.items[0]?.hook, '一句话')
+  })
+}

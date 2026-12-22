@@ -80,6 +80,16 @@ export interface CardViewInput {
   installCommand?: string | null
 }
 
+/** Publisher avatars the caller already decoded, keyed by the package name the card prints. */
+export type CardImages = Record<string, CanvasImageSource>
+
+/** What the painter needs besides the view: the code variant, and any avatars it may draw. */
+export interface CardDrawOptions {
+  withQr: boolean
+  /** A key that is missing falls back to the monogram, so no page ever waits on a picture. */
+  images?: CardImages
+}
+
 /** What a page of the deck is for: the inventory cover, one flashcard, or the closing page. */
 export type CardPageKind = 'cover' | 'card' | 'ending'
 
@@ -360,7 +370,7 @@ export function cardPagesOf(view: CardView): CardPage[] {
 export function drawShareCard(
   ctx: CanvasRenderingContext2D,
   view: CardView,
-  options: { withQr: boolean },
+  options: CardDrawOptions,
 ): void {
   drawShareCardPage(ctx, view, cardPagesOf(view)[0], options)
 }
@@ -369,7 +379,7 @@ export function drawShareCardPage(
   ctx: CanvasRenderingContext2D,
   view: CardView,
   page: CardPage,
-  options: { withQr: boolean },
+  options: CardDrawOptions,
 ): void {
   const index = Number.isFinite(page.index) ? page.index : 0
   const theme = themeOf(page)
@@ -389,14 +399,14 @@ export function drawShareCardPage(
   ctx.clip()
 
   if (page.kind === 'cover') {
-    drawListPage(ctx, view, page, theme, options.withQr)
+    drawListPage(ctx, view, page, theme, options.withQr, options.images)
   } else if (page.kind === 'ending') {
     drawEndingPage(ctx, view, page, theme, options.withQr)
   } else {
     const item = page.rows.length > 0 ? page.rows[0] : emptyItemOf(view)
     const motifName = DOMAIN_MOTIFS[item.domain] || MOTIF_FALLBACK[index % MOTIF_FALLBACK.length]
     const sticker = STICKERS[index % STICKERS.length]
-    drawCover(ctx, view, item, theme, motifName, sticker, index)
+    drawCover(ctx, view, item, theme, motifName, sticker, index, options.images)
     drawNote(ctx, view, item, theme, options.withQr)
   }
 
@@ -448,6 +458,7 @@ function drawCover(
   motifName: string,
   sticker: string,
   index: number,
+  images?: CardImages,
 ): void {
   void view
   ctx.fillStyle = theme.bg
@@ -465,7 +476,7 @@ function drawCover(
   ctx.globalAlpha = 1
 
   drawCoverMain(ctx, item, theme)
-  drawCoverId(ctx, item, theme)
+  drawCoverId(ctx, item, theme, imageOf(images, item))
 }
 
 function drawCoverTop(
@@ -530,19 +541,28 @@ function drawCoverMain(ctx: CanvasRenderingContext2D, item: CardItem, theme: The
   }
 }
 
-function drawCoverId(ctx: CanvasRenderingContext2D, item: CardItem, theme: Theme): void {
+function drawCoverId(
+  ctx: CanvasRenderingContext2D,
+  item: CardItem,
+  theme: Theme,
+  avatar: CanvasImageSource | null,
+): void {
   const rowTop = COVER_H - 42 - 108
   const monogram = monogramOf(item)
 
   ctx.save()
   ctx.translate(PAD + 54, rowTop + 54)
   ctx.rotate((-3 * Math.PI) / 180)
-  fillRoundedRect(ctx, -54, -54, 108, 108, 33, theme.ink)
-  // The monogram is a mark, not a line of text: centre the glyph's optical middle on the
-  // tile instead of letting a top baseline push its bowl over the tile's lower edge.
-  ctx.textBaseline = 'middle'
-  drawText(ctx, monogram, 0, 4, F_MONOGRAM, theme.bg, 1, 'center')
-  ctx.textBaseline = 'top'
+  if (avatar === null) {
+    fillRoundedRect(ctx, -54, -54, 108, 108, 33, theme.ink)
+    // The monogram is a mark, not a line of text: centre the glyph's optical middle on the
+    // tile instead of letting a top baseline push its bowl over the tile's lower edge.
+    ctx.textBaseline = 'middle'
+    drawText(ctx, monogram, 0, 4, F_MONOGRAM, theme.bg, 1, 'center')
+    ctx.textBaseline = 'top'
+  } else {
+    drawAvatarTile(ctx, avatar, 108, 33)
+  }
   ctx.restore()
 
   const nameX = PAD + 132
@@ -575,6 +595,7 @@ function drawListPage(
   page: CardPage,
   theme: Theme,
   withQr: boolean,
+  images?: CardImages,
 ): void {
   ctx.fillStyle = theme.bg
   ctx.fillRect(0, 0, CARD.width, CARD.height)
@@ -611,7 +632,8 @@ function drawListPage(
 
   if (rows.length === 0) drawText(ctx, '这份清单还没有插件。', PAD, top + 22, F_SMALL, theme.ink, 0.72)
   for (let index = 0; index < rows.length; index += 1) {
-    drawListRow(ctx, rows[index], index, top + index * pitch, pitch - LIST_ROW_GAP, theme)
+    const item = rows[index]
+    drawListRow(ctx, item, index, top + index * pitch, pitch - LIST_ROW_GAP, theme, imageOf(images, item))
   }
 
   /*
@@ -639,19 +661,24 @@ function drawListRow(
   top: number,
   height: number,
   theme: Theme,
+  avatar: CanvasImageSource | null,
 ): void {
   const mid = top + height / 2
   fillRoundedRect(ctx, PAD, top, CARD.width - PAD * 2, height, 27, 'rgba(255, 255, 255, 0.10)')
   drawText(ctx, pad2(index + 1), PAD + 28, mid - 14, F_LIST_NO, theme.ink, 0.55)
 
   const avatarX = PAD + 108
-  ctx.beginPath()
-  ctx.arc(avatarX, mid, 27, 0, Math.PI * 2)
-  ctx.fillStyle = theme.accent
-  ctx.fill()
-  ctx.textBaseline = 'middle'
-  drawText(ctx, monogramOf(item), avatarX, mid, F_LIST_AVATAR, theme.accentInk, 1, 'center')
-  ctx.textBaseline = 'top'
+  if (avatar === null) {
+    ctx.beginPath()
+    ctx.arc(avatarX, mid, 27, 0, Math.PI * 2)
+    ctx.fillStyle = theme.accent
+    ctx.fill()
+    ctx.textBaseline = 'middle'
+    drawText(ctx, monogramOf(item), avatarX, mid, F_LIST_AVATAR, theme.accentInk, 1, 'center')
+    ctx.textBaseline = 'top'
+  } else {
+    drawAvatarCircle(ctx, avatar, avatarX, mid, 27, theme.ink)
+  }
 
   const nameX = PAD + 154
   const nameWidth = CARD.width - PAD - 320 - nameX
@@ -673,6 +700,76 @@ function drawListRow(
   const starsRight = right - downloadsWidth - 80
   drawText(ctx, stars, starsRight, mid - 14, F_LIST_NUM, theme.ink, 0.82, 'right')
   faded(ctx, 0.72, () => drawStar(ctx, starsRight - starsWidth - 30, mid - 12, 24, theme.ink))
+}
+
+/** The decoded avatar for one item, or null when the caller supplied none. */
+function imageOf(images: CardImages | undefined, item: CardItem): CanvasImageSource | null {
+  if (images === undefined) return null
+  const image = images[item.name]
+  return image === undefined || image === null ? null : image
+}
+
+/** Intrinsic size of whatever the caller handed over: a bitmap, an image element, or a canvas. */
+function imageSizeOf(source: CanvasImageSource): { width: number; height: number } {
+  const sized = source as { width?: number; naturalWidth?: number; height?: number; naturalHeight?: number }
+  const width = Math.max(0, Math.round(sized.naturalWidth ?? sized.width ?? 0))
+  const height = Math.max(0, Math.round(sized.naturalHeight ?? sized.height ?? 0))
+  return { width, height }
+}
+
+/**
+ * A publisher avatar, clipped to the circle the monogram used to fill.
+ *
+ * The source is cropped to its centre square first, so a wide logo is never squashed into
+ * the circle, and a hairline ring keeps it legible against the row's translucent band.
+ */
+function drawAvatarCircle(
+  ctx: CanvasRenderingContext2D,
+  image: CanvasImageSource,
+  cx: number,
+  cy: number,
+  radius: number,
+  ink: string,
+): void {
+  const { width, height } = imageSizeOf(image)
+  if (width <= 0 || height <= 0) return
+  const side = Math.min(width, height)
+
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2)
+  ctx.closePath()
+  ctx.clip()
+  ctx.drawImage(image, (width - side) / 2, (height - side) / 2, side, side, cx - radius, cy - radius, radius * 2, radius * 2)
+  ctx.restore()
+
+  ctx.save()
+  ctx.globalAlpha = 0.3
+  ctx.strokeStyle = ink
+  ctx.lineWidth = BORDER
+  ctx.beginPath()
+  ctx.arc(cx, cy, radius - BORDER / 2, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.restore()
+}
+
+/** The same avatar on a plugin page, as the rounded identity tile that used to hold the initial. */
+function drawAvatarTile(
+  ctx: CanvasRenderingContext2D,
+  image: CanvasImageSource,
+  size: number,
+  radius: number,
+): void {
+  const { width, height } = imageSizeOf(image)
+  if (width <= 0 || height <= 0) return
+  const side = Math.min(width, height)
+  const half = size / 2
+
+  ctx.save()
+  roundedRectPath(ctx, -half, -half, size, size, radius)
+  ctx.clip()
+  ctx.drawImage(image, (width - side) / 2, (height - side) / 2, side, side, -half, -half, size, size)
+  ctx.restore()
 }
 
 /**

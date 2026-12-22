@@ -8,6 +8,7 @@
 
 import { MAX_BODY_BYTES } from '../constants.js'
 import { API_PREFIX, REPORT_API_PREFIX } from '../constants.js'
+import { avatarPng, isAvatarOwner } from './avatar.js'
 import { handleAccount } from './account.js'
 import { FeedError } from './feed.js'
 import { dshRuntime } from './preflight.js'
@@ -338,6 +339,31 @@ async function handleGet(route, url, response, deps) {
       }
     }
     sendJson(response, 200, { ok: true, data: { owners } })
+    return
+  }
+
+  if (route.startsWith('/avatars/')) {
+    /*
+     * One publisher's avatar as bytes.
+     *
+     * The share card names its plugins, so it should carry their faces: the panel paints the
+     * card on a canvas, and the page's policy refuses every image request, so the bytes are
+     * fetched here and reach the canvas as a bitmap instead of as an <img>.
+     */
+    const owner = ownerOfAvatarRoute(route)
+    const bytes = owner === null ? null : await avatarPng(owner, { fetchImpl: deps.fetchImpl })
+    if (bytes === null) {
+      sendJson(response, 404, { ok: false, code: 'avatar-unavailable', error: 'no avatar for that owner' })
+      return
+    }
+    if (response.writableEnded) return
+    response.statusCode = 200
+    response.setHeader('content-type', 'image/png')
+    response.setHeader('content-length', bytes.length)
+    // The face behind a login rarely changes, and this route already caches; the browser may too.
+    response.setHeader('cache-control', 'public, max-age=86400')
+    response.setHeader('x-content-type-options', 'nosniff')
+    response.end(bytes)
     return
   }
 
@@ -704,6 +730,22 @@ export function sendJson(response, status, value) {
   response.setHeader('cache-control', 'no-store')
   response.setHeader('x-content-type-options', 'nosniff')
   response.end(JSON.stringify(value))
+}
+
+/**
+ * The owner named by an avatar route, or null when it names nothing usable.
+ *
+ * @param {string} route - path below the API prefix, e.g. `/avatars/torvalds.png`.
+ * @returns {string | null} the GitHub login.
+ */
+function ownerOfAvatarRoute(route) {
+  try {
+    const raw = decodeURIComponent(route.slice('/avatars/'.length)).replace(/\.png$/i, '')
+    return isAvatarOwner(raw) ? raw : null
+  } catch {
+    // A malformed escape is a bad request, not a server error.
+    return null
+  }
 }
 
 /**

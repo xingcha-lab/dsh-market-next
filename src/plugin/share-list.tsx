@@ -22,6 +22,7 @@ import {
   MAX_SHARE_REASON,
   shareManifestoLength,
   type ShareItem,
+  type ShareItemMeta,
   type ShareMetaMap,
   type ShareRow,
 } from '../api/cloud-types.js'
@@ -65,6 +66,7 @@ import { openShareCard } from './share-import'
 import { rememberOwnShare } from './share-own'
 import { readShareAiPref, shareAiModelKey, writeShareAiPref, type ShareAiPref } from './share-ai-pref'
 import { readShareCopyMemory, rememberShareCopy } from './share-copy-memory'
+import { loadShareOwners } from './share-avatars'
 import { bannedTermsIn } from './share-banned'
 import { IconCheck, IconCopy, IconExternalLink, IconInfo, IconPlus, IconRefreshCw, IconSparkles, IconSpinner, IconWarning } from './icons'
 import shareCss from '../styles/share.css'
@@ -1503,14 +1505,25 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     const nextLabel = clean === '' ? null : clean
     const cleanManifesto = manifesto.replace(/\r\n?/g, '\n').trim()
     const nextManifesto = cleanManifesto === '' ? null : cleanManifesto
+    // The publisher travels with the item: the share page is served by another origin and
+    // cannot look up who owns a package, so an unowned item keeps the letter tile there too.
+    const owners = await loadShareOwners(initial)
     const meta: ShareMetaMap = {}
     for (const name of initial) {
+      const entry: ShareItemMeta = {}
+      const owner = owners[name]
+      if (owner !== undefined) entry.avatarOwner = owner
       const draft = copy[name]
-      if (draft === undefined) continue
-      const hook = capCopyText(draft.hook, MAX_SHARE_HOOK)
-      const reason = capCopyText(draft.reason, MAX_SHARE_REASON)
-      if (hook === '' && reason === '') continue
-      meta[name] = { hook, reason, copySource: draft.source === 'ai' ? 'ai' : 'manual' }
+      if (draft !== undefined) {
+        const hook = capCopyText(draft.hook, MAX_SHARE_HOOK)
+        const reason = capCopyText(draft.reason, MAX_SHARE_REASON)
+        if (hook !== '' || reason !== '') {
+          entry.hook = hook
+          entry.reason = reason
+          entry.copySource = draft.source === 'ai' ? 'ai' : 'manual'
+        }
+      }
+      if (Object.keys(entry).length > 0) meta[name] = entry
     }
     if (mode === 'update' && row !== null) {
       const changed = nextLabel !== (row.label === '' ? null : row.label)

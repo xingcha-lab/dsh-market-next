@@ -596,14 +596,14 @@ window.__ModuleLoader__.load({
       roundedRectPath(ctx, 0, 0, CARD.width, CARD.height, CARD_RADIUS);
       ctx.clip();
       if (page.kind === "cover") {
-        drawListPage(ctx, view, page, theme, options.withQr);
+        drawListPage(ctx, view, page, theme, options.withQr, options.images);
       } else if (page.kind === "ending") {
         drawEndingPage(ctx, view, page, theme, options.withQr);
       } else {
         const item = page.rows.length > 0 ? page.rows[0] : emptyItemOf(view);
         const motifName = DOMAIN_MOTIFS[item.domain] || MOTIF_FALLBACK[index % MOTIF_FALLBACK.length];
         const sticker = STICKERS[index % STICKERS.length];
-        drawCover(ctx, view, item, theme, motifName, sticker, index);
+        drawCover(ctx, view, item, theme, motifName, sticker, index, options.images);
         drawNote(ctx, view, item, theme, options.withQr);
       }
       ctx.restore();
@@ -627,7 +627,7 @@ window.__ModuleLoader__.load({
         enabled: true
       };
     }
-    function drawCover(ctx, view, item, theme, motifName, sticker, index) {
+    function drawCover(ctx, view, item, theme, motifName, sticker, index, images) {
       void view;
       ctx.fillStyle = theme.bg;
       ctx.fillRect(0, 0, CARD.width, COVER_H);
@@ -638,7 +638,7 @@ window.__ModuleLoader__.load({
       drawMotif(ctx, motifName, CARD.width - PAD - 356, COVER_H - 155 - 356, 356, theme.ink, theme.accent, theme.accentInk);
       ctx.globalAlpha = 1;
       drawCoverMain(ctx, item, theme);
-      drawCoverId(ctx, item, theme);
+      drawCoverId(ctx, item, theme, imageOf(images, item));
     }
     function drawCoverTop(ctx, theme, sticker, index) {
       drawText(ctx, "NO. " + pad2(index + 1), PAD, 63, F_NO, theme.ink, 0.84);
@@ -691,16 +691,20 @@ window.__ModuleLoader__.load({
         y += F_HOOK.lineHeight;
       }
     }
-    function drawCoverId(ctx, item, theme) {
+    function drawCoverId(ctx, item, theme, avatar) {
       const rowTop = COVER_H - 42 - 108;
       const monogram = monogramOf(item);
       ctx.save();
       ctx.translate(PAD + 54, rowTop + 54);
       ctx.rotate(-3 * Math.PI / 180);
-      fillRoundedRect(ctx, -54, -54, 108, 108, 33, theme.ink);
-      ctx.textBaseline = "middle";
-      drawText(ctx, monogram, 0, 4, F_MONOGRAM, theme.bg, 1, "center");
-      ctx.textBaseline = "top";
+      if (avatar === null) {
+        fillRoundedRect(ctx, -54, -54, 108, 108, 33, theme.ink);
+        ctx.textBaseline = "middle";
+        drawText(ctx, monogram, 0, 4, F_MONOGRAM, theme.bg, 1, "center");
+        ctx.textBaseline = "top";
+      } else {
+        drawAvatarTile(ctx, avatar, 108, 33);
+      }
       ctx.restore();
       const nameX = PAD + 132;
       const nameWidth = CARD.width - nameX - PAD - 190;
@@ -716,7 +720,7 @@ window.__ModuleLoader__.load({
       drawText(ctx, stars, starsX, rowTop + 78, F_STARS, theme.ink, 0.92);
       drawStar(ctx, starsX - 33 - 9, rowTop + 76, 33, theme.ink);
     }
-    function drawListPage(ctx, view, page, theme, withQr) {
+    function drawListPage(ctx, view, page, theme, withQr, images) {
       ctx.fillStyle = theme.bg;
       ctx.fillRect(0, 0, CARD.width, CARD.height);
       drawDotGrid(ctx, theme.ink, 620);
@@ -735,7 +739,8 @@ window.__ModuleLoader__.load({
       const top = LIST_TOP + Math.max(0, (band - pitch * rows.length) / 2);
       if (rows.length === 0) drawText(ctx, "这份清单还没有插件。", PAD, top + 22, F_SMALL, theme.ink, 0.72);
       for (let index = 0; index < rows.length; index += 1) {
-        drawListRow(ctx, rows[index], index, top + index * pitch, pitch - LIST_ROW_GAP, theme);
+        const item = rows[index];
+        drawListRow(ctx, item, index, top + index * pitch, pitch - LIST_ROW_GAP, theme, imageOf(images, item));
       }
       drawText(
         ctx,
@@ -748,18 +753,22 @@ window.__ModuleLoader__.load({
       );
       drawCodeSlot(ctx, view, withQr, CARD.width - PAD, CARD.height - 40, theme.ink, theme.ink);
     }
-    function drawListRow(ctx, item, index, top, height, theme) {
+    function drawListRow(ctx, item, index, top, height, theme, avatar) {
       const mid = top + height / 2;
       fillRoundedRect(ctx, PAD, top, CARD.width - PAD * 2, height, 27, "rgba(255, 255, 255, 0.10)");
       drawText(ctx, pad2(index + 1), PAD + 28, mid - 14, F_LIST_NO, theme.ink, 0.55);
       const avatarX = PAD + 108;
-      ctx.beginPath();
-      ctx.arc(avatarX, mid, 27, 0, Math.PI * 2);
-      ctx.fillStyle = theme.accent;
-      ctx.fill();
-      ctx.textBaseline = "middle";
-      drawText(ctx, monogramOf(item), avatarX, mid, F_LIST_AVATAR, theme.accentInk, 1, "center");
-      ctx.textBaseline = "top";
+      if (avatar === null) {
+        ctx.beginPath();
+        ctx.arc(avatarX, mid, 27, 0, Math.PI * 2);
+        ctx.fillStyle = theme.accent;
+        ctx.fill();
+        ctx.textBaseline = "middle";
+        drawText(ctx, monogramOf(item), avatarX, mid, F_LIST_AVATAR, theme.accentInk, 1, "center");
+        ctx.textBaseline = "top";
+      } else {
+        drawAvatarCircle(ctx, avatar, avatarX, mid, 27, theme.ink);
+      }
       const nameX = PAD + 154;
       const nameWidth = CARD.width - PAD - 320 - nameX;
       setFont(ctx, F_LIST_NAME);
@@ -776,6 +785,48 @@ window.__ModuleLoader__.load({
       const starsRight = right - downloadsWidth - 80;
       drawText(ctx, stars, starsRight, mid - 14, F_LIST_NUM, theme.ink, 0.82, "right");
       faded(ctx, 0.72, () => drawStar(ctx, starsRight - starsWidth - 30, mid - 12, 24, theme.ink));
+    }
+    function imageOf(images, item) {
+      if (images === void 0) return null;
+      const image = images[item.name];
+      return image === void 0 || image === null ? null : image;
+    }
+    function imageSizeOf(source) {
+      const sized = source;
+      const width = Math.max(0, Math.round(sized.naturalWidth ?? sized.width ?? 0));
+      const height = Math.max(0, Math.round(sized.naturalHeight ?? sized.height ?? 0));
+      return { width, height };
+    }
+    function drawAvatarCircle(ctx, image, cx, cy, radius, ink) {
+      const { width, height } = imageSizeOf(image);
+      if (width <= 0 || height <= 0) return;
+      const side = Math.min(width, height);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(image, (width - side) / 2, (height - side) / 2, side, side, cx - radius, cy - radius, radius * 2, radius * 2);
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = 0.3;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = BORDER;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius - BORDER / 2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    function drawAvatarTile(ctx, image, size, radius) {
+      const { width, height } = imageSizeOf(image);
+      if (width <= 0 || height <= 0) return;
+      const side = Math.min(width, height);
+      const half = size / 2;
+      ctx.save();
+      roundedRectPath(ctx, -half, -half, size, size, radius);
+      ctx.clip();
+      ctx.drawImage(image, (width - side) / 2, (height - side) / 2, side, side, -half, -half, size, size);
+      ctx.restore();
     }
     function drawEndingPage(ctx, view, page, theme, withQr) {
       ctx.fillStyle = theme.bg;
@@ -5257,6 +5308,7 @@ window.__ModuleLoader__.load({
     var MAX_SHARE_MANIFESTO = 48;
     var MAX_SHARE_HOOK = 18;
     var MAX_SHARE_REASON = 80;
+    var AVATAR_OWNER_RE = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/;
     var TOMBSTONE_DAYS = 30;
     var MAX_MANIFEST_ITEMS = 500;
     var MAX_MANIFEST_BYTES = 512 * 1024;
@@ -5427,6 +5479,10 @@ window.__ModuleLoader__.load({
       if (typeof raw.domain === "string") {
         const domain = raw.domain.trim().toLowerCase();
         if (/^[a-z][a-z0-9-]{0,31}$/.test(domain)) meta.domain = domain;
+      }
+      if (typeof raw.avatarOwner === "string") {
+        const owner = raw.avatarOwner.trim();
+        if (AVATAR_OWNER_RE.test(owner)) meta.avatarOwner = owner;
       }
       if (typeof raw.hook === "string") {
         const hook = Array.from(raw.hook.trim()).slice(0, MAX_SHARE_HOOK).join("");
@@ -10953,7 +11009,7 @@ window.__ModuleLoader__.load({
     }
 
     // src/plugin/share-card.ts
-    async function renderShareCards(view, withQr = false) {
+    async function renderShareCards(view, withQr = false, images) {
       const render = await Promise.resolve().then(() => (init_share_card_render(), share_card_render_exports));
       const pages = render.cardPagesOf(view);
       const blobs = [];
@@ -10963,7 +11019,7 @@ window.__ModuleLoader__.load({
         canvas.height = render.CARD_SIZE.height;
         const ctx = canvas.getContext("2d");
         if (ctx === null) throw new Error("this browser cannot draw a canvas");
-        render.drawShareCardPage(ctx, view, page, { withQr });
+        render.drawShareCardPage(ctx, view, page, { withQr, images });
         const blob = await new Promise((resolve) => {
           canvas.toBlob(resolve, "image/png");
         });
@@ -10993,6 +11049,73 @@ window.__ModuleLoader__.load({
       anchor.remove();
       globalThis.setTimeout(() => URL.revokeObjectURL(url), 1e4);
       return true;
+    }
+
+    // src/plugin/share-avatars.ts
+    var MAX_BITMAPS = 64;
+    var bitmaps = /* @__PURE__ */ new Map();
+    function canDecode() {
+      return typeof createImageBitmap === "function";
+    }
+    function bitmapOf(owner) {
+      const hit = bitmaps.get(owner);
+      if (hit !== void 0) return hit;
+      const pending = (async () => {
+        try {
+          const response = await fetch(apiUrl(`/avatars/${encodeURIComponent(owner)}.png`));
+          if (!response.ok) return null;
+          const blob = await response.blob();
+          if (blob.size === 0) return null;
+          return await createImageBitmap(blob);
+        } catch {
+          return null;
+        }
+      })();
+      if (bitmaps.size >= MAX_BITMAPS) {
+        const oldest = bitmaps.keys().next();
+        if (oldest.done !== true) bitmaps.delete(oldest.value);
+      }
+      bitmaps.set(owner, pending);
+      return pending;
+    }
+    async function ownersOf(names) {
+      const owners = /* @__PURE__ */ new Map();
+      if (names.length === 0) return owners;
+      try {
+        const data = await apiGet("/avatars", { names: names.join(",") });
+        const byLower = /* @__PURE__ */ new Map();
+        for (const [name, owner] of Object.entries(data.owners || {})) {
+          if (typeof owner === "string" && owner !== "") byLower.set(name.toLowerCase(), owner);
+        }
+        for (const name of names) {
+          const owner = byLower.get(name.toLowerCase());
+          if (owner !== void 0) owners.set(name, owner);
+        }
+      } catch {
+        return owners;
+      }
+      return owners;
+    }
+    async function loadShareOwners(names) {
+      const unique = Array.from(new Set(names.filter((name) => name !== "")));
+      const owners = {};
+      for (const [name, owner] of await ownersOf(unique)) owners[name] = owner;
+      return owners;
+    }
+    async function loadShareAvatars(names) {
+      if (!canDecode()) return {};
+      const unique = Array.from(new Set(names.filter((name) => name !== "")));
+      if (unique.length === 0) return {};
+      const owners = await ownersOf(unique);
+      if (owners.size === 0) return {};
+      const loaded = await Promise.all(
+        Array.from(owners, async ([name, owner]) => [name, await bitmapOf(owner)])
+      );
+      const images = {};
+      for (const [name, image] of loaded) {
+        if (image !== null) images[name] = image;
+      }
+      return images;
     }
 
     // src/plugin/share-diff.ts
@@ -11421,7 +11544,9 @@ window.__ModuleLoader__.load({
       const token = cardToken += 1;
       try {
         const render = await Promise.resolve().then(() => (init_share_card_render(), share_card_render_exports));
-        const blobs = await renderShareCards(render.cardViewOf(view), withQr);
+        const images = await loadShareAvatars(view.items.map((item) => item.name));
+        if (token !== cardToken) return;
+        const blobs = await renderShareCards(render.cardViewOf(view), withQr, images);
         if (token !== cardToken) return;
         cardBlobs = blobs;
         set2({ card: state2.card === null ? null : { ...state2.card, total: blobs.length, page: 0, busy: false, failed: false } });
@@ -11674,6 +11799,8 @@ window.__ModuleLoader__.load({
           const render = await Promise.resolve().then(() => (init_share_card_render(), share_card_render_exports));
           if (cancelled) return;
           const view = render.cardViewOf(cardView);
+          const images = await loadShareAvatars(view.items.map((item) => item.name));
+          if (cancelled) return;
           const pages = render.cardPagesOf(view);
           const page = pages[Math.max(0, Math.min(cardPage, pages.length - 1))];
           if (page === void 0) return;
@@ -11683,7 +11810,7 @@ window.__ModuleLoader__.load({
           const ctx = canvas.getContext("2d");
           if (ctx === null) return;
           ctx.clearRect(0, 0, width, height);
-          render.drawShareCardPage(ctx, view, page, { withQr: cardWithQr });
+          render.drawShareCardPage(ctx, view, page, { withQr: cardWithQr, images });
         })().catch(() => {
         });
         return () => {
@@ -13525,14 +13652,23 @@ window.__ModuleLoader__.load({
         const nextLabel = clean === "" ? null : clean;
         const cleanManifesto = manifesto.replace(/\r\n?/g, "\n").trim();
         const nextManifesto = cleanManifesto === "" ? null : cleanManifesto;
+        const owners = await loadShareOwners(initial);
         const meta = {};
         for (const name of initial) {
+          const entry = {};
+          const owner = owners[name];
+          if (owner !== void 0) entry.avatarOwner = owner;
           const draft = copy[name];
-          if (draft === void 0) continue;
-          const hook = capCopyText(draft.hook, MAX_SHARE_HOOK);
-          const reason = capCopyText(draft.reason, MAX_SHARE_REASON);
-          if (hook === "" && reason === "") continue;
-          meta[name] = { hook, reason, copySource: draft.source === "ai" ? "ai" : "manual" };
+          if (draft !== void 0) {
+            const hook = capCopyText(draft.hook, MAX_SHARE_HOOK);
+            const reason = capCopyText(draft.reason, MAX_SHARE_REASON);
+            if (hook !== "" || reason !== "") {
+              entry.hook = hook;
+              entry.reason = reason;
+              entry.copySource = draft.source === "ai" ? "ai" : "manual";
+            }
+          }
+          if (Object.keys(entry).length > 0) meta[name] = entry;
         }
         if (mode === "update" && row !== null) {
           const changed = nextLabel !== (row.label === "" ? null : row.label);
