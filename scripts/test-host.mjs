@@ -2038,6 +2038,82 @@ test('a leaderboard judges risk alone, not the rung', () => {
   assert.equal(isLeaderboardEligible(null), false)
 })
 
+console.log('recommendation order')
+/** A catalogue row whose only interesting fields are stars, rung, risk and topics. */
+const ranked = (name, stars, level, extra = {}) => ({
+  id: name,
+  alias: `@arch/${name}`,
+  name,
+  install: `dsh plugin --profile web add @arch/${name}`,
+  stars,
+  verification: { level },
+  security: { riskLevel: 'low' },
+  ...extra,
+})
+const namesOf = (index, params) => query(index, new URLSearchParams(params)).entries.map((row) => row.name)
+
+test('a recommendation keeps the popular ones on top', () => {
+  // 2026-12-22: `quality` compared the rung first, so a 0-star L5 sat above a 95-star L4
+  // and the top of the list was a rung filter; comparing stars alone made the menu entry a
+  // duplicate of "most stars". The blend has to keep a large star gap in charge.
+  const index = buildIndex([
+    ranked('arch-king', 1285, 5),
+    ranked('arch-workhorse', 95, 4),
+    ranked('arch-fresh', 17, 5),
+    ranked('arch-unused', 1, 5),
+  ])
+  assert.deepEqual(namesOf(index, { sort: 'quality', limit: '10' }), [
+    'arch-king',
+    'arch-workhorse',
+    'arch-fresh',
+    'arch-unused',
+  ])
+})
+
+test('a rung lifts an entry past a close star count', () => {
+  // The rung is worth a third of the star curve, so it decides between neighbours and
+  // never between a well-used plugin and an unused one — and that is what separates the
+  // recommendation from the star order.
+  const index = buildIndex([ranked('arch-demo', 10, 5), ranked('arch-popular', 12, 4)])
+  assert.deepEqual(namesOf(index, { sort: 'quality', limit: '10' }), ['arch-demo', 'arch-popular'])
+  assert.deepEqual(namesOf(index, { sort: 'stars', limit: '10' }), ['arch-popular', 'arch-demo'])
+})
+
+test('a clean scan separates equal scores', () => {
+  const index = buildIndex([
+    ranked('arch-flagged', 50, 4, { security: { riskLevel: 'high' } }),
+    ranked('arch-clean', 50, 4),
+  ])
+  assert.deepEqual(namesOf(index, { sort: 'quality', limit: '10' }), ['arch-clean', 'arch-flagged'])
+})
+
+console.log('search ranking')
+test('a whole word outranks a fragment', () => {
+  // 2026-12-22: "ppt" put a 0-star entry whose name merely begins with the text above a
+  // 95-star plugin that carries the word, because a name prefix and a whole word shared one
+  // rank. An exact name still wins outright, whatever its stars.
+  const index = buildIndex([
+    ranked('dsh-deck', 7, 3, { topics: ['ppt'] }),
+    ranked('dsh-slideppt', 500, 4),
+    ranked('ppt-expert', 1, 4),
+    ranked('dsh-ppt', 95, 4),
+    ranked('ppt', 0, 3),
+  ])
+  assert.deepEqual(namesOf(index, { q: 'ppt', sort: 'relevance', limit: '10' }), [
+    'ppt',
+    'dsh-ppt',
+    'ppt-expert',
+    'dsh-slideppt',
+    'dsh-deck',
+  ])
+})
+
+test('a word is matched between separators, not inside one', () => {
+  const index = buildIndex([ranked('dsh-hotpot-timer', 900, 5), ranked('dsh-ppt-maker', 5, 4)])
+  // "hotpot" carries no "ppt" word; "dsh-ppt-maker" carries it between separators.
+  assert.deepEqual(namesOf(index, { q: 'ppt', sort: 'relevance', limit: '10' }), ['dsh-ppt-maker'])
+})
+
 console.log('http identity')
 test('every Host route lives under the package identity', () => {
   // The panel id is the package identity too; the HTTP surface

@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from 'react'
 import { IconFilter, IconPlus, IconRefresh, IconSearch, IconSettings } from './icons'
 
 import { KINDS, LEVELS, RISKS, type FacetValue } from '../api/types'
-import { activeFilterCount, DEFAULT_KINDS, levelsDefaultFor, type QueryState } from '../api/query-state'
+import { activeFilterCount, DEFAULT_KINDS, effectiveSort, levelsDefaultFor, type QueryState } from '../api/query-state'
 import { domainLabel, kindLabel, riskLabel, t } from '../i18n'
 import { orderBoards } from './rank-data'
 import { InstallQueue, type RunSummary } from './install-queue'
@@ -355,8 +355,7 @@ export function Toolbar({
                   </button>
                   <div className="dsh-market-next__order" role="tablist" aria-label={t('sortBy')}>
                     {ORDERS.map((order) => {
-                      const active =
-                        (query.sortExplicit ? query.sort : query.q !== '' ? 'relevance' : query.sort) === order.id
+                      const active = effectiveSort(query) === order.id
                       return (
                         <button
                           key={order.id}

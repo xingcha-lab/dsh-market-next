@@ -13,6 +13,7 @@ import {
   activeFilterCount,
   decodeHash,
   defaultQuery,
+  effectiveSort,
   encodeHash,
   isWorkbench,
   levelsDefaultFor,
@@ -269,6 +270,19 @@ test('a query with text asks for relevance', () => {
 test('an explicit order survives a search', () => {
   const state = { ...defaultQuery(), q: 'x', sort: 'stars', sortExplicit: true }
   assert.equal(toSearchParams(state, 50).sort, 'stars', 'the user choice must win')
+})
+
+test('the order control names the order the list is in', () => {
+  // 2026-12-22: a search was ranked by relevance while the menu still read "综合推荐",
+  // because the control rendered the stored key instead of the effective one. The two are
+  // now one function, so a label cannot name an algorithm the request is not using.
+  const searching = { ...defaultQuery(), q: 'cheso' }
+  assert.equal(effectiveSort(searching), 'relevance')
+  assert.equal(toSearchParams(searching, 50).sort, 'relevance')
+  assert.equal(effectiveSort({ ...searching, sort: 'stars', sortExplicit: true }), 'stars')
+  assert.equal(effectiveSort(defaultQuery()), 'quality')
+  // A stored key the menu does not offer falls back the way the request does.
+  assert.equal(effectiveSort({ ...defaultQuery(), sort: 'bogus' }), 'quality')
 })
 
 console.log('verification rungs follow the mode')

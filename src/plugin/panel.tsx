@@ -25,7 +25,7 @@ import {
 } from '../api/types'
 import { PANEL_ID, PUBLISH_URL } from '../../constants.js'
 import { dshPageHref } from './links'
-import { activeFilterCount, DEFAULT_KINDS, isWorkbench, levelsDefaultFor, searchLevelPatch, type QueryState } from '../api/query-state'
+import { activeFilterCount, DEFAULT_KINDS, effectiveSort, isWorkbench, levelsDefaultFor, searchLevelPatch, type QueryState } from '../api/query-state'
 import { isSelfBundle, type MarketController, type PluginInventoryEntry } from './controller'
 import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh, useEntries, useInstalledOwners, useListing, useRefresh, useStatus, useUpdatedAt } from './data'
 import { useFavorites } from './favorites'
@@ -75,7 +75,6 @@ import {
   MarketMobileNav,
   MarketRail,
   MarketTopBar,
-  SORT_CHOICES,
   SkeletonMarketCard,
   SortSelect,
   UpdatesView,
@@ -1565,7 +1564,8 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     (generatedAt === null ? t('noDataYet') : t('indexOf', { date: generatedAt.slice(0, 10) })) +
     (savedClock === null ? '' : ' · ' + t('dataUpdatedAt', { time: savedClock })) +
     staleNote
-  const sortValue = SORT_CHOICES.some((choice) => choice.id === query.sort) ? query.sort : 'quality'
+  // The label states the order the list is in, not the order last chosen from the menu.
+  const sortValue = effectiveSort(query)
 
   return (
     <div

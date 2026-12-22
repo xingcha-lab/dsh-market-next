@@ -4392,6 +4392,10 @@ window.__ModuleLoader__.load({
       if (state3.market === true) count += 1;
       return count;
     }
+    function effectiveSort(state3) {
+      const chosen = SORTS.includes(state3.sort) ? state3.sort : "quality";
+      return state3.q !== "" && !state3.sortExplicit ? "relevance" : chosen;
+    }
     function toSearchParams(state3, limit) {
       const params = { limit: String(limit), offset: String(state3.offset) };
       if (state3.q !== "") params.q = state3.q;
@@ -4405,7 +4409,7 @@ window.__ModuleLoader__.load({
       if (state3.installable) params.installable = "1";
       if (state3.market === true) params.market = "1";
       if (state3.market === false) params.market = "0";
-      params.sort = state3.q !== "" && !state3.sortExplicit ? "relevance" : state3.sort;
+      params.sort = effectiveSort(state3);
       return params;
     }
 
@@ -16732,7 +16736,7 @@ window.__ModuleLoader__.load({
       const workbenchHint = isWorkbench(query) ? t("navWorkbenchHint") + " · " : "";
       const staleNote = status !== null && status.stale && status.savedAt > 0 ? " · " + t("dataMayBeStale", { when: formatRelative(status.savedAt) }) : "";
       const sectionMeta = workbenchHint + t("pluginCount", { n: total.toLocaleString() }) + " · " + (generatedAt === null ? t("noDataYet") : t("indexOf", { date: generatedAt.slice(0, 10) })) + (savedClock === null ? "" : " · " + t("dataUpdatedAt", { time: savedClock })) + staleNote;
-      const sortValue = SORT_CHOICES.some((choice) => choice.id === query.sort) ? query.sort : "quality";
+      const sortValue = effectiveSort(query);
       return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
         "div",
         {

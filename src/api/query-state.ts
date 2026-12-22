@@ -421,6 +421,22 @@ export function activeFilterCount(state: QueryState): number {
 }
 
 /**
+ * The order a listing actually arrives in.
+ *
+ * A search with no explicit choice is ranked by relevance — a lookup, not a
+ * recommendation — so the order control has to show that key rather than the one stored
+ * in the state, or it names an algorithm the list is not using. Everything that draws the
+ * control reads this, and so does the request itself, so the two cannot drift apart.
+ *
+ * @param state - current state.
+ * @returns the sort key the host is asked for.
+ */
+export function effectiveSort(state: QueryState): string {
+  const chosen = (SORTS as readonly string[]).includes(state.sort) ? state.sort : 'quality'
+  return state.q !== '' && !state.sortExplicit ? 'relevance' : chosen
+}
+
+/**
  * Turn state into the Host's search parameters.
  *
  * With search text and no explicit sort choice, relevance is what ranks the
@@ -443,6 +459,6 @@ export function toSearchParams(state: QueryState, limit: number): Record<string,
   if (state.installable) params.installable = '1'
   if (state.market === true) params.market = '1'
   if (state.market === false) params.market = '0'
-  params.sort = state.q !== '' && !state.sortExplicit ? 'relevance' : state.sort
+  params.sort = effectiveSort(state)
   return params
 }

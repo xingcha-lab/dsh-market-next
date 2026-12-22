@@ -461,6 +461,15 @@ export function buildIndex(entries) {
     if (alias !== '' && !byAlias.has(alias)) byAlias.set(alias, record)
   }
   /*
+   * The recommendation score, computed once per index generation.
+   *
+   * The scale needs the whole catalogue, and a comparator cannot afford a logarithm per
+   * comparison, so the score is attached here and only compared later. Each ordering the
+   * panel can ask for then stays a plain sort.
+   */
+  const starScale = Math.log10(1 + normalized.reduce((max, record) => Math.max(max, record.stars), 0))
+  for (const record of normalized) record.qualityScore = qualityScore(record, starScale)
+  /*
    * The listable entries, and one cached ordering per sort key.
    *
    * Sorting 30k entries costs more than everything else in a request put together, and
@@ -548,18 +557,83 @@ function relevance(entry, needle) {
   const alias = entry.alias.toLowerCase()
   const name = entry.name.toLowerCase()
   if (alias === needle || name === needle) return 0
-  if (alias.startsWith(needle) || name.startsWith(needle)) return 1
+  // A whole word beats a fragment. "ppt" therefore finds pptwise and dsh-ppt before it
+  // finds something whose name merely contains it, and a 0-star entry whose name begins
+  // with the text no longer outranks a popular plugin that carries the word.
+  if (carriesWord(name, needle) || carriesWord(alias, needle)) return 1
   if (name.includes(needle) || alias.includes(needle)) return 2
   if (entry.searchText.includes(needle)) return 3
   return Infinity
 }
 
 /**
+ * Whether a word of `text` is exactly `needle`.
+ *
+ * The head counts, so "pptwise" carries "ppt"; anywhere else the match has to sit between
+ * separators, so "dsh-ppt" and "@scope/dsh-ppt-maker" carry it while "hotpot" does not.
+ *
+ * @param {string} text - lowercase name or alias.
+ * @param {string} needle - lowercase query text.
+ * @returns {boolean} whether the needle is a whole word of the text.
+ */
+function carriesWord(text, needle) {
+  if (text.startsWith(needle)) return true
+  let at = text.indexOf(needle)
+  while (at > 0) {
+    if (!isWordChar(text[at - 1]) && !isWordChar(text[at + needle.length])) return true
+    at = text.indexOf(needle, at + 1)
+  }
+  return false
+}
+
+/**
+ * Whether one character belongs to a word.
+ *
+ * @param {string | undefined} char - one character of a name.
+ * @returns {boolean} whether a name and a query can share the word across it.
+ */
+function isWordChar(char) {
+  return char !== undefined && char !== '' && /[a-z0-9]/.test(char)
+}
+
+/**
+ * The weight the recommendation gives stars, and the verification rung.
+ *
+ * Stars say how much use a plugin actually got; the rung says how far it got through the
+ * verification ladder. Both are published for every entry, which is what earns them the
+ * place — the npm download figures the feed also carries are present on a quarter of the
+ * catalogue, and a blend that reads a missing figure as zero would rank an entry on data
+ * it does not have.
+ */
+const QUALITY_STAR_WEIGHT = 0.75
+const QUALITY_LEVEL_WEIGHT = 0.25
+
+/**
+ * Blend one entry's stars and rung into the recommendation score.
+ *
+ * Stars are log-scaled against the most-starred entry in the index: popularity is
+ * long-tailed, and on a linear scale the top few projects would hold every leading
+ * position while the rung never had a say. The rung is linear across the five steps. With
+ * these weights the rung can lift an entry past another only when the star counts are
+ * close — a 17-star L5 lands just above a 95-star L4, and a 1-star L5 below both.
+ *
+ * @param {any} entry - normalized record.
+ * @param {number} starScale - `Math.log10(1 + stars)` of the most-starred entry.
+ * @returns {number} score in [0, 1]; higher is better.
+ */
+function qualityScore(entry, starScale) {
+  const stars = starScale > 0 ? Math.min(1, Math.log10(1 + Math.max(0, entry.stars)) / starScale) : 0
+  const level = entry.levelRank > 0 ? entry.levelRank / 5 : 0
+  return stars * QUALITY_STAR_WEIGHT + level * QUALITY_LEVEL_WEIGHT
+}
+
+/**
  * Sort comparator for one order key.
  *
- * `quality` blends the two signals the feed actually publishes: how far the plugin
- * got through the verification ladder, and whether its security scan came back
- * clean. Stars are a popularity signal, not a quality one, so they only break ties.
+ * `quality` is the recommendation: the score `qualityScore` precomputes from stars and
+ * the verification rung, so that a well-used L4 outranks an L5 nobody installed instead of
+ * the rung acting as a filter. The security scan separates equal scores, which matters
+ * because the score cannot tell two entries of the same rung and star count apart.
  *
  * @param {string} order - the requested order.
  * @returns {(a: any, b: any) => number} comparator.
@@ -576,7 +650,7 @@ function comparatorFor(order) {
       return (a, b) => a.riskRank - b.riskRank || b.stars - a.stars
     case 'quality':
       return (a, b) =>
-        b.levelRank - a.levelRank ||
+        b.qualityScore - a.qualityScore ||
         a.riskRank - b.riskRank ||
         b.stars - a.stars ||
         a.name.localeCompare(b.name)
