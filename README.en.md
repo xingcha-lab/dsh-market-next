@@ -48,7 +48,7 @@ The panel has two columns: the left column picks where to go, and the right side
 - **Account & sync**: a new **Account** destination in the panel. Sign in with GitHub or an email magic link; the sign-in token is stored only on this machine in `$DSH_HOME/dsh-market-next/auth.json` (mode 0600), never in browser storage.
 - **Item-by-item list sync**: before syncing, the panel lists every difference between this machine and the cloud — new entries, version differences, enable/disable changes and favourite changes — and syncs only the rows you tick. Conflicts show a three-way diff and retry only after you confirm.
 - **Auto sync is off by default**: you can turn on “Sync automatically after installs”; while it is off, the plugin makes zero background requests.
-- **Device management**: up to five signed-in devices, each visible and removable at any time; signing in on a public computer expires after seven days.
+ - **Device management**: every signed-in device is listed and removable at any time; signing in on a public computer expires after seven days.
 - **Only portable entries sync**: machine-local installs such as `link:`, `file:` and `workspace:`, plus `pendingBuilds`, are never uploaded. You can export all account data as JSON, and delete your account after a second confirmation (the cloud data is removed; local plugins are untouched).
 - **Overridable cloud service address**: the official address is used by default; a self-hosted or local service can be set under Settings · Downloads & network. Sign-in, devices, sync and sharing all go to that address, and the two environments never share a session.
 

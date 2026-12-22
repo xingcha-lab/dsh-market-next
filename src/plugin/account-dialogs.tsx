@@ -246,31 +246,6 @@ export function ShareCreatedDialog({
   )
 }
 
-/**
- * The five-device cap.
- *
- * @param props - the close handler and the handler that scrolls to the device list.
- * @returns the modal.
- */
-export function DeviceLimitDialog({ onClose, onManage }: { onClose: () => void; onManage: () => void }) {
-  return (
-    <AccountModal
-      title={t(ACC.deviceLimitTitle)}
-      lead={t(ACC.deviceLimitLead)}
-      onClose={onClose}
-      footer={
-        <>
-          <button type="button" className="dsm-acc-btn" onClick={onClose}>
-            {t(ACC.dialogCancel)}
-          </button>
-          <button type="button" className="dsm-acc-btn dsm-acc-btn--primary" onClick={onManage}>
-            {t(ACC.deviceLimitManage)}
-          </button>
-        </>
-      }
-    />
-  )
-}
 
 /**
  * The base-less merge: one side per row, nothing preselected.

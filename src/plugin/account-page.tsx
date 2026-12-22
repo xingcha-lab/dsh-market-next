@@ -40,7 +40,6 @@ import {
   ConflictDialog,
   DeleteAccountDialog,
   SyncPreviewDialog,
-  DeviceLimitDialog,
   RemoveDeviceDialog,
 } from './account-dialogs'
 import { ShareList } from './share-list'
@@ -808,12 +807,6 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
       {signedIn && (
         <>
           {renderIdentity()}
-          {account.deviceLimit && (
-            <p className="dsm-acc-note dsm-acc-note--warn">
-              <IconWarning size={14} strokeWidth={1.6} />
-              {t(ACC.deviceLimitLead)}
-            </p>
-          )}
           {renderSync()}
           <ShareList commandOf={(items) => installCommandOf(items)} />
           <div className="dsm-acc-pair">
@@ -845,15 +838,6 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
             void removeDevice(removeTarget.id)
               .then(() => setRemoveTarget(null))
               .finally(() => setBusy(null))
-          }}
-        />
-      )}
-      {account.deviceLimit && (
-        <DeviceLimitDialog
-          onClose={() => void refreshDevices()}
-          onManage={() => {
-            void refreshDevices()
-            devicesBox.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
           }}
         />
       )}

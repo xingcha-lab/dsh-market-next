@@ -3036,9 +3036,6 @@ window.__ModuleLoader__.load({
       accRemoveDeviceConfirm: { zh: "移除", en: "Remove" },
       accShareCreatedTitle: { zh: "分享链接已生成", en: "Share link created" },
       accShareCreatedLead: { zh: "把链接发给朋友，他们可以一键安装这份清单。", en: "Send the link to friends; they can install the list in one click." },
-      accDeviceLimitTitle: { zh: "设备数量已达上限", en: "Device limit reached" },
-      accDeviceLimitLead: { zh: "一个账号最多同时登录 5 台设备，请先移除一台不用的设备。", en: "An account can be signed in on 5 devices; remove one you no longer use." },
-      accDeviceLimitManage: { zh: "管理设备", en: "Manage devices" },
       accDialogCancel: { zh: "取消", en: "Cancel" },
       accDialogClose: { zh: "关闭", en: "Close" },
       accErrorGeneric: { zh: "操作失败，请稍后重试。", en: "Something went wrong; try again later." },
@@ -9124,9 +9121,6 @@ window.__ModuleLoader__.load({
       removeDeviceConfirm: "accRemoveDeviceConfirm",
       shareCreatedTitle: "accShareCreatedTitle",
       shareCreatedLead: "accShareCreatedLead",
-      deviceLimitTitle: "accDeviceLimitTitle",
-      deviceLimitLead: "accDeviceLimitLead",
-      deviceLimitManage: "accDeviceLimitManage",
       dialogCancel: "accDialogCancel",
       closeDialog: "accDialogClose",
       errorNetwork: "accErrorNetwork",
@@ -9750,7 +9744,6 @@ window.__ModuleLoader__.load({
       shareItems: {},
       shareItemsBusy: null,
       shareItemsError: null,
-      deviceLimit: false,
       cloudBase: resolveCloudBaseUrl(readStoredCloudBase()),
       sessionBaseUrl: null
     };
@@ -10271,11 +10264,9 @@ window.__ModuleLoader__.load({
       try {
         await cloud.removeDevice(id);
       } catch (error) {
-        if (error instanceof CloudError && error.code === "device_limit") set({ deviceLimit: true });
-        else set({ devicesError: describe(error) });
+        set({ devicesError: describe(error) });
         return;
       }
-      set({ deviceLimit: false });
       await loadDevices();
     }
     async function refreshDevices() {
@@ -10768,20 +10759,6 @@ window.__ModuleLoader__.load({
               t(ACC.shareWarning)
             ] })
           ]
-        }
-      );
-    }
-    function DeviceLimitDialog({ onClose, onManage }) {
-      return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
-        AccountModal,
-        {
-          title: t(ACC.deviceLimitTitle),
-          lead: t(ACC.deviceLimitLead),
-          onClose,
-          footer: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: onClose, children: t(ACC.dialogCancel) }),
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("button", { type: "button", className: "dsm-acc-btn dsm-acc-btn--primary", onClick: onManage, children: t(ACC.deviceLimitManage) })
-          ] })
         }
       );
     }
@@ -14819,10 +14796,6 @@ window.__ModuleLoader__.load({
         account.phase === "signed-out" && renderLogin(),
         signedIn && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
           renderIdentity(),
-          account.deviceLimit && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("p", { className: "dsm-acc-note dsm-acc-note--warn", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(IconWarning, { size: 14, strokeWidth: 1.6 }),
-            t(ACC.deviceLimitLead)
-          ] }),
           renderSync(),
           /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(ShareList, { commandOf: (items) => installCommandOf(items) }),
           /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsm-acc-pair", children: [
@@ -14850,16 +14823,6 @@ window.__ModuleLoader__.load({
             onConfirm: () => {
               setBusy("remove");
               void removeDevice(removeTarget.id).then(() => setRemoveTarget(null)).finally(() => setBusy(null));
-            }
-          }
-        ),
-        account.deviceLimit && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
-          DeviceLimitDialog,
-          {
-            onClose: () => void refreshDevices(),
-            onManage: () => {
-              void refreshDevices();
-              devicesBox.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
             }
           }
         ),

@@ -143,8 +143,6 @@ export interface AccountState {
   shareItemsBusy: string | null
   /** The last per-code resolve failure. */
   shareItemsError: { code: string; error: ShareError } | null
-  /** Set when a device change was refused for the five-device cap. */
-  deviceLimit: boolean
   /**
    * The prefix every cloud call goes through, and where it came from.
    *
@@ -219,7 +217,6 @@ const INITIAL: AccountState = {
   shareItems: {},
   shareItemsBusy: null,
   shareItemsError: null,
-  deviceLimit: false,
   cloudBase: resolveCloudBaseUrl(readStoredCloudBase()),
   sessionBaseUrl: null,
 }
@@ -827,7 +824,6 @@ export async function switchCloudBase(raw: string): Promise<{ ok: true } | { ok:
     devicesError: null,
     share: { enabled: false, url: null },
     shareBusy: false,
-    deviceLimit: false,
     cloudBase: effective,
     sessionBaseUrl: null,
   })
@@ -1114,11 +1110,9 @@ export async function removeDevice(id: string): Promise<void> {
   try {
     await cloud.removeDevice(id)
   } catch (error) {
-    if (error instanceof CloudError && error.code === 'device_limit') set({ deviceLimit: true })
-    else set({ devicesError: describe(error) })
+    set({ devicesError: describe(error) })
     return
   }
-  set({ deviceLimit: false })
   await loadDevices()
 }
 
