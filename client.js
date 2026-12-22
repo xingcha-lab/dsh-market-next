@@ -676,7 +676,7 @@ window.__ModuleLoader__.load({
     }
     function drawBrandSeal(ctx) {
       setFont(ctx, F_SEAL);
-      const word = "dsh";
+      const word = "DSH";
       const suffix = ".so";
       const wordWidth = ctx.measureText(word).width;
       const suffixWidth = ctx.measureText(suffix).width;

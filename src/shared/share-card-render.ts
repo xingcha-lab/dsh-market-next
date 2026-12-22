@@ -544,7 +544,7 @@ function drawCoverTop(
  * The brand seal a plugin card wears in its top-right corner.
  *
  * The corner used to rotate a handwritten sticker (私藏清单 / 真心安利 / 已收藏 …), which said how
- * the sharer felt. This says where the card came from: dsh.so's own mark and wordmark on the
+ * the sharer felt. This says where the card came from: DSH.so's own mark and wordmark on the
  * card's paper, so a page forwarded on its own still names its source.
  *
  * It is laid out in the sticker's old box — 84 tall, right edge at CARD.width - PAD + 6, tilted
@@ -552,7 +552,7 @@ function drawCoverTop(
  */
 function drawBrandSeal(ctx: CanvasRenderingContext2D): void {
   setFont(ctx, F_SEAL)
-  const word = 'dsh'
+  const word = 'DSH'
   const suffix = '.so'
   const wordWidth = ctx.measureText(word).width
   const suffixWidth = ctx.measureText(suffix).width
