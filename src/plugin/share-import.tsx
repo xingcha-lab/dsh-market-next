@@ -19,6 +19,7 @@ import type { ReactNode } from 'react'
 
 import type { ShareResolution } from '../api/cloud-types.js'
 import { cloud, CloudError } from '../api/cloud.js'
+import { installCommandOf } from '../shared/install-command'
 import type { CardViewInput } from '../shared/share-card-render'
 import { getLang, t } from '../i18n'
 import type { MarketController } from './controller'
@@ -623,6 +624,7 @@ function cardInputOf(current: ShareImportState, code: string | null): CardViewIn
     })),
     url: code === null ? '' : shareUrlOf(code),
     code,
+    installCommand: installCommandOf(current.items),
   }
 }
 
@@ -678,6 +680,7 @@ export async function openShareCard(code: string): Promise<void> {
         itemCount: resolution.itemCount,
         url: shareUrlOf(key),
         code: key,
+        installCommand: installCommandOf(resolution.items),
         items: resolution.items.map((item) => ({
           name: item.name,
           version: item.version,

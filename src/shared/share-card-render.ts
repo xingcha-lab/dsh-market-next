@@ -62,6 +62,8 @@ export interface CardView {
   manifestoAuto: boolean
   /** Up to nine capability labels, ordered by how often the domain occurs. */
   abilities: string[]
+  /** Command that reinstalls the whole list; empty when the caller has nothing to print. */
+  installCommand: string
 }
 
 export interface CardViewInput {
@@ -74,17 +76,19 @@ export interface CardViewInput {
   items: CardItem[]
   url: string
   code: string | null
+  /** Command that reinstalls the whole list, printed on the closing page. */
+  installCommand?: string | null
 }
 
-/** One page of the deck: one plugin's flashcard. */
-export type CardPageKind = 'card'
+/** What a page of the deck is for: the inventory cover, one flashcard, or the closing page. */
+export type CardPageKind = 'cover' | 'card' | 'ending'
 
 export interface CardPage {
   kind: CardPageKind
   /** 0-based position in the deck. */
   index: number
   total: number
-  /** The plugin this card prints; empty only when the share has no items. */
+  /** The plugins this page prints: one for a flashcard, the whole inventory for the cover. */
   rows: CardItem[]
   /** Position of this row in the full inventory, 0-based. */
   first: number
@@ -196,6 +200,11 @@ const COVER_H = 911
 const CARD_RADIUS = 66
 const BORDER = 3
 
+/** The inventory cover prints at most this many rows; the editor caps a share the same way. */
+const LIST_ROWS = 10
+const LIST_ROW_H = 84
+const LIST_TOP = 402
+
 const F_NO: CardFont = { size: 31, weight: 800, family: SANS, lineHeight: 31, letterSpacing: 4.4 }
 const F_STICKER: CardFont = { size: 45, weight: 700, family: HAND, lineHeight: 45 }
 const F_TAG: CardFont = { size: 42, weight: 700, family: HAND, lineHeight: 55 }
@@ -208,7 +217,19 @@ const F_LABEL: CardFont = { size: 30, weight: 800, family: SANS, lineHeight: 42,
 const F_BADGE: CardFont = { size: 27, weight: 800, family: SANS, lineHeight: 36 }
 const F_REASON: CardFont = { size: 46, weight: 600, family: SERIF, lineHeight: 76, letterSpacing: 0.2 }
 const F_FOOT: CardFont = { size: 33, weight: 700, family: SANS, lineHeight: 33 }
-const F_LINK: CardFont = { size: 30, weight: 800, family: MONO, lineHeight: 33 }
+const F_LIST_NO: CardFont = { size: 26, weight: 800, family: SANS, lineHeight: 26, letterSpacing: 2.4 }
+const F_LIST_AVATAR: CardFont = { size: 27, weight: 900, family: SERIF, lineHeight: 27 }
+const F_LIST_NAME: CardFont = { size: 36, weight: 800, family: SANS, lineHeight: 36, letterSpacing: -0.4 }
+const F_LIST_NUM: CardFont = { size: 27, weight: 700, family: SANS, lineHeight: 27 }
+const F_COVER_TITLE: CardFont = { size: 84, weight: 900, family: SERIF, lineHeight: 100, letterSpacing: -1.6 }
+const F_END_MARK: CardFont = { size: 150, weight: 900, family: SERIF, lineHeight: 150, letterSpacing: -4 }
+const F_END_SUB: CardFont = { size: 44, weight: 600, family: SERIF, lineHeight: 60, letterSpacing: 0.4 }
+const F_STEP_NO: CardFont = { size: 30, weight: 900, family: SANS, lineHeight: 30 }
+const F_STEP: CardFont = { size: 38, weight: 800, family: SANS, lineHeight: 38 }
+const F_STEP_NOTE: CardFont = { size: 29, weight: 600, family: SANS, lineHeight: 34, letterSpacing: 0.4 }
+const F_CMD: CardFont = { size: 26, weight: 600, family: MONO, lineHeight: 36 }
+const F_CODE: CardFont = { size: 38, weight: 800, family: MONO, lineHeight: 38, letterSpacing: 3 }
+const F_SLOT_LABEL: CardFont = { size: 24, weight: 700, family: SANS, lineHeight: 24, letterSpacing: 2.6 }
 
 /** Clause marks a line would rather end on than cut through the middle of a phrase. */
 const CLAUSE_BREAKS = '，。、：；！？,.;:!?）)」』'
@@ -305,30 +326,30 @@ export function cardViewOf(input: CardViewInput): CardView {
     code: asText(input.code).length > 0 ? asText(input.code) : null,
     manifesto: written.length > 0 ? written : FALLBACK_MANIFESTO,
     manifestoAuto: written.length === 0,
+    installCommand: asText(input.installCommand),
     abilities: abilitiesOf(items),
   }
 }
 
 /**
- * One flashcard per plugin. A share with no items still gets one page, so the panel and the
- * page never have to special-case an empty deck.
+ * The deck: an inventory cover, one flashcard per plugin, then the closing page.
+ *
+ * A share with no items still gets both framing pages, so the panel and the page never have
+ * to special-case an empty deck. The cover carries the whole inventory as its rows, because
+ * that list IS the cover; a flashcard carries exactly the one item it prints.
  */
 export function cardPagesOf(view: CardView): CardPage[] {
   const items = Array.isArray(view.items) ? view.items : []
-  if (items.length === 0) {
-    return [{ kind: 'card', index: 0, total: 1, rows: [], first: 0, overflow: 0 }]
+  const total = items.length + 2
+  const pages: CardPage[] = [{ kind: 'cover', index: 0, total, rows: items, first: 0, overflow: 0 }]
+  for (let index = 0; index < items.length; index += 1) {
+    pages.push({ kind: 'card', index: index + 1, total, rows: [items[index]], first: index, overflow: 0 })
   }
-  return items.map((item, index) => ({
-    kind: 'card' as CardPageKind,
-    index,
-    total: items.length,
-    rows: [item],
-    first: index,
-    overflow: 0,
-  }))
+  pages.push({ kind: 'ending', index: items.length + 1, total, rows: [], first: items.length, overflow: 0 })
+  return pages
 }
 
-/** Convenience: paint the first flashcard. Kept so single-image callers stay one call. */
+/** Convenience: paint the deck's first page (the inventory cover). Kept so one-image callers stay one call. */
 export function drawShareCard(
   ctx: CanvasRenderingContext2D,
   view: CardView,
@@ -344,10 +365,7 @@ export function drawShareCardPage(
   options: { withQr: boolean },
 ): void {
   const index = Number.isFinite(page.index) ? page.index : 0
-  const item = page.rows.length > 0 ? page.rows[0] : emptyItemOf(view)
-  const theme = THEMES[((index % THEMES.length) + THEMES.length) % THEMES.length]
-  const motifName = DOMAIN_MOTIFS[item.domain] || MOTIF_FALLBACK[index % MOTIF_FALLBACK.length]
-  const sticker = STICKERS[index % STICKERS.length]
+  const theme = themeOf(page)
 
   ctx.save()
   ctx.textBaseline = 'top'
@@ -363,14 +381,37 @@ export function drawShareCardPage(
   roundedRectPath(ctx, 0, 0, CARD.width, CARD.height, CARD_RADIUS)
   ctx.clip()
 
-  drawCover(ctx, view, item, theme, motifName, sticker, index)
-  drawNote(ctx, view, item, theme, options.withQr)
+  if (page.kind === 'cover') {
+    drawListPage(ctx, view, page, theme, options.withQr)
+  } else if (page.kind === 'ending') {
+    drawEndingPage(ctx, view, page, theme, options.withQr)
+  } else {
+    const item = page.rows.length > 0 ? page.rows[0] : emptyItemOf(view)
+    const motifName = DOMAIN_MOTIFS[item.domain] || MOTIF_FALLBACK[index % MOTIF_FALLBACK.length]
+    const sticker = STICKERS[index % STICKERS.length]
+    drawCover(ctx, view, item, theme, motifName, sticker, index)
+    drawNote(ctx, view, item, theme, options.withQr)
+  }
 
   ctx.restore()
 
   // Hairline border last, so it never sits under a cover edge.
   strokeRoundedRect(ctx, BORDER / 2, BORDER / 2, CARD.width - BORDER, CARD.height - BORDER, CARD_RADIUS, BORDER, 'rgba(64, 44, 27, 0.12)')
   ctx.restore()
+}
+
+/**
+ * Which palette a page paints with.
+ *
+ * The two framing pages are fixed: the cover is the deck's dark green and the closing page
+ * its clay red, so every share opens and closes the same way. A flashcard keeps the rotation
+ * it always had, keyed to the item's position in the inventory rather than its page number.
+ */
+function themeOf(page: CardPage): Theme {
+  if (page.kind === 'cover') return THEMES[0]
+  if (page.kind === 'ending') return THEMES[1]
+  const first = Number.isFinite(page.first) ? page.first : 0
+  return THEMES[((first % THEMES.length) + THEMES.length) % THEMES.length]
 }
 
 function emptyItemOf(view: CardView): CardItem {
@@ -406,24 +447,8 @@ function drawCover(
   ctx.fillRect(0, 0, CARD.width, COVER_H)
 
   // Dot grid that fades out, then the oversized ring the CSS places off the bottom right.
-  ctx.fillStyle = theme.ink
-  const spacing = 27
-  const fade = COVER_H * 0.62
-  for (let y = 0; y < fade; y += spacing) {
-    ctx.globalAlpha = 0.1 * (1 - y / fade)
-    for (let x = 0; x < CARD.width; x += spacing) {
-      ctx.beginPath()
-      ctx.arc(x + spacing / 2, y + spacing / 2, 2.4, 0, Math.PI * 2)
-      ctx.fill()
-    }
-  }
-  ctx.globalAlpha = 0.17
-  ctx.strokeStyle = theme.ink
-  ctx.lineWidth = BORDER
-  ctx.beginPath()
-  ctx.arc(972, 833, 388, 0, Math.PI * 2)
-  ctx.stroke()
-  ctx.globalAlpha = 1
+  drawDotGrid(ctx, theme.ink, COVER_H * 0.62)
+  drawRing(ctx, theme.ink, 972, 833, 388)
 
   drawCoverTop(ctx, theme, sticker, index)
 
@@ -530,6 +555,226 @@ function drawCoverId(ctx: CanvasRenderingContext2D, item: CardItem, theme: Theme
   drawStar(ctx, starsX - 33 - 9, rowTop + 76, 33, theme.ink)
 }
 
+/**
+ * The inventory cover: the whole list on one page, numbered, with no recommendation.
+ *
+ * A reader who only sees this page still has to know what they are being handed, so a row
+ * carries the three facts the catalogue ranks by — name, stars, downloads. The recommendation
+ * stays on the plugin's own page, where it has room to be read instead of scanned.
+ */
+function drawListPage(
+  ctx: CanvasRenderingContext2D,
+  view: CardView,
+  page: CardPage,
+  theme: Theme,
+  withQr: boolean,
+): void {
+  ctx.fillStyle = theme.bg
+  ctx.fillRect(0, 0, CARD.width, CARD.height)
+  drawDotGrid(ctx, theme.ink, 620)
+  drawRing(ctx, theme.ink, CARD.width - 40, CARD.height - 90, 400)
+
+  drawCoverTop(ctx, theme, STICKERS[0], page.index)
+
+  drawText(ctx, '插件清单', PAD, 168, F_TAG, theme.ink, 0.86)
+  setFont(ctx, F_COVER_TITLE)
+  const title = fitText(ctx, view.label.length > 0 ? view.label : 'DSH 工作台', CARD.width - PAD * 2, 14)
+  drawText(ctx, title, PAD, 236, F_COVER_TITLE, theme.ink)
+
+  const count = view.count > 0 ? view.count : view.items.length
+  const frozen = view.frozenAt.length > 0 ? ' · 冻结于 ' + view.frozenAt.slice(0, 10) : ''
+  drawText(ctx, '共 ' + String(count) + ' 个插件' + frozen, PAD, 352, F_SMALL, theme.ink, 0.72)
+
+  const rows = page.rows.slice(0, LIST_ROWS)
+  if (rows.length === 0) drawText(ctx, '这份清单还没有插件。', PAD, LIST_TOP + 22, F_SMALL, theme.ink, 0.72)
+  for (let index = 0; index < rows.length; index += 1) {
+    drawListRow(ctx, rows[index], index, LIST_TOP + index * LIST_ROW_H, theme)
+  }
+
+  /*
+   * A share made before the ten-item cap can still hold more plugins than the page has
+   * rows for. Saying how many were left out beats a list that silently stops early.
+   */
+  const hidden = page.rows.length - rows.length
+  if (hidden > 0) {
+    drawText(
+      ctx,
+      '还有 ' + String(hidden) + ' 个未列出',
+      PAD + 26,
+      LIST_TOP + rows.length * LIST_ROW_H + 14,
+      F_SMALL,
+      theme.ink,
+      0.6,
+    )
+  }
+
+  drawCodeSlot(ctx, view, withQr, CARD.width - PAD, CARD.height - 40, theme.ink, theme.ink)
+}
+
+/** One row of the inventory: index, avatar, name, stars, downloads — nothing else fits. */
+function drawListRow(
+  ctx: CanvasRenderingContext2D,
+  item: CardItem,
+  index: number,
+  top: number,
+  theme: Theme,
+): void {
+  const height = LIST_ROW_H - 10
+  const mid = top + height / 2
+  fillRoundedRect(ctx, PAD, top, CARD.width - PAD * 2, height, 24, 'rgba(255, 255, 255, 0.10)')
+  drawText(ctx, pad2(index + 1), PAD + 26, mid - 13, F_LIST_NO, theme.ink, 0.55)
+
+  const avatarX = PAD + 104
+  ctx.beginPath()
+  ctx.arc(avatarX, mid, 24, 0, Math.PI * 2)
+  ctx.fillStyle = theme.accent
+  ctx.fill()
+  ctx.textBaseline = 'middle'
+  drawText(ctx, monogramOf(item), avatarX, mid, F_LIST_AVATAR, theme.accentInk, 1, 'center')
+  ctx.textBaseline = 'top'
+
+  const nameX = PAD + 142
+  const nameWidth = CARD.width - PAD - 300 - nameX
+  setFont(ctx, F_LIST_NAME)
+  drawText(ctx, fitText(ctx, item.name, Math.max(80, nameWidth), 26), nameX, mid - 18, F_LIST_NAME, theme.ink)
+
+  // The two counts are right-aligned against the row's own right edge: a short number must
+  // not drift away from the figure that shares its column.
+  const right = CARD.width - PAD - 26
+  const downloads = countLabel(item.downloads)
+  setFont(ctx, F_LIST_NUM)
+  const downloadsWidth = ctx.measureText(downloads).width
+  drawText(ctx, downloads, right, mid - 13, F_LIST_NUM, theme.ink, 0.82, 'right')
+  faded(ctx, 0.72, () => drawDownload(ctx, right - downloadsWidth - 30, mid - 11, 22, theme.ink))
+
+  const stars = countLabel(item.stars)
+  setFont(ctx, F_LIST_NUM)
+  const starsWidth = ctx.measureText(stars).width
+  const starsRight = right - downloadsWidth - 74
+  drawText(ctx, stars, starsRight, mid - 13, F_LIST_NUM, theme.ink, 0.82, 'right')
+  faded(ctx, 0.72, () => drawStar(ctx, starsRight - starsWidth - 28, mid - 11, 22, theme.ink))
+}
+
+/**
+ * The closing page: the brand, how to get the list back, and the code one last time.
+ *
+ * The last page is the one a reader keeps in their camera roll, so it repeats the three
+ * steps and the install command instead of assuming the link is still on screen.
+ */
+function drawEndingPage(
+  ctx: CanvasRenderingContext2D,
+  view: CardView,
+  page: CardPage,
+  theme: Theme,
+  withQr: boolean,
+): void {
+  ctx.fillStyle = theme.bg
+  ctx.fillRect(0, 0, CARD.width, CARD.height)
+  drawDotGrid(ctx, theme.ink, 520)
+  drawRing(ctx, theme.ink, CARD.width - 30, CARD.height + 40, 420)
+
+  drawCoverTop(ctx, theme, '一键装回', page.index)
+
+  drawText(ctx, 'DSH.so', PAD, 244, F_END_MARK, theme.ink)
+  drawText(ctx, '把这一套，装回你的工作台。', PAD, 436, F_END_SUB, theme.ink, 0.88)
+
+  ctx.save()
+  ctx.strokeStyle = theme.ink
+  ctx.globalAlpha = 0.3
+  ctx.lineWidth = BORDER
+  ctx.beginPath()
+  ctx.moveTo(PAD, 540)
+  ctx.lineTo(CARD.width - PAD, 540)
+  ctx.stroke()
+  ctx.restore()
+
+  const steps: [string, string][] = [
+    ['打开分享链接', shortLinkOf(view)],
+    ['输入分享码', view.code !== null ? view.code : '打开链接即可'],
+    ['一键装回', '版本已冻结，装完就能用'],
+  ]
+  for (let index = 0; index < steps.length; index += 1) {
+    const y = 604 + index * 118
+    ctx.beginPath()
+    ctx.arc(PAD + 26, y + 30, 26, 0, Math.PI * 2)
+    ctx.fillStyle = theme.accent
+    ctx.fill()
+    ctx.textBaseline = 'middle'
+    drawText(ctx, String(index + 1), PAD + 26, y + 31, F_STEP_NO, theme.accentInk, 1, 'center')
+    ctx.textBaseline = 'top'
+    drawText(ctx, steps[index][0], PAD + 78, y + 2, F_STEP, theme.ink)
+    drawText(ctx, steps[index][1], PAD + 78, y + 50, F_STEP_NOTE, theme.ink, 0.7)
+  }
+
+  /*
+   * The pasteable block is one `dsh plugin add name@version` per plugin, so a ten-plugin
+   * share would run straight off the page. Print it when it fits in two lines and point at
+   * the share page otherwise — the link for it is three steps up.
+   */
+  const command = typeof view.installCommand === 'string' ? view.installCommand : ''
+  const commandLines = command
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '')
+  if (commandLines.length > 0) {
+    const shown = commandLines.length <= 2 ? commandLines : []
+    fillRoundedRect(ctx, PAD, 1010, CARD.width - PAD * 2, 158, 26, 'rgba(255, 255, 255, 0.10)')
+    drawText(
+      ctx,
+      shown.length > 0 ? '或在终端粘这一行' : '共 ' + commandLines.length + ' 条安装命令',
+      PAD + 28,
+      1032,
+      F_SLOT_LABEL,
+      theme.ink,
+      0.66,
+    )
+    const lines = shown.length > 0
+      ? shown
+      : ['在分享页点「一键装回」，一次装齐']
+    let y = 1072
+    for (const line of lines) {
+      drawText(ctx, fitText(ctx, line, CARD.width - PAD * 2 - 56, 68), PAD + 28, y, F_CMD, theme.ink, 0.94)
+      y += F_CMD.lineHeight
+    }
+  }
+
+  drawCodeSlot(ctx, view, withQr, CARD.width - PAD, CARD.height - 40, theme.ink, theme.ink)
+}
+
+/** Paint with a temporary alpha multiplier, so a group of marks dims together. */
+function faded(ctx: CanvasRenderingContext2D, alpha: number, paint: () => void): void {
+  const before = ctx.globalAlpha
+  ctx.globalAlpha = before * alpha
+  paint()
+  ctx.globalAlpha = before
+}
+
+function drawDotGrid(ctx: CanvasRenderingContext2D, ink: string, fade: number): void {
+  ctx.save()
+  ctx.fillStyle = ink
+  const spacing = 27
+  for (let y = 0; y < fade; y += spacing) {
+    ctx.globalAlpha = 0.1 * (1 - y / fade)
+    for (let x = 0; x < CARD.width; x += spacing) {
+      ctx.beginPath()
+      ctx.arc(x + spacing / 2, y + spacing / 2, 2.4, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  ctx.restore()
+}
+
+function drawRing(ctx: CanvasRenderingContext2D, ink: string, cx: number, cy: number, radius: number): void {
+  ctx.save()
+  ctx.globalAlpha = 0.17
+  ctx.strokeStyle = ink
+  ctx.lineWidth = BORDER
+  ctx.beginPath()
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.restore()
+}
+
 function drawNote(
   ctx: CanvasRenderingContext2D,
   view: CardView,
@@ -553,7 +798,8 @@ function drawNote(
   const noteTop = COVER_H + 33
   drawNoteHead(ctx, item, noteTop)
 
-  const footHeight = withQr && view.code !== null ? 132 : 60
+  // The code block is taller than the old link line: a label sits above it.
+  const footHeight = withQr && view.code !== null && view.url.length > 0 ? 132 : 96
   const footTop = CARD.height - 36 - footHeight
   const reasonTop = noteTop + 42 + 18
   const reasonWidth = CARD.width - PAD * 2
@@ -667,14 +913,7 @@ function drawNoteFoot(
   drawDownload(ctx, x, centerY - 17, 32, '#8c6d55')
   drawText(ctx, countLabel(item.downloads), x + 41, centerY - 16, F_FOOT, '#7c6b5c')
 
-  if (withQr && view.code !== null) {
-    const tile = 132
-    const box: CardQrBox = { left: CARD.width - PAD - tile, top: footTop + footHeight - tile, tile, code: tile - 16, radius: 18 }
-    drawQr(ctx, view.url, box)
-    return
-  }
-
-  drawText(ctx, shortLinkOf(view), CARD.width - PAD, centerY - 16, F_LINK, '#8c4b26', 1, 'right')
+  drawCodeSlot(ctx, view, withQr, CARD.width - PAD, footTop + footHeight, '#8c4b26', '#9b5b32')
 }
 
 function monogramOf(item: CardItem): string {
@@ -819,6 +1058,43 @@ function drawMotif(
     circle(39, 111, 4, ink, false)
   }
 
+  ctx.restore()
+}
+
+/**
+ * The block every page ends with: a QR code when the reader asked for one, the printed share
+ * code otherwise.
+ *
+ * A pasted block has no code, so it prints its link instead — the block is never an empty
+ * promise, and a printed code is what survives a screenshot even when a camera cannot focus
+ * on the modules.
+ */
+function drawCodeSlot(
+  ctx: CanvasRenderingContext2D,
+  view: CardView,
+  withQr: boolean,
+  right: number,
+  bottom: number,
+  ink: string,
+  label: string,
+): void {
+  if (withQr && view.code !== null && view.url.length > 0) {
+    const tile = 132
+    const box: CardQrBox = { left: right - tile, top: bottom - tile, tile, code: tile - 16, radius: 18 }
+    drawQr(ctx, view.url, box)
+    return
+  }
+
+  const value = view.code !== null ? view.code : shortLinkOf(view)
+  const caption = view.code !== null ? '分享码' : '分享链接'
+  setFont(ctx, F_CODE)
+  const width = ctx.measureText(value).width
+  drawText(ctx, caption, right, bottom - 92, F_SLOT_LABEL, label, 0.82, 'right')
+  drawText(ctx, value, right, bottom - 50, F_CODE, ink, 1, 'right')
+  ctx.save()
+  ctx.globalAlpha = 0.5
+  ctx.fillStyle = label
+  ctx.fillRect(right - width, bottom - 10, width, BORDER)
   ctx.restore()
 }
 
