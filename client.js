@@ -9803,6 +9803,14 @@ window.__ModuleLoader__.load({
       }
       return { key: "accErrorGeneric" };
     }
+    async function legacyBundleList(rows) {
+      if (deps === null || !rows.some((row) => row.enabled === void 0)) return [];
+      try {
+        return await deps.controller.listBundles();
+      } catch {
+        return [];
+      }
+    }
     function buildLocalEntries(rows, bundles, favorites, base = [], now = () => (/* @__PURE__ */ new Date()).toISOString()) {
       const byName = /* @__PURE__ */ new Map();
       for (const bundle of bundles) byName.set(bundle.name, bundle);
@@ -10141,7 +10149,8 @@ window.__ModuleLoader__.load({
         ]);
         if (state.phase !== "signed-in") return null;
         const previous = base === null ? null : base.items;
-        const local = buildLocalEntries(inventory.items, [], deps.favorites, previous ?? []);
+        const bundles = await legacyBundleList(inventory.items);
+        const local = buildLocalEntries(inventory.items, bundles, deps.favorites, previous ?? []);
         const remote = manifest;
         const diff = diffManifests(previous, local, remote.items);
         setSync({
@@ -10214,7 +10223,8 @@ window.__ModuleLoader__.load({
       const applied2 = diff;
       try {
         const inventory = await readInventory();
-        const local = buildLocalEntries(inventory.items, [], favorites, state.sync.base ?? []);
+        const bundles = await legacyBundleList(inventory.items);
+        const local = buildLocalEntries(inventory.items, bundles, favorites, state.sync.base ?? []);
         const merged = mergeApplied(local, applied2.rows, void 0, state.sync.remote);
         const trimmed = trimForUpload(merged, SYNC_LIMITS);
         const deviceId = inventory.device.id ?? state.deviceId ?? "";
@@ -10380,7 +10390,8 @@ window.__ModuleLoader__.load({
       shareManifestInFlight = (async () => {
         try {
           const inventory = await readInventory();
-          const local = buildLocalEntries(inventory.items, [], current3.favorites, state.sync.base ?? []);
+          const bundles = await legacyBundleList(inventory.items);
+          const local = buildLocalEntries(inventory.items, bundles, current3.favorites, state.sync.base ?? []);
           writeShareManifestSnapshot(
             local.map((entry) => ({ name: entry.name, version: entry.version, enabled: entry.enabled }))
           );

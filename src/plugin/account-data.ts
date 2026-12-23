@@ -352,6 +352,20 @@ function shareErrorOf(error: unknown, options: { limit?: boolean } = {}): ShareE
 }
 
 /**
+ * The manager's bundle list is only needed when the Host is too old to include enabled
+ * in its inventory. Current Hosts answer that from the same listing as the timestamp,
+ * so the remote read disappears from the sync path entirely.
+ */
+async function legacyBundleList(rows: host.InventoryItem[]): Promise<BundleInfo[]> {
+  if (deps === null || !rows.some((row) => row.enabled === undefined)) return []
+  try {
+    return await deps.controller.listBundles()
+  } catch {
+    return []
+  }
+}
+
+/**
  * Turn this machine into the entries the merge compares.
  *
  * Favourites come from the panel's own store. The Host supplies the install spec, the
@@ -936,7 +950,8 @@ export async function check(options: { silent?: boolean } = {}): Promise<DiffRes
     ])
     if (state.phase !== 'signed-in') return null
     const previous = base === null ? null : base.items
-    const local = buildLocalEntries(inventory.items, [], deps.favorites, previous ?? [])
+    const bundles = await legacyBundleList(inventory.items)
+    const local = buildLocalEntries(inventory.items, bundles, deps.favorites, previous ?? [])
     const remote: Manifest = manifest
     const diff = diffManifests(previous, local, remote.items)
     setSync({
@@ -1038,7 +1053,8 @@ export async function apply(force = false): Promise<SyncRunResult | null> {
   const applied = diff
   try {
     const inventory = await host.readInventory()
-    const local = buildLocalEntries(inventory.items, [], favorites, state.sync.base ?? [])
+    const bundles = await legacyBundleList(inventory.items)
+    const local = buildLocalEntries(inventory.items, bundles, favorites, state.sync.base ?? [])
     const merged = mergeApplied(local, applied.rows, undefined, state.sync.remote)
     const trimmed = trimForUpload(merged, SYNC_LIMITS)
     const deviceId = inventory.device.id ?? state.deviceId ?? ''
@@ -1339,7 +1355,8 @@ export async function ensureShareManifest(): Promise<void> {
   shareManifestInFlight = (async () => {
     try {
       const inventory = await host.readInventory()
-      const local = buildLocalEntries(inventory.items, [], current.favorites, state.sync.base ?? [])
+      const bundles = await legacyBundleList(inventory.items)
+      const local = buildLocalEntries(inventory.items, bundles, current.favorites, state.sync.base ?? [])
       writeShareManifestSnapshot(
         local.map((entry) => ({ name: entry.name, version: entry.version, enabled: entry.enabled })),
       )
