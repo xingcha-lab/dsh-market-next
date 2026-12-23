@@ -532,7 +532,11 @@ export async function hostAiChecks(test) {
     assert.ok(llm.bodies[0].system.startsWith(AI_SYSTEM_PROMPT))
     assert.match(AI_BATCH_SYSTEM_PROMPT, /40 到 70 个汉字/u)
     assert.match(AI_BATCH_SYSTEM_PROMPT, /靠后的条目和第一条一样长/u)
-    assert.match(AI_BATCH_SYSTEM_PROMPT, /短于 30 个字会被判为不合格/u)
+    // Equal length across the deck is asked for twice: a per-card floor and a spread cap.
+    assert.match(AI_BATCH_SYSTEM_PROMPT, /写到 50 个字以上/u)
+    assert.match(AI_BATCH_SYSTEM_PROMPT, /最长和最短的 reason 相差不超过 10 个字/u)
+    assert.match(AI_BATCH_SYSTEM_PROMPT, /越靠后的条目一旦比前一条短，就是不合格/u)
+    assert.match(AI_BATCH_SYSTEM_PROMPT, /短于 40 个字、或者明显短于同批最长的一条/u)
     // The thinking floor is untouched, so a long deck cannot squeeze reasoning out.
     assert.equal(llm.bodies[0].maxTokens, 5000)
   })

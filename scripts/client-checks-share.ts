@@ -15,7 +15,13 @@ import { CloudClient, CloudError } from '../src/api/cloud'
 import { getLang, setLang, t } from '../src/i18n'
 import { HostCallError, generateHostAiCopyBatch, generateHostAiCopyStream } from '../src/api/local-account'
 import type { ShareCopyFacts } from '../src/plugin/share-copy'
-import { CURATED_HOOKS, DOMAIN_HOOKS as EDITOR_HOOKS, reasonIsThin, templateCopyOf } from '../src/plugin/share-copy'
+import {
+  CURATED_HOOKS,
+  DOMAIN_HOOKS as EDITOR_HOOKS,
+  reasonIsThin,
+  reasonIsThinInDeck,
+  templateCopyOf,
+} from '../src/plugin/share-copy'
 import {
   MAX_SHARE_ITEMS,
   MAX_SHARE_LINKS,
@@ -799,6 +805,25 @@ export async function shareChecks(test: Runner): Promise<void> {
     assert.equal(reasonIsThin('一'.repeat(30)), false)
     // Whitespace is folded, not counted, so a wrapped line is not long by accident.
     assert.equal(reasonIsThin('一'.repeat(20) + '\n\n' + '一'.repeat(20)), false)
+  })
+
+  await test('a deck reason is thin next to the longest card in its own answer', async () => {
+    // A ten-card answer thins out towards the end even when every reason clears the label
+    // floor: a card below 40, or shorter than three quarters of the longest card, is sent
+    // back to be written on its own.
+    assert.equal(reasonIsThinInDeck('一'.repeat(39), ['一'.repeat(60)]), true)
+    assert.equal(reasonIsThinInDeck('一'.repeat(40), ['一'.repeat(40)]), false)
+    // 44 is just under three quarters of 60; 45 is the first card that reads full length.
+    assert.equal(reasonIsThinInDeck('一'.repeat(44), ['一'.repeat(60)]), true)
+    assert.equal(reasonIsThinInDeck('一'.repeat(45), ['一'.repeat(60)]), false)
+    // The character that makes the difference can sit anywhere in the deck, not only first.
+    assert.equal(reasonIsThinInDeck('一'.repeat(45), ['一'.repeat(45), '一'.repeat(60), '一'.repeat(45)]), false)
+    assert.equal(reasonIsThinInDeck('一'.repeat(44), ['一'.repeat(44), '一'.repeat(44), '一'.repeat(60)]), true)
+    // Whitespace is folded to one character before comparing, as it is for the label floor:
+    // 30 + 1 + 13 = 44, while counting the raw newlines would have read 45 and passed.
+    assert.equal(reasonIsThinInDeck('一'.repeat(30) + '\n\n' + '一'.repeat(13), ['一'.repeat(60)]), true)
+    // A deck missing every other card has nothing to compare against; the floor still holds.
+    assert.equal(reasonIsThinInDeck('一'.repeat(40), []), false)
   })
   await test('a share is a deck: an inventory cover, one page per plugin, and an ending', async () => {
     assert.equal(MAX_SHARE_ITEMS, 10)

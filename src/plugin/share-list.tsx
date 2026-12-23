@@ -38,7 +38,7 @@ import {
   capCopyText,
   copyLengthOf,
   factsFromEntry,
-  reasonIsThin,
+  reasonIsThinInDeck,
   storedCopyOf,
   templateCopyOf,
   type ShareCopyDraft,
@@ -1333,6 +1333,9 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
       )
       if (cards === null) return { written: [], failed: [], missing: targets.slice() }
       const byName = new Map(cards.map((card) => [card.name, card]))
+      const deckReasons = targets
+        .map((name) => byName.get(name)?.reason)
+        .filter((reason): reason is string => reason !== undefined)
       const written: string[] = []
       const failed: [string, CopyFailure][] = []
       const missing: string[] = []
@@ -1348,7 +1351,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
          * asked on its own, the model writes the card at full length, so a thin one is
          * retried there rather than written to the deck.
          */
-        if (reasonIsThin(card.reason)) {
+        if (reasonIsThinInDeck(card.reason, deckReasons)) {
           missing.push(name)
           continue
         }

@@ -61,6 +61,29 @@ export function reasonIsThin(reason: string): boolean {
   return copyLengthOf(textOf(reason)) < SHARE_REASON_FLOOR
 }
 
+/** The shortest reason a deck may keep, whatever the longest card in it says. */
+export const SHARE_DECK_REASON_FLOOR = 40
+
+/**
+ * Whether a reason is thin next to the rest of its own deck.
+ *
+ * A model writing ten cards in one answer spends its care on the first ones and lets the
+ * tail shrink. The prompt asks for 50 to 70 characters, but only the finished text can be
+ * measured: a card below the deck floor, or shorter than three quarters of the longest
+ * card in the same answer, is asked again on its own, where it comes back at full length.
+ */
+export function reasonIsThinInDeck(reason: string, deck: readonly string[]): boolean {
+  if (reasonIsThin(reason)) return true
+  const own = copyLengthOf(textOf(reason))
+  if (own < SHARE_DECK_REASON_FLOOR) return true
+  let longest = own
+  for (const other of deck) {
+    const length = copyLengthOf(textOf(other))
+    if (length > longest) longest = length
+  }
+  return own * 4 < longest * 3
+}
+
 function clip(text: string, max: number): string {
   const chars = Array.from(text)
   if (chars.length <= max) return text

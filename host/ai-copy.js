@@ -17,7 +17,7 @@ export const AI_FILE_NAME = 'ai-copy.json'
  * restarted, so a fix that is in the repository can still be invisible in a running panel.
  * Bumping this with every pipeline change makes that difference readable from a request.
  */
-export const AI_COPY_REVISION = 3
+export const AI_COPY_REVISION = 4
 
 /** Character caps shared with the panel and the share snapshot. */
 export const AI_MAX_HOOK = 18
@@ -195,7 +195,9 @@ export const AI_BATCH_SYSTEM_PROMPT = [
   // and the last ones shrink to a phrase. Saying so, and telling the model what happens to
   // a stub, keeps every card at the same length.
   '每一条都要写满，靠后的条目和第一条一样长；不要越往后越短，也不要只用「很好用」「值得一试」这种一句话交差。',
-  'reason 短于 30 个字会被判为不合格并重写，所以宁可换一个更具体的事实，也不要为了省字写得含糊。',
+  '每条 reason 都写到 50 个字以上（最多 70 个字）：写完一条先数一下，不够就补一个资料里的具体功能或使用场景，再写下一段。',
+  '整份里最长和最短的 reason 相差不超过 10 个字；越靠后的条目一旦比前一条短，就是不合格，要补回同样的长度。',
+  'reason 短于 40 个字、或者明显短于同批最长的一条，会被判为不合格并重写，所以宁可换一个更具体的事实，也不要为了省字写得含糊。',
 ].join('\n')
 
 function contentText(content) {
