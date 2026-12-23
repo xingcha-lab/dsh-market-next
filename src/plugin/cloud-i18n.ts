@@ -247,6 +247,8 @@ export const ACC = {
   copyPickHint: 'shareCopyPickHint',
   copyPickedLimit: 'shareCopyPickedLimit',
   copyPickCap: 'shareCopyPickCap',
+  copyPickOver: 'shareCopyPickOver',
+  copyPickCapped: 'shareCopyPickCapped',
   copyUnpicked: 'shareCopyUnpicked',
   copyPick: 'shareCopyPick',
   copyReset: 'shareCopyReset',

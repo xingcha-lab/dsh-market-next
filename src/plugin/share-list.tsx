@@ -885,9 +885,10 @@ const FACTS_DELAY_MS = 350
 /**
  * Choosing what a link holds.
  *
- * Create starts with everything selected and sends no list at all when that stays true, so
- * the server freezes the whole manifest and knows the total (AC-20). Update starts from the
- * snapshot it is about to replace, and the revision bump is announced before the click.
+ * Create starts with the first MAX_SHARE_ITEMS enabled plugins selected, so a profile with
+ * more enabled plugins than a card holds does not open already over the cap. The explicit
+ * list is always sent. Update starts from the same capped default, with the share's frozen
+ * items added to the catalogue, and the revision bump is announced before the click.
  *
  * Picked plugins are cards: the name, version and state share one line that cannot squeeze
  * the name to zero width, and the hook and reason sit under it, so the copy always belongs
@@ -1044,7 +1045,11 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   catalogue.sort((left, right) => Number(right.enabled) - Number(left.enabled))
   // Disabled plugins are offered but never shared unless the user opts in per row.
   const enabledNames = catalogue.filter((entry) => entry.enabled).map((entry) => entry.name)
-  const initial = picked ?? enabledNames
+  // A card holds at most MAX_SHARE_ITEMS items: opening the dialog with more enabled plugins
+  // than the cap must not pre-select past the limit (the old share may still exceed it).
+  const initial = picked ?? enabledNames.slice(0, MAX_SHARE_ITEMS)
+  const enabledOverCap = enabledNames.length > MAX_SHARE_ITEMS
+  const overPickLimit = initial.length > MAX_SHARE_ITEMS
   const chosen = new Set(initial)
   const all = enabledNames.length > 0 && enabledNames.every((name) => chosen.has(name))
   const pickedEntries = catalogue.filter((entry) => chosen.has(entry.name))
@@ -1591,7 +1596,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
           <button
             type="button"
             className="dsm-acc-btn dsm-acc-btn--primary"
-            disabled={initial.length === 0 || tooLong || bannedCount > 0 || busy || aiBusyName !== null}
+            disabled={initial.length === 0 || overPickLimit || tooLong || bannedCount > 0 || busy || aiBusyName !== null}
             onClick={() => {
               void submit()
             }}
@@ -1634,6 +1639,16 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
       )}
       {labelBanned.length > 0 && (
         <p className="dsm-share-note is-error" role="alert">{t(ACC.copyBanned, { term: labelBanned.join('、') })}</p>
+      )}
+      {overPickLimit && (
+        <p className="dsm-share-note is-error" role="alert">
+          {t(ACC.copyPickOver, { cap: String(MAX_SHARE_ITEMS), over: String(initial.length - MAX_SHARE_ITEMS) })}
+        </p>
+      )}
+      {enabledOverCap && !overPickLimit && (
+        <p className="dsm-share-note" role="status">
+          {t(ACC.copyPickCapped, { enabled: String(enabledNames.length), cap: String(MAX_SHARE_ITEMS) })}
+        </p>
       )}
       {/* The banner lives behind this dialog, so a refused create used to look like a dead
           button. Say it here, next to the fields that just went in. */}
@@ -1808,7 +1823,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
               type="checkbox"
               checked={all}
               aria-label={t(ACC.selectAll)}
-              disabled={busy || aiBusyName !== null || catalogue.length === 0}
+              disabled={busy || aiBusyName !== null || catalogue.length === 0 || (atPickLimit && !all)}
               onChange={toggleAll}
             />
             <span className="dsm-share-pickcount">

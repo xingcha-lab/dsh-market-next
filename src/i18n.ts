@@ -915,6 +915,35 @@ const DICT: Record<string, Entry> = {
     en: '{action} is saved. Restart DSH to apply it ({reason}).',
   },
   noHotReload: { zh: '该变更没有热重载', en: 'no hot reload for this change' },
+  restartReasonNoHmr: { zh: '这个 profile 只在启动时应用更改。', en: 'This profile applies changes only at startup.' },
+  restartReasonPackageMoved: {
+    zh: '已安装的插件包解析到了另一个目录，或者更改替换了 DSH 安装自带的包。',
+    en: 'An installed plugin package resolved to a different directory, or the change replaced a package shipped with DSH.',
+  },
+  restartReasonHostModule: { zh: '更改涉及 DSH 自身已加载的模块。', en: 'The change touches a module DSH has already loaded.' },
+  restartReasonUnmanagedPlugin: {
+    zh: '更改涉及一个不受插件列表管理的插件。',
+    en: 'The change touches a plugin the plugin list does not manage.',
+  },
+  restartReasonModuleComparison: {
+    zh: 'DSH 无法将已加载的插件与磁盘上的文件进行比较。',
+    en: 'DSH cannot compare the loaded plugin with the files on disk.',
+  },
+  restartPendingBadge: { zh: '待重启', en: 'Restart pending' },
+  restartPendingOn: { zh: '重启 DSH 后启用', en: 'Starts after DSH restarts' },
+  restartPendingOff: { zh: '重启 DSH 后停用', en: 'Stops after DSH restarts' },
+  restartPendingOnHint: {
+    zh: '启用已保存，但插件仍在停用；重启 DSH 后才会真正启用。{reason}',
+    en: 'Enablement is saved, but the plugin is still stopped; it starts only after DSH restarts. {reason}',
+  },
+  restartPendingOffHint: {
+    zh: '停用已保存，但插件仍在运行；重启 DSH 后才会真正停用。{reason}',
+    en: 'Disablement is saved, but the plugin is still running; it stops only after DSH restarts. {reason}',
+  },
+  restartPendingBanner: {
+    zh: '有 {n} 项更改等待重启 DSH 后生效。',
+    en: '{n} change(s) wait for a DSH restart to take effect.',
+  },
 
   // footer
   /** The credit line comes from the feed; this only joins it to the licence. */
@@ -1327,6 +1356,8 @@ const DICT: Record<string, Entry> = {
   shareCopyPickHint: { zh: '勾选加入快照 · 留空用模板', en: 'Pick to include · blank uses the template' },
   shareCopyPickedLimit: { zh: '已选 {n} 个 · 上限 {cap}', en: '{n} picked · {cap} max' },
   shareCopyPickCap: { zh: '一份最多 {cap} 个 · 其余请另开一份', en: '{cap} per card · split the rest into another share' },
+  shareCopyPickOver: { zh: '一份最多 {cap} 个插件，请先取消勾选多余的 {over} 个。', en: 'A share holds at most {cap} plugins. Uncheck {over} to continue.' },
+  shareCopyPickCapped: { zh: '共 {enabled} 个启用插件，一份最多选 {cap} 个，可在下方调整。', en: '{enabled} enabled plugins; a share holds up to {cap}, adjust the picks below.' },
   shareCopyUnpicked: { zh: '未选 {n}', en: '{n} not selected' },
   shareCopyPick: { zh: '选择 {name}', en: 'Select {name}' },
   shareCopyReset: { zh: '恢复模板文案', en: 'Use template copy' },
