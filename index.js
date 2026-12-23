@@ -358,7 +358,7 @@ export function apply(ctx, config) {
    * a few seconds and concurrent callers share one read; a package installed in the
    * meantime is missing from the map and falls back to its copy on disk, which is honest.
    *
-   * @returns {Promise<Map<string, string>>} bundle name -> ISO timestamp.
+   * @returns {Promise<Map<string, { updatedAt: string | null, enabled: boolean }>>} bundle name -> its registration time and enabled state.
    */
   async function bundleTimes() {
     const fresh = Date.now() - bundleTimesAt < BUNDLE_TIMES_TTL_MS
@@ -371,9 +371,10 @@ export function apply(ctx, config) {
         const bundles = (await manager?.listBundles?.()) ?? []
         for (const bundle of Array.isArray(bundles) ? bundles : []) {
           if (bundle === null || typeof bundle !== 'object') continue
-          if (typeof bundle.name !== 'string' || typeof bundle.updatedAt !== 'string') continue
-          if (bundle.updatedAt === '') continue
-          times.set(bundle.name, bundle.updatedAt)
+          if (typeof bundle.name !== 'string') continue
+          const updatedAt =
+            typeof bundle.updatedAt === 'string' && bundle.updatedAt !== '' ? bundle.updatedAt : null
+          times.set(bundle.name, { updatedAt, enabled: bundle.enabled !== false })
         }
       } catch {
         /* An unreadable bundle list downgrades every row to "age unknown". */
@@ -433,7 +434,12 @@ export function apply(ctx, config) {
      * copy on disk, and a package that never materialized stays unknown.
      */
     const bundles = await bundlesPending
-    for (const row of rows) row.updatedAt = bundles.get(row.name) ?? null
+    for (const row of rows) {
+      const bundle = bundles.get(row.name)
+      row.updatedAt = bundle?.updatedAt ?? null
+      /* Absent from the bundle list (e.g. a plain dependency) leaves enabled unknown. */
+      row.enabled = bundle === undefined ? null : bundle.enabled
+    }
     rows.sort((a, b) => a.name.localeCompare(b.name))
     return rows
   }

@@ -173,6 +173,27 @@ export async function cloudChecks(test: Runner): Promise<void> {
     )
     assert.equal(toggled[0].updatedAt, '2026-12-21T00:00:00.000Z')
   })
+
+  await test('the Host inventory supplies enabled state without a bundle listing', async () => {
+    const entries = buildLocalEntries(
+      [row('switched-off', { enabled: false }), row('plain-dep', { enabled: null })],
+      [],
+      favourites() as any,
+      [],
+      () => '2026-12-21T00:00:00.000Z',
+    )
+    assert.equal(entries[0].enabled, false)
+    assert.equal(entries[1].enabled, true)
+    // A bundle list still answers when an older Host reports no enabled field.
+    const fallback = buildLocalEntries(
+      [row('legacy-off')],
+      [{ name: 'legacy-off', version: '1.0.0', enabled: false, updatedAt: '2026-10-05T00:00:00.000Z' } as any],
+      favourites() as any,
+      [],
+      () => '2026-12-21T00:00:00.000Z',
+    )
+    assert.equal(fallback[0].enabled, false)
+  })
   await test('a new computer adopts the whole cloud list', async () => {
     const diff = diffManifests(null, [], [entry('a', '1.0.0'), entry('b', '2.0.0')])
     assert.equal(diff.rows.length, 2)

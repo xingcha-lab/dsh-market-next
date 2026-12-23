@@ -312,7 +312,7 @@ export async function hostCloudChecks(test) {
         dependencies: () => [
           { name: 'dsh-market-next', version: '0.2.1', spec: 'dsh-market-next@0.2.1' },
           { name: 'DSH-Market-Next', version: '9.9.9', spec: 'ignored@9.9.9' },
-          { name: 'from-git', version: '1.0.0', spec: 'github:xingcha-lab/from-git' },
+          { name: 'from-git', version: '1.0.0', spec: 'github:xingcha-lab/from-git', enabled: false },
           { name: 'from-tarball', version: '', spec: 'https://example.com/x.tgz' },
           { name: 'local-one', version: '0.0.0', spec: '/Users/me/plugins/local-one' },
           { name: '   ' },
@@ -322,6 +322,8 @@ export async function hostCloudChecks(test) {
       })
       assert.deepEqual(data.items.map((row) => row.name), ['dsh-market-next', 'from-git', 'from-tarball', 'local-one'])
       assert.deepEqual(data.items.map((row) => row.origin), ['registry', 'git', 'remote-tarball', 'local'])
+      assert.equal(data.items[1].enabled, false)
+      assert.equal(data.items[0].enabled, null)
       assert.equal(typeof data.device.name, 'string')
       assert.ok(data.device.name.length > 0)
     } finally {

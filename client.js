@@ -9697,7 +9697,6 @@ window.__ModuleLoader__.load({
     }
 
     // src/plugin/account-data.ts
-    var BUNDLE_CACHE_TTL_MS = 3e4;
     var EMPTY_SYNC = {
       etag: "",
       remote: [],
@@ -9755,7 +9754,6 @@ window.__ModuleLoader__.load({
     var attached = false;
     var bootstrapped = false;
     var listeners4 = /* @__PURE__ */ new Set();
-    var bundleCache = null;
     var pollTimer = null;
     var SHARE_MANIFEST_STORAGE_KEY = "dsh-market.share-manifest.v1";
     var MAX_SHARE_MANIFEST_ROWS = 500;
@@ -9805,19 +9803,6 @@ window.__ModuleLoader__.load({
       }
       return { key: "accErrorGeneric" };
     }
-    async function loadBundles(force = false) {
-      if (deps === null) return [];
-      if (!force && bundleCache !== null && Date.now() - bundleCache.at < BUNDLE_CACHE_TTL_MS) {
-        return bundleCache.bundles;
-      }
-      try {
-        const bundles = await deps.controller.listBundles();
-        bundleCache = { at: Date.now(), bundles };
-        return bundles;
-      } catch {
-        return bundleCache?.bundles ?? [];
-      }
-    }
     function buildLocalEntries(rows, bundles, favorites, base = [], now = () => (/* @__PURE__ */ new Date()).toISOString()) {
       const byName = /* @__PURE__ */ new Map();
       for (const bundle of bundles) byName.set(bundle.name, bundle);
@@ -9828,11 +9813,12 @@ window.__ModuleLoader__.load({
       for (const row of rows) {
         const bundle = byName.get(row.name);
         const known = baseline.get(row.name);
+        const enabled = typeof row.enabled === "boolean" ? row.enabled : bundle?.enabled;
         const entry = {
           name: row.name,
           version: row.version !== "" ? row.version : bundle?.version ?? "",
           spec: row.spec,
-          enabled: bundle?.enabled !== false,
+          enabled: enabled !== false,
           favorite: favorites.has(row.name),
           origin: row.origin,
           updatedAt: localStamp(row, bundle, clock),
@@ -10120,7 +10106,6 @@ window.__ModuleLoader__.load({
       } catch {
       }
       cloud.setToken(null, null);
-      bundleCache = null;
       set({
         phase: "signed-out",
         user: null,
@@ -10149,15 +10134,14 @@ window.__ModuleLoader__.load({
       if (state.phase !== "signed-in" || deps === null) return null;
       if (options.silent !== true) setSync({ error: null });
       try {
-        const [inventory, bundles, manifest, base] = await Promise.all([
+        const [inventory, manifest, base] = await Promise.all([
           readInventory(),
-          loadBundles(true),
           cloud.getManifest(),
           readHostBase()
         ]);
         if (state.phase !== "signed-in") return null;
         const previous = base === null ? null : base.items;
-        const local = buildLocalEntries(inventory.items, bundles, deps.favorites, previous ?? []);
+        const local = buildLocalEntries(inventory.items, [], deps.favorites, previous ?? []);
         const remote = manifest;
         const diff = diffManifests(previous, local, remote.items);
         setSync({
@@ -10226,22 +10210,24 @@ window.__ModuleLoader__.load({
           },
           onProgress: (progress) => setSync({ progress })
         });
-        bundleCache = null;
       }
       const applied2 = diff;
       try {
-        const [inventory, bundles] = await Promise.all([readInventory(), loadBundles(true)]);
-        const local = buildLocalEntries(inventory.items, bundles, favorites, state.sync.base ?? []);
+        const inventory = await readInventory();
+        const local = buildLocalEntries(inventory.items, [], favorites, state.sync.base ?? []);
         const merged = mergeApplied(local, applied2.rows, void 0, state.sync.remote);
         const trimmed = trimForUpload(merged, SYNC_LIMITS);
         const deviceId = inventory.device.id ?? state.deviceId ?? "";
         const put = await cloud.putManifest(trimmed.items, deviceId, state.sync.etag === "" ? '"m0"' : state.sync.etag);
         const syncedAt = (/* @__PURE__ */ new Date()).toISOString();
         await writeHostBase({ etag: put.etag, syncedAt, items: trimmed.items });
+        const nextBase = trimmed.items;
         setSync({
           etag: put.etag,
-          base: trimmed.items,
+          base: nextBase,
+          remote: nextBase,
           local,
+          diff: diffManifests(nextBase, local, nextBase),
           lastSyncedAt: syncedAt,
           result,
           running: false,
@@ -10252,7 +10238,6 @@ window.__ModuleLoader__.load({
           uploadError: null,
           error: null
         });
-        await check({ silent: true });
         return result;
       } catch (error) {
         const conflict = error instanceof CloudError && error.code === "conflict";
@@ -10394,8 +10379,8 @@ window.__ModuleLoader__.load({
       if (shareManifestInFlight !== null) return shareManifestInFlight;
       shareManifestInFlight = (async () => {
         try {
-          const [inventory, bundles] = await Promise.all([readInventory(), loadBundles()]);
-          const local = buildLocalEntries(inventory.items, bundles, current3.favorites, state.sync.base ?? []);
+          const inventory = await readInventory();
+          const local = buildLocalEntries(inventory.items, [], current3.favorites, state.sync.base ?? []);
           writeShareManifestSnapshot(
             local.map((entry) => ({ name: entry.name, version: entry.version, enabled: entry.enabled }))
           );
@@ -10587,7 +10572,6 @@ window.__ModuleLoader__.load({
       } catch {
       }
       cloud.setToken(null, null);
-      bundleCache = null;
       set({
         phase: "signed-out",
         user: null,
@@ -16405,7 +16389,7 @@ window.__ModuleLoader__.load({
 
     // src/plugin/panel.tsx
     var import_jsx_runtime22 = require("react/jsx-runtime");
-    var BUNDLE_CACHE_TTL_MS2 = 3e4;
+    var BUNDLE_CACHE_TTL_MS = 3e4;
     var AUTO_CHECK_INTERVAL_MS = 60 * 60 * 1e3;
     function nextRequestId() {
       const uuid = globalThis.crypto?.randomUUID?.();
@@ -16461,7 +16445,7 @@ window.__ModuleLoader__.load({
       }
       return { state: "ok", message: t("probePassed") };
     }
-    var bundleCache2 = {
+    var bundleCache = {
       value: null,
       at: 0,
       /**
@@ -16469,7 +16453,7 @@ window.__ModuleLoader__.load({
        */
       get() {
         if (this.value === null) return null;
-        if (Date.now() - this.at > BUNDLE_CACHE_TTL_MS2) return null;
+        if (Date.now() - this.at > BUNDLE_CACHE_TTL_MS) return null;
         return this.value;
       },
       /**
@@ -16657,8 +16641,8 @@ window.__ModuleLoader__.load({
           return next;
         });
       }, []);
-      const loadBundles2 = (0, import_react29.useCallback)(async (options = {}) => {
-        const cached = bundleCache2.get();
+      const loadBundles = (0, import_react29.useCallback)(async (options = {}) => {
+        const cached = bundleCache.get();
         if (options.force !== true && cached !== null) {
           setBundles(cached);
           setBundlesError(null);
@@ -16674,7 +16658,7 @@ window.__ModuleLoader__.load({
         setBundlesLoading(true);
         try {
           const [list] = await Promise.all([controller.listBundles(), refreshPlugins()]);
-          bundleCache2.set(list);
+          bundleCache.set(list);
           setBundles(list);
           setBundlesError(null);
         } catch (error) {
@@ -16684,22 +16668,22 @@ window.__ModuleLoader__.load({
         }
       }, [controller, refreshPlugins]);
       (0, import_react29.useEffect)(() => {
-        loadBundlesRef.current = loadBundles2;
-      }, [loadBundles2]);
+        loadBundlesRef.current = loadBundles;
+      }, [loadBundles]);
       (0, import_react29.useEffect)(() => {
-        if (bundleCache2.get() !== null) {
-          void loadBundles2();
+        if (bundleCache.get() !== null) {
+          void loadBundles();
           return void 0;
         }
-        const timer = window.setTimeout(() => void loadBundles2(), 400);
+        const timer = window.setTimeout(() => void loadBundles(), 400);
         return () => window.clearTimeout(timer);
-      }, [loadBundles2]);
+      }, [loadBundles]);
       (0, import_react29.useEffect)(() => {
         if (query.view === "installed") {
-          void loadBundles2({ force: true });
+          void loadBundles({ force: true });
           void loadPlainDependencies();
         }
-      }, [query.view, loadBundles2, loadPlainDependencies]);
+      }, [query.view, loadBundles, loadPlainDependencies]);
       (0, import_react29.useEffect)(() => {
         void loadPlainDependencies();
       }, [loadPlainDependencies]);
@@ -16917,7 +16901,7 @@ window.__ModuleLoader__.load({
               error: failed ? result.error?.diagnostic ?? result.error?.code ?? null : null,
               cancelling: false
             });
-            await loadBundles2({ force: true });
+            await loadBundles({ force: true });
             void loadPlainDependencies();
             if (failed) {
               reportInstall({
@@ -16960,7 +16944,7 @@ window.__ModuleLoader__.load({
             setWorking(null);
           }
         },
-        [controller, installAccel, loadBundles2, patchRun, report2, settings]
+        [controller, installAccel, loadBundles, patchRun, report2, settings]
       );
       const runUpdate = (0, import_react29.useCallback)(
         async (name, version) => {
@@ -16986,14 +16970,14 @@ window.__ModuleLoader__.load({
               });
             }
             if (outcome.result.application !== "failed") updates.dismiss(name);
-            await loadBundles2({ force: true });
+            await loadBundles({ force: true });
           } catch (error) {
             setToast({ text: t("changeFailed", { msg: reasonOf2(error) }), tone: "danger" });
           } finally {
             setWorking(null);
           }
         },
-        [controller, loadBundles2, report2, updates]
+        [controller, loadBundles, report2, updates]
       );
       const runRemove = (0, import_react29.useCallback)(
         async (name) => {
@@ -17001,14 +16985,14 @@ window.__ModuleLoader__.load({
           try {
             report2(await controller.remove(name), `Uninstall ${name}`);
             void loadPlainDependencies();
-            await loadBundles2({ force: true });
+            await loadBundles({ force: true });
           } catch (error) {
             setToast({ text: t("uninstallFailed", { msg: reasonOf2(error) }), tone: "danger" });
           } finally {
             setWorking(null);
           }
         },
-        [controller, loadBundles2, report2]
+        [controller, loadBundles, report2]
       );
       const runToggle = (0, import_react29.useCallback)(
         async (bundle, enabled) => {
@@ -17028,10 +17012,10 @@ window.__ModuleLoader__.load({
             setToast({ text: t("changeFailed", { msg: reasonOf2(error) }), tone: "danger" });
           } finally {
             setWorking(null);
-            await loadBundles2({ force: true });
+            await loadBundles({ force: true });
           }
         },
-        [controller, loadBundles2, report2]
+        [controller, loadBundles, report2]
       );
       const runTogglePlugin = (0, import_react29.useCallback)(
         async (entryId, label, enabled) => {
@@ -17415,7 +17399,7 @@ window.__ModuleLoader__.load({
                         type: "button",
                         className: "dsm-iconbtn",
                         onClick: () => {
-                          void loadBundles2({ force: true });
+                          void loadBundles({ force: true });
                           void loadPlainDependencies();
                         },
                         title: t("refreshList"),
@@ -17443,7 +17427,7 @@ window.__ModuleLoader__.load({
                         else setToast({ text: t("notInIndex", { name: bundle.name }), tone: "warn" });
                       },
                       onReload: () => {
-                        void loadBundles2({ force: true });
+                        void loadBundles({ force: true });
                         void loadPlainDependencies();
                       },
                       onBrowse: () => navigate("discover"),
@@ -17886,7 +17870,7 @@ window.__ModuleLoader__.load({
                 controller,
                 dshVersion: runtimeVersion,
                 onInstalled: () => {
-                  void loadBundles2({ force: true });
+                  void loadBundles({ force: true });
                 }
               }
             )

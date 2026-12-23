@@ -46,9 +46,6 @@ import {
 } from './sync-diff.js'
 import { runSync, type SyncProgress, type SyncRunResult } from './sync-runner.js'
 
-/** How long a bundle listing is reused; an install changes it, so it cannot be long. */
-export const BUNDLE_CACHE_TTL_MS = 30_000
-
 /** The login steps the page renders. */
 export type LoginStep = 'idle' | 'github' | 'email' | 'waiting'
 
@@ -227,7 +224,6 @@ let deps: AccountDeps | null = null
 let attached = false
 let bootstrapped = false
 const listeners = new Set<() => void>()
-let bundleCache: { at: number; bundles: BundleInfo[] } | null = null
 let pollTimer: ReturnType<typeof setTimeout> | null = null
 /**
  * The manifest the share chooser last saw, kept in this browser.
@@ -356,32 +352,13 @@ function shareErrorOf(error: unknown, options: { limit?: boolean } = {}): ShareE
 }
 
 /**
- * Read the bundle list, reusing one answer for {@link BUNDLE_CACHE_TTL_MS}.
- *
- * @param force - ignore the cache.
- * @returns the bundles, or an empty list when the manager is unavailable.
- */
-export async function loadBundles(force = false): Promise<BundleInfo[]> {
-  if (deps === null) return []
-  if (!force && bundleCache !== null && Date.now() - bundleCache.at < BUNDLE_CACHE_TTL_MS) {
-    return bundleCache.bundles
-  }
-  try {
-    const bundles = await deps.controller.listBundles()
-    bundleCache = { at: Date.now(), bundles }
-    return bundles
-  } catch {
-    return bundleCache?.bundles ?? []
-  }
-}
-
-/**
  * Turn this machine into the entries the merge compares.
  *
- * Enabled state and favourites come from the panel's own sources; the Host supplies the
- * install spec, the version and the origin. A package the manager does not know is still
- * included, with `enabled` defaulting to true: it is installed, which is the fact the
- * merge cares about.
+ * Favourites come from the panel's own store. The Host supplies the install spec, the
+ * version, the origin and the enabled state it read from the same bundle listing as the
+ * timestamp; the bundle list argument remains as a fallback for callers that already
+ * hold one. A package the manager does not know is still included, with `enabled`
+ * defaulting to true: it is installed, which is the fact the merge cares about.
  *
  * @param rows - the Host's inventory.
  * @param bundles - the manager's bundle list.
@@ -406,11 +383,12 @@ export function buildLocalEntries(
   for (const row of rows) {
     const bundle = byName.get(row.name)
     const known = baseline.get(row.name)
+    const enabled = typeof row.enabled === 'boolean' ? row.enabled : bundle?.enabled
     const entry: SyncEntry = {
       name: row.name,
       version: row.version !== '' ? row.version : (bundle?.version ?? ''),
       spec: row.spec,
-      enabled: bundle?.enabled !== false,
+      enabled: enabled !== false,
       favorite: favorites.has(row.name),
       origin: row.origin,
       updatedAt: localStamp(row, bundle, clock),
@@ -871,7 +849,6 @@ export async function switchCloudBase(raw: string): Promise<{ ok: true } | { ok:
   }
   stopPolling()
   cloud.setToken(null, null)
-  bundleCache = null
   set({
     phase: 'loading',
     user: null,
@@ -916,7 +893,6 @@ export async function signOut(): Promise<void> {
     /* the local file may already be gone */
   }
   cloud.setToken(null, null)
-  bundleCache = null
   set({
     phase: 'signed-out',
     user: null,
@@ -953,15 +929,14 @@ export async function check(options: { silent?: boolean } = {}): Promise<DiffRes
   if (state.phase !== 'signed-in' || deps === null) return null
   if (options.silent !== true) setSync({ error: null })
   try {
-    const [inventory, bundles, manifest, base] = await Promise.all([
+    const [inventory, manifest, base] = await Promise.all([
       host.readInventory(),
-      loadBundles(true),
       cloud.getManifest(),
       host.readHostBase(),
     ])
     if (state.phase !== 'signed-in') return null
     const previous = base === null ? null : base.items
-    const local = buildLocalEntries(inventory.items, bundles, deps.favorites, previous ?? [])
+    const local = buildLocalEntries(inventory.items, [], deps.favorites, previous ?? [])
     const remote: Manifest = manifest
     const diff = diffManifests(previous, local, remote.items)
     setSync({
@@ -1059,22 +1034,30 @@ export async function apply(force = false): Promise<SyncRunResult | null> {
       },
       onProgress: (progress) => setSync({ progress }),
     })
-    bundleCache = null
   }
   const applied = diff
   try {
-    const [inventory, bundles] = await Promise.all([host.readInventory(), loadBundles(true)])
-    const local = buildLocalEntries(inventory.items, bundles, favorites, state.sync.base ?? [])
+    const inventory = await host.readInventory()
+    const local = buildLocalEntries(inventory.items, [], favorites, state.sync.base ?? [])
     const merged = mergeApplied(local, applied.rows, undefined, state.sync.remote)
     const trimmed = trimForUpload(merged, SYNC_LIMITS)
     const deviceId = inventory.device.id ?? state.deviceId ?? ''
     const put = await cloud.putManifest(trimmed.items, deviceId, state.sync.etag === '' ? '"m0"' : state.sync.etag)
     const syncedAt = new Date().toISOString()
     await host.writeHostBase({ etag: put.etag, syncedAt, items: trimmed.items })
+    /*
+     * The upload just told us the new cloud list, so there is nothing left to read back:
+     * the next state is the trimmed list compared against this machine's fresh entries.
+     * Re-running check() here used to pay for another inventory and bundle listing even
+     * though both sides were already in hand.
+     */
+    const nextBase = trimmed.items
     setSync({
       etag: put.etag,
-      base: trimmed.items,
+      base: nextBase,
+      remote: nextBase,
       local,
+      diff: diffManifests(nextBase, local, nextBase),
       lastSyncedAt: syncedAt,
       result,
       running: false,
@@ -1085,7 +1068,6 @@ export async function apply(force = false): Promise<SyncRunResult | null> {
       uploadError: null,
       error: null,
     })
-    await check({ silent: true })
     return result
   } catch (error) {
     const conflict = error instanceof CloudError && error.code === 'conflict'
@@ -1356,8 +1338,8 @@ export async function ensureShareManifest(): Promise<void> {
   if (shareManifestInFlight !== null) return shareManifestInFlight
   shareManifestInFlight = (async () => {
     try {
-      const [inventory, bundles] = await Promise.all([host.readInventory(), loadBundles()])
-      const local = buildLocalEntries(inventory.items, bundles, current.favorites, state.sync.base ?? [])
+      const inventory = await host.readInventory()
+      const local = buildLocalEntries(inventory.items, [], current.favorites, state.sync.base ?? [])
       writeShareManifestSnapshot(
         local.map((entry) => ({ name: entry.name, version: entry.version, enabled: entry.enabled })),
       )
@@ -1666,7 +1648,6 @@ export async function deleteAccount(): Promise<void> {
     /* already gone is the outcome we wanted */
   }
   cloud.setToken(null, null)
-  bundleCache = null
   set({
     phase: 'signed-out',
     user: null,
@@ -1744,6 +1725,5 @@ export function resetAccountStore(): void {
   deps = null
   attached = false
   bootstrapped = false
-  bundleCache = null
   for (const listener of listeners) listener()
 }

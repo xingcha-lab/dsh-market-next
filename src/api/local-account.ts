@@ -32,6 +32,11 @@ export interface InventoryItem {
   spec: string
   origin: 'registry' | 'git' | 'remote-tarball' | 'local'
   /**
+   * Whether the plugin manager lists this package as enabled, or null when it is not a
+   * bundle the manager knows (a plain dependency) or the listing could not be read.
+   */
+  enabled?: boolean | null
+  /**
    * When this machine last changed the plugin; null when nothing on disk could say.
    *
    * The merge compares it against the other device's stamp to tell 'you changed it here'

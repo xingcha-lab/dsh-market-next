@@ -507,8 +507,10 @@ function packageDirOf(row, disk) {
  * This machine's installable inventory.
  *
  * Whitelist only: name, version, spec, origin and the time the copy on disk last changed.
- * Enabled state and favourites are the panel's business (they come from the bundle list
- * and its own store), so the Host does not pretend to know them.
+ * Enabled state comes from the same bundle listing that already supplies the timestamp, so
+ * the panel can build its sync rows without a second trip through the plugin manager;
+ * favourites stay the panel's own store. Null enabled means "not a bundle / unknown" and
+ * the panel falls back to enabled, as it always did for plain dependencies.
  *
  * @param {{dir?: string, dependencies?: () => Promise<any[]>|any[], disk?: {packageDir?: (name: string) => string|null}}} options - injectables.
  * @returns {Promise<{items: {name: string, version: string, spec: string, origin: string, updatedAt: string|null}[], device: {id: string|null, name: string}}>} the inventory.
@@ -534,6 +536,7 @@ export async function inventory(options = {}) {
       version: typeof row.version === 'string' ? row.version.trim() : '',
       spec,
       origin: originOfSpec(spec),
+      enabled: typeof row.enabled === 'boolean' ? row.enabled : null,
       /* A reader that knows the real time (a bundle list carries one) outranks the disk. */
       updatedAt: recorded !== '' ? recorded : modifiedAt(packageDirOf(row, options.disk)),
     })

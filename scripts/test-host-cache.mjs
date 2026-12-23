@@ -68,7 +68,7 @@ const ctx = {
         async listBundles() {
           listingCalls += 1
           await new Promise((resolve) => setTimeout(resolve, LISTING_MS))
-          return [{ name: 'dsh-market-next', updatedAt: '2026-01-02T03:04:05.000Z' }]
+          return [{ name: 'dsh-market-next', updatedAt: '2026-01-02T03:04:05.000Z', enabled: false }]
         },
       }
     }
@@ -124,6 +124,8 @@ await test('the inventory still answers with the rows the manager and the manife
   assert.deepEqual(rows.map((row) => row.name), ['dsh-market-next', 'plain-dep'])
   assert.equal(rows[0].updatedAt, '2026-01-02T03:04:05.000Z')
   assert.equal(typeof rows[1].updatedAt, 'string')
+  assert.equal(rows[0].enabled, false)
+  assert.equal(rows[1].enabled, null)
 })
 
 await test('one listing serves every inventory read inside the window', async () => {
