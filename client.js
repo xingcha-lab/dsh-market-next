@@ -1445,21 +1445,21 @@ window.__ModuleLoader__.load({
         FALLBACK_MANIFESTO = "这不是一堆插件，\n是一套能直接开工的 DSH\n工作台。";
         DOMAIN_LABELS = {
           knowledge: "记忆与知识",
+          files: "文件与资料",
+          ai: "AI 助手",
+          dev: "编程开发",
+          connect: "消息与提醒",
+          appearance: "皮肤与主题",
           office: "办公与文档",
-          files: "文件与数据",
-          web: "联网与搜索",
-          ai: "模型与智能体",
-          dev: "开发工作流",
-          connect: "连接与集成",
-          appearance: "外观与皮肤",
-          desktop: "客户端与桌面端",
-          creator: "创作与媒体",
-          runtime: "运行与终端",
-          security: "安全与审计",
-          interface: "界面功能增强",
-          finance: "金融与交易",
+          runtime: "终端与脚本",
+          creator: "内容创作",
+          web: "上网与搜索",
+          interface: "界面增强",
+          security: "安全与隐私",
+          finance: "理财与行情",
+          life: "娱乐与生活",
+          desktop: "客户端与 App",
           client: "工作台",
-          life: "娱乐与生活"
         };
         DOMAIN_MOTIFS = {
           knowledge: "orbit",
@@ -2802,8 +2802,8 @@ window.__ModuleLoader__.load({
       navDiscover: { zh: "发现", en: "Discover" },
       navWorkbench: { zh: "工作台", en: "Workbench" },
       navWorkbenchHint: {
-        zh: "客户端与桌面端：把 DSH 装进你每天用的工作界面。",
-        en: "Desktop clients: DSH inside the work surface you use every day."
+        zh: "工作台：把 DSH 装进你每天用的工作界面。",
+        en: "Workbench: DSH inside the work surface you use every day."
       },
       navRank: { zh: "榜单", en: "Leaderboards" },
       navInstalled: { zh: "已安装", en: "Installed" },
@@ -3424,21 +3424,21 @@ window.__ModuleLoader__.load({
     }
     var DOMAIN_NAMES = {
       knowledge: { zh: "记忆与知识", en: "Memory & knowledge" },
+      files: { zh: "文件与资料", en: "Files & docs" },
+      ai: { zh: "AI 助手", en: "AI assistants" },
+      dev: { zh: "编程开发", en: "Programming & dev" },
+      connect: { zh: "消息与提醒", en: "Messages & alerts" },
+      appearance: { zh: "皮肤与主题", en: "Skins & themes" },
       office: { zh: "办公与文档", en: "Office & docs" },
-      files: { zh: "文件与数据", en: "Files & data" },
-      web: { zh: "联网与搜索", en: "Web & search" },
-      ai: { zh: "模型与智能体", en: "Models & agents" },
-      dev: { zh: "开发工作流", en: "Dev workflow" },
-      connect: { zh: "连接与集成", en: "Connect & integrate" },
-      appearance: { zh: "外观与皮肤", en: "Look & feel" },
-      desktop: { zh: "客户端与桌面端", en: "Desktop & clients" },
-      creator: { zh: "创作与媒体", en: "Creation & media" },
-      runtime: { zh: "运行与终端", en: "Runtime & terminal" },
-      security: { zh: "安全与审计", en: "Security & audit" },
-      interface: { zh: "界面功能增强", en: "Interface add-ons" },
-      finance: { zh: "金融与交易", en: "Finance & trading" },
-      client: { zh: "工作台", en: "Workbench" },
-      life: { zh: "娱乐与生活", en: "Fun & life" }
+      runtime: { zh: "终端与脚本", en: "Terminal & scripts" },
+      creator: { zh: "内容创作", en: "Content creation" },
+      web: { zh: "上网与搜索", en: "Web & search" },
+      interface: { zh: "界面增强", en: "UI add-ons" },
+      security: { zh: "安全与隐私", en: "Security & privacy" },
+      finance: { zh: "理财与行情", en: "Money & markets" },
+      life: { zh: "娱乐与生活", en: "Fun & life" },
+      desktop: { zh: "客户端与 App", en: "Desktop & apps" },
+      client: { zh: "工作台", en: "Workbench" }
     };
     function compact(value) {
       if (current === "zh") {
@@ -4593,22 +4593,22 @@ window.__ModuleLoader__.load({
       "vision"
     ];
     var DOMAINS = [
-      "knowledge",
-      "office",
       "files",
-      "web",
+      "knowledge",
       "ai",
       "dev",
       "connect",
       "appearance",
-      "desktop",
-      "creator",
+      "office",
       "runtime",
-      "security",
+      "creator",
+      "web",
       "interface",
+      "security",
       "finance",
-      "client",
-      "life"
+      "life",
+      "desktop",
+      "client"
     ];
     var WORKBENCH_DOMAIN = "client";
     var DOMAIN_PINNED = [WORKBENCH_DOMAIN];

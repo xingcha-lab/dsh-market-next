@@ -331,8 +331,8 @@ export const TOPICS = [
  * order is the feed's own priority (most populated first).
  */
 export const DOMAINS = [
-  'knowledge', 'office', 'files', 'web', 'ai', 'dev', 'connect', 'appearance',
-  'desktop', 'creator', 'runtime', 'security', 'interface', 'finance', 'client', 'life',
+  'files', 'knowledge', 'ai', 'dev', 'connect', 'appearance', 'office', 'runtime',
+  'creator', 'web', 'interface', 'security', 'finance', 'life', 'desktop', 'client',
 ] as const
 
 /**

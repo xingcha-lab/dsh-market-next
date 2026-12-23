@@ -2648,7 +2648,7 @@ test('工作台 is a destination in both languages', () => {
   assert.equal(t('navWorkbench'), '工作台')
   setLang('en')
   assert.equal(t('navWorkbench'), 'Workbench')
-  assert.match(t('navWorkbenchHint'), /Desktop/i)
+  assert.match(t('navWorkbenchHint'), /Workbench/i)
   setLang(previous)
 })
 

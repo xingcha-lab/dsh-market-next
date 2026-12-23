@@ -113,22 +113,22 @@ export const FALLBACK_MANIFESTO = '这不是一堆插件，\n是一套能直接�
 
 /** Chinese labels for the catalog's domain ids; kept here so the card has no i18n dependency. */
 const DOMAIN_LABELS: Record<string, string> = {
+  files: '文件与资料',
   knowledge: '记忆与知识',
+  ai: 'AI 助手',
+  dev: '编程开发',
+  connect: '消息与提醒',
+  appearance: '皮肤与主题',
   office: '办公与文档',
-  files: '文件与数据',
-  web: '联网与搜索',
-  ai: '模型与智能体',
-  dev: '开发工作流',
-  connect: '连接与集成',
-  appearance: '外观与皮肤',
-  desktop: '客户端与桌面端',
-  creator: '创作与媒体',
-  runtime: '运行与终端',
-  security: '安全与审计',
-  interface: '界面功能增强',
-  finance: '金融与交易',
-  client: '工作台',
+  runtime: '终端与脚本',
+  creator: '内容创作',
+  web: '上网与搜索',
+  interface: '界面增强',
+  security: '安全与隐私',
+  finance: '理财与行情',
   life: '娱乐与生活',
+  desktop: '客户端与 App',
+  client: '工作台',
 }
 
 /** The cover motif each domain falls back to; the page uses the same mapping. */

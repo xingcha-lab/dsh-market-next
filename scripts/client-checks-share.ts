@@ -424,7 +424,7 @@ export async function shareChecks(test: Runner): Promise<void> {
     const auto = cardViewOf(base)
     assert.equal(auto.manifestoAuto, true)
     assert.equal(auto.manifesto, '这不是一堆插件，\n是一套能直接开工的 DSH\n工作台。')
-    assert.deepEqual(auto.abilities, ['记忆与知识', '开发工作流', '创作与媒体', '安全与审计', '模型与智能体', '连接与集成', '工作台'])
+    assert.deepEqual(auto.abilities, ['记忆与知识', '编程开发', '内容创作', '安全与隐私', 'AI 助手', '消息与提醒', '工作台'])
     const hand = cardViewOf({ ...base, items: items.slice(0, 1), manifesto: '  这不是一堆插件\r\n是一套工作台  ' })
     assert.equal(hand.manifestoAuto, false)
     assert.equal(hand.manifesto, '这不是一堆插件\n是一套工作台')
@@ -435,7 +435,7 @@ export async function shareChecks(test: Runner): Promise<void> {
     })
     assert.equal(nine.abilities.length, 9)
     assert.equal(nine.abilities[7], '办公与文档')
-    assert.equal(nine.abilities[8], '文件与数据')
+    assert.equal(nine.abilities[8], '文件与资料')
     assert.deepEqual(cardViewOf({ ...base, items: [{ name: 'a', version: '1.0.0' }] }).abilities, ['一键装回', '版本冻结', '换机可用'])
   })
 
