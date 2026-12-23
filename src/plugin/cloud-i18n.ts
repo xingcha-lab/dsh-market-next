@@ -29,6 +29,7 @@ export const ACC = {
   waitingPolling: 'accWaitingPolling',
   waitingCancel: 'accWaitingCancel',
   loginFailed: 'accLoginFailed',
+  loginRateLimited: 'accLoginRateLimited',
   retry: 'accRetry',
   identityTitle: 'accIdentityTitle',
   identityHandle: 'accIdentityHandle',

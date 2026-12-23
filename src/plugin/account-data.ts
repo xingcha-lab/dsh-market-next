@@ -750,6 +750,20 @@ async function loginDeviceName(): Promise<string> {
 }
 
 /**
+ * Login failures the panel can explain itself: a rate-limited start carries how long to wait.
+ *
+ * @param error - the thrown value.
+ * @returns the message the login card renders.
+ */
+function loginErrorOf(error: unknown): string {
+  if (error instanceof CloudError && error.code === 'rate_limited') {
+    const seconds = error.retryAfter === null ? 60 : error.retryAfter
+    return 'rate-limited:' + String(Math.max(1, Math.ceil(seconds / 60)))
+  }
+  return describe(error)
+}
+
+/**
  * Start a GitHub login.
  *
  * @returns nothing.
@@ -771,7 +785,7 @@ export async function startGithubLogin(): Promise<void> {
     window.open(start.authorizeUrl, '_blank', 'noopener,noreferrer')
     void poll(start.attemptId, start.attemptSecret, start.expiresAt)
   } catch (error) {
-    setLogin({ step: 'idle', provider: null, error: describe(error) })
+    setLogin({ step: 'idle', provider: null, error: loginErrorOf(error) })
   }
 }
 
@@ -807,7 +821,7 @@ export async function startEmailLogin(email: string): Promise<void> {
     })
     void poll(start.attemptId, start.attemptSecret, start.expiresAt)
   } catch (error) {
-    setLogin({ step: 'email', provider: 'email', email: address, error: describe(error) })
+    setLogin({ step: 'email', provider: 'email', email: address, error: loginErrorOf(error) })
   }
 }
 

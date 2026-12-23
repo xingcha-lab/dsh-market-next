@@ -2960,6 +2960,7 @@ window.__ModuleLoader__.load({
       accWaitingPolling: { zh: "正在等待确认…", en: "Waiting for confirmation…" },
       accWaitingCancel: { zh: "取消登录", en: "Cancel sign-in" },
       accLoginFailed: { zh: "登录失败：{msg}", en: "Sign-in failed: {msg}" },
+      accLoginRateLimited: { zh: "尝试次数过多，请 {minutes} 分钟后再试。", en: "Too many attempts — try again in {minutes} min." },
       accRetry: { zh: "重试", en: "Retry" },
       accIdentityTitle: { zh: "已登录", en: "Signed in" },
       accIdentityJoined: { zh: "加入于", en: "joined" },
@@ -9026,6 +9027,7 @@ window.__ModuleLoader__.load({
       waitingPolling: "accWaitingPolling",
       waitingCancel: "accWaitingCancel",
       loginFailed: "accLoginFailed",
+      loginRateLimited: "accLoginRateLimited",
       retry: "accRetry",
       identityTitle: "accIdentityTitle",
       identityHandle: "accIdentityHandle",
@@ -10044,6 +10046,13 @@ window.__ModuleLoader__.load({
       }
       return "";
     }
+    function loginErrorOf(error) {
+      if (error instanceof CloudError && error.code === "rate_limited") {
+        const seconds = error.retryAfter === null ? 60 : error.retryAfter;
+        return "rate-limited:" + String(Math.max(1, Math.ceil(seconds / 60)));
+      }
+      return describe(error);
+    }
     async function startGithubLogin() {
       setLogin({ step: "github", provider: "github", error: null });
       try {
@@ -10061,7 +10070,7 @@ window.__ModuleLoader__.load({
         window.open(start.authorizeUrl, "_blank", "noopener,noreferrer");
         void poll(start.attemptId, start.attemptSecret, start.expiresAt);
       } catch (error) {
-        setLogin({ step: "idle", provider: null, error: describe(error) });
+        setLogin({ step: "idle", provider: null, error: loginErrorOf(error) });
       }
     }
     async function startEmailLogin(email) {
@@ -10090,7 +10099,7 @@ window.__ModuleLoader__.load({
         });
         void poll(start.attemptId, start.attemptSecret, start.expiresAt);
       } catch (error) {
-        setLogin({ step: "email", provider: "email", email: address, error: describe(error) });
+        setLogin({ step: "email", provider: "email", email: address, error: loginErrorOf(error) });
       }
     }
     function cancelLogin() {
@@ -14352,7 +14361,7 @@ window.__ModuleLoader__.load({
       const onToggle = (0, import_react21.useCallback)((id, next) => {
         toggleRow(id, next);
       }, []);
-      const errorText = login.error === null ? null : login.error === "email-invalid" ? t(ACC.emailInvalid) : t(ACC.loginFailed, { msg: login.error });
+      const errorText = login.error === null ? null : login.error === "email-invalid" ? t(ACC.emailInvalid) : login.error.startsWith("rate-limited:") ? t(ACC.loginRateLimited, { minutes: login.error.slice("rate-limited:".length) }) : t(ACC.loginFailed, { msg: login.error });
       const cloudBase = account.cloudBase;
       const cloudInfo = describeCloudBase(cloudBase.url);
       const cloudMismatch = account.sessionBaseUrl !== null && account.sessionBaseUrl !== cloudBase.url;

@@ -1141,6 +1141,7 @@ const DICT: Record<string, Entry> = {
   accWaitingPolling: { zh: '正在等待确认…', en: 'Waiting for confirmation…' },
   accWaitingCancel: { zh: '取消登录', en: 'Cancel sign-in' },
   accLoginFailed: { zh: '登录失败：{msg}', en: 'Sign-in failed: {msg}' },
+  accLoginRateLimited: { zh: '尝试次数过多，请 {minutes} 分钟后再试。', en: 'Too many attempts — try again in {minutes} min.' },
   accRetry: { zh: '重试', en: 'Retry' },
   accIdentityTitle: { zh: '已登录', en: 'Signed in' },
   accIdentityJoined: { zh: '加入于', en: 'joined' },

@@ -219,7 +219,9 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
       ? null
       : login.error === 'email-invalid'
         ? t(ACC.emailInvalid)
-        : t(ACC.loginFailed, { msg: login.error })
+        : login.error.startsWith('rate-limited:')
+          ? t(ACC.loginRateLimited, { minutes: login.error.slice('rate-limited:'.length) })
+          : t(ACC.loginFailed, { msg: login.error })
 
   const cloudBase = account.cloudBase
   const cloudInfo = describeCloudBase(cloudBase.url)
