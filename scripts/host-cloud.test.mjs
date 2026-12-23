@@ -181,6 +181,32 @@ export async function hostCloudChecks(test) {
     }
   })
 
+  test('two windows refreshing at once share one exchange', async () => {
+    const dir = scratch()
+    try {
+      writeAuth(session(), { dir })
+      const calls = []
+      const fetchImpl = async (_url, init) => {
+        calls.push(JSON.parse(init.body))
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        return new Response(JSON.stringify({ accessToken: 'access-2', refreshToken: 'refresh-2', expiresIn: 3600 }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      }
+      const [first, second] = await Promise.all([
+        refreshSession({ dir, fetchImpl }),
+        refreshSession({ dir, fetchImpl }),
+      ])
+      assert.equal(calls.length, 1, 'both callers share one refresh request')
+      assert.equal(first.ok, true)
+      assert.equal(second.ok, true)
+      assert.equal(readAuth(dir).refreshToken, 'refresh-2')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   test('a refresh without a stored token reports signed-out, and a network error stays local', async () => {
     const dir = scratch()
     try {

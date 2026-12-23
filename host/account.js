@@ -372,7 +372,28 @@ export function clearAuth(dir) {
  * @param {{dir?: string, fetchImpl?: typeof fetch, cloudBase?: string, now?: () => string}} options - injectables.
  * @returns {Promise<{ok: true, accessToken: string, accessExpiresAt: string|null}|{ok: false, code: string, message: string}>} the outcome.
  */
-export async function refreshSession(options = {}) {
+const refreshesInFlight = new Map()
+
+export function refreshSession(options = {}) {
+  /*
+   * Two DSH windows on the same profile share one auth file and can hit the one-hour
+   * boundary together. Without one shared promise they would both read the same refresh
+   * token, and the second request would arrive after the first rotated it away. The
+   * server no longer revokes the device for that, but the stale caller would still get a
+   * 401 and clear its in-memory token; sharing the in-flight exchange keeps both windows
+   * on the same fresh pair.
+   */
+  const key = authFile(options.dir)
+  const shared = refreshesInFlight.get(key)
+  if (shared !== undefined) return shared
+  const pending = refreshOnce(options).finally(() => {
+    if (refreshesInFlight.get(key) === pending) refreshesInFlight.delete(key)
+  })
+  refreshesInFlight.set(key, pending)
+  return pending
+}
+
+async function refreshOnce(options = {}) {
   const auth = readAuth(options.dir)
   if (auth === null || typeof auth.refreshToken !== 'string' || auth.refreshToken === '') {
     return { ok: false, code: 'signed-out', message: 'no refresh token is stored' }
