@@ -289,11 +289,16 @@ function requestedCloudBase(raw) {
 
 export function sessionSnapshot(dir) {
   const auth = readAuth(dir)
+  /*
+   * The label is part of every snapshot, signed out included: the panel needs it to
+   * start a login before the slow inventory call has landed.
+   */
   if (auth === null || typeof auth.accessToken !== 'string' || auth.accessToken === '') {
-    return { signedIn: false }
+    return { signedIn: false, deviceName: deviceName() }
   }
   return {
     signedIn: true,
+    deviceName: deviceName(),
     accessToken: auth.accessToken,
     accessExpiresAt: typeof auth.accessExpiresAt === 'string' ? auth.accessExpiresAt : null,
     user: auth.user && typeof auth.user === 'object' ? auth.user : null,

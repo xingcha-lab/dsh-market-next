@@ -19,6 +19,7 @@ import {
   baseFile,
   clearAuth,
   clearBase,
+  deviceName,
   handleAccount,
   inventory,
   isLocalSpec,
@@ -78,6 +79,7 @@ export async function hostCloudChecks(test) {
       assert.equal(snapshot.signedIn, true)
       assert.equal(snapshot.accessToken, 'access-1')
       assert.equal(snapshot.deviceId, 'dev-1')
+      assert.equal(snapshot.deviceName, deviceName(), 'the snapshot names this computer')
       assert.equal(Object.hasOwn(snapshot, 'refreshToken'), false, 'the refresh token never leaves the Host')
       assert.equal(JSON.stringify(snapshot).includes('refresh-1'), false)
     } finally {
@@ -127,7 +129,7 @@ export async function hostCloudChecks(test) {
       writeAuth(session(), { dir })
       clearAuth(dir)
       assert.equal(existsSync(authFile(dir)), false)
-      assert.deepEqual(sessionSnapshot(dir), { signedIn: false })
+      assert.deepEqual(sessionSnapshot(dir), { signedIn: false, deviceName: deviceName() })
       clearAuth(dir)
     } finally {
       rmSync(dir, { recursive: true, force: true })
@@ -444,7 +446,7 @@ export async function hostCloudChecks(test) {
     try {
       const empty = await call({ method: 'GET', route: '/session', dir })
       assert.equal(empty.status, 200)
-      assert.deepEqual(empty.body.data, { signedIn: false })
+      assert.deepEqual(empty.body.data, { signedIn: false, deviceName: deviceName() })
       const written = await call({ method: 'PUT', route: '/session', dir, body: session() })
       assert.equal(written.status, 200)
       assert.equal(written.body.data.ok, true)

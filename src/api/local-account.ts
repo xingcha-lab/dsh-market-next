@@ -14,6 +14,8 @@ import type { ShareCopyFacts } from '../plugin/share-copy.js'
 /** What the Host knows about the session; tokens are handed over per call, not stored here. */
 export interface HostSession {
   signedIn: boolean
+  /** This computer's label, always present so a login never has to wait for the inventory. */
+  deviceName?: string
   accessToken?: string
   accessExpiresAt?: string | null
   user?: { handle: string; email?: string | null; avatarUrl?: string | null; createdAt?: string } | null

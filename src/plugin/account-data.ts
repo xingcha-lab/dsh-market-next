@@ -517,6 +517,7 @@ async function bootstrap(): Promise<void> {
         phase: 'signed-out',
         user: null,
         deviceId: session.deviceId ?? null,
+        deviceName: session.deviceName ?? '',
         error: null,
         cloudBase: effective,
         sessionBaseUrl: null,
@@ -530,6 +531,7 @@ async function bootstrap(): Promise<void> {
         phase: 'signed-out',
         user: null,
         deviceId: session.deviceId ?? null,
+        deviceName: session.deviceName ?? '',
         accessExpiresAt: null,
         publicComputer: session.publicComputer === true,
         error: null,
@@ -552,6 +554,7 @@ async function bootstrap(): Promise<void> {
           }
         : null,
       deviceId: session.deviceId ?? null,
+      deviceName: session.deviceName ?? '',
       accessExpiresAt: session.accessExpiresAt ?? null,
       publicComputer: session.publicComputer === true,
       error: null,
@@ -723,6 +726,30 @@ async function poll(attemptId: string, secret: string, expiresAt: string): Promi
 }
 
 /**
+ * The login label for this computer.
+ *
+ * The session snapshot already carries it after the bootstrap change; this fallback covers
+ * an older Host or a snapshot that somehow arrived without it, instead of sending an
+ * empty name the server rejects with `device name is required`.
+ *
+ * @returns the device label, or an empty string when even the inventory cannot say.
+ */
+async function loginDeviceName(): Promise<string> {
+  if (state.deviceName !== '') return state.deviceName
+  try {
+    const inventory = await host.readInventory()
+    const name = inventory.device.name
+    if (name !== '') {
+      set({ deviceName: name, deviceId: inventory.device.id ?? state.deviceId })
+      return name
+    }
+  } catch {
+    /* fall through to the local failure below */
+  }
+  return ''
+}
+
+/**
  * Start a GitHub login.
  *
  * @returns nothing.
@@ -730,7 +757,9 @@ async function poll(attemptId: string, secret: string, expiresAt: string): Promi
 export async function startGithubLogin(): Promise<void> {
   setLogin({ step: 'github', provider: 'github', error: null })
   try {
-    const start = await cloud.startGithubLogin({ name: state.deviceName, publicComputer: state.publicComputer })
+    const name = await loginDeviceName()
+    if (name === '') throw new Error('this computer has no device name')
+    const start = await cloud.startGithubLogin({ name, publicComputer: state.publicComputer })
     setLogin({
       step: 'waiting',
       provider: 'github',
@@ -760,9 +789,11 @@ export async function startEmailLogin(email: string): Promise<void> {
   }
   setLogin({ step: 'email', provider: 'email', email: address, error: null })
   try {
+    const name = await loginDeviceName()
+    if (name === '') throw new Error('this computer has no device name')
     const start = await cloud.startEmailLogin(
       address,
-      { name: state.deviceName, publicComputer: state.publicComputer },
+      { name, publicComputer: state.publicComputer },
       getLang(),
     )
     setLogin({

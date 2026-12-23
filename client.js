@@ -9875,6 +9875,7 @@ window.__ModuleLoader__.load({
             phase: "signed-out",
             user: null,
             deviceId: session.deviceId ?? null,
+            deviceName: session.deviceName ?? "",
             error: null,
             cloudBase: effective,
             sessionBaseUrl: null
@@ -9888,6 +9889,7 @@ window.__ModuleLoader__.load({
             phase: "signed-out",
             user: null,
             deviceId: session.deviceId ?? null,
+            deviceName: session.deviceName ?? "",
             accessExpiresAt: null,
             publicComputer: session.publicComputer === true,
             error: null,
@@ -9908,6 +9910,7 @@ window.__ModuleLoader__.load({
             createdAt: session.user.createdAt ?? ""
           } : null,
           deviceId: session.deviceId ?? null,
+          deviceName: session.deviceName ?? "",
           accessExpiresAt: session.accessExpiresAt ?? null,
           publicComputer: session.publicComputer === true,
           error: null,
@@ -10028,10 +10031,25 @@ window.__ModuleLoader__.load({
       };
       pollTimer = setTimeout(() => void tick(), 800);
     }
+    async function loginDeviceName() {
+      if (state.deviceName !== "") return state.deviceName;
+      try {
+        const inventory = await readInventory();
+        const name = inventory.device.name;
+        if (name !== "") {
+          set({ deviceName: name, deviceId: inventory.device.id ?? state.deviceId });
+          return name;
+        }
+      } catch {
+      }
+      return "";
+    }
     async function startGithubLogin() {
       setLogin({ step: "github", provider: "github", error: null });
       try {
-        const start = await cloud.startGithubLogin({ name: state.deviceName, publicComputer: state.publicComputer });
+        const name = await loginDeviceName();
+        if (name === "") throw new Error("this computer has no device name");
+        const start = await cloud.startGithubLogin({ name, publicComputer: state.publicComputer });
         setLogin({
           step: "waiting",
           provider: "github",
@@ -10054,9 +10072,11 @@ window.__ModuleLoader__.load({
       }
       setLogin({ step: "email", provider: "email", email: address, error: null });
       try {
+        const name = await loginDeviceName();
+        if (name === "") throw new Error("this computer has no device name");
         const start = await cloud.startEmailLogin(
           address,
-          { name: state.deviceName, publicComputer: state.publicComputer },
+          { name, publicComputer: state.publicComputer },
           getLang()
         );
         setLogin({
