@@ -168,14 +168,16 @@ function paintWith(
   page: CardPage,
   view: CardView,
   images?: CardImages,
-): { images: DrawnImage[]; fills: string[] } {
+): { images: DrawnImage[]; fills: string[]; texts: string[] } {
   const drawn: DrawnImage[] = []
   const fills: string[] = []
+  const texts: string[] = []
   const state: Record<string, unknown> = {}
   const ctx = new Proxy(state, {
     get(target, key) {
       const name = String(key)
       if (name === 'measureText') return (text: string) => ({ width: Array.from(String(text)).length * 20 })
+      if (name === 'fillText') return (text: string) => texts.push(String(text))
       if (name === 'drawImage') {
         return (image: unknown, sx: number, sy: number, side: number) => {
           drawn.push({ image, sx, sy, side })
@@ -193,7 +195,7 @@ function paintWith(
     },
   }) as unknown as CanvasRenderingContext2D
   drawShareCardPage(ctx, view, page, { withQr: false, images })
-  return { images: drawn, fills }
+  return { images: drawn, fills, texts }
 }
 
 /** Facts for one plugin, as the card hands them to the copy route. */
@@ -956,6 +958,45 @@ export async function shareChecks(test: Runner): Promise<void> {
       assert.equal(fills.filter((fill) => fill === '#0b0f0a').length, 1, 'one mark per plugin page')
       assert.ok(fills.includes('#22d3ee'), 'the mark keeps its cyan square')
       assert.ok(fills.includes('#fffaf1'), 'the seal is printed on the card paper')
+    }
+  })
+
+  await test('the closing page names dsh-market-next and marks the code step as a click', async () => {
+    const items = ['s0'].map((name) => ({ name, version: '1.0.0', domain: 'dev' }))
+    const view = cardViewOf({
+      label: '我的工作台',
+      handle: 'alice',
+      frozenAt: '2026-12-13T09:30:00.000Z',
+      dshVersion: '0.3.0',
+      itemCount: items.length,
+      items,
+      url: 'https://dsh.so/s/ABCD2345',
+      code: 'ABCD2345',
+      installCommand: 'dsh plugin add s0@1.0.0',
+    })
+    const pages = cardPagesOf(view)
+    const ending = pages[pages.length - 1]
+    assert.equal(ending.kind, 'ending')
+    const original = (globalThis as { Path2D?: unknown }).Path2D
+    const paths: string[] = []
+    ;(globalThis as { Path2D?: unknown }).Path2D = class {
+      constructor(d: string) {
+        paths.push(d)
+      }
+    }
+    try {
+      const painted = paintWith(ending, view)
+      // The closing page signs as the plugin market, not as the share host.
+      assert.ok(painted.texts.includes('dsh-market-next'), 'the brand prints on the closing page')
+      assert.ok(painted.texts.includes('插件市场'), 'the Chinese brand prints on the closing page')
+      assert.ok(!painted.texts.includes('DSH.so'), 'the old host wordmark is gone')
+      // The code step carries the Lucide mouse-pointer-click icon so the action reads at a glance.
+      assert.ok(
+        paths.some((d) => d.startsWith('M9.037 9.69a.498.498')),
+        'the code step draws the click pointer',
+      )
+    } finally {
+      ;(globalThis as { Path2D?: unknown }).Path2D = original
     }
   })
 

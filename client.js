@@ -918,8 +918,9 @@ window.__ModuleLoader__.load({
       drawDotGrid(ctx, theme.ink, 520);
       drawRing(ctx, theme.ink, CARD.width - 30, CARD.height + 40, 420);
       drawCoverTop(ctx, theme, "一键装回", page.index);
-      drawText(ctx, "DSH.so", PAD, 244, F_END_MARK, theme.ink);
-      drawText(ctx, "把这一套，装回你的工作台。", PAD, 436, F_END_SUB, theme.ink, 0.88);
+      drawText(ctx, "dsh-market-next", PAD, 206, F_END_BRAND, theme.ink, 0.74);
+      drawText(ctx, "插件市场", PAD, 278, F_END_MARK, theme.ink);
+      drawText(ctx, "把这一套，装回你的工作台。", PAD, 444, F_END_SUB, theme.ink, 0.88);
       ctx.save();
       ctx.strokeStyle = theme.ink;
       ctx.globalAlpha = 0.3;
@@ -930,9 +931,9 @@ window.__ModuleLoader__.load({
       ctx.stroke();
       ctx.restore();
       const steps = [
-        ["打开分享链接", shortLinkOf(view)],
-        ["输入分享码", view.code !== null ? view.code : "打开链接即可"],
-        ["一键装回", "版本已冻结，装完就能用"]
+        { title: "打开分享链接", note: shortLinkOf(view) },
+        { title: "输入分享码", note: view.code !== null ? view.code : "打开链接即可", click: true },
+        { title: "一键装回", note: "版本已冻结，装完就能用" }
       ];
       for (let index = 0; index < steps.length; index += 1) {
         const y = 604 + index * 118;
@@ -943,8 +944,13 @@ window.__ModuleLoader__.load({
         ctx.textBaseline = "middle";
         drawText(ctx, String(index + 1), PAD + 26, y + 31, F_STEP_NO, theme.accentInk, 1, "center");
         ctx.textBaseline = "top";
-        drawText(ctx, steps[index][0], PAD + 78, y + 2, F_STEP, theme.ink);
-        drawText(ctx, steps[index][1], PAD + 78, y + 50, F_STEP_NOTE, theme.ink, 0.7);
+        drawText(ctx, steps[index].title, PAD + 78, y + 2, F_STEP, theme.ink);
+        if (steps[index].click === true) {
+          setFont(ctx, F_STEP);
+          const titleWidth = ctx.measureText(steps[index].title).width;
+          drawClickIcon(ctx, PAD + 78 + titleWidth + 14, y + 1, 36, theme.ink);
+        }
+        drawText(ctx, steps[index].note, PAD + 78, y + 50, F_STEP_NOTE, theme.ink, 0.7);
       }
       const command = typeof view.installCommand === "string" ? view.installCommand : "";
       const commandLines = command.split("\n").map((line) => line.trim()).filter((line) => line !== "");
@@ -1346,6 +1352,9 @@ window.__ModuleLoader__.load({
     function drawStar(ctx, x, y, size, color) {
       drawIcon(ctx, [STAR_PATH], x, y, size, color, true);
     }
+    function drawClickIcon(ctx, x, y, size, color) {
+      drawIcon(ctx, [CLICK_POINTER_PATH, ...CLICK_RAYS_PATHS], x, y, size, color, false);
+    }
     function fitText(ctx, text, maxWidth, maxChars) {
       const budget = Math.max(1, Math.min(text.length, maxChars));
       let value = text.length > budget ? text.slice(0, budget - 1) + "…" : text;
@@ -1420,7 +1429,7 @@ window.__ModuleLoader__.load({
       while (index > 0 && /[A-Za-z0-9@._+-]/.test(value.charAt(index - 1))) index -= 1;
       return index === value.length ? 0 : index;
     }
-    var CARD_SIZE, BRAND, SANS2, SERIF, HAND, MONO2, FALLBACK_TITLE, FALLBACK_MANIFESTO, DOMAIN_LABELS, DOMAIN_MOTIFS, MOTIF_FALLBACK, DOMAIN_HOOKS2, THEMES, COVER_TICKET, SOURCE_LABELS, FALLBACK_ABILITIES, NOTE_BG, NOTE_INK, NOTE_BRAND, SEAL_HEIGHT, SEAL_RADIUS, SEAL_MARK, SEAL_GAP, SEAL_PAD_LEFT, SEAL_PAD_RIGHT, SEAL_INK, SEAL_BRAND, MARK_STOCK, MARK_GREEN_FROM, MARK_GREEN_TO, MARK_CYAN, MARK_LIGHT, PAD, COVER_H, CARD_RADIUS, BORDER, LIST_ROWS, LIST_ROW_H, LIST_ROW_H_MAX, LIST_ROW_GAP, LIST_TOP, LIST_BOTTOM, F_NO, F_STICKER, F_SEAL, F_TAG, F_HOOK, F_NAME, F_SMALL, F_STARS, F_MONOGRAM, F_LABEL, F_BADGE, F_REASON, F_FOOT, F_LIST_NO, F_LIST_AVATAR, F_LIST_NAME, F_LIST_NUM, F_COVER_TITLE, F_END_MARK, F_END_SUB, F_STEP_NO, F_STEP, F_STEP_NOTE, F_CMD, F_CODE, F_SLOT_LABEL, CLAUSE_BREAKS, LEADING_MARKS, HOOK_CLAUSE_MARKS, DOWNLOAD_DOWN_PATH, DOWNLOAD_TRAY_PATH, DOWNLOAD_LINE_PATH, STAR_PATH, CLAUSE_WRAP;
+    var CARD_SIZE, BRAND, SANS2, SERIF, HAND, MONO2, FALLBACK_TITLE, FALLBACK_MANIFESTO, DOMAIN_LABELS, DOMAIN_MOTIFS, MOTIF_FALLBACK, DOMAIN_HOOKS2, THEMES, COVER_TICKET, SOURCE_LABELS, FALLBACK_ABILITIES, NOTE_BG, NOTE_INK, NOTE_BRAND, SEAL_HEIGHT, SEAL_RADIUS, SEAL_MARK, SEAL_GAP, SEAL_PAD_LEFT, SEAL_PAD_RIGHT, SEAL_INK, SEAL_BRAND, MARK_STOCK, MARK_GREEN_FROM, MARK_GREEN_TO, MARK_CYAN, MARK_LIGHT, PAD, COVER_H, CARD_RADIUS, BORDER, LIST_ROWS, LIST_ROW_H, LIST_ROW_H_MAX, LIST_ROW_GAP, LIST_TOP, LIST_BOTTOM, F_NO, F_STICKER, F_SEAL, F_TAG, F_HOOK, F_NAME, F_SMALL, F_STARS, F_MONOGRAM, F_LABEL, F_BADGE, F_REASON, F_FOOT, F_LIST_NO, F_LIST_AVATAR, F_LIST_NAME, F_LIST_NUM, F_COVER_TITLE, F_END_MARK, F_END_BRAND, F_END_SUB, F_STEP_NO, F_STEP, F_STEP_NOTE, F_CMD, F_CODE, F_SLOT_LABEL, CLAUSE_BREAKS, LEADING_MARKS, HOOK_CLAUSE_MARKS, DOWNLOAD_DOWN_PATH, DOWNLOAD_TRAY_PATH, DOWNLOAD_LINE_PATH, STAR_PATH, CLICK_POINTER_PATH, CLICK_RAYS_PATHS, CLAUSE_WRAP;
     var init_share_card_render = __esm({
       "src/shared/share-card-render.ts"() {
         "use strict";
@@ -1549,6 +1558,7 @@ window.__ModuleLoader__.load({
         F_LIST_NUM = { size: 29, weight: 700, family: SANS2, lineHeight: 29 };
         F_COVER_TITLE = { size: 84, weight: 900, family: SERIF, lineHeight: 100, letterSpacing: -1.6 };
         F_END_MARK = { size: 150, weight: 900, family: SERIF, lineHeight: 150, letterSpacing: -4 };
+        F_END_BRAND = { size: 64, weight: 800, family: SANS2, lineHeight: 64, letterSpacing: 0.4 };
         F_END_SUB = { size: 44, weight: 600, family: SERIF, lineHeight: 60, letterSpacing: 0.4 };
         F_STEP_NO = { size: 30, weight: 900, family: SANS2, lineHeight: 30 };
         F_STEP = { size: 38, weight: 800, family: SANS2, lineHeight: 38 };
@@ -1563,6 +1573,8 @@ window.__ModuleLoader__.load({
         DOWNLOAD_TRAY_PATH = "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4";
         DOWNLOAD_LINE_PATH = "M12 15V3";
         STAR_PATH = "m12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17.1 6.4 20l1.2-6.2L3 9.5l6.3-.8Z";
+        CLICK_POINTER_PATH = "M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z";
+        CLICK_RAYS_PATHS = ["M14 4.1 12 6", "m5.1 8-2.9-.8", "m6 12-1.9 2", "M7.2 2.2 8 5.1"];
         CLAUSE_WRAP = { breakAfter: CLAUSE_BREAKS, keepWords: true };
       }
     });

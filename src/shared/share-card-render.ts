@@ -258,6 +258,7 @@ const F_LIST_NAME: CardFont = { size: 39, weight: 800, family: SANS, lineHeight:
 const F_LIST_NUM: CardFont = { size: 29, weight: 700, family: SANS, lineHeight: 29 }
 const F_COVER_TITLE: CardFont = { size: 84, weight: 900, family: SERIF, lineHeight: 100, letterSpacing: -1.6 }
 const F_END_MARK: CardFont = { size: 150, weight: 900, family: SERIF, lineHeight: 150, letterSpacing: -4 }
+const F_END_BRAND: CardFont = { size: 64, weight: 800, family: SANS, lineHeight: 64, letterSpacing: 0.4 }
 const F_END_SUB: CardFont = { size: 44, weight: 600, family: SERIF, lineHeight: 60, letterSpacing: 0.4 }
 const F_STEP_NO: CardFont = { size: 30, weight: 900, family: SANS, lineHeight: 30 }
 const F_STEP: CardFont = { size: 38, weight: 800, family: SANS, lineHeight: 38 }
@@ -935,8 +936,9 @@ function drawEndingPage(
 
   drawCoverTop(ctx, theme, '一键装回', page.index)
 
-  drawText(ctx, 'DSH.so', PAD, 244, F_END_MARK, theme.ink)
-  drawText(ctx, '把这一套，装回你的工作台。', PAD, 436, F_END_SUB, theme.ink, 0.88)
+  drawText(ctx, 'dsh-market-next', PAD, 206, F_END_BRAND, theme.ink, 0.74)
+  drawText(ctx, '插件市场', PAD, 278, F_END_MARK, theme.ink)
+  drawText(ctx, '把这一套，装回你的工作台。', PAD, 444, F_END_SUB, theme.ink, 0.88)
 
   ctx.save()
   ctx.strokeStyle = theme.ink
@@ -948,10 +950,10 @@ function drawEndingPage(
   ctx.stroke()
   ctx.restore()
 
-  const steps: [string, string][] = [
-    ['打开分享链接', shortLinkOf(view)],
-    ['输入分享码', view.code !== null ? view.code : '打开链接即可'],
-    ['一键装回', '版本已冻结，装完就能用'],
+  const steps: { title: string; note: string; click?: boolean }[] = [
+    { title: '打开分享链接', note: shortLinkOf(view) },
+    { title: '输入分享码', note: view.code !== null ? view.code : '打开链接即可', click: true },
+    { title: '一键装回', note: '版本已冻结，装完就能用' },
   ]
   for (let index = 0; index < steps.length; index += 1) {
     const y = 604 + index * 118
@@ -962,8 +964,13 @@ function drawEndingPage(
     ctx.textBaseline = 'middle'
     drawText(ctx, String(index + 1), PAD + 26, y + 31, F_STEP_NO, theme.accentInk, 1, 'center')
     ctx.textBaseline = 'top'
-    drawText(ctx, steps[index][0], PAD + 78, y + 2, F_STEP, theme.ink)
-    drawText(ctx, steps[index][1], PAD + 78, y + 50, F_STEP_NOTE, theme.ink, 0.7)
+    drawText(ctx, steps[index].title, PAD + 78, y + 2, F_STEP, theme.ink)
+    if (steps[index].click === true) {
+      setFont(ctx, F_STEP)
+      const titleWidth = ctx.measureText(steps[index].title).width
+      drawClickIcon(ctx, PAD + 78 + titleWidth + 14, y + 1, 36, theme.ink)
+    }
+    drawText(ctx, steps[index].note, PAD + 78, y + 50, F_STEP_NOTE, theme.ink, 0.7)
   }
 
   /*
@@ -1486,6 +1493,9 @@ const DOWNLOAD_DOWN_PATH = 'm7 10 5 5 5-5'
 const DOWNLOAD_TRAY_PATH = 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'
 const DOWNLOAD_LINE_PATH = 'M12 15V3'
 const STAR_PATH = 'm12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17.1 6.4 20l1.2-6.2L3 9.5l6.3-.8Z'
+// Lucide mouse-pointer-click: a cursor with click rays, for 'type the code' on the ending.
+const CLICK_POINTER_PATH = 'M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z'
+const CLICK_RAYS_PATHS = ['M14 4.1 12 6', 'm5.1 8-2.9-.8', 'm6 12-1.9 2', 'M7.2 2.2 8 5.1']
 
 function drawIcon(
   ctx: CanvasRenderingContext2D,
@@ -1520,6 +1530,10 @@ function drawDownload(ctx: CanvasRenderingContext2D, x: number, y: number, size:
 
 function drawStar(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string): void {
   drawIcon(ctx, [STAR_PATH], x, y, size, color, true)
+}
+
+function drawClickIcon(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string): void {
+  drawIcon(ctx, [CLICK_POINTER_PATH, ...CLICK_RAYS_PATHS], x, y, size, color, false)
 }
 
 /** Trim with an ellipsis until the text fits, and never exceed the character budget. */
