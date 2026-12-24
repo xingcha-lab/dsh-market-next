@@ -2,7 +2,7 @@
  * Card copy written by DSH's own configured model.
  *
  * The panel never receives a key or an endpoint: it asks this Host, the Host asks the
- * in-process LLM runtime, and the reply is the same `{hook, reason}` shape the custom
+ * in-process LLM runtime, and the reply is the same `{hook}` shape the custom
  * endpoint path returns. Using the user's DSH model is opt-in per request (`consent`),
  * never implied by the model simply being configured.
  */
@@ -136,7 +136,7 @@ function messageOf(error) {
  * @param {object} facts - sanitized plugin facts (see `sanitizePluginFacts`).
  * @param {{timeoutMs?: number, onDelta?: (text: string) => void}} [options] - timeout override
  *   and the streaming hook that receives the text accumulated so far.
- * @returns {Promise<{ok: true, hook: string, reason: string}|{ok: false, status: number, code: string, error: string}>} result.
+ * @returns {Promise<{ok: true, hook: string}|{ok: false, status: number, code: string, error: string}>} result.
  */
 export async function generateDshCopy(llm, selection, facts, options = {}) {
   const outcome = await completeCopy(llm, selection, {
@@ -148,7 +148,7 @@ export async function generateDshCopy(llm, selection, facts, options = {}) {
     parse: parseAiCopyText,
   })
   if (outcome.failure !== undefined) return outcome.failure
-  if (outcome.parsed !== null) return { ok: true, hook: outcome.parsed.hook, reason: outcome.parsed.reason }
+  if (outcome.parsed !== null) return { ok: true, hook: outcome.parsed.hook }
   /*
    * An empty answer and an unusable answer are different problems for the reader: the
    * first one is the model saying nothing (usually cut off), the second one is the model
@@ -176,7 +176,7 @@ export async function generateDshCopy(llm, selection, facts, options = {}) {
  * @param {{provider: string, model: string, reasoningEffort?: string}} selection - route.
  * @param {object[]} factsList - sanitized plugin facts, in display order.
  * @param {{timeoutMs?: number}} [options] - timeout override.
- * @returns {Promise<{ok: true, cards: {name: string, hook: string, reason: string}[]}|{ok: false, status: number, code: string, error: string}>} result.
+ * @returns {Promise<{ok: true, cards: {name: string, hook: string}[]}|{ok: false, status: number, code: string, error: string}>} result.
  */
 export async function generateDshCopyBatch(llm, selection, factsList, options = {}) {
   const facts = sanitizeCopyBatch(factsList)

@@ -47,43 +47,6 @@ export function capCopyText(value: unknown, max: number): string {
   return Array.from(textOf(value)).slice(0, max).join('').trim()
 }
 
-/**
- * The shortest reason that still says something about the plugin.
- *
- * The prompt asks for 40 to 70 characters; 30 is the point below which a reason is no
- * longer a recommendation but a label ("很好用"), so a deck answer that comes back that
- * short is treated as unwritten and asked again on its own.
- */
-export const SHARE_REASON_FLOOR = 30
-
-/** Whether a reason is too short to stand on a card. */
-export function reasonIsThin(reason: string): boolean {
-  return copyLengthOf(textOf(reason)) < SHARE_REASON_FLOOR
-}
-
-/** The shortest reason a deck may keep, whatever the longest card in it says. */
-export const SHARE_DECK_REASON_FLOOR = 40
-
-/**
- * Whether a reason is thin next to the rest of its own deck.
- *
- * A model writing ten cards in one answer spends its care on the first ones and lets the
- * tail shrink. The prompt asks for 50 to 70 characters, but only the finished text can be
- * measured: a card below the deck floor, or shorter than three quarters of the longest
- * card in the same answer, is asked again on its own, where it comes back at full length.
- */
-export function reasonIsThinInDeck(reason: string, deck: readonly string[]): boolean {
-  if (reasonIsThin(reason)) return true
-  const own = copyLengthOf(textOf(reason))
-  if (own < SHARE_DECK_REASON_FLOOR) return true
-  let longest = own
-  for (const other of deck) {
-    const length = copyLengthOf(textOf(other))
-    if (length > longest) longest = length
-  }
-  return own * 4 < longest * 3
-}
-
 function clip(text: string, max: number): string {
   const chars = Array.from(text)
   if (chars.length <= max) return text
@@ -166,6 +129,22 @@ function cleanDescription(value: unknown): string {
     .replace(/[\*_`]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
+}
+
+/**
+ * The recommendation a card shows: the market's AI summary, or the author's description.
+ *
+ * The summary is already the marketplace's own AI-written line, so the copy assistant only
+ * writes the hook and reuses this text instead of paying the model to write a second one.
+ * It is cleaned and capped to the same bound the share snapshot enforces.
+ *
+ * @param entry - the catalogue entry, when it could be read.
+ * @returns the recommendation text, or an empty string when the catalogue has neither.
+ */
+export function shareReasonOf(entry: MarketEntry | null | undefined): string {
+  const summary = entry?.summary?.text
+  const source = typeof summary === 'string' && summary.trim() !== '' ? summary : entry?.description
+  return capCopyText(cleanDescription(source), MAX_SHARE_REASON)
 }
 
 /**

@@ -38,7 +38,7 @@ import {
   capCopyText,
   copyLengthOf,
   factsFromEntry,
-  reasonIsThinInDeck,
+  shareReasonOf,
   storedCopyOf,
   templateCopyOf,
   type ShareCopyDraft,
@@ -73,6 +73,9 @@ import shareCss from '../styles/share.css'
 
 /** How long a copied button keeps its confirmation, in ms. */
 const COPY_FLASH_MS = 1600
+
+/** Cards asked of the model at once; the share cap is ten, so a full deck fits in one wave. */
+const AI_COPY_CONCURRENCY = 10
 
 /**
  * Whether a cover hook already splits into two clauses, the way the card sets it.
@@ -934,7 +937,13 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   const [aiStatus, setAiStatus] = useState<HostAiStatus | null>(null)
   const [aiStatusBusy, setAiStatusBusy] = useState(false)
   const [aiConsent, setAiConsent] = useState(false)
-  const [aiBusyName, setAiBusyName] = useState<string | null>(null)
+  const [aiBusyNames, setAiBusyNames] = useState<Set<string>>(() => new Set())
+  /** Any card, or the deck, is currently generating. */
+  const aiBusy = aiBusyNames.size > 0
+  /** In-flight requests by card name, plus '*batch' for the deck request. */
+  const aborts = useRef<Map<string, AbortController>>(new Map())
+  /** Guards starting a second deck run before its state has rendered. */
+  const batchActive = useRef(false)
   const [aiError, setAiError] = useState<string | null>(null)
   const [aiNote, setAiNote] = useState<string | null>(null)
   const [failures, setFailures] = useState<Record<string, CopyFailure>>({})
@@ -943,9 +952,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
    * never becomes the user's draft: it is only shown while that card is generating, and
    * only the finished pair is committed.
    */
-  const [live, setLive] = useState<Record<string, { hook: string; reason: string }>>({})
-  /** The card whose request is in flight, whether it came from its own button or a batch. */
-  const [activeName, setActiveName] = useState<string | null>(null)
+  const [live, setLive] = useState<Record<string, { hook: string }>>({})
   const [notice, setNotice] = useState<CopyNotice | null>(null)
   const [batch, setBatch] = useState<{ total: number; done: number; retrying: boolean } | null>(null)
   const [stopping, setStopping] = useState(false)
@@ -1102,6 +1109,13 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     }
   }
 
+  /** Recommendation for one card: the market's AI summary, or the author's description. */
+  const reasonOfName = (name: string): string => {
+    const key = name.toLowerCase()
+    const entry = factsLive.current[key] ?? facts[key]
+    return shareReasonOf(entry)
+  }
+
   /** The template copy for one plugin, used as the placeholders and the reset target. */
   const templateOf = (name: string): ShareCopyDraft => templateCopyOf(factsOfName(name))
 
@@ -1153,7 +1167,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   }
 
   const toggleAi = (next: boolean): void => {
-    if (aiBusyName !== null) return
+    if (aiBusy) return
     setAiOn(next)
     setAiError(null)
     setAiNote(null)
@@ -1227,20 +1241,37 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     })
   }
 
+  const markBusy = (names: readonly string[]): void => {
+    setAiBusyNames((previous) => {
+      const next = new Set(previous)
+      for (const name of names) next.add(name)
+      return next
+    })
+  }
+
+  const unmarkBusy = (name: string): void => {
+    setAiBusyNames((previous) => {
+      if (!previous.has(name)) return previous
+      const next = new Set(previous)
+      next.delete(name)
+      return next
+    })
+  }
+
   /**
    * Commit one finished pair: same filter the user's typing passes, same caps, same
    * memory. Shared by the per-card request and the deck request so the two cannot drift.
    */
-  const commitCopy = (name: string, hook: string, reason: string): { ok: true } | { ok: false; message: string; bad: boolean } => {
+  const commitCopy = (name: string, hook: string): { ok: true } | { ok: false; message: string; bad: boolean } => {
     /*
-     * Model text is published copy too: the finished pair is what would be shared, so a
-     * refusal here keeps the old draft.
+     * Only the hook is model text now; the recommendation comes from the market's own
+     * summary. Refusing a banned hook keeps the old draft instead of publishing it.
      */
-    const refused = [...bannedTermsIn(hook), ...bannedTermsIn(reason)]
+    const refused = bannedTermsIn(hook)
     if (refused.length > 0) return { ok: false, message: t(ACC.copyAiBanned, { term: refused[0] }), bad: false }
     const finished: ShareCopyDraft = {
       hook: capCopyText(hook, MAX_SHARE_HOOK),
-      reason: capCopyText(reason, MAX_SHARE_REASON),
+      reason: reasonOfName(name),
       source: 'ai',
     }
     // Remembered outside this dialog too: the next share of this plugin starts here.
@@ -1253,13 +1284,19 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   /** One model request, shared by the per-card button, the batch run and its retries. */
   const requestCopy = async (
     name: string,
-  ): Promise<{ ok: true; model: string } | { ok: false; message: string; bad: boolean }> => {
+  ): Promise<
+    | { ok: true; model: string }
+    | { ok: false; message: string; bad: boolean; aborted?: true }
+  > => {
     if (aiEngine === null) return { ok: false, message: t(ACC.copyAiNoKey), bad: false }
+    if (aborts.current.has(name)) return { ok: false, message: t(ACC.copyAiWorking), bad: false }
     // A retry clears the previous refusal as soon as it starts, so the card is not lying
     // about the run that is now in flight.
     forgetFailure(name)
     clearLive(name)
-    setActiveName(name)
+    const controller = new AbortController()
+    aborts.current.set(name, controller)
+    markBusy([name])
     try {
       // Only the prompt needs the catalogue; the list never waited for it.
       await factsBeforeCopy()
@@ -1267,46 +1304,51 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
        * The streaming route fills the two fields while the model writes them, so a slow
        * answer is visible instead of a spinner; only the finished pair is committed.
        */
-      const onPartial = (partial: { hook: string; reason: string }): void => {
-        setLive((previous) => ({ ...previous, [name]: partial }))
+      const onPartial = (partial: { hook: string }): void => {
+        setLive((previous) => ({ ...previous, [name]: { hook: partial.hook } }))
       }
       const result = await generateHostAiCopyStream(
         factsOfName(name),
-        aiEngine === 'dsh' ? { engine: 'dsh', consent: true, onPartial } : { engine: 'custom', onPartial },
+        aiEngine === 'dsh'
+          ? { engine: 'dsh', consent: true, onPartial, signal: controller.signal }
+          : { engine: 'custom', onPartial, signal: controller.signal },
       )
-      const outcome = commitCopy(name, result.hook, result.reason)
+      const outcome = commitCopy(name, result.hook)
       clearLive(name)
-      setActiveName(null)
       if (!outcome.ok) return outcome
       return { ok: true, model: result.model }
     } catch (error) {
       clearLive(name)
-      setActiveName(null)
+      const aborted = controller.signal.aborted
+        || (typeof error === 'object' && error !== null && (error as { name?: unknown }).name === 'AbortError')
+      if (aborted) return { ok: false, message: '', bad: false, aborted: true }
       const failure = hostErrorCode(error)
       return {
         ok: false,
         message: aiErrorMessage(error),
         bad: failure === 'ai-bad-output' || failure === 'ai-response-invalid',
       }
+    } finally {
+      if (aborts.current.get(name) === controller) aborts.current.delete(name)
+      unmarkBusy(name)
     }
   }
 
   const generateOne = async (name: string): Promise<void> => {
-    if (aiBusyName !== null || busy) return
+    if (busy || batchActive.current || aborts.current.has(name)) return
     if (!aiReady) {
       setAiError(aiEngine === 'dsh' ? t(ACC.copyAiConsentFirst) : t(ACC.copyAiNoKey))
       return
     }
-    setAiBusyName(name)
     setAiError(null)
     setAiNote(null)
     setNotice(null)
     const outcome = await requestCopy(name)
-    setAiBusyName(null)
     if (outcome.ok) {
       setAiNote(t(ACC.copyAiDone, { name }))
       return
     }
+    if (outcome.aborted) return
     const kept = initial.filter((other) => other !== name && copy[other]?.source === 'ai').length
     setFailures((previous) => ({
       ...previous,
@@ -1324,18 +1366,18 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
    */
   const batchCopyOnce = async (
     targets: string[],
+    signal: AbortSignal,
   ): Promise<{ written: string[]; failed: [string, CopyFailure][]; missing: string[] }> => {
     try {
       await factsBeforeCopy()
       const cards = await generateHostAiCopyBatch(
         targets.map((name) => factsOfName(name)),
-        aiEngine === 'dsh' ? { engine: 'dsh', consent: true } : { engine: 'custom' },
+        aiEngine === 'dsh'
+          ? { engine: 'dsh', consent: true, signal }
+          : { engine: 'custom', signal },
       )
       if (cards === null) return { written: [], failed: [], missing: targets.slice() }
       const byName = new Map(cards.map((card) => [card.name, card]))
-      const deckReasons = targets
-        .map((name) => byName.get(name)?.reason)
-        .filter((reason): reason is string => reason !== undefined)
       const written: string[] = []
       const failed: [string, CopyFailure][] = []
       const missing: string[] = []
@@ -1346,16 +1388,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
           missing.push(name)
           continue
         }
-        /*
-         * The same goes for a reason that came back as a label instead of a recommendation:
-         * asked on its own, the model writes the card at full length, so a thin one is
-         * retried there rather than written to the deck.
-         */
-        if (reasonIsThinInDeck(card.reason, deckReasons)) {
-          missing.push(name)
-          continue
-        }
-        const outcome = commitCopy(name, card.hook, card.reason)
+        const outcome = commitCopy(name, card.hook)
         if (outcome.ok) written.push(name)
         else failed.push([name, { message: outcome.message, bad: outcome.bad }])
       }
@@ -1370,19 +1403,20 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
    *
    * The whole list is tried in one request first, because ten cards written together cost
    * one round-trip and read as a set; whatever that answer leaves out is then asked card by
-   * card. A failure marks only that card, so the run keeps going and every successful card
-   * is written. Stopping ends the queue after the request already in flight; it never
-   * throws away copy that is already on screen.
+   * card, with up to ten requests in flight at once. A failure marks only that card, so the
+   * run keeps going and every successful card is written. Stopping aborts every request still
+   * in flight; it never throws away copy that is already on screen.
    */
   const runBatch = async (targets: string[], retrying: boolean): Promise<void> => {
-    if (targets.length === 0 || aiBusyName !== null || busy) return
+    if (targets.length === 0 || busy || batchActive.current || aborts.current.size > 0) return
     if (!aiReady) {
       setAiError(aiEngine === 'dsh' ? t(ACC.copyAiConsentFirst) : t(ACC.copyAiNoKey))
       return
     }
+    batchActive.current = true
     stopRequested.current = false
     setStopping(false)
-    setAiBusyName('*')
+    markBusy(targets)
     setAiError(null)
     setAiNote(null)
     setNotice(null)
@@ -1392,48 +1426,71 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     const succeeded: string[] = []
     const failed: CopyFailure[] = []
     let remaining = targets.slice()
-    /*
-     * A single card gains nothing from the deck route, and a stopped run must not start the
-     * long request at all.
-     */
-    if (remaining.length > 1 && !stopRequested.current) {
-      const batched = await batchCopyOnce(remaining)
-      for (const name of batched.written) {
-        succeeded.push(name)
-        ok += 1
-        done += 1
+    let stopped = false
+    try {
+      /*
+       * A single card gains nothing from the deck route, and a stopped run must not start the
+       * long request at all.
+       */
+      if (remaining.length > 1 && !stopRequested.current) {
+        const deck = new AbortController()
+        aborts.current.set('*batch', deck)
+        let batched: { written: string[]; failed: [string, CopyFailure][]; missing: string[] }
+        try {
+          batched = await batchCopyOnce(remaining, deck.signal)
+        } finally {
+          if (aborts.current.get('*batch') === deck) aborts.current.delete('*batch')
+        }
+        for (const name of batched.written) {
+          succeeded.push(name)
+          ok += 1
+          done += 1
+          unmarkBusy(name)
+        }
+        for (const [name, failure] of batched.failed) {
+          failed.push(failure)
+          done += 1
+          unmarkBusy(name)
+          setFailures((previous) => ({ ...previous, [name]: failure }))
+        }
+        remaining = stopRequested.current ? [] : batched.missing
+        setBatch({ total: targets.length, done, retrying })
       }
-      for (const [name, failure] of batched.failed) {
-        failed.push(failure)
-        done += 1
-        setFailures((previous) => ({ ...previous, [name]: failure }))
+      const queue = remaining.slice()
+      const worker = async (): Promise<void> => {
+        for (;;) {
+          if (stopRequested.current) return
+          const name = queue.shift()
+          if (name === undefined) return
+          setBatch({ total: targets.length, done, retrying })
+          const outcome = await requestCopy(name)
+          if (!outcome.ok && outcome.aborted) return
+          done += 1
+          if (outcome.ok) {
+            ok += 1
+            succeeded.push(name)
+          } else {
+            failed.push({ message: outcome.message, bad: outcome.bad })
+            setFailures((previous) => ({
+              ...previous,
+              [name]: { message: outcome.message, bad: outcome.bad },
+            }))
+          }
+          setBatch({ total: targets.length, done, retrying })
+        }
       }
-      remaining = batched.missing
-      setBatch({ total: targets.length, done, retrying })
+      await Promise.all(Array.from(
+        { length: Math.min(AI_COPY_CONCURRENCY, queue.length) },
+        () => worker(),
+      ))
+    } finally {
+      for (const name of targets) unmarkBusy(name)
+      batchActive.current = false
+      stopped = stopRequested.current
+      stopRequested.current = false
+      setBatch(null)
+      setStopping(false)
     }
-    for (const name of remaining) {
-      if (stopRequested.current) break
-      setAiBusyName(name)
-      setBatch({ total: targets.length, done, retrying })
-      const outcome = await requestCopy(name)
-      done += 1
-      if (outcome.ok) {
-        ok += 1
-        succeeded.push(name)
-      } else {
-        failed.push({ message: outcome.message, bad: outcome.bad })
-        setFailures((previous) => ({
-          ...previous,
-          [name]: { message: outcome.message, bad: outcome.bad },
-        }))
-      }
-      setBatch({ total: targets.length, done, retrying })
-    }
-    const stopped = stopRequested.current
-    stopRequested.current = false
-    setBatch(null)
-    setAiBusyName(null)
-    setStopping(false)
     if (failed.length > 0) {
       setNotice({ kind: 'fail', ok })
       return
@@ -1468,6 +1525,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   const stopBatch = (): void => {
     stopRequested.current = true
     setStopping(true)
+    for (const controller of aborts.current.values()) controller.abort()
   }
 
   useEffect(() => {
@@ -1513,7 +1571,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   }
 
   const submit = async (): Promise<void> => {
-    if (initial.length === 0 || initial.length > MAX_SHARE_ITEMS || tooLong || bannedCount > 0 || busy || aiBusyName !== null) return
+    if (initial.length === 0 || initial.length > MAX_SHARE_ITEMS || tooLong || bannedCount > 0 || busy || aiBusy) return
     setBusy(true)
     const clean = label.trim()
     const nextLabel = clean === '' ? null : clean
@@ -1599,7 +1657,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
           <button
             type="button"
             className="dsm-acc-btn dsm-acc-btn--primary"
-            disabled={initial.length === 0 || overPickLimit || tooLong || bannedCount > 0 || busy || aiBusyName !== null}
+            disabled={initial.length === 0 || overPickLimit || tooLong || bannedCount > 0 || busy || aiBusy}
             onClick={() => {
               void submit()
             }}
@@ -1679,7 +1737,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
             <CopySwitch
               label={t(ACC.copyAiLabel)}
               on={aiOn}
-              disabled={busy || aiBusyName !== null}
+              disabled={busy || aiBusy}
               onChange={toggleAi}
             />
           </div>
@@ -1713,7 +1771,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                   <input
                     type="checkbox"
                     checked={aiConsent}
-                    disabled={busy || aiBusyName !== null}
+                    disabled={busy || aiBusy}
                     onChange={(event) => {
                       const checked = event.target.checked
                       setAiConsent(checked)
@@ -1755,7 +1813,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                 <button
                   type="button"
                   className="dsm-acc-btn dsm-acc-btn--primary"
-                  disabled={!aiReady || aiBusyName !== null || initial.length === 0 || busy}
+                  disabled={!aiReady || aiBusy || initial.length === 0 || busy}
                   onClick={generateAll}
                 >
                   <IconSparkles size={13} />
@@ -1781,7 +1839,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                 <button
                   type="button"
                   className="dsm-share-link"
-                  disabled={!aiReady || aiBusyName !== null || busy}
+                  disabled={!aiReady || aiBusy || busy}
                   onClick={retryFailed}
                 >
                   {t(ACC.copyRetryFailed)}
@@ -1799,7 +1857,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
             </div>
           </div>
         )}
-        {batch !== null && aiBusyName !== null && (
+        {batch !== null && aiBusy && (
           <div className="dsm-share-progress">
             <div className="dsm-share-progress-track">
               <span style={{ width: String(Math.round((batch.done / batch.total) * 100)) + '%' }} />
@@ -1826,7 +1884,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
               type="checkbox"
               checked={all}
               aria-label={t(ACC.selectAll)}
-              disabled={busy || aiBusyName !== null || catalogue.length === 0 || (atPickLimit && !all)}
+              disabled={busy || aiBusy || catalogue.length === 0 || (atPickLimit && !all)}
               onChange={toggleAll}
             />
             <span className="dsm-share-pickcount">
@@ -1844,7 +1902,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
             type="button"
             className="dsm-share-link"
             onClick={toggleAll}
-            disabled={busy || aiBusyName !== null || catalogue.length === 0 || (atPickLimit && !all)}
+            disabled={busy || aiBusy || catalogue.length === 0 || (atPickLimit && !all)}
           >
             {all ? t(ACC.pickNone) : t(ACC.pickAll)}
           </button>
@@ -1881,7 +1939,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                     : failure.bad
                       ? t(draft === undefined ? ACC.copyAiBadTemplate : ACC.copyAiBadKept)
                       : failure.message
-                  const generating = aiBusyName === name || activeName === name
+                  const generating = aiBusyNames.has(name)
                   const refusedTerms = bannedCards.get(name) ?? []
                   /*
                    * While the model writes, its half-finished text takes the fields: that is
@@ -1892,9 +1950,11 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                   const hookValue = streaming !== undefined && streaming.hook !== ''
                     ? capCopyText(streaming.hook, MAX_SHARE_HOOK)
                     : draft?.hook ?? ''
-                  const reasonValue = streaming !== undefined && streaming.reason !== ''
-                    ? capCopyText(streaming.reason, MAX_SHARE_REASON)
-                    : draft?.reason ?? ''
+                  /*
+                   * The reason is not model output: while the hook is being written the
+                   * field already shows the market summary the completed card will carry.
+                   */
+                  const reasonValue = generating ? reasonOfName(name) : draft?.reason ?? ''
                   return (
                     <li
                       key={name}
@@ -1905,7 +1965,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                           type="checkbox"
                           checked
                           aria-label={t(ACC.copyPick, { name })}
-                          disabled={busy || aiBusyName !== null}
+                          disabled={busy || aiBusy}
                           onChange={() => {
                             toggle(name)
                           }}
@@ -1922,7 +1982,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                             className="dsm-share-iconbtn"
                             title={t(ACC.copyReset)}
                             aria-label={t(ACC.copyReset)}
-                            disabled={busy || aiBusyName !== null || draft === undefined}
+                            disabled={busy || aiBusy || draft === undefined}
                             onClick={() => {
                               clearCopy(name)
                             }}
@@ -1933,7 +1993,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                             <button
                               type="button"
                               className="dsm-acc-btn dsm-share-pgen"
-                              disabled={!aiReady || aiBusyName !== null || busy}
+                              disabled={!aiReady || generating || busy}
                               title={aiReady ? undefined : t(ACC.copyAiConsentFirst)}
                               onClick={() => {
                                 void generateOne(name)
@@ -2004,7 +2064,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                           <button
                             type="button"
                             className="dsm-share-link"
-                            disabled={!aiReady || aiBusyName !== null || busy}
+                            disabled={!aiReady || generating || busy}
                             onClick={() => {
                               void generateOne(name)
                             }}
@@ -2029,7 +2089,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                           type="checkbox"
                           checked={false}
                           title={atPickLimit ? t(ACC.copyPickCap, { cap: String(MAX_SHARE_ITEMS) }) : undefined}
-                          disabled={busy || aiBusyName !== null || atPickLimit}
+                          disabled={busy || aiBusy || atPickLimit}
                           onChange={() => {
                             toggle(entry.name)
                           }}

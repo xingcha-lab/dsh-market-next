@@ -17,7 +17,6 @@ import {
   AI_BATCH_SYSTEM_PROMPT,
   AI_COPY_REVISION,
   AI_MAX_HOOK,
-  AI_MAX_REASON,
   AI_SYSTEM_PROMPT,
   parseAiCopyText,
   partialAiCopy,
@@ -112,9 +111,9 @@ export async function hostAiChecks(test) {
     assert.equal(Array.from(parsed.hook).length, AI_MAX_HOOK)
   })
 
-  test('an over-long reason is trimmed to the cap', () => {
+  test('a legacy reason field is ignored: only the hook is copy', () => {
     const parsed = parseAiCopyText(JSON.stringify({ hook: '侧边栏写笔记', reason: '很'.repeat(200) }))
-    assert.equal(Array.from(parsed.reason).length, AI_MAX_REASON)
+    assert.deepEqual(parsed, { hook: '侧边栏写笔记' })
   })
 
   test('a fenced answer still parses', () => {
@@ -128,29 +127,31 @@ export async function hostAiChecks(test) {
     assert.equal(parsed.hook, '侧边栏写笔记')
   })
 
-  test('plain two-line text is accepted when the JSON is broken', () => {
+  test('plain multi-line text uses its first line as the hook', () => {
     const parsed = parseAiCopyText('侧边栏写笔记\n不用切窗口，顺手就能记，适合随手整理的人。')
-    assert.equal(parsed.hook, '侧边栏写笔记')
-    assert.match(parsed.reason, /顺手/u)
+    assert.deepEqual(parsed, { hook: '侧边栏写笔记' })
   })
 
-  test('a one-line answer with no reason is still a failure', () => {
-    assert.equal(parseAiCopyText('侧边栏写笔记'), null)
+  test('a one-line plain answer is accepted as the hook', () => {
+    assert.deepEqual(parseAiCopyText('侧边栏写笔记'), { hook: '侧边栏写笔记' })
   })
 
-  test('a JSON answer cut off before its closing quote is salvaged', () => {
+  test('a JSON answer cut off in a legacy reason is salvaged', () => {
     const text = '{"hook":"侧边栏写笔记","reason":"不用切窗口，顺手就能记，适合随手整理的人'
     const parsed = parseAiCopyText(text)
     assert.notEqual(parsed, null)
     assert.equal(parsed.hook, '侧边栏写笔记')
-    assert.match(parsed.reason, /^不用切窗口/u)
-    assert.equal(/"$/u.test(parsed.reason), false)
+    assert.equal('reason' in parsed, false)
   })
 
-  test('a cut reason ends on a full stop instead of mid-clause', () => {
-    const text = '{"hook":"审计插件","reason":"我翻了下资料卡，只有名称。第二个句子还没写完就停了'
-    const parsed = parseAiCopyText(text)
-    assert.equal(parsed.reason, '我翻了下资料卡，只有名称。')
+  test('a JSON answer cut off inside its hook is still salvaged', () => {
+    const parsed = parseAiCopyText('{"hook":"侧边栏写笔记')
+    assert.deepEqual(parsed, { hook: '侧边栏写笔记' })
+  })
+
+  test('extra fields beside the hook are ignored', () => {
+    const parsed = parseAiCopyText(JSON.stringify({ hook: '审计插件', reason: '我翻了下资料卡，只有名称。', source: 'model' }))
+    assert.deepEqual(parsed, { hook: '审计插件' })
   })
 
   test('prose after a complete JSON object does not spoil the card', () => {
@@ -171,33 +172,24 @@ export async function hostAiChecks(test) {
     // The title is longer than a card allows, so it is cut to the cap rather than refused.
     assert.equal(parsed.hook, '叫 semgrep-audit 的审')
     assert.equal(Array.from(parsed.hook).length, AI_MAX_HOOK)
-    assert.match(parsed.reason, /^我翻了下它的资料卡/u)
+    assert.equal('reason' in parsed, false)
   })
 
-  test('an over-long reason ends on a full stop inside its cap', () => {
+  test('an over-long legacy reason does not affect the hook', () => {
     const sentence = '这是一句用来测试长度控制的推荐理由，写得比较长一些。'
-    const text = JSON.stringify({ hook: '侧栏笔记', reason: sentence.repeat(4) })
-    const parsed = parseAiCopyText(text)
-    assert.notEqual(parsed, null)
-    // Three sentences fit the cap, the fourth would not, so the tail is dropped whole.
-    assert.equal(parsed.reason, sentence.repeat(3))
-    assert.ok(Array.from(parsed.reason).length <= AI_MAX_REASON)
-    assert.ok(Array.from(parsed.reason).length > AI_MAX_REASON - 10)
+    const parsed = parseAiCopyText(JSON.stringify({ hook: '侧栏笔记', reason: sentence.repeat(4) }))
+    assert.deepEqual(parsed, { hook: '侧栏笔记' })
   })
 
-  test('a reason with no punctuation at all is still cut at the cap', () => {
-    const noStop = '这句推荐理由没有任何标点符号'.repeat(9)
-    const parsed = parseAiCopyText(JSON.stringify({ hook: '侧栏笔记', reason: noStop }))
-    assert.notEqual(parsed, null)
-    assert.equal(Array.from(parsed.reason).length, AI_MAX_REASON)
+  test('a hook that only carries punctuation is rejected', () => {
+    assert.equal(parseAiCopyText(JSON.stringify({ hook: '。' })), null)
   })
 
   console.log('ai copy partial text')
 
   test('a half-written JSON string yields the hook so far', () => {
     const partial = partialAiCopy('{"hook":"侧边栏写笔记","reason":"不用切窗口')
-    assert.equal(partial.hook, '侧边栏写笔记')
-    assert.equal(partial.reason, '不用切窗口')
+    assert.deepEqual(partial, { hook: '侧边栏写笔记' })
   })
 
   test('an unfinished escape does not leak a broken character', () => {
@@ -224,9 +216,8 @@ export async function hostAiChecks(test) {
           route: () => ({ available: true, provider: 'p', model: 'm', providerName: 'P', reason: '' }),
           generate: async (facts, route, onDelta) => {
             onDelta('{"hook":"侧边栏写')
-            onDelta('{"hook":"侧边栏写笔记","reason":"不用切窗口",')
-            onDelta('{"hook":"侧边栏写笔记","reason":"不用切窗口，顺手就能记。"}')
-            return { ok: true, hook: '侧边栏写笔记', reason: '不用切窗口，顺手就能记。' }
+            onDelta('{"hook":"侧边栏写笔记"}')
+            return { ok: true, hook: '侧边栏写笔记' }
           },
         },
       }
@@ -238,6 +229,7 @@ export async function hostAiChecks(test) {
       assert.equal(done.type, 'done')
       assert.equal(done.data.hook, '侧边栏写笔记')
       assert.equal(done.data.engine, 'dsh')
+      assert.equal('reason' in done.data, false)
       assert.equal(response.headers['content-type'].startsWith('text/event-stream'), true)
     } finally {
       rmSync(dir, { recursive: true, force: true })
@@ -299,13 +291,14 @@ export async function hostAiChecks(test) {
           route: () => ({ available: true, provider: 'p', model: 'm', providerName: 'P', reason: '' }),
           generateBatch: async (factsList) => {
             asked = factsList
-            return { ok: true, cards: factsList.map((facts) => ({ name: facts.name, hook: '钩子', reason: '理由。' })) }
+            return { ok: true, cards: factsList.map((facts) => ({ name: facts.name, hook: '钩子' })) }
           },
         },
       })
       assert.equal(response.statusCode, 200)
       assert.equal(asked.length, 2)
       assert.deepEqual(response.body.data.cards.map((card) => card.name), ['dsh-notes', 'dsh-sidebar'])
+      assert.equal(response.body.data.cards.some((card) => 'reason' in card), false)
       assert.equal(response.body.data.engine, 'dsh')
     } finally {
       rmSync(dir, { recursive: true, force: true })
@@ -421,7 +414,7 @@ export async function hostAiChecks(test) {
 
   const DONE = '@finish:stop'
   const CUT = '@finish:max-tokens'
-  const GOOD = ['{"hook":"侧边栏写笔记",', '"reason":"不用切窗口，顺手就能记，适合随手整理的人。"}']
+  const GOOD = ['{"hook":"侧边栏写笔记"}']
   const selection = { provider: 'p', model: 'm' }
 
   test('a usable answer is accepted on the first call', async () => {
@@ -457,11 +450,11 @@ export async function hostAiChecks(test) {
   })
 
   test('text that cannot fill a card keeps the bad-content code with a snippet', async () => {
-    const llm = scriptedLlm([['侧边栏写笔记', DONE]])
+    const llm = scriptedLlm([['。', DONE]])
     const result = await generateDshCopy(llm, selection, FACTS)
     assert.equal(result.ok, false)
     assert.equal(result.code, 'ai-bad-output')
-    assert.match(result.error, /侧边栏写笔记/u)
+    assert.match(result.error, /。/u)
   })
 
   /*
@@ -514,8 +507,8 @@ export async function hostAiChecks(test) {
   })
 
   const DECK = [
-    '{"cards":[{"name":"dsh-notes","hook":"侧栏写笔记","reason":"不用切窗口。"},',
-    '{"name":"dsh-sidebar","hook":"文件、终端、Git","reason":"都收进侧栏。"}]}',
+    '{"cards":[{"name":"dsh-notes","hook":"侧栏写笔记"},',
+    '{"name":"dsh-sidebar","hook":"文件、终端、Git"}]}',
   ]
 
   test('a deck answer fills every card in one call', async () => {
@@ -530,20 +523,17 @@ export async function hostAiChecks(test) {
     // The single-card rules travel verbatim, and a deck is told not to thin out: a card
     // written tenth used to come back as a label while the first ones read at length.
     assert.ok(llm.bodies[0].system.startsWith(AI_SYSTEM_PROMPT))
-    assert.match(AI_BATCH_SYSTEM_PROMPT, /40 到 70 个汉字/u)
-    assert.match(AI_BATCH_SYSTEM_PROMPT, /靠后的条目和第一条一样长/u)
-    // Equal length across the deck is asked for twice: a per-card floor and a spread cap.
-    assert.match(AI_BATCH_SYSTEM_PROMPT, /写到 50 个字以上/u)
-    assert.match(AI_BATCH_SYSTEM_PROMPT, /最长和最短的 reason 相差不超过 10 个字/u)
-    assert.match(AI_BATCH_SYSTEM_PROMPT, /越靠后的条目一旦比前一条短，就是不合格/u)
-    assert.match(AI_BATCH_SYSTEM_PROMPT, /短于 40 个字、或者明显短于同批最长的一条/u)
+    assert.match(AI_BATCH_SYSTEM_PROMPT, /"cards":\[\{"name":"\.\.\.","hook":"\.\.\."\}\]/u)
+    assert.match(AI_BATCH_SYSTEM_PROMPT, /每一条的 hook 都遵守上面全部规则：用逗号分成两小句、最多 18 字/u)
+    assert.match(AI_BATCH_SYSTEM_PROMPT, /靠后的条目和第一条一样用心/u)
+    assert.match(AI_BATCH_SYSTEM_PROMPT, /不要跳过任何一份/u)
     // The thinking floor is untouched, so a long deck cannot squeeze reasoning out.
     assert.equal(llm.bodies[0].maxTokens, 5000)
   })
 
   test('a deck answer that skips a card reports only what it wrote', async () => {
     const llm = scriptedLlm([[
-      '{"cards":[{"name":"dsh-notes","hook":"侧栏写笔记","reason":"不用切窗口。"}]}',
+      '{"cards":[{"name":"dsh-notes","hook":"侧栏写笔记"}]}',
       DONE,
     ]])
     const result = await generateDshCopyBatch(llm, selection, [FACTS, FACTS_B])

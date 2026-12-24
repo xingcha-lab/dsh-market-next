@@ -79,10 +79,9 @@ export interface HostAiStatus {
   dsh?: HostDshModel | null
 }
 
-/** AI copy suggested for one card, by DSH's model or by the user-configured endpoint. */
+/** AI hook suggested for one card, by DSH's model or by the user-configured endpoint. */
 export interface HostAiCopy {
   hook: string
-  reason: string
   model: string
   provider?: string
   engine?: 'dsh' | 'custom'
@@ -291,10 +290,12 @@ export interface HostAiGenerateOptions {
   engine?: 'dsh' | 'custom'
   /** Must be true for engine 'dsh'; the Host rejects the call otherwise. */
   consent?: boolean
+  /** Cancels the request when the dialog stops a run or closes. */
+  signal?: AbortSignal
 }
 
 /**
- * Ask the Host to generate a hook and recommendation for one plugin.
+ * Ask the Host to generate a hook for one plugin.
  *
  * Using DSH's own model requires `consent: true` on every call: the panel asks the user
  * each time instead of treating a configured model as standing permission.
@@ -302,18 +303,19 @@ export interface HostAiGenerateOptions {
 export function generateHostAiCopy(plugin: ShareCopyFacts, options: HostAiGenerateOptions = {}): Promise<HostAiCopy> {
   const dsh = options.engine === 'dsh'
   const body = dsh ? { plugin, source: 'dsh', consent: options.consent === true } : { plugin }
-  return call<HostAiCopy>('/ai/generate', { method: 'POST', body: JSON.stringify(body) })
+  const init: RequestInit = { method: 'POST', body: JSON.stringify(body) }
+  if (options.signal !== undefined) init.signal = options.signal
+  return call<HostAiCopy>('/ai/generate', init)
 }
 
 /** The copy of one card inside a batch answer, keyed by the plugin name it belongs to. */
 export interface HostAiCopyCard {
   name: string
   hook: string
-  reason: string
 }
 
 /**
- * Ask the Host to write the copy for a whole deck in one request.
+ * Ask the Host to write the hooks for a whole deck in one request.
  *
  * Ten cards in one answer keeps them coherent with each other and costs one call instead
  * of ten. The answer may be short: the caller asks again for whatever is missing.
@@ -328,8 +330,10 @@ export async function generateHostAiCopyBatch(
 ): Promise<HostAiCopyCard[] | null> {
   const dsh = options.engine === 'dsh'
   const body = dsh ? { plugins, source: 'dsh', consent: options.consent === true } : { plugins }
+  const init: RequestInit = { method: 'POST', body: JSON.stringify(body) }
+  if (options.signal !== undefined) init.signal = options.signal
   try {
-    const data = await call<{ cards: HostAiCopyCard[] }>('/ai/generate/batch', { method: 'POST', body: JSON.stringify(body) })
+    const data = await call<{ cards: HostAiCopyCard[] }>('/ai/generate/batch', init)
     return Array.isArray(data?.cards) ? data.cards : []
   } catch (error) {
     /*
@@ -345,14 +349,12 @@ export async function generateHostAiCopyBatch(
 /** One live update from the streaming copy route. */
 export interface HostAiCopyPartial {
   hook: string
-  reason: string
 }
 
 /** One event of the copy stream, before it is narrowed. */
 interface CopyStreamEvent {
   type?: unknown
   hook?: unknown
-  reason?: unknown
   data?: unknown
   status?: unknown
   code?: unknown
@@ -377,7 +379,7 @@ function textField(value: unknown): string {
  */
 export async function generateHostAiCopyStream(
   plugin: ShareCopyFacts,
-  options: HostAiGenerateOptions & { onPartial?: (partial: HostAiCopyPartial) => void; signal?: AbortSignal } = {},
+  options: HostAiGenerateOptions & { onPartial?: (partial: HostAiCopyPartial) => void } = {},
 ): Promise<HostAiCopy> {
   const dsh = options.engine === 'dsh'
   const body = dsh ? { plugin, source: 'dsh', consent: options.consent === true } : { plugin }
@@ -421,7 +423,7 @@ export async function generateHostAiCopyStream(
       }
       if (event === null || typeof event !== 'object') continue
       if (event.type === 'partial') {
-        if (options.onPartial !== undefined) options.onPartial({ hook: textField(event.hook), reason: textField(event.reason) })
+        if (options.onPartial !== undefined) options.onPartial({ hook: textField(event.hook) })
       } else if (event.type === 'done') {
         finished = event.data as HostAiCopy
       } else if (event.type === 'error') {

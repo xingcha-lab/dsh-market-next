@@ -859,7 +859,6 @@ export async function handleAccount(request, response, route, deps) {
           ok: true,
           data: {
             hook: dshOutcome.hook,
-            reason: dshOutcome.reason,
             model: route.model,
             provider: route.provider,
             engine: 'dsh',
@@ -880,7 +879,7 @@ export async function handleAccount(request, response, route, deps) {
       }
       send(response, 200, {
         ok: true,
-        data: { hook: outcome.hook, reason: outcome.reason, model: stored.model, engine: 'custom', source: 'ai' },
+        data: { hook: outcome.hook, model: stored.model, engine: 'custom', source: 'ai' },
       })
       return
     }
@@ -945,7 +944,7 @@ export async function handleAccount(request, response, route, deps) {
     }
     /*
      * The streaming twin: same inputs and the same refusals, but the model text is
-     * forwarded while it is written so the panel can fill its two fields live.
+     * forwarded while it is written so the panel can fill the hook live.
      */
     if (path_ === '/ai/generate/stream' && method === 'POST') {
       const body = await readJsonRequest(request, MAX_ACCOUNT_BODY)

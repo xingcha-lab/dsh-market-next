@@ -2,7 +2,7 @@
  * The streaming twin of the AI copy route.
  *
  * /ai/generate returns one JSON envelope when the whole model answer exists. That is fine
- * for a batch, but the panel wants the two fields to fill while the model writes them, so
+ * for a batch, but the panel wants the hook to fill while the model writes it, so
  * this route keeps the same inputs and the same failure codes and only changes the
  * transport: one event per readable state, then a final event.
  */
@@ -61,9 +61,9 @@ export async function handleAiCopyStream(request, response, body, deps) {
   const shouldSend = makeThrottle(40)
   const emit = (text) => {
     const partial = partialAiCopy(text)
-    if (partial.hook === '' && partial.reason === '') return
-    if (!shouldSend(partial.hook + '\u0000' + partial.reason)) return
-    stream.send({ type: 'partial', hook: partial.hook, reason: partial.reason })
+    if (partial.hook === '') return
+    if (!shouldSend(partial.hook)) return
+    stream.send({ type: 'partial', hook: partial.hook })
   }
   const outcome = dshModel
     ? await deps.dshCopy.generate(facts, route, emit)
@@ -77,7 +77,6 @@ export async function handleAiCopyStream(request, response, body, deps) {
     type: 'done',
     data: {
       hook: outcome.hook,
-      reason: outcome.reason,
       model: dshModel ? route.model : stored.model,
       provider: dshModel ? route.provider : '',
       engine: dshModel ? 'dsh' : 'custom',

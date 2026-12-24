@@ -18,15 +18,16 @@ import type { ShareCopyFacts } from '../src/plugin/share-copy'
 import {
   CURATED_HOOKS,
   DOMAIN_HOOKS as EDITOR_HOOKS,
-  reasonIsThin,
-  reasonIsThinInDeck,
+  shareReasonOf,
   templateCopyOf,
 } from '../src/plugin/share-copy'
+import type { MarketEntry } from '../src/api/types'
 import {
   MAX_SHARE_ITEMS,
   MAX_SHARE_LINKS,
   MAX_SHARE_HOOK,
   MAX_SHARE_MANIFESTO,
+  MAX_SHARE_REASON,
   normalizeShareManifesto,
   normalizeShareResolution,
   normalizeShareRow,
@@ -619,16 +620,16 @@ export async function shareChecks(test: Runner): Promise<void> {
     assert.equal(resolved?.items[0].domain, 'dev')
   })
 
-  await test('the copy stream fills both fields while the model is still writing', async () => {
+  await test('the copy stream fills the hook while the model is still writing', async () => {
     const restore = withDocument()
     const original = globalThis.fetch
     const urls: string[] = []
     const inits: RequestInit[] = []
-    const partials: Array<{ hook: string; reason: string }> = []
+    const partials: Array<{ hook: string }> = []
     const events = [
-      { type: 'partial', hook: '侧边栏', reason: '随手' },
-      { type: 'partial', hook: '侧边栏写笔记', reason: '随手记下，' },
-      { type: 'done', data: { hook: '侧边栏写笔记', reason: '随手记下，随时翻回。', model: 'm', source: 'ai' } },
+      { type: 'partial', hook: '侧边栏' },
+      { type: 'partial', hook: '侧边栏写笔记' },
+      { type: 'done', data: { hook: '侧边栏写笔记', model: 'm', source: 'ai' } },
     ]
     globalThis.fetch = (async (input: unknown, init: RequestInit = {}) => {
       urls.push(String(input))
@@ -649,11 +650,11 @@ export async function shareChecks(test: Runner): Promise<void> {
       // Two updates arrive before the result: this is what makes the field fill while
       // the model writes, instead of appearing all at once when it finishes.
       assert.deepEqual(partials, [
-        { hook: '侧边栏', reason: '随手' },
-        { hook: '侧边栏写笔记', reason: '随手记下，' },
+        { hook: '侧边栏' },
+        { hook: '侧边栏写笔记' },
       ])
       assert.equal(copy.hook, '侧边栏写笔记')
-      assert.equal(copy.reason, '随手记下，随时翻回。')
+      assert.equal('reason' in copy, false)
       assert.equal(copy.source, 'ai')
     } finally {
       globalThis.fetch = original
@@ -676,7 +677,7 @@ export async function shareChecks(test: Runner): Promise<void> {
         })
       }
       return new Response(
-        JSON.stringify({ ok: true, data: { hook: '侧边栏写笔记', reason: '随手记下。', model: 'm', source: 'ai' } }),
+        JSON.stringify({ ok: true, data: { hook: '侧边栏写笔记', model: 'm', source: 'ai' } }),
         { status: 200, headers: { 'content-type': 'application/json' } },
       )
     }) as typeof fetch
@@ -706,7 +707,7 @@ export async function shareChecks(test: Runner): Promise<void> {
     const original = globalThis.fetch
     globalThis.fetch = (async () => {
       const body =
-        'data: {"type":"partial","hook":"侧边栏","reason":"随手"}\n\n' +
+        'data: {"type":"partial","hook":"侧边栏"}\n\n' +
         'data: {"type":"error","status":502,"code":"ai-bad-output","error":"模型返回的文案不合规"}\n\n'
       return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } })
     }) as typeof fetch
@@ -796,36 +797,22 @@ export async function shareChecks(test: Runner): Promise<void> {
     assert.deepEqual(splitHookClauses('   '), [])
   })
 
-  await test('a reason that came back as a label is treated as unwritten', async () => {
-    // The deck route writes ten cards in one answer and thins out towards the end. A
-    // reason that is no longer a recommendation costs that card one more request, so the
-    // floor sits below the 40 the prompt asks for and above a bare phrase.
-    assert.equal(reasonIsThin('很好用。'), true)
-    assert.equal(reasonIsThin(''), true)
-    assert.equal(reasonIsThin('  装一个，少开二十次终端  '), true)
-    assert.equal(reasonIsThin('一'.repeat(29)), true)
-    assert.equal(reasonIsThin('一'.repeat(30)), false)
-    // Whitespace is folded, not counted, so a wrapped line is not long by accident.
-    assert.equal(reasonIsThin('一'.repeat(20) + '\n\n' + '一'.repeat(20)), false)
-  })
-
-  await test('a deck reason is thin next to the longest card in its own answer', async () => {
-    // A ten-card answer thins out towards the end even when every reason clears the label
-    // floor: a card below 40, or shorter than three quarters of the longest card, is sent
-    // back to be written on its own.
-    assert.equal(reasonIsThinInDeck('一'.repeat(39), ['一'.repeat(60)]), true)
-    assert.equal(reasonIsThinInDeck('一'.repeat(40), ['一'.repeat(40)]), false)
-    // 44 is just under three quarters of 60; 45 is the first card that reads full length.
-    assert.equal(reasonIsThinInDeck('一'.repeat(44), ['一'.repeat(60)]), true)
-    assert.equal(reasonIsThinInDeck('一'.repeat(45), ['一'.repeat(60)]), false)
-    // The character that makes the difference can sit anywhere in the deck, not only first.
-    assert.equal(reasonIsThinInDeck('一'.repeat(45), ['一'.repeat(45), '一'.repeat(60), '一'.repeat(45)]), false)
-    assert.equal(reasonIsThinInDeck('一'.repeat(44), ['一'.repeat(44), '一'.repeat(44), '一'.repeat(60)]), true)
-    // Whitespace is folded to one character before comparing, as it is for the label floor:
-    // 30 + 1 + 13 = 44, while counting the raw newlines would have read 45 and passed.
-    assert.equal(reasonIsThinInDeck('一'.repeat(30) + '\n\n' + '一'.repeat(13), ['一'.repeat(60)]), true)
-    // A deck missing every other card has nothing to compare against; the floor still holds.
-    assert.equal(reasonIsThinInDeck('一'.repeat(40), []), false)
+  await test('the recommendation is the market summary, with the description as fallback', async () => {
+    const withSummary = {
+      description: '作者写的说明',
+      summary: { text: '  ## **市场 AI 简介**\n 第二行 ', kind: 'ai', fresh: true },
+    } as unknown as MarketEntry
+    assert.equal(shareReasonOf(withSummary), '市场 AI 简介 第二行')
+    const withoutSummary = {
+      description: '# 作者说明\n*第二行*',
+      summary: { text: '   ', kind: 'ai', fresh: true },
+    } as unknown as MarketEntry
+    assert.equal(shareReasonOf(withoutSummary), '作者说明 第二行')
+    assert.equal(shareReasonOf(null), '')
+    assert.equal(shareReasonOf(undefined), '')
+    // The snapshot cap still applies to the reused text.
+    const long = { description: '一'.repeat(MAX_SHARE_REASON + 40) } as unknown as MarketEntry
+    assert.equal(Array.from(shareReasonOf(long)).length, MAX_SHARE_REASON)
   })
   await test('a share is a deck: an inventory cover, one page per plugin, and an ending', async () => {
     assert.equal(MAX_SHARE_ITEMS, 10)
@@ -873,7 +860,7 @@ export async function shareChecks(test: Runner): Promise<void> {
           headers: { 'content-type': 'application/json' },
         })
       }
-      const data = { cards: [{ name: 'dsh-notes', hook: '侧栏写笔记', reason: '随手记下。' }] }
+      const data = { cards: [{ name: 'dsh-notes', hook: '侧栏写笔记' }] }
       return new Response(JSON.stringify({ ok: true, data }), { status: 200, headers: { 'content-type': 'application/json' } })
     }) as typeof fetch
     try {
@@ -884,7 +871,7 @@ export async function shareChecks(test: Runner): Promise<void> {
       assert.equal(calls[0].body.plugins?.length, 2)
       assert.equal(calls[0].body.source, 'dsh')
       assert.equal(calls[0].body.consent, true)
-      assert.deepEqual(cards, [{ name: 'dsh-notes', hook: '侧栏写笔记', reason: '随手记下。' }])
+      assert.deepEqual(cards, [{ name: 'dsh-notes', hook: '侧栏写笔记' }])
       // A Host older than the route answers 404, which is 'not supported here', not a failure.
       status = 404
       assert.equal(await generateHostAiCopyBatch([copyFacts]), null)
