@@ -12,7 +12,8 @@ import { IconFilter, IconPlus, IconRefresh, IconSearch, IconSettings } from './i
 
 import { KINDS, LEVELS, RISKS, type FacetValue } from '../api/types'
 import { activeFilterCount, DEFAULT_KINDS, effectiveSort, levelsDefaultFor, type QueryState } from '../api/query-state'
-import { domainLabel, kindLabel, riskLabel, t } from '../i18n'
+import { domainLabel as fallbackDomainLabel, kindLabel, riskLabel, t } from '../i18n'
+import type { DomainLabeler } from './domain-labels'
 import { orderBoards } from './rank-data'
 import { InstallQueue, type RunSummary } from './install-queue'
 
@@ -28,6 +29,8 @@ export interface ToolbarProps {
   installedCount: number
   /** Domain pills, from the Host's facet counts over the whole index. */
   domains: FacetValue[]
+  /** Resolve a domain id to its display label; defaults to the bundled names. */
+  labelFor?: DomainLabeler
   /** Opens the install-by-spec dialog. */
   onAddPlugin: () => void
   /** Switches to the installed-bundles view. */
@@ -92,6 +95,7 @@ export function Toolbar({
   stale,
   installedCount,
   domains,
+  labelFor = fallbackDomainLabel,
   onAddPlugin,
   onShowInstalled,
   installedSearch,
@@ -295,7 +299,7 @@ export function Toolbar({
             </>
           ) : (
             <>
-              <DomainPills query={query} domains={domains} onChange={onChange} />
+              <DomainPills query={query} domains={domains} onChange={onChange} labelFor={labelFor} />
 
               {filtersOpen && (
                 <FilterPanel query={query} onChange={onChange} onReset={() => onChange(emptyFilters(query.q))} />
@@ -394,10 +398,13 @@ function DomainPills({
   query,
   domains,
   onChange,
+  labelFor = fallbackDomainLabel,
 }: {
   query: QueryState
   domains: FacetValue[]
   onChange: (patch: Partial<QueryState>) => void
+  /** Resolve a domain id to its display label; defaults to the bundled names. */
+  labelFor?: DomainLabeler
 }) {
   const single = query.domains.length === 1 ? query.domains[0] : null
   return (
@@ -421,7 +428,7 @@ function DomainPills({
             title={t('pluginCount', { n: domain.count.toLocaleString() })}
             onClick={() => onChange({ domains: active ? [] : [id], offset: 0 })}
           >
-            {domainLabel(id)}
+            {labelFor(id)}
           </button>
         )
       })}

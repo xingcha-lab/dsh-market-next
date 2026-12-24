@@ -121,6 +121,12 @@ export interface FacetValue {
   count: number
 }
 
+/** One domain id and the label the feed publishes for the active language. */
+export interface DomainLabel {
+  id: string
+  label: string
+}
+
 /** Facet counts published with the status, computed over the entire index. */
 export interface FacetLists {
   topics: FacetValue[]
@@ -172,6 +178,13 @@ export interface MarketStatus {
   savedAt: number
   stale: boolean
   error: string | null
+  /**
+   * The feed's ordered domain metadata, labelled for the active language.
+   *
+   * Older hosts omit this field, in which case the client falls back to the static
+   * `DOMAINS` order and the bundled labels.
+   */
+  domains?: DomainLabel[]
   /** Facets over the whole index; null until the index is cached. */
   facets: FacetLists | null
   /** Which feed answered the current language. */
@@ -327,8 +340,9 @@ export const TOPICS = [
  * The single-value domains the feed assigns.
  *
  * These replaced `topics` as the browsing classification: one per plugin instead of a
- * tag list, so a pill row maps to a partition rather than to overlapping slices. The
- * order is the feed's own priority (most populated first).
+ * tag list, so a pill row maps to a partition rather than to overlapping slices.
+ * The feed's own `domains` metadata is authoritative; this list is the fallback
+ * order when an older Host does not publish it.
  */
 export const DOMAINS = [
   'files', 'knowledge', 'ai', 'dev', 'connect', 'appearance', 'office', 'runtime',
@@ -344,30 +358,39 @@ export const DOMAINS = [
 export const WORKBENCH_DOMAIN = 'client'
 
 /**
- * Domains pinned to the front of the capability-category list, in display order.
- *
- * The facet list arrives ordered by population, which buries a small category far
- * below the fold. `client` (工作台) is where a reader starts — the desktop clients are
- * the way into the market — so it leads the rail instead of sitting 15th of 16.
- */
-export const DOMAIN_PINNED: readonly string[] = [WORKBENCH_DOMAIN]
-
-/**
  * Order domain facets for display, without touching the counts.
  *
- * Pinned domains move to the front; everything else keeps the Host's population
- * order, so the list stays predictable rather than re-sorting on every pin.
+ * The feed's `domains` metadata supplies the order — both the canonical and the
+ * language feeds publish it as an ordered object, so the market follows whatever the
+ * site publishes instead of maintaining a second curation list here. Facets the
+ * metadata does not name keep the Host's population order after the named ones.
  *
  * @param facets - domain facets in the Host's order.
- * @returns a new list with the pinned domains first.
+ * @param domains - the feed's ordered domain metadata; omitted falls back to `DOMAINS`.
+ * @returns a new list in the feed's order.
  */
-export function orderDomains<T extends { id: string | number }>(facets: readonly T[]): T[] {
-  const rank = (facet: T): number => {
-    const index = DOMAIN_PINNED.indexOf(String(facet.id))
-    return index === -1 ? DOMAIN_PINNED.length : index
+export function orderDomains<T extends { id: string | number }>(
+  facets: readonly T[],
+  domains?: readonly ({ id: string } | string)[],
+): T[] {
+  const order =
+    domains !== undefined && domains.length > 0
+      ? domains.map((domain) => (typeof domain === 'string' ? domain : domain.id))
+      : DOMAINS
+  const rank = new Map<string, number>()
+  for (const [index, id] of order.entries()) {
+    const key = String(id)
+    if (!rank.has(key)) rank.set(key, index)
   }
-  // Array#sort is stable, so the population order survives inside each group.
-  return [...facets].sort((left, right) => rank(left) - rank(right))
+  const indexed = facets.map((facet, index) => ({ facet, index }))
+  indexed.sort((left, right) => {
+    const a = rank.get(String(left.facet.id))
+    const b = rank.get(String(right.facet.id))
+    const rankA = a === undefined ? Number.MAX_SAFE_INTEGER : a
+    const rankB = b === undefined ? Number.MAX_SAFE_INTEGER : b
+    return rankA === rankB ? left.index - right.index : rankA - rankB
+  })
+  return indexed.map((item) => item.facet)
 }
 
 /** Risk levels, most severe first for display. `unknown` is not a level: it means

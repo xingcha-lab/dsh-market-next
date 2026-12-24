@@ -12,7 +12,8 @@ import { MARKET_REPOSITORY } from '../../constants.js'
 import type { InstallState } from '../api/installation'
 import { WORKBENCH_DOMAIN, type FacetValue, type MarketEntry } from '../api/types'
 import { displayNameOfEntry } from './package-name'
-import { compact, domainLabel, formatDate, levelLabel, riskLabel, scopeDetail, t, type Lang } from '../i18n'
+import { compact, domainLabel as fallbackDomainLabel, formatDate, levelLabel, riskLabel, scopeDetail, t, type Lang } from '../i18n'
+import type { DomainLabeler } from './domain-labels'
 import { installedVersionOf, resolvePluginVersion } from './plugin-version'
 import { scopeOf } from './version-scope'
 import { AiSummaryTag, EditorialTag, PluginAvatar, VersionTag } from './badges'
@@ -81,9 +82,12 @@ export const SORT_CHOICES: SortChoice[] = [
  * @param entry - the catalogue record.
  * @returns "owner · domain", or whichever half exists.
  */
-export function subtitleOf(entry: MarketEntry): string {
+export function subtitleOf(
+  entry: MarketEntry,
+  labelFor: (domain: string) => string = fallbackDomainLabel,
+): string {
   const owner = entry.author ?? entry.avatarOwner ?? ''
-  const domain = entry.domain === null ? '' : domainLabel(entry.domain)
+  const domain = entry.domain === null ? '' : labelFor(entry.domain)
   return [owner, domain].filter((part) => part !== '').join(' · ')
 }
 
@@ -137,6 +141,7 @@ export function MarketRail({
   installedCount,
   updateCount,
   favoriteCount,
+  labelFor = fallbackDomainLabel,
   domains,
   activeDomain,
   onDomain,
@@ -156,6 +161,8 @@ export function MarketRail({
   installedCount: number
   updateCount: number | null
   favoriteCount: number
+  /** Resolve a domain id to its display label; defaults to the bundled names. */
+  labelFor?: DomainLabeler
   domains: FacetValue[]
   activeDomain: string | null
   onDomain: (domain: string | null) => void
@@ -263,7 +270,7 @@ export function MarketRail({
               title={t('pluginCount', { n: domain.count.toLocaleString() })}
               onClick={() => onDomain(current ? null : id)}
             >
-              <span className="dsm-nav-label">{id === '' ? t('uncategorized') : domainLabel(id)}</span>
+              <span className="dsm-nav-label">{id === '' ? t('uncategorized') : labelFor(id)}</span>
               <span className="dsm-count">{compact(domain.count)}</span>
             </button>
           )
@@ -404,10 +411,13 @@ export function MarketMobileCats({
   domains,
   activeDomain,
   onDomain,
+  labelFor = fallbackDomainLabel,
 }: {
   domains: FacetValue[]
   activeDomain: string | null
   onDomain: (domain: string | null) => void
+  /** Resolve a domain id to its display label; defaults to the bundled names. */
+  labelFor?: DomainLabeler
 }) {
   return (
     <div className="dsm-mobile-cats" role="group" aria-label={t('domain')}>
@@ -430,7 +440,7 @@ export function MarketMobileCats({
             aria-pressed={current}
             onClick={() => onDomain(current ? null : id)}
           >
-            {id === '' ? t('uncategorized') : domainLabel(id)}
+            {id === '' ? t('uncategorized') : labelFor(id)}
             <b>{compact(domain.count)}</b>
           </button>
         )
@@ -940,6 +950,7 @@ export function FeatureHero({
   onInstall,
   onUpdate,
   updatedAt,
+  labelFor = fallbackDomainLabel,
 }: {
   entry: MarketEntry
   state: InstallState
@@ -949,6 +960,8 @@ export function FeatureHero({
   onUpdate: () => void
   /** The source repository's last commit date, when the Host knows it. */
   updatedAt?: string | null
+  /** Resolve a domain id to its display label; defaults to the bundled names. */
+  labelFor?: DomainLabeler
 }) {
   const installed = state.status !== 'not-installed'
   const pluginVersion = resolvePluginVersion({
@@ -972,7 +985,7 @@ export function FeatureHero({
         <div className="dsm-hero-eyebrow">
           <span className="dsm-dot" />
           <span>
-            {t('featuredEyebrow', { domain: entry.domain === null ? t('allPlugins') : domainLabel(entry.domain) })}
+            {t('featuredEyebrow', { domain: entry.domain === null ? t('allPlugins') : labelFor(entry.domain) })}
           </span>
           <VersionTag version={pluginVersion} className="dsm-hero-ver" />
         </div>
@@ -1050,6 +1063,7 @@ export function FeatureSpot({
   onUpdate,
   runtimeVersion,
   updatedAt,
+  labelFor = fallbackDomainLabel,
 }: {
   entry: MarketEntry
   state: InstallState
@@ -1060,6 +1074,8 @@ export function FeatureSpot({
   runtimeVersion?: string | null
   /** The source repository's last commit date, when the Host knows it. */
   updatedAt?: string | null
+  /** Resolve a domain id to its display label; defaults to the bundled names. */
+  labelFor?: DomainLabeler
 }) {
   const installed = state.status !== 'not-installed'
   const pluginVersion = resolvePluginVersion({
@@ -1091,8 +1107,8 @@ export function FeatureSpot({
         <div className="dsm-spot-id">
           <h3 className="dsm-spot-name">{name}</h3>
           <div className="dsm-spot-sub">
-            <span className="dsm-spot-sub-text" title={subtitleOf(entry)}>
-              {subtitleOf(entry)}
+            <span className="dsm-spot-sub-text" title={subtitleOf(entry, labelFor)}>
+              {subtitleOf(entry, labelFor)}
             </span>
             <VersionTag version={pluginVersion} className="dsm-spot-ver" />
           </div>
@@ -1166,6 +1182,7 @@ export function MarketCard({
   onUpdate,
   runtimeVersion,
   updatedAt,
+  labelFor = fallbackDomainLabel,
 }: {
   entry: MarketEntry
   state: InstallState
@@ -1179,6 +1196,8 @@ export function MarketCard({
   runtimeVersion?: string | null
   /** The source repository's last commit date, when the Host knows it. */
   updatedAt?: string | null
+  /** Resolve a domain id to its display label; defaults to the bundled names. */
+  labelFor?: DomainLabeler
 }) {
   const name = nameOf(entry)
   const installed = state.status !== 'not-installed'
@@ -1226,8 +1245,8 @@ export function MarketCard({
             with the download and star counts below.
           */}
           <div className="dsm-card-sub">
-            <span className="dsm-card-sub-text" title={subtitleOf(entry)}>
-              {subtitleOf(entry)}
+            <span className="dsm-card-sub-text" title={subtitleOf(entry, labelFor)}>
+              {subtitleOf(entry, labelFor)}
             </span>
             <VersionTag version={pluginVersion} className="dsm-card-ver" />
           </div>

@@ -54,7 +54,8 @@ import { reached, shouldLoad } from '../src/plugin/infinite'
 import { blurbOf, descriptionLanguages, sentencesOf } from '../src/plugin/blurb'
 import { AiSummaryTag, HealthBadge, LevelBadge, PluginCard, RiskBadge } from '../src/plugin/badges'
 import { EditorialTag } from '../src/plugin/badges'
-import { FeatureHero, FeatureSpot, MarketCard, MarketTopBar, SORT_CHOICES, UpdateReminder, UpdatesView, VerifiedBadge, updatedOnLabel } from '../src/plugin/market-ui'
+import { FeatureHero, FeatureSpot, MarketCard, MarketTopBar, SORT_CHOICES, UpdateReminder, UpdatesView, VerifiedBadge, subtitleOf, updatedOnLabel } from '../src/plugin/market-ui'
+import { domainLabelResolver, labelForDomain } from '../src/plugin/domain-labels'
 import { offeredUpdates } from '../src/plugin/updates'
 import type { UpdateCheck } from '../src/plugin/updates'
 import { editorialReasonOf } from '../src/plugin/blurb'
@@ -161,6 +162,11 @@ test('unknown facet values are dropped', () => {
   assert.deepEqual(state.risks, [])
   assert.deepEqual(state.topics, [])
   assert.deepEqual(state.health, [])
+})
+
+test('a domain id from a newer feed survives the hash', () => {
+  const { state } = decodeHash('#dsh-market-next?domain=quantum,web')
+  assert.deepEqual(state.domains, ['quantum', 'web'])
 })
 
 test('an unknown sort falls back to the default', () => {
@@ -1326,41 +1332,111 @@ test('changing the domain changes the request', () => {
   )
 })
 
-test('工作台 leads the capability categories', () => {
-  // The facet list is population-ordered, so a small but primary category sinks to the
-  // bottom; pinning it is a curation decision, and the rail must honour it without the
-  // Host having to know about display order.
+test('capability categories follow the feed metadata order', () => {
+  // The feed publishes `domains` as an ordered object; the Host's facet counts arrive in
+  // population order and must not decide what the reader sees first.
   const facets = [
     { id: 'knowledge', count: 4699 },
     { id: 'office', count: 2893 },
     { id: 'client', count: 468 },
     { id: 'life', count: 380 },
   ]
-  const ordered = orderDomains(facets).map((facet) => facet.id)
-  assert.equal(ordered[0], 'client')
-  assert.deepEqual(ordered.slice(1), ['knowledge', 'office', 'life'], 'the rest keep their population order')
+  const ordered = orderDomains(facets, [
+    { id: 'life' },
+    { id: 'office' },
+    { id: 'client' },
+    { id: 'knowledge' },
+  ]).map((facet) => facet.id)
+  assert.deepEqual(ordered, ['life', 'office', 'client', 'knowledge'])
 })
 
-test('a pinned domain keeps its count', () => {
-  const ordered = orderDomains([
+test('ordering a domain keeps its count and leaves the input alone', () => {
+  const facets = [
     { id: 'ai', count: 2774 },
     { id: 'client', count: 468 },
-  ])
+  ]
+  const ordered = orderDomains(facets, ['client', 'ai'])
   assert.deepEqual(ordered, [
     { id: 'client', count: 468 },
     { id: 'ai', count: 2774 },
   ])
+  assert.deepEqual(facets.map((facet) => facet.id), ['ai', 'client'])
 })
 
-test('an index without the pinned domain leaves the order alone', () => {
+test('without feed metadata the bundled order is the fallback', () => {
   const facets = [
     { id: 'web', count: 2797 },
     { id: '', count: 758 },
     { id: 'files', count: 2873 },
+    { id: 'client', count: 468 },
   ]
-  const before = facets.map((facet) => facet.id)
-  assert.deepEqual(orderDomains(facets), facets)
-  assert.deepEqual(facets.map((facet) => facet.id), before, 'the input must not be mutated')
+  assert.deepEqual(
+    orderDomains(facets).map((facet) => facet.id),
+    ['files', 'web', 'client', ''],
+    'known domains follow DOMAINS; an unnamed facet trails in Host order',
+  )
+  assert.deepEqual(orderDomains(facets, []).map((facet) => facet.id), ['files', 'web', 'client', ''])
+})
+
+test('facets the feed does not name keep their Host order after the named ones', () => {
+  const facets = [
+    { id: 'knowledge', count: 10 },
+    { id: 'mystery', count: 9 },
+    { id: 'client', count: 8 },
+    { id: 'another', count: 7 },
+    { id: 'files', count: 6 },
+  ]
+  assert.deepEqual(
+    orderDomains(facets, [{ id: 'files' }, { id: 'knowledge' }]).map((facet) => facet.id),
+    ['files', 'knowledge', 'mystery', 'client', 'another'],
+  )
+})
+
+console.log('feed domain labels')
+test('feed labels name the categories and unknown ids fall back', () => {
+  const domains = [
+    { id: 'quantum', label: 'Quantum Tooling' },
+    { id: 'web', label: 'Web & Search' },
+  ]
+  const labelFor = domainLabelResolver(domains)
+  assert.equal(labelFor('quantum'), 'Quantum Tooling')
+  assert.equal(labelFor('web'), 'Web & Search')
+  assert.equal(labelFor('mystery'), 'mystery', 'an id the feed never names keeps its raw id')
+  assert.equal(labelForDomain('web', domains), 'Web & Search')
+  assert.equal(labelForDomain('knowledge', domains), '记忆与知识', 'a bundled id still resolves without metadata')
+})
+
+test('a card subtitle uses the label from the active feed', () => {
+  const entry = { author: 'ada', avatarOwner: null, domain: 'quantum' } as unknown as MarketEntry
+  const labelFor = domainLabelResolver([{ id: 'quantum', label: 'Quantum Tooling' }])
+  assert.equal(subtitleOf(entry, labelFor), 'ada · Quantum Tooling')
+  assert.equal(subtitleOf(entry), 'ada · quantum', 'without metadata the raw id survives')
+})
+
+test('a rendered card shows the feed label passed through its props', () => {
+  const entry = {
+    id: 'feed-label-card', alias: 'dsh-feed-label', name: 'dsh-feed-label',
+    installSpec: 'dsh-feed-label', description: 'd', summary: null, stars: 1,
+    topics: [], install: null, installProfile: null, kind: 'plugin', source: null,
+    download: null, url: '', level: 4, levelRank: 4, levelLabel: 'L4 · Install tested',
+    securityStatus: 'audited', riskLevel: 'low', riskRank: 0, healthStatus: 'ok',
+    renamedTo: null, author: 'ada', avatarOwner: null, domain: 'quantum',
+  } as unknown as MarketEntry
+  const html = renderToStaticMarkup(
+    MarketCard({
+      entry,
+      state: { status: 'not-installed' } as never,
+      latest: null,
+      favorite: false,
+      onOpen: () => {},
+      onToggleFavorite: () => {},
+      onInstall: () => {},
+      onUpdate: () => {},
+      runtimeVersion: null,
+      labelFor: domainLabelResolver([{ id: 'quantum', label: 'Quantum Tooling' }]),
+    }),
+  )
+  assert.ok(html.includes('Quantum Tooling'), 'the card renders the feed label, not the raw id')
 })
 
 test('every filter that narrows the list changes the request', () => {

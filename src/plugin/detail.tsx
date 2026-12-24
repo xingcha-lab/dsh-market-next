@@ -20,7 +20,7 @@ import type { DetailOutcome, DetailPayload, MarketEntry } from '../api/types'
 import { displayNameOfEntry } from './package-name'
 import {
   compact,
-  domainLabel,
+  domainLabel as fallbackDomainLabel,
   formatDate,
   formatShortDate,
   getLang,
@@ -32,6 +32,7 @@ import {
   versionDetail,
   versionLabel,
 } from '../i18n'
+import type { DomainLabeler } from './domain-labels'
 import {
   levelNumberOf,
   pluginVersionOf,
@@ -111,6 +112,8 @@ export interface DetailProps {
   runtimeVersion: string | null
   /** The date the card already knows, shown until the document arrives. */
   updatedAt?: string | null
+  /** Resolve a domain id to its display label; defaults to the bundled names. */
+  labelFor?: DomainLabeler
 }
 
 /**
@@ -162,6 +165,7 @@ export function DetailView({
   working,
   runtimeVersion,
   updatedAt: fallbackUpdatedAt,
+  labelFor = fallbackDomainLabel,
 }: DetailProps) {
   const [outcome, setOutcome] = useState<DetailOutcome | null>(null)
   /** Removal is destructive, so it asks once before running. */
@@ -498,7 +502,7 @@ export function DetailView({
             {entry.domain !== null && (
               <>
                 <span className="dsh-market-next__detail-dot" aria-hidden="true" />
-                <span>{domainLabel(entry.domain)}</span>
+                <span>{labelFor(entry.domain)}</span>
               </>
             )}
             {/*

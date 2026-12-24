@@ -6,7 +6,7 @@
  * here is pure, so the encode/decode rules stay testable without a DOM.
  */
 
-import { DOMAINS, HEALTH, KINDS, LEVELS, RISKS, SORTS, TOPICS, WORKBENCH_DOMAIN } from './types'
+import { HEALTH, KINDS, LEVELS, RISKS, SORTS, TOPICS, WORKBENCH_DOMAIN } from './types'
 
 /** The panel view the hash describes. */
 /**
@@ -309,7 +309,9 @@ export function decodeHash(hash: string): { state: QueryState; owned: boolean } 
     ? keepKnown(splitList(params.get('kind')), KINDS)
     : [...DEFAULT_KINDS]
   state.topics = keepKnown(splitList(params.get('topic')), TOPICS)
-  state.domains = keepKnown(splitList(params.get('domain')), DOMAINS)
+  // Domain ids come from the feed's own `domains` metadata, so the URL must not be
+  // narrowed against a stale bundled list: a category the feed adds would be dropped.
+  state.domains = splitList(params.get('domain')).slice(0, 16)
   state.author = (params.get('author') || '').slice(0, 80)
   state.health = keepKnown(splitList(params.get('health')), HEALTH)
   state.installable = params.get('installable') === '1'

@@ -166,6 +166,23 @@ test('rejects a document without plugins', () => {
   assert.throws(() => validateFullFeed({ generatedAt: 'x', count: 0 }), /plugins array/)
 })
 
+test('keeps the ordered domain labels in either feed shape', () => {
+  const parsed = validateFullFeed({
+    generatedAt: 'x',
+    count: 0,
+    plugins: [],
+    domains: {
+      knowledge: { zh: ' 记忆与知识 ', en: 'Memory & knowledge' },
+      files: '文件与资料',
+      broken: 3,
+      '': 'ignored',
+    },
+  })
+  assert.deepEqual(Object.keys(parsed.domains), ['knowledge', 'files'])
+  assert.deepEqual(parsed.domains.knowledge, { zh: '记忆与知识', en: 'Memory & knowledge' })
+  assert.equal(parsed.domains.files, '文件与资料')
+})
+
 console.log('delta validation')
 test('accepts the real delta', () => {
   const parsed = validateDelta(deltaFeed)
@@ -310,7 +327,12 @@ function languageDocument(description, summary) {
     npmDownloads: { week: 1, total: 120 },
   }
   if (summary !== undefined) entry.summary = summary
-  return { generatedAt: '2026-11-24T00:00:00.000Z', count: 1, plugins: [entry] }
+  return {
+    generatedAt: '2026-11-24T00:00:00.000Z',
+    count: 1,
+    plugins: [entry],
+    domains: { knowledge: '记忆与知识' },
+  }
 }
 
 /**
@@ -318,9 +340,10 @@ function languageDocument(description, summary) {
  *
  * @param dir - directory for the cache files.
  * @param routes - URL to its answer body, or a 404 when absent.
+ * @param lang - the language the store starts in.
  * @returns the store and the URLs it requested.
  */
-function scriptedStore(dir, routes) {
+function scriptedStore(dir, routes, lang = 'zh') {
   const asked = []
   const fetchImpl = async (url) => {
     asked.push(url)
@@ -333,7 +356,7 @@ function scriptedStore(dir, routes) {
   }
   const store = new FeedStore({
     fetch: fetchImpl,
-    lang: 'zh',
+    lang,
     indexPathFor: (url) => path.join(dir, 'index-' + shortHash(url) + '.json'),
     identityPathFor: (url) => path.join(dir, 'identity-' + shortHash(url) + '.json'),
   })
@@ -352,6 +375,7 @@ test('the language feed answers, and its summary reaches the catalogue record', 
     assert.equal(outcome.mode, 'full')
     assert.equal(store.sourceUrl, LANGUAGE_FEEDS.zh)
     assert.equal(store.entries[0].summary.text, 'AI 写的中文摘要')
+    assert.deepEqual(store.status().domains, [{ id: 'knowledge', label: '记忆与知识' }])
     assert.deepEqual(store.status().language, {
       requested: 'zh',
       served: 'zh',
@@ -379,6 +403,71 @@ test('a missing language feed falls back to the canonical feed and reports it', 
     assert.equal(outcome.language.served, 'canonical')
     assert.equal(store.entries[0].summary, undefined)
     assert.equal(normalize(store.entries[0]).summary, null)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('bilingual canonical domain labels follow the active language', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'dsh-market-lang-'))
+  try {
+    const domains = {
+      knowledge: { zh: '记忆与知识', en: 'Memory & knowledge' },
+      files: { zh: '文件与资料', en: 'Files & docs' },
+    }
+    const { store } = scriptedStore(
+      dir,
+      { [INDEX_URL]: { body: { ...languageDocument('Author text'), domains } } },
+      'en',
+    )
+    await store.refresh({ force: true })
+    assert.equal(store.sourceUrl, INDEX_URL)
+    assert.deepEqual(store.status().domains, [
+      { id: 'knowledge', label: 'Memory & knowledge' },
+      { id: 'files', label: 'Files & docs' },
+    ])
+    const saved = JSON.parse(
+      readFileSync(path.join(dir, 'identity-' + shortHash(INDEX_URL) + '.json'), 'utf8'),
+    )
+    assert.deepEqual(saved.domains, domains, 'the shared canonical cache keeps every language')
+
+    assert.equal(await store.useLanguage('zh'), true)
+    assert.equal(store.sourceUrl, INDEX_URL)
+    assert.deepEqual(store.status().domains, [
+      { id: 'knowledge', label: '记忆与知识' },
+      { id: 'files', label: '文件与资料' },
+    ])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('a cache without domain metadata skips the delta and reads a full feed', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'dsh-market-lang-'))
+  try {
+    const old = languageDocument('作者原文')
+    delete old.domains
+    writeFileSync(path.join(dir, 'index-' + shortHash(INDEX_URL) + '.json'), JSON.stringify(old.plugins))
+    writeFileSync(
+      path.join(dir, 'identity-' + shortHash(INDEX_URL) + '.json'),
+      JSON.stringify({
+        generatedAt: old.generatedAt,
+        count: 1,
+        url: INDEX_URL,
+        language: 'zh',
+        fallback: true,
+        etag: '"old"',
+        savedAt: Date.now(),
+      }),
+    )
+    const { store, asked } = scriptedStore(dir, {
+      [INDEX_URL]: { body: languageDocument('作者原文') },
+      [DELTA_URL]: { body: deltaFeed },
+    })
+    const outcome = await store.refresh()
+    assert.equal(outcome.mode, 'full')
+    assert.ok(!asked.includes(DELTA_URL), 'a delta cannot supply missing domain metadata')
+    assert.deepEqual(store.status().domains, [{ id: 'knowledge', label: '记忆与知识' }])
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

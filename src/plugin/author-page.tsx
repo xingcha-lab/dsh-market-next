@@ -16,6 +16,7 @@ import { useLang, useUpdatedAt } from './data'
 import { IconChevronDown } from './icons'
 import { DataCredit, MarketCard, SkeletonMarketCard, isEcosystem } from './market-ui'
 import { displayNameOfEntry } from './package-name'
+import type { DomainLabeler } from './domain-labels'
 
 /** How the author's entries are narrowed. */
 type AuthorFilter = 'all' | 'normal' | 'eco'
@@ -36,6 +37,8 @@ export interface AuthorPageProps {
   generatedAt: string | null
   attribution: string | null
   spdx: string | null
+  /** Resolve a domain id to its display label; defaults to the bundled names. */
+  labelFor?: DomainLabeler
 }
 
 /**
@@ -57,6 +60,7 @@ export function AuthorPage({
   generatedAt,
   attribution,
   spdx,
+  labelFor,
 }: AuthorPageProps) {
   const [entries, setEntries] = useState<MarketEntry[]>([])
   const [loading, setLoading] = useState(true)
@@ -303,6 +307,7 @@ export function AuthorPage({
                   onInstall={() => onInstall(entry)}
                   onUpdate={() => onUpdate(entry)}
                   updatedAt={updatedAtByAlias[entry.alias]}
+                  labelFor={labelFor}
                 />
               ))}
             </div>

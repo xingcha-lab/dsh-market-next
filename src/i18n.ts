@@ -1862,8 +1862,8 @@ export function categoryLabel(topic: string): string {
 /**
  * The display label for a domain.
  *
- * Names come from the market index's own `metadata.categories`, so the wording matches
- * the registry's rather than being invented here.
+ * The market renders the active feed's `domains` metadata through `domain-labels.ts`;
+ * this table is the fallback for an older Host or a domain id the feed has not published.
  *
  * @param domain - the domain id.
  * @returns the display label.

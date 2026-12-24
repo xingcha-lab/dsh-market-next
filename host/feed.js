@@ -136,10 +136,70 @@ function describe(error) {
 }
 
 /**
+ * Normalize the labels of one domain entry.
+ *
+ * A language feed publishes one already-translated string per domain; the canonical feed
+ * publishes a language map such as `{ zh, en }`. Both shapes are kept as they arrived so
+ * one cached canonical document can answer every language.
+ *
+ * @param {unknown} value - raw domain label metadata.
+ * @returns {string | Record<string, string> | null} the usable label, or null.
+ */
+function normalizeDomainLabel(value) {
+  if (typeof value === 'string') {
+    const text = value.trim()
+    return text === '' ? null : text
+  }
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return null
+  /** @type {Record<string, string>} */
+  const labels = {}
+  for (const [lang, raw] of Object.entries(value)) {
+    if (typeof raw !== 'string') continue
+    const text = raw.trim()
+    if (text !== '') labels[lang] = text
+  }
+  return Object.keys(labels).length === 0 ? null : labels
+}
+
+/**
+ * Normalize the feed's ordered domain metadata.
+ *
+ * @param {unknown} value - raw `domains` field from a feed document.
+ * @returns {Record<string, string | Record<string, string>>} domain id to label, in feed order.
+ */
+function normalizeDomains(value) {
+  /** @type {Record<string, string | Record<string, string>>} */
+  const domains = {}
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return domains
+  for (const [id, raw] of Object.entries(value)) {
+    if (id.trim() === '') continue
+    const label = normalizeDomainLabel(raw)
+    if (label !== null) domains[id] = label
+  }
+  return domains
+}
+
+/**
+ * Resolve the feed's domain metadata to display labels for one language.
+ *
+ * @param {unknown} raw - stored domain metadata.
+ * @param {string} lang - the active language.
+ * @returns {{ id: string, label: string }[]} ordered domain labels.
+ */
+export function domainLabels(raw, lang) {
+  const domains = normalizeDomains(raw)
+  return Object.entries(domains).map(([id, label]) => {
+    if (typeof label === 'string') return { id, label }
+    const chosen = label[lang] ?? label.zh ?? label.en ?? Object.values(label)[0]
+    return { id, label: chosen ?? id }
+  })
+}
+
+/**
  * Validate a full feed document.
  *
  * @param {any} document - parsed JSON.
- * @returns {{ generatedAt: string, count: number, plugins: any[], license: any | null }} the feed.
+ * @returns {{ generatedAt: string, count: number, plugins: any[], domains: Record<string, any>, license: any | null }} the feed.
  */
 export function validateFullFeed(document) {
   if (document === null || typeof document !== 'object' || Array.isArray(document)) {
@@ -161,6 +221,7 @@ export function validateFullFeed(document) {
     generatedAt: document.generatedAt,
     count: document.plugins.length,
     plugins: document.plugins,
+    domains: normalizeDomains(document.domains),
     // The publisher's own credit line and its licence, so a rename upstream does not need a
     // release here.
     license: document.license !== null && typeof document.license === 'object' ? document.license : null,
@@ -171,7 +232,7 @@ export function validateFullFeed(document) {
  * Parse and validate one downloaded full feed.
  *
  * @param {{ text: string }} feed - a downloaded body.
- * @returns {{ generatedAt: string, count: number, plugins: any[], license: any | null }} the feed.
+ * @returns {{ generatedAt: string, count: number, plugins: any[], domains: Record<string, any>, license: any | null }} the feed.
  */
 function parseFullFeed(feed) {
   let document
@@ -511,6 +572,7 @@ export class FeedStore {
       {
         generatedAt: parsed.generatedAt,
         count: parsed.count,
+        domains: parsed.domains,
         sha256: feed.sha256,
         url,
         language: lang,
@@ -613,6 +675,7 @@ export class FeedStore {
         {
           generatedAt: delta.now.generatedAt,
           count: entries.length,
+          domains: this.identity ? normalizeDomains(this.identity.domains) : {},
           sha256: delta.now.sha256,
           url: INDEX_URL,
           language: this.lang,
@@ -674,11 +737,15 @@ export class FeedStore {
     }
     const generation = this.generation
     const lang = this.lang
-    const force = options.force === true
     const promise = (async () => {
       try {
         await this.load()
         const primary = feedUrlFor(lang)
+        // Caches written before the feed published domain metadata have no labels/order.
+        // A conditional 304 or a delta would preserve that gap, so pay for one full read.
+        const missingDomains =
+          this.identity !== null && Object.keys(normalizeDomains(this.identity.domains)).length === 0
+        const force = options.force === true || missingDomains
 
         if (this.entries === null || this.identity === null) {
           const promoted = await this.tryLanguageFeed(lang, true)
@@ -700,7 +767,7 @@ export class FeedStore {
          * The delta patches the canonical feed only. A language feed has its own sha256 and
          * carries summaries the delta does not, so the delta is skipped for it entirely.
          */
-        if (this.sourceUrl === INDEX_URL) {
+        if (!missingDomains && this.sourceUrl === INDEX_URL) {
           const deltaOutcome = await this.tryDelta()
           if (deltaOutcome !== null) return deltaOutcome
         }
@@ -720,13 +787,14 @@ export class FeedStore {
   /**
    * Report the cache state for the API.
    *
-   * @returns {{ cached: boolean, count: number, generatedAt: string | null, attribution: string | null, spdx: string | null, savedAt: number, stale: boolean, error: string | null, language: any }} state.
+   * @returns {{ cached: boolean, count: number, generatedAt: string | null, domains: { id: string, label: string }[], attribution: string | null, spdx: string | null, savedAt: number, stale: boolean, error: string | null, language: any }} state.
    */
   status() {
     return {
       cached: Array.isArray(this.entries),
       count: this.entries ? this.entries.length : 0,
       generatedAt: this.identity ? this.identity.generatedAt : null,
+      domains: domainLabels(this.identity ? this.identity.domains : null, this.lang),
       attribution: this.identity ? (this.identity.attribution ?? null) : null,
       spdx: this.identity ? (this.identity.spdx ?? null) : null,
       savedAt: this.savedAt,

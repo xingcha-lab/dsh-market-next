@@ -19,6 +19,7 @@ import {
   WORKBENCH_DOMAIN,
   orderDomains,
   type DependenciesData,
+  type DomainLabel,
   type InstallProbe,
   type MarketEntry,
   type PlainDependency,
@@ -29,6 +30,7 @@ import { activeFilterCount, DEFAULT_KINDS, effectiveSort, isWorkbench, levelsDef
 import { isSelfBundle, type MarketController, type PluginInventoryEntry } from './controller'
 import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh, useEntries, useInstalledOwners, useListing, useRefresh, useStatus, useUpdatedAt } from './data'
 import { useFavorites } from './favorites'
+import { domainLabelResolver } from './domain-labels'
 import { bootReleaseVersion } from './runtime'
 import { useInfiniteScroll } from './infinite'
 import { ConfirmDialog, describeResult, type ConfirmRequest } from './dialogs'
@@ -91,7 +93,7 @@ import { readHash, setPanelActive, subscribeHash, writeHash } from './hash'
 import { DEFAULT_SETTINGS, loadSettings, registryOption, saveSettings, type InstallSettings } from './settings'
 import { SettingsSheet } from './settings-sheet'
 import { titleFromSpec } from './spec-title'
-import { domainLabel, formatRelative, getLang, saveLang, setLang, t, type Lang } from '../i18n'
+import { formatRelative, getLang, saveLang, setLang, t, type Lang } from '../i18n'
 
 /** How long a bundle list stays reusable across panel mounts. */
 const BUNDLE_CACHE_TTL_MS = 30_000
@@ -1436,8 +1438,20 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   // listing to read, so the index total answers "how many plugins exist".
   const total = listing.page?.total ?? status?.count ?? 0
   const filterCount = activeFilterCount(query)
-  // The rail and the narrow-width category select read one order, so 工作台 leads both.
-  const domainFacets = useMemo(() => orderDomains(status?.facets?.domains ?? []), [status])
+  // A status read before a language switch describes the previous feed; its labels are in
+  // the old language, so wait for the next status instead of flashing them.
+  const statusDomains = useMemo<readonly DomainLabel[]>(() => {
+    if (status === null) return []
+    const requested = status.language?.requested
+    if (typeof requested === 'string' && requested !== language) return []
+    return status.domains ?? []
+  }, [status, language])
+  // The rail and the narrow-width category select read the feed's own order and labels.
+  const domainFacets = useMemo(
+    () => orderDomains(status?.facets?.domains ?? [], statusDomains),
+    [status, statusDomains],
+  )
+  const labelFor = useMemo(() => domainLabelResolver(statusDomains), [statusDomains])
 
   /**
    * Move to one destination.
@@ -1537,7 +1551,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
       ? t('searchResults')
       : activeDomain === null
         ? t('allPlugins')
-        : domainLabel(activeDomain)
+        : labelFor(activeDomain)
   const savedClock =
     status !== null && status.savedAt > 0
       ? (() => {
@@ -1585,6 +1599,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         installedCount={installedCount}
         updateCount={updates.checked ? updates.items.length : null}
         favoriteCount={favorites.count}
+        labelFor={labelFor}
         domains={domainFacets}
         activeDomain={activeDomain}
         onDomain={(domain) => {
@@ -1665,6 +1680,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
             generatedAt={generatedAt}
             attribution={status?.attribution ?? null}
             spdx={status?.spdx ?? null}
+            labelFor={labelFor}
           />
         ) : (
         <div className="dsm-scroll">
@@ -1830,6 +1846,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                           onUpdate={() => askUpdateEntry(entry)}
                           runtimeVersion={runtimeVersion}
                           updatedAt={updatedAtByAlias[entry.alias]}
+                          labelFor={labelFor}
                         />
                       )
                     })}
@@ -1972,6 +1989,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                           onInstall={() => askInstall(heroEntry)}
                           onUpdate={() => askUpdateEntry(heroEntry)}
                           updatedAt={updatedAtByAlias[heroEntry.alias]}
+                          labelFor={labelFor}
                         />
                       )}
                       <div className="dsm-spots">
@@ -1986,6 +2004,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                             onUpdate={() => askUpdateEntry(entry)}
                             runtimeVersion={runtimeVersion}
                             updatedAt={updatedAtByAlias[entry.alias]}
+                            labelFor={labelFor}
                           />
                         ))}
                       </div>
@@ -2022,7 +2041,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                           const id = String(domain.id)
                           return (
                             <option key={id} value={id}>
-                              {id === '' ? t('uncategorized') : domainLabel(id)}
+                              {id === '' ? t('uncategorized') : labelFor(id)}
                             </option>
                           )
                         })}
@@ -2116,6 +2135,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                           onUpdate={() => askUpdateEntry(entry)}
                           runtimeVersion={runtimeVersion}
                           updatedAt={updatedAtByAlias[entry.alias]}
+                          labelFor={labelFor}
                         />
                       )
                     })}
@@ -2208,6 +2228,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
               working={working !== null}
               runtimeVersion={runtimeVersion}
               updatedAt={updatedAtByAlias[detailEntry.alias]}
+              labelFor={labelFor}
             />
           </div>
         </div>
