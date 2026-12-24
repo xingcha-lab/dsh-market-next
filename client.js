@@ -1706,15 +1706,19 @@ window.__ModuleLoader__.load({
     var DATA_LICENSE_ATTRIBUTION = "dsh.so — DSH Plugin Registry (https://www.dsh.so)";
     var NPMMIRROR_REGISTRY = "https://registry.npmmirror.com";
     var PUBLISH_URL = "https://www.dsh.so/submit";
-    var EDITORIAL_TTL_MS = 6 * 60 * 60 * 1e3;
+    var EDITORIAL_TTL_MS = 60 * 60 * 1e3;
     var EDITORIAL_RETRY_MS = 10 * 60 * 1e3;
     var EDITORIAL_MAX_BYTES = 4 * 1024 * 1024;
     var EDITORIAL_SNAPSHOT = Object.freeze([
+      "deepseek-harness",
+      "dsh-desktop-97",
       "modlens",
-      "dshgo",
+      "dsh-better-sidebar",
+      "ccch1mneyyy-dsh-go",
       "dsh-purge-2",
       "dsh-our-free-model-2",
-      "dsh-bili-whale"
+      "dsh-bili-whale",
+      "deepseek-balance-whale-widget"
     ]);
 
     // src/plugin/version-scope.ts
