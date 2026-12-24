@@ -6220,6 +6220,7 @@ window.__ModuleLoader__.load({
         if (input.manifesto !== void 0) json.manifesto = input.manifesto;
         if (input.dshVersion !== void 0) json.dshVersion = input.dshVersion;
         if (input.meta !== void 0 && Object.keys(input.meta).length > 0) json.meta = input.meta;
+        if (input.manifest !== void 0 && input.manifest !== null) json.manifest = input.manifest;
         const body = await this.unwrap(await this.request("/shares", { method: "POST", json }));
         const row = normalizeShareRow(body);
         if (row === null) throw new CloudError("internal_error", "the server sent no share", 0);
@@ -10429,6 +10430,17 @@ window.__ModuleLoader__.load({
       } catch {
       }
     }
+    function localShareManifest(extra = []) {
+      const byName = /* @__PURE__ */ new Map();
+      for (const entry of [...shareableItems(), ...extra]) {
+        if (byName.has(entry.name)) continue;
+        byName.set(entry.name, { name: entry.name, version: entry.version, enabled: entry.enabled !== false });
+      }
+      const rows = Array.from(byName.values());
+      if (rows.length === 0) return void 0;
+      const dshVersion = bootReleaseVersion();
+      return dshVersion === null ? { items: rows } : { dshVersion, items: rows };
+    }
     function frozenItemsOf(code) {
       return state.shareItems[code];
     }
@@ -10473,51 +10485,6 @@ window.__ModuleLoader__.load({
       });
       return shareManifestInFlight;
     }
-    async function pushManifestUnion(entries) {
-      if (entries.length === 0) return;
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        const manifest = await cloud.getManifest();
-        const known = new Set(manifest.items.filter((item) => item.deleted !== true).map((item) => item.name.trim()));
-        const additions = entries.filter((entry) => !known.has(entry.name));
-        if (additions.length === 0) return;
-        const names = new Set(additions.map((entry) => entry.name));
-        const items = [...manifest.items.filter((item) => !names.has(item.name)), ...additions];
-        try {
-          const put = await cloud.putManifest(items, state.deviceId ?? "", manifest.etag);
-          try {
-            await writeHostBase({ etag: put.etag, syncedAt: (/* @__PURE__ */ new Date()).toISOString(), items });
-          } catch {
-          }
-          setSync({ etag: put.etag, base: items });
-          return;
-        } catch (error) {
-          if (!(error instanceof CloudError) || error.code !== "conflict" || attempt === 1) throw error;
-        }
-      }
-    }
-    async function publishSharePicks(names) {
-      const local = /* @__PURE__ */ new Map();
-      for (const entry of state.sync.local) local.set(entry.name, entry);
-      const push2 = [];
-      const unknown = [];
-      for (const name of names) {
-        const entry = local.get(name);
-        if (entry === void 0 || entry.deleted) unknown.push(name);
-        else push2.push(entry);
-      }
-      await pushManifestUnion(push2);
-      return unknown;
-    }
-    async function withPicksPublished(names, write2) {
-      try {
-        return await write2();
-      } catch (error) {
-        const refused = error instanceof CloudError && error.code === "validation" ? refusedShareItem(error.body) : "";
-        if (refused === "") throw error;
-        await publishSharePicks(names);
-        return await write2();
-      }
-    }
     async function loadShareItems(code) {
       const row = state.shares.find((candidate) => candidate.code === code);
       if (row === void 0) return;
@@ -10545,8 +10512,9 @@ window.__ModuleLoader__.load({
         };
         if (names !== null) input.items = names;
         if (meta !== null && Object.keys(meta).length > 0) input.meta = meta;
-        const freezes = () => cloud.createShare(input);
-        const row = names === null ? await freezes() : await withPicksPublished(names, freezes);
+        const manifest = localShareManifest();
+        if (manifest !== void 0) input.manifest = manifest;
+        const row = await cloud.createShare(input);
         set({
           shares: [row, ...state.shares],
           sharesLoaded: true,
@@ -10614,7 +10582,9 @@ window.__ModuleLoader__.load({
         if (label !== void 0) patch.label = label;
         if (manifesto !== void 0) patch.manifesto = manifesto;
         if (meta !== void 0) patch.meta = meta ?? {};
-        const row = await withPicksPublished(names, () => cloud.updateShare(id, patch));
+        const manifest = localShareManifest(previous === void 0 ? [] : frozenItemsOf(previous.code) ?? []);
+        if (manifest !== void 0) patch.manifest = manifest;
+        const row = await cloud.updateShare(id, patch);
         replaceShare(row);
         const shareItems = { ...state.shareItems };
         if (previous !== void 0) delete shareItems[previous.code];
