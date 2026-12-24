@@ -154,7 +154,8 @@ export interface ShareItem extends ShareItemMeta {
  */
 export interface ShareResolution {
   code: string
-  handle: string
+  /** Public display name chosen by the sharer; never an email or login handle. */
+  nickname: string
   label: string | null
   manifesto: string | null
   frozenAt: string
@@ -253,7 +254,8 @@ export interface UpdateSharePatch extends CreateShareInput {
 
 /** The signed-in account, as `GET /me` reports it. Never carries tokens. */
 export interface AccountUser {
-  handle: string
+  /** Public display name; the server never exposes the internal account handle here. */
+  nickname: string
   email?: string | null
   avatarUrl: string | null
   publicComputer?: boolean
@@ -710,7 +712,7 @@ export function normalizeShareResolution(
   }
   return {
     code,
-    handle: textOf(raw.handle),
+    nickname: textOf(raw.nickname),
     label: normalizeShareLabel(raw.label),
     manifesto: normalizeShareManifesto(raw.manifesto),
     frozenAt: timestampOf(raw.frozenAt, now),

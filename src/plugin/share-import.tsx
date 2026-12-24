@@ -97,7 +97,8 @@ interface ShareImportState {
   label: string | null
   /** Handwritten cover manifesto, or '' for the fallback copy. */
   manifesto: string
-  handle: string
+  /** The sharer's public nickname (never a login handle or email). */
+  nickname: string
   /** ISO stamp the snapshot was frozen at, `''` for a pasted command block. */
   frozenAt: string
   /** The panel version that froze the snapshot, `''` when unknown. */
@@ -122,7 +123,7 @@ const INITIAL: ShareImportState = {
   source: '',
   label: null,
   manifesto: '',
-  handle: '',
+  nickname: '',
   frozenAt: '',
   frozenDsh: '',
   localDsh: '',
@@ -322,7 +323,7 @@ export async function openShareCode(raw: string, preloaded?: ShareResolution): P
     source: code,
     label: null,
     manifesto: '',
-    handle: '',
+    nickname: '',
     frozenAt: '',
     frozenDsh: '',
     revision: 0,
@@ -371,7 +372,7 @@ async function applyResolution(resolution: ShareResolution): Promise<void> {
     source: resolution.code.toUpperCase(),
     label: resolution.label,
     manifesto: resolution.manifesto ?? '',
-    handle: resolution.handle,
+    nickname: resolution.nickname,
     frozenAt: resolution.frozenAt,
     frozenDsh: resolution.dshVersion ?? '',
     revision: resolution.revision,
@@ -453,7 +454,7 @@ async function openCommands(items: ReadonlyArray<{ name: string; version: string
     source: '',
     label: null,
     manifesto: '',
-    handle: '',
+    nickname: '',
     frozenAt: '',
     frozenDsh: '',
     revision: 0,
@@ -484,7 +485,7 @@ export function clearShareBarError(): void {
  */
 export function closeShareSheet(): void {
   if (state.progress !== null) return
-  set({ sheet: 'closed', diff: null, items: [], message: null, outcomes: {}, result: null, source: '', label: null, manifesto: '', handle: '', frozenAt: '', frozenDsh: '', revision: 0 })
+  set({ sheet: 'closed', diff: null, items: [], message: null, outcomes: {}, result: null, source: '', label: null, manifesto: '', nickname: '', frozenAt: '', frozenDsh: '', revision: 0 })
 }
 
 /**
@@ -617,7 +618,7 @@ function cardInputOf(current: ShareImportState, code: string | null): CardViewIn
   return {
     label: current.label,
     manifesto: current.manifesto,
-    handle: current.handle,
+    handle: current.nickname,
     frozenAt: current.frozenAt,
     dshVersion: current.frozenDsh,
     itemCount: current.items.length,
@@ -686,7 +687,7 @@ export async function openShareCard(code: string): Promise<void> {
       view = {
         label: resolution.label,
         manifesto: resolution.manifesto ?? '',
-        handle: resolution.handle,
+        handle: resolution.nickname,
         frozenAt: resolution.frozenAt,
         dshVersion: resolution.dshVersion ?? '',
         itemCount: resolution.itemCount,

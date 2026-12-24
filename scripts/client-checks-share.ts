@@ -655,12 +655,19 @@ export async function shareChecks(test: Runner): Promise<void> {
     assert.equal(withManifesto?.manifesto, '主编宣言\n第二行')
     const resolved = normalizeShareResolution({
       code: 'ABCD2345',
-      handle: 'alice',
+      nickname: '小黄鸭在唱歌',
       manifesto: '  这不是一堆插件\r\n是一套工作台  ',
       items: [{ name: 'a', version: '1.0.0', enabled: true, domain: 'DEV' }],
     })
+    assert.equal(resolved?.nickname, '小黄鸭在唱歌')
     assert.equal(resolved?.manifesto, '这不是一堆插件\n是一套工作台')
     assert.equal(resolved?.items[0].domain, 'dev')
+    const legacy = normalizeShareResolution({
+      code: 'ABCD2345',
+      handle: 'email-local-part',
+      items: [],
+    })
+    assert.equal(legacy?.nickname, '', 'a legacy handle is never promoted to a public name')
   })
 
   await test('the copy stream fills the hook while the model is still writing', async () => {

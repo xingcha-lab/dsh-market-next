@@ -18,7 +18,14 @@ export interface HostSession {
   deviceName?: string
   accessToken?: string
   accessExpiresAt?: string | null
-  user?: { handle: string; email?: string | null; avatarUrl?: string | null; createdAt?: string } | null
+  user?: {
+    nickname?: string
+    /** Legacy sessions written before nicknames existed; never displayed publicly. */
+    handle?: string
+    email?: string | null
+    avatarUrl?: string | null
+    createdAt?: string
+  } | null
   deviceId?: string | null
   publicComputer?: boolean
   /** The prefix that minted this session; absent in files written before the override existed. */

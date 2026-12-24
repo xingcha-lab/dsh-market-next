@@ -12,7 +12,6 @@ import { IconChevronDown, IconClipboardPaste, IconFilter, IconRefresh } from './
 import { getThemeMode, nextThemeMode, setThemeMode, subscribeThemeMode } from './theme'
 
 import { apiGet, apiPerf } from '../api/client'
-import { cloud } from '../api/cloud'
 import { reportInstall } from '../api/report'
 import { findBundleForSpec, installStateOf, isLinked, linkedTarget, type BundleInfo, type ChangeResult, type InstallState } from '../api/installation'
 import {
@@ -377,22 +376,13 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
       void openShareCode(code)
       return
     }
-    if (account.sharesLoaded && account.shares.some((row) => row.code.trim().toUpperCase() === code)) return
-    const ownHandle = account.user?.handle?.trim() ?? ''
-    if (ownHandle === '') {
-      void openShareCode(code)
-      return
-    }
-    void (async () => {
-      try {
-        const resolution = await cloud.resolveShare(code)
-        if (resolution.handle.trim().toLowerCase() === ownHandle.toLowerCase()) return
-        await openShareCode(code, resolution)
-      } catch {
-        await openShareCode(code)
-      }
-    })()
-  }, [account.phase, account.shares, account.sharesLoaded, account.user?.handle])
+    // Ownership is decided only by the account's own share list. A public nickname is
+    // user-editable and need not be unique, so matching it against a resolution could
+    // swallow somebody else's link or open one of our own.
+    if (!account.sharesLoaded) return
+    if (account.shares.some((row) => row.code.trim().toUpperCase() === code)) return
+    void openShareCode(code)
+  }, [account.phase, account.shares, account.sharesLoaded])
   /**
    * Whether the panel has been idle long enough to look for updates.
    *
@@ -1616,8 +1606,8 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         generatedAt={generatedAt}
         entryCount={status?.count ?? null}
         spdx={status?.spdx ?? null}
-        accountName={account.user !== null ? account.user.handle : t('navAccount')}
-        accountSub={account.user !== null ? account.user.email ?? t('accStatusIn') : t('navAccountHint')}
+        accountName={account.user !== null ? account.user.nickname : t('navAccount')}
+        accountSub={account.user !== null ? t('accIdentityTitle') : t('navAccountHint')}
       />
 
       <main className="dsm-main">

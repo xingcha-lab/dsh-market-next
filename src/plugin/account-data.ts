@@ -119,6 +119,10 @@ export interface AccountState {
   publicComputer: boolean
   /** A short code or message the page turns into copy; never a raw token. */
   error: string | null
+  /** True while PATCH /me is in flight. */
+  nicknameBusy: boolean
+  /** Why the last nickname save failed, or null before any attempt. */
+  nicknameError: 'invalid' | 'network' | 'failed' | null
   login: LoginState
   sync: SyncState
   devices: DeviceInfo[]
@@ -203,6 +207,8 @@ const INITIAL: AccountState = {
   accessExpiresAt: null,
   publicComputer: false,
   error: null,
+  nicknameBusy: false,
+  nicknameError: null,
   login: EMPTY_LOGIN,
   sync: EMPTY_SYNC,
   devices: [],
@@ -542,7 +548,7 @@ async function bootstrap(): Promise<void> {
       phase: 'signed-in',
       user: session.user
         ? {
-            handle: session.user.handle,
+            nickname: session.user.nickname ?? session.user.handle ?? '',
             email: session.user.email ?? null,
             avatarUrl: session.user.avatarUrl ?? null,
             createdAt: session.user.createdAt ?? '',
@@ -598,6 +604,42 @@ async function loadAccount(): Promise<void> {
     }
     set({ error: describe(error) })
   }
+}
+
+/** The server's nickname ceiling, counted in code points like the server counts them. */
+export const NICKNAME_MAX = 20
+
+/**
+ * Save the public display name.
+ *
+ * The input is validated before it leaves the panel so an obvious mistake never costs a
+ * round trip; the server remains the authority for the final value.
+ *
+ * @param raw - what the reader typed.
+ * @returns true once the account carries the saved nickname.
+ */
+export async function saveNickname(raw: string): Promise<boolean> {
+  const nickname = raw.trim()
+  const length = Array.from(nickname).length
+  if (length === 0 || length > NICKNAME_MAX) {
+    set({ nicknameError: 'invalid' })
+    return false
+  }
+  set({ nicknameBusy: true, nicknameError: null })
+  try {
+    const updated = await cloud.updateNickname(nickname)
+    set({ user: updated, nicknameBusy: false, nicknameError: null })
+    return true
+  } catch (error) {
+    const reason = error instanceof CloudError && error.code === 'network' ? 'network' : error instanceof CloudError && error.code === 'validation' ? 'invalid' : 'failed'
+    set({ nicknameBusy: false, nicknameError: reason })
+    return false
+  }
+}
+
+/** Drop a stale nickname error when the editor closes or the draft changes. */
+export function clearNicknameError(): void {
+  if (state.nicknameError !== null) set({ nicknameError: null })
 }
 
 /**
@@ -696,6 +738,8 @@ async function poll(attemptId: string, secret: string, expiresAt: string): Promi
           login: EMPTY_LOGIN,
           sessionBaseUrl: cloud.baseUrl,
           error: null,
+          nicknameBusy: false,
+          nicknameError: null,
         })
         await Promise.all([loadDevices(), loadShare(), loadSyncSettings()])
         return
@@ -874,6 +918,8 @@ export async function switchCloudBase(raw: string): Promise<{ ok: true } | { ok:
     accessExpiresAt: null,
     publicComputer: false,
     error: null,
+    nicknameBusy: false,
+    nicknameError: null,
     login: EMPTY_LOGIN,
     sync: EMPTY_SYNC,
     devices: [],
@@ -930,6 +976,8 @@ export async function signOut(): Promise<void> {
     shareItemsBusy: null,
     shareItemsError: null,
     error: null,
+    nicknameBusy: false,
+    nicknameError: null,
     sessionBaseUrl: null,
   })
   await loadSyncSettings()
@@ -1641,6 +1689,8 @@ export async function deleteAccount(): Promise<void> {
     shareItemsBusy: null,
     shareItemsError: null,
     error: null,
+    nicknameBusy: false,
+    nicknameError: null,
     sessionBaseUrl: null,
   })
 }
