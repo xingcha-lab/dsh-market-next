@@ -64,6 +64,7 @@ import {
 } from './account-data'
 import { openShareCard } from './share-import'
 import { rememberOwnShare } from './share-own'
+import { rememberClipboardSeen } from './clipboard-seen'
 import { readShareAiPref, shareAiModelKey, writeShareAiPref, type ShareAiPref } from './share-ai-pref'
 import { readShareCopyMemory, rememberShareCopy } from './share-copy-memory'
 import { loadShareOwners } from './share-avatars'
@@ -212,7 +213,11 @@ export function ShareList({ className, commandOf }: ShareListProps) {
 
   const copyInto = async (key: string, text: string): Promise<void> => {
     if (text === '') return
-    if (await copyText(text)) flashCopy(key)
+    if (await copyText(text)) {
+      // Copying one of this browser's own shares must not offer it back on the next focus.
+      rememberClipboardSeen(text)
+      flashCopy(key)
+    }
   }
 
   const failure: ShareError | null = account.sharesError

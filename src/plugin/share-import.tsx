@@ -52,6 +52,7 @@ import {
 } from './share-diff'
 import { isShareCode, parseShareInput, shareUrlOf, type ShareInput } from './share-parse'
 import { isClipboardSeen, rememberClipboardSeen } from './clipboard-seen'
+import { isOwnShareInput } from './share-own'
 import shareImportCss from '../styles/share-import.css'
 
 /** How many failure names the result line prints before it summarises the rest. */
@@ -583,6 +584,10 @@ export function offerClipboard(): void {
       if (state.importOpen || state.sheet !== 'closed' || state.clipboard !== null) return
       const parsed = parseShareInput(text)
       if (parsed.kind !== 'code' && parsed.kind !== 'token-link' && parsed.kind !== 'commands') return
+      if (isOwnShareInput(parsed)) {
+        rememberClipboardSeen(text)
+        return
+      }
       if (isClipboardSeen(text)) return
       set({ clipboard: { input: parsed, text } })
     },

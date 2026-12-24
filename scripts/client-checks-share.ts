@@ -68,6 +68,7 @@ import {
   isClipboardSeen,
   rememberClipboardSeen,
 } from '../src/plugin/clipboard-seen'
+import { isOwnShareInput, rememberOwnShare } from '../src/plugin/share-own'
 
 /** The runner's `test` wrapper, awaited so failures are counted before the summary. */
 type Runner = (name: string, body: () => Promise<void>) => Promise<void>
@@ -852,6 +853,19 @@ export async function shareChecks(test: Runner): Promise<void> {
       assert.equal(stored.length, MAX_CLIPBOARD_SEEN)
       assert.equal(stored[0], fingerprintOf('code-' + (MAX_CLIPBOARD_SEEN + 4)))
       assert.equal(stored.includes(fingerprintOf('code-0')), false)
+    } finally {
+      restore()
+    }
+  })
+
+  await test('an own share is never offered back from the clipboard', async () => {
+    const restore = withStorage()
+    try {
+      rememberOwnShare('ABCD2345')
+      assert.equal(isOwnShareInput(parseShareInput('ABCD2345')), true)
+      assert.equal(isOwnShareInput(parseShareInput('https://dsh.so/s/ABCD2345')), true)
+      assert.equal(isOwnShareInput(parseShareInput('WXYZ6789')), false)
+      assert.equal(isOwnShareInput(parseShareInput('dsh plugin add foo@1.0.0')), false)
     } finally {
       restore()
     }
