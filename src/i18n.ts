@@ -1272,6 +1272,7 @@ const DICT: Record<string, Entry> = {
   shareListTitle: { zh: '分享链接', en: 'Share links' },
   shareListLead: { zh: '把一份插件清单冻结成链接，分享给朋友。', en: 'Freeze a plugin list into a link and share it.' },
   shareCreate: { zh: '新建分享', en: 'New share' },
+  shareCreateBusy: { zh: '正在创建…', en: 'Creating…' },
   shareListEmpty: { zh: '还没有分享链接。', en: 'No share links yet.' },
   shareLimit: { zh: '已保存 {n} 条分享链接（上限 {cap} 条），删掉不用的再新建。', en: 'You have {n} share links saved (limit {cap}); remove one to create another.' },
   shareItemsUnknown: {
@@ -1290,6 +1291,8 @@ const DICT: Record<string, Entry> = {
   shareReopenHint: { zh: '重新打开后，旧链接会继续可用。', en: 'Reopening makes the old link work again.' },
   shareCopyLink: { zh: '复制链接', en: 'Copy link' },
   shareUpdate: { zh: '更新', en: 'Update' },
+  shareUpdateBusy: { zh: '正在更新…', en: 'Updating…' },
+  shareFreezeBusy: { zh: '正在冻结插件清单，可能需要几秒…', en: 'Freezing the plugin list; this can take a few seconds…' },
   shareExpand: { zh: '展开', en: 'Expand' },
   shareCollapse: { zh: '收起', en: 'Collapse' },
   shareRename: { zh: '重命名', en: 'Rename' },

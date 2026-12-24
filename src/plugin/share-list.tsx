@@ -1656,6 +1656,11 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
       onClose={closeShareDialog}
       footer={
         <>
+          {busy && (
+            <span className="dsm-share-busy" role="status">
+              {t(ACC.freezeBusy)}
+            </span>
+          )}
           <button type="button" className="dsm-acc-btn" onClick={closeShareDialog} disabled={busy}>
             {t(ACC.closeDialog)}
           </button>
@@ -1668,7 +1673,9 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
             }}
           >
             {busy && <IconSpinner size={13} />}
-            {mode === 'update' ? t(ACC.update) : t(ACC.newLink)}
+            {busy
+              ? t(mode === 'update' ? ACC.updateBusy : ACC.newLinkBusy)
+              : t(mode === 'update' ? ACC.update : ACC.newLink)}
           </button>
         </>
       }

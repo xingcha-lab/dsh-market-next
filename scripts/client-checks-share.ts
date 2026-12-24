@@ -459,6 +459,18 @@ export async function shareChecks(test: Runner): Promise<void> {
     assert.equal(MAX_SHARE_LINKS, 10)
   })
 
+  await test('creating or updating a share says it is freezing the list and may take a few seconds', async () => {
+    setLang('zh')
+    assert.equal(t(ACC.newLinkBusy), '正在创建…')
+    assert.equal(t(ACC.updateBusy), '正在更新…')
+    assert.equal(t(ACC.freezeBusy), '正在冻结插件清单，可能需要几秒…')
+    setLang('en')
+    assert.equal(t(ACC.newLinkBusy), 'Creating…')
+    assert.equal(t(ACC.updateBusy), 'Updating…')
+    assert.equal(t(ACC.freezeBusy), 'Freezing the plugin list; this can take a few seconds…')
+    setLang('zh')
+  })
+
   await test('the list call is a plain authorized GET', async () => {
     const { client, calls } = clientOf({ body: { shares: [rowJson()], enabled: true, url: 'https://dsh.so/s/ABCD2345' } })
     const list = await client.listShares()
