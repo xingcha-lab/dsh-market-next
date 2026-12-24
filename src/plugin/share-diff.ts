@@ -12,6 +12,7 @@
  */
 
 import { compareVersions } from './sync-diff.js'
+import { coreVersion } from './version-scope.js'
 
 /** One plugin a snapshot froze. `enabled` is display-only and never blocks an install. */
 export interface ShareDiffEntry {
@@ -155,6 +156,42 @@ export function dshVersionMismatch(frozen: string, local: string): boolean {
 }
 
 /**
+ * The release line of a DSH version, such as `0.2` for `0.2.4` and `0.3` for `0.3.0-rc.4`.
+ *
+ * DSH ships 0.x releases, so the meaningful "major" boundary is major.minor rather than
+ * semver's major alone — every 0.x version shares `0`. Prerelease and build suffixes do
+ * not change the line.
+ *
+ * @param version - the version text.
+ * @returns `major.minor`, or an empty string when the version has no numeric pair.
+ */
+function releaseLine(version: string): string {
+  const core = coreVersion(version).replace(/^v/i, '')
+  const parts = core.split('.')
+  if (parts.length < 2) return ''
+  const [major, minor] = parts
+  if (!/^\d+$/.test(major ?? '') || !/^\d+$/.test(minor ?? '')) return ''
+  return major + '.' + minor
+}
+
+/**
+ * Whether two DSH versions sit on different release lines (0.2 vs 0.3).
+ *
+ * A frozen plugin set built for another release line can crash the running DSH, so the
+ * share sheet recommends market-latest versions instead of the frozen pins. An unknown
+ * or unparseable side cannot prove a cross-line gap and does not trigger that switch.
+ *
+ * @param frozen - the DSH version the snapshot was frozen on.
+ * @param local - the running DSH version.
+ * @returns true when both lines are known and differ.
+ */
+export function dshMajorMismatch(frozen: string, local: string): boolean {
+  const left = releaseLine(frozen)
+  const right = releaseLine(local)
+  return left !== '' && right !== '' && left !== right
+}
+
+/**
  * Turn a row into the spec the plugin manager installs.
  *
  * A snapshot that froze no version installs the bare name — the same thing the share
@@ -165,6 +202,19 @@ export function dshVersionMismatch(frozen: string, local: string): boolean {
  */
 export function shareInstallSpec(row: Pick<ShareDiffRow, 'name' | 'frozen'>): string {
   return row.frozen === '' ? row.name : row.name + '@' + row.frozen
+}
+
+/**
+ * Turn a row into the spec that installs the market's latest release.
+ *
+ * The bare package name is what the market's own install action hands the plugin
+ * manager, which resolves the newest published version for the running DSH.
+ *
+ * @param row - one row of the diff.
+ * @returns the package name without a version pin.
+ */
+export function shareLatestSpec(row: Pick<ShareDiffRow, 'name'>): string {
+  return row.name
 }
 
 /**

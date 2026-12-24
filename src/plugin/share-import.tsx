@@ -40,10 +40,12 @@ import {
 import { canSaveWithDownload, renderShareCards, saveCardBlob } from './share-card'
 import { loadShareAvatars } from './share-avatars'
 import {
+  dshMajorMismatch,
   dshVersionMismatch,
   diffShare,
   shareInstallItems,
   shareInstallSpec,
+  shareLatestSpec,
   type ShareDiff,
   type ShareDiffEntry,
   type ShareDiffRow,
@@ -498,18 +500,22 @@ export function closeShareSheet(): void {
  *   rows this machine does not have at the frozen version.
  * @returns nothing; the run lives in the install store.
  */
-export async function installShared(mode: 'all' | 'missing'): Promise<void> {
+export async function installShared(mode: 'all' | 'missing', source: 'auto' | 'frozen' = 'auto'): Promise<void> {
   const current = state
   if (deps === null || current.diff === null || current.progress !== null) return
   const rows = shareInstallItems(current.diff, mode)
   if (rows.length === 0) return
+  // On another DSH release line a frozen pin can crash the running host; the market's
+  // latest release is the recommended install, unless the reader explicitly picks the
+  // frozen one.
+  const latest = source === 'frozen' ? false : dshMajorMismatch(current.frozenDsh, current.localDsh)
   const finish = deps
-  const items = rows.map((row) => ({ name: row.name, spec: shareInstallSpec(row) }))
+  const items = rows.map((row) => ({ name: row.name, spec: latest ? shareLatestSpec(row) : shareInstallSpec(row) }))
   // A stale per-row outcome from a previous attempt must not outlive this one.
   set({ progress: null, outcomes: {}, result: null })
   closeShareSheet()
   await startInstallBatch(finish.controller, items, {
-    title: t('shareInstallBatchTitle', { n: items.length }),
+    title: latest ? t('shareInstallLatestBatchTitle', { n: items.length }) : t('shareInstallBatchTitle', { n: items.length }),
     // The sheet listed these frozen versions and the reader pressed install on that list.
     approveBuilds: true,
     onFinished: () => {
@@ -788,6 +794,7 @@ function ShareDiffSheet() {
     ? t('shareDiffLeadBlock')
     : t('shareDiffLead', { when: formatWhen(current.frozenAt) })
   const dshMismatch = dshVersionMismatch(current.frozenDsh, current.localDsh)
+  const dshMajor = dshMajorMismatch(current.frozenDsh, current.localDsh)
 
   const footer = (
     <div className="dsm-sip-footer">
@@ -834,7 +841,7 @@ function ShareDiffSheet() {
         <div className="dsm-sip-footer-actions">
           {diff !== null && gap > 0 && (
             <button type="button" className="dsm-acc-btn" onClick={() => void installShared('missing')} disabled={busy}>
-              {t('shareInstallMissing', { n: gap })}
+              {dshMajor ? t('shareInstallLatestMissing', { n: gap }) : t('shareInstallMissing', { n: gap })}
             </button>
           )}
           {diff !== null && counts.total > 0 && (
@@ -844,7 +851,12 @@ function ShareDiffSheet() {
               onClick={() => void installShared('all')}
               disabled={busy}
             >
-              {t('shareInstallAll', { n: counts.total })}
+              {dshMajor ? t('shareInstallLatestAll', { n: counts.total }) : t('shareInstallAll', { n: counts.total })}
+            </button>
+          )}
+          {diff !== null && counts.total > 0 && dshMajor && (
+            <button type="button" className="dsm-acc-btn" onClick={() => void installShared('all', 'frozen')} disabled={busy}>
+              {t('shareInstallFrozen', { n: counts.total })}
             </button>
           )}
         </div>
@@ -870,7 +882,11 @@ function ShareDiffSheet() {
         {dshMismatch && (
           <div className="dsm-sip-warn" role="status">
             <IconWarning size={13} strokeWidth={1.9} aria-hidden="true" />
-            <span>{t('shareDiffDshMismatch', { frozen: current.frozenDsh.trim(), local: current.localDsh.trim() })}</span>
+            <span>
+              {dshMajor
+                ? t('shareDiffDshMajorMismatch', { frozen: current.frozenDsh.trim(), local: current.localDsh.trim() })
+                : t('shareDiffDshMismatch', { frozen: current.frozenDsh.trim(), local: current.localDsh.trim() })}
+            </span>
           </div>
         )}
         <div className="dsm-sip-summary">

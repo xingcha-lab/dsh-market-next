@@ -35,7 +35,14 @@ import {
   shareManifestoLength,
 } from '../src/api/cloud-types'
 import { ACC } from '../src/plugin/cloud-i18n'
-import { diffShare, dshVersionMismatch, shareInstallItems, shareInstallSpec } from '../src/plugin/share-diff'
+import {
+  diffShare,
+  dshMajorMismatch,
+  dshVersionMismatch,
+  shareInstallItems,
+  shareInstallSpec,
+  shareLatestSpec,
+} from '../src/plugin/share-diff'
 import {
   SHARE_CODE_ALPHABET,
   SHARE_ORIGIN,
@@ -370,6 +377,18 @@ export async function shareChecks(test: Runner): Promise<void> {
     assert.equal(dshVersionMismatch('', '0.3.0'), false)
     assert.equal(dshVersionMismatch('0.3.0', ''), false)
     assert.equal(dshVersionMismatch('  ', '  '), false)
+  })
+
+  await test('another DSH release line recommends market latest over frozen pins', async () => {
+    // 0.2 vs 0.3 is the release-line boundary for 0.x DSH.
+    assert.equal(dshMajorMismatch('0.2.4', '0.3.0-rc.4'), true)
+    assert.equal(dshMajorMismatch('0.3.0-rc.4', '0.3.1'), false)
+    assert.equal(dshMajorMismatch('0.3.0', '0.3.0'), false)
+    assert.equal(dshMajorMismatch('1.2.0', '2.0.0'), true)
+    assert.equal(dshMajorMismatch('', '0.3.0'), false)
+    assert.equal(dshMajorMismatch('0.3.0', ''), false)
+    assert.equal(dshMajorMismatch('unknown', '0.3.0'), false)
+    assert.equal(shareLatestSpec({ name: '@scope/plugin' }), '@scope/plugin')
   })
 
   await test('the card title falls back from the label to the handle, never to empty', async () => {
