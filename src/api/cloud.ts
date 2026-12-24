@@ -432,6 +432,7 @@ export class CloudClient {
     if (input.manifesto !== undefined) json.manifesto = input.manifesto
     if (input.dshVersion !== undefined) json.dshVersion = input.dshVersion
     if (input.meta !== undefined && Object.keys(input.meta).length > 0) json.meta = input.meta
+    if (input.manifest !== undefined && input.manifest !== null) json.manifest = input.manifest
     const body = await this.unwrap<unknown>(await this.request('/shares', { method: 'POST', json }))
     const row = normalizeShareRow(body)
     if (row === null) throw new CloudError('internal_error', 'the server sent no share', 0)

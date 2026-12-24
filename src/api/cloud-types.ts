@@ -214,16 +214,39 @@ export function refusedShareItem(body: unknown): string {
   return message !== '' && !/\s/.test(message) ? message : ''
 }
 
-/** What `POST /shares` accepts: omitted means "the whole manifest". */
+/**
+ * One local manifest row sent with a share write.
+ *
+ * Only the snapshot fields travel: install specs and local paths stay on the machine.
+ */
+export interface ShareManifestEntry {
+  name: string
+  version: string
+  enabled: boolean
+}
+
+/**
+ * The local manifest a share write freezes from.
+ *
+ * Sending it lets a share include plugins that were never synced to the cloud manifest.
+ */
+export interface ShareManifestInput {
+  dshVersion?: string
+  items: ShareManifestEntry[]
+}
+
+/** What `POST /shares` accepts: omitted items means "the whole manifest". */
 export interface CreateShareInput {
   items?: string[] | null
   label?: string | null
   manifesto?: string | null
   dshVersion?: string
   meta?: ShareMetaMap
+  /** Local manifest rows; omitted falls back to the account's cloud manifest. */
+  manifest?: ShareManifestInput | null
 }
 
-/** What `PATCH /shares/:id` accepts; meta/dshVersion only travel with items. */
+/** What `PATCH /shares/:id` accepts; meta/dshVersion/manifest only travel with items. */
 export interface UpdateSharePatch extends CreateShareInput {
   enabled?: boolean
 }
