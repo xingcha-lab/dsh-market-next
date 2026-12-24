@@ -37,11 +37,9 @@ import {
 import { ACC } from '../src/plugin/cloud-i18n'
 import {
   diffShare,
-  dshMajorMismatch,
   dshVersionMismatch,
   shareInstallItems,
   shareInstallSpec,
-  shareLatestSpec,
 } from '../src/plugin/share-diff'
 import {
   SHARE_CODE_ALPHABET,
@@ -334,24 +332,26 @@ export async function shareChecks(test: Runner): Promise<void> {
       { name: 'extra', version: '9.9.9' },
     ]
     const diff = diffShare(frozen, local)
-    // A frozen entry without a version is "different" when something else is installed:
-    // the snapshot could not name the release, so it cannot claim the local one is it.
-    assert.deepEqual(diff.counts, { same: 1, missing: 1, different: 3, total: 5 })
+    // A snapshot entry without a target version is matched by presence: the share list
+    // only needs the plugin name, and the market supplies the verified release.
+    assert.deepEqual(diff.counts, { same: 2, missing: 1, different: 2, total: 5 })
     assert.deepEqual(
       diff.rows.map((row) => [row.name, row.kind]),
-      [['same', 'same'], ['missing', 'missing'], ['different', 'different'], ['bump', 'different'], ['unversioned', 'different']],
+      [['same', 'same'], ['missing', 'missing'], ['different', 'different'], ['bump', 'different'], ['unversioned', 'same']],
     )
     // The groups are the same rows, so a row cannot be counted in one place and installed from another.
-    assert.deepEqual(diff.same.concat(diff.missing, diff.different), diff.rows)
+    const grouped = diff.same.concat(diff.missing, diff.different)
+    assert.equal(grouped.length, diff.rows.length)
+    assert.ok(diff.rows.every((row) => grouped.includes(row)))
     assert.equal(diff.same.length + diff.missing.length + diff.different.length, diff.rows.length)
     // AC-29: plugins this machine has but the snapshot does not are display-only.
     assert.deepEqual(diff.extra, [{ name: 'extra', version: '9.9.9' }])
     assert.equal(diff.extra.some((entry) => diff.rows.some((row) => row.name === entry.name)), false)
-    // "Install all" is the whole snapshot, including rows already at the frozen version.
+    // "Install all" is the whole snapshot, including rows already at the target version.
     assert.equal(shareInstallItems(diff, 'all').length, 5)
-    assert.deepEqual(shareInstallItems(diff, 'missing').map((row) => row.name), ['missing', 'different', 'bump', 'unversioned'])
-    assert.equal(shareInstallSpec({ name: 'a', frozen: '1.0.0' }), 'a@1.0.0')
-    assert.equal(shareInstallSpec({ name: 'a', frozen: '' }), 'a')
+    assert.deepEqual(shareInstallItems(diff, 'missing').map((row) => row.name), ['missing', 'different', 'bump'])
+    assert.equal(shareInstallSpec({ name: 'a', spec: 'a@1.0.0' }), 'a@1.0.0')
+    assert.equal(shareInstallSpec({ name: 'a', spec: '' }), 'a')
   })
 
   await test('a pre-release or a missing version is never treated as already installed', async () => {
@@ -379,16 +379,23 @@ export async function shareChecks(test: Runner): Promise<void> {
     assert.equal(dshVersionMismatch('  ', '  '), false)
   })
 
-  await test('another DSH release line recommends market latest over frozen pins', async () => {
-    // 0.2 vs 0.3 is the release-line boundary for 0.x DSH.
-    assert.equal(dshMajorMismatch('0.2.4', '0.3.0-rc.4'), true)
-    assert.equal(dshMajorMismatch('0.3.0-rc.4', '0.3.1'), false)
-    assert.equal(dshMajorMismatch('0.3.0', '0.3.0'), false)
-    assert.equal(dshMajorMismatch('1.2.0', '2.0.0'), true)
-    assert.equal(dshMajorMismatch('', '0.3.0'), false)
-    assert.equal(dshMajorMismatch('0.3.0', ''), false)
-    assert.equal(dshMajorMismatch('unknown', '0.3.0'), false)
-    assert.equal(shareLatestSpec({ name: '@scope/plugin' }), '@scope/plugin')
+  await test('a share installs the market verified spec, not the frozen pin', async () => {
+    const diff = diffShare(
+      [
+        { name: 'a', version: '1.0.0', installSpec: 'a@2.0.0' },
+        { name: 'b', version: '1.0.0', installSpec: 'b' },
+      ],
+      [
+        { name: 'a', version: '1.0.0' },
+        { name: 'b', version: '1.0.0' },
+      ],
+    )
+    assert.equal(diff.different.length, 1)
+    assert.equal(diff.different[0].target, '2.0.0')
+    assert.equal(shareInstallSpec(diff.different[0]), 'a@2.0.0')
+    assert.equal(diff.same.length, 1)
+    assert.equal(diff.same[0].target, '')
+    assert.equal(shareInstallSpec(diff.same[0]), 'b')
   })
 
   await test('the card title falls back from the label to the handle, never to empty', async () => {

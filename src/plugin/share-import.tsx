@@ -8,8 +8,8 @@
  * this module rather than in the bar, because the sheet has to survive the reader
  * navigating away from the view that opened it.
  *
- * The install itself is deliberately plain: one frozen version at a time through the
- * plugin manager, in snapshot order, a failure recorded per row, and the run carrying on.
+ * The install itself is deliberately plain: one market-verified spec at a time through
+ * the plugin manager, in snapshot order, a failure recorded per row, and the run carrying on.
  * That is the contract the account sync runner honours — a half-done batch has to report
  * which half — and it is why "install all 12" can never claim 12 when three failed.
  */
@@ -19,6 +19,8 @@ import type { ReactNode } from 'react'
 
 import type { ShareResolution } from '../api/cloud-types.js'
 import { cloud, CloudError } from '../api/cloud.js'
+import { apiGet } from '../api/client.js'
+import type { MarketEntry } from '../api/types.js'
 import { installCommandOf } from '../shared/install-command'
 import type { CardViewInput } from '../shared/share-card-render'
 import { getLang, t } from '../i18n'
@@ -40,12 +42,10 @@ import {
 import { canSaveWithDownload, renderShareCards, saveCardBlob } from './share-card'
 import { loadShareAvatars } from './share-avatars'
 import {
-  dshMajorMismatch,
   dshVersionMismatch,
   diffShare,
   shareInstallItems,
   shareInstallSpec,
-  shareLatestSpec,
   type ShareDiff,
   type ShareDiffEntry,
   type ShareDiffRow,
@@ -187,7 +187,7 @@ export function useShareImport(): ShareImportState {
 
 /** What the flow needs from the panel. */
 export interface ShareImportDeps {
-  /** The plugin manager, for installing one frozen version at a time. */
+  /** The plugin manager, for installing one market-verified spec at a time. */
   controller: Pick<MarketController, 'install' | 'listBundles'>
   /** This panel's version, compared against the version the snapshot was frozen on. */
   dshVersion: string | null
@@ -236,6 +236,41 @@ async function installedOf(): Promise<ShareDiffEntry[]> {
   } catch {
     return []
   }
+}
+
+/**
+ * Resolve one plugin name to the install spec the market verified for it.
+ *
+ * The share list only carries names; the market is the authority on which release has
+ * passed installation verification. A name the market does not know falls back to the
+ * bare name so the plugin manager can still resolve it, never to the snapshot's pin.
+ *
+ * @param name - the package name from the share list.
+ * @returns the market's install spec, or the bare name.
+ */
+async function marketSpecOf(name: string): Promise<string> {
+  try {
+    const entry = await apiGet<MarketEntry>('/entry', { id: name })
+    const spec = (entry.installSpec ?? '').trim()
+    return spec === '' ? name : spec
+  } catch {
+    return name
+  }
+}
+
+/**
+ * Attach the market's verified install spec to every snapshot item.
+ *
+ * @param items - snapshot items in share order.
+ * @returns the same items with `installSpec` filled in.
+ */
+async function withMarketSpecs(items: readonly ShareDiffEntry[]): Promise<ShareDiffEntry[]> {
+  return Promise.all(
+    items.map(async (item) => ({
+      ...item,
+      installSpec: await marketSpecOf(item.name),
+    })),
+  )
 }
 
 /**
@@ -357,15 +392,17 @@ export async function openShareCode(raw: string, preloaded?: ShareResolution): P
  * @returns nothing.
  */
 async function applyResolution(resolution: ShareResolution): Promise<void> {
-  const items: ShareDiffEntry[] = resolution.items.map((item) => ({
-    name: item.name,
-    version: item.version,
-    description: item.description,
-    stars: item.stars,
-    downloads: item.downloads,
-    domain: item.domain,
-    enabled: item.enabled,
-  }))
+  const items = await withMarketSpecs(
+    resolution.items.map((item) => ({
+      name: item.name,
+      version: item.version,
+      description: item.description,
+      stars: item.stars,
+      downloads: item.downloads,
+      domain: item.domain,
+      enabled: item.enabled,
+    })),
+  )
   const diff = diffShare(items, await installedOf())
   set({
     sheet: 'ready',
@@ -447,7 +484,7 @@ export function closeShareImport(): void {
  * @returns nothing.
  */
 async function openCommands(items: ReadonlyArray<{ name: string; version: string }>): Promise<void> {
-  const frozen: ShareDiffEntry[] = items.map((item) => ({ name: item.name, version: item.version }))
+  const frozen = await withMarketSpecs(items.map((item) => ({ name: item.name, version: item.version })))
   const diff = diffShare(frozen, await installedOf())
   set({
     sheet: 'ready',
@@ -498,26 +535,22 @@ export function closeShareSheet(): void {
  * claim 12 when three failed.
  *
  * @param mode - `all` for the whole snapshot (same versions included), `missing` for the
- *   rows this machine does not have at the frozen version.
+ *   rows this machine does not have at the market's verified version.
  * @returns nothing; the run lives in the install store.
  */
-export async function installShared(mode: 'all' | 'missing', source: 'auto' | 'frozen' = 'auto'): Promise<void> {
+export async function installShared(mode: 'all' | 'missing'): Promise<void> {
   const current = state
   if (deps === null || current.diff === null || current.progress !== null) return
   const rows = shareInstallItems(current.diff, mode)
   if (rows.length === 0) return
-  // On another DSH release line a frozen pin can crash the running host; the market's
-  // latest release is the recommended install, unless the reader explicitly picks the
-  // frozen one.
-  const latest = source === 'frozen' ? false : dshMajorMismatch(current.frozenDsh, current.localDsh)
   const finish = deps
-  const items = rows.map((row) => ({ name: row.name, spec: latest ? shareLatestSpec(row) : shareInstallSpec(row) }))
+  const items = rows.map((row) => ({ name: row.name, spec: shareInstallSpec(row) }))
   // A stale per-row outcome from a previous attempt must not outlive this one.
   set({ progress: null, outcomes: {}, result: null })
   closeShareSheet()
   await startInstallBatch(finish.controller, items, {
-    title: latest ? t('shareInstallLatestBatchTitle', { n: items.length }) : t('shareInstallBatchTitle', { n: items.length }),
-    // The sheet listed these frozen versions and the reader pressed install on that list.
+    title: t('shareInstallBatchTitle', { n: items.length }),
+    // The sheet listed these market specs and the reader pressed install on that list.
     approveBuilds: true,
     onFinished: () => {
       // The installed list changed while the reader was away from this sheet.
@@ -795,7 +828,6 @@ function ShareDiffSheet() {
     ? t('shareDiffLeadBlock')
     : t('shareDiffLead', { when: formatWhen(current.frozenAt) })
   const dshMismatch = dshVersionMismatch(current.frozenDsh, current.localDsh)
-  const dshMajor = dshMajorMismatch(current.frozenDsh, current.localDsh)
 
   const footer = (
     <div className="dsm-sip-footer">
@@ -842,7 +874,7 @@ function ShareDiffSheet() {
         <div className="dsm-sip-footer-actions">
           {diff !== null && gap > 0 && (
             <button type="button" className="dsm-acc-btn" onClick={() => void installShared('missing')} disabled={busy}>
-              {dshMajor ? t('shareInstallLatestMissing', { n: gap }) : t('shareInstallMissing', { n: gap })}
+              {t('shareInstallMissing', { n: gap })}
             </button>
           )}
           {diff !== null && counts.total > 0 && (
@@ -852,12 +884,7 @@ function ShareDiffSheet() {
               onClick={() => void installShared('all')}
               disabled={busy}
             >
-              {dshMajor ? t('shareInstallLatestAll', { n: counts.total }) : t('shareInstallAll', { n: counts.total })}
-            </button>
-          )}
-          {diff !== null && counts.total > 0 && dshMajor && (
-            <button type="button" className="dsm-acc-btn" onClick={() => void installShared('all', 'frozen')} disabled={busy}>
-              {t('shareInstallFrozen', { n: counts.total })}
+              {t('shareInstallAll', { n: counts.total })}
             </button>
           )}
         </div>
@@ -884,9 +911,7 @@ function ShareDiffSheet() {
           <div className="dsm-sip-warn" role="status">
             <IconWarning size={13} strokeWidth={1.9} aria-hidden="true" />
             <span>
-              {dshMajor
-                ? t('shareDiffDshMajorMismatch', { frozen: current.frozenDsh.trim(), local: current.localDsh.trim() })
-                : t('shareDiffDshMismatch', { frozen: current.frozenDsh.trim(), local: current.localDsh.trim() })}
+              {t('shareDiffDshMismatch', { frozen: current.frozenDsh.trim(), local: current.localDsh.trim() })}
             </span>
           </div>
         )}
@@ -1616,7 +1641,7 @@ interface DiffGroupProps {
   tone: 'different' | 'missing' | 'same'
   label: string
   rows: readonly ShareDiffRow[]
-  /** True for the group whose rows show `local → frozen`. */
+  /** True for the group whose rows show `local → target`. */
   versioned: boolean
   outcomes: Record<string, RowOutcome>
   /** The row currently being installed, if any. */
@@ -1663,10 +1688,10 @@ function DiffGroup({ tone, label, rows, versioned, outcomes, current, collapsed 
                 <span className="dsm-sip-row-ver">
                   <span>{row.local}</span>
                   <span className="dsm-sip-row-arrow" aria-hidden="true">→</span>
-                  <span className="dsm-sip-row-ver--frozen">{row.frozen}</span>
+                  <span className="dsm-sip-row-ver--frozen">{row.target}</span>
                 </span>
               ) : (
-                <span className="dsm-sip-row-ver">{row.frozen}</span>
+                <span className="dsm-sip-row-ver">{row.target}</span>
               )}
               <span className="dsm-sip-row-state">
                 <DiffRowState outcome={outcome} running={running} />

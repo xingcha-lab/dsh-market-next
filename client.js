@@ -2092,8 +2092,7 @@ window.__ModuleLoader__.load({
       shareDiffTitlePlain: { zh: "这份分享的 {n} 个插件", en: "{n} plugins in this share" },
       shareDiffLead: { zh: "冻结于 {when} · 先看差异，再决定装什么。", en: "Frozen {when} · read the difference before installing." },
       shareDiffLeadBlock: { zh: "来自一段安装命令 · 先看差异，再决定装什么。", en: "From an install block · read the difference before installing." },
-      shareDiffDshMismatch: { zh: "清单冻结于 DSH {frozen}，你当前是 {local}，可能不兼容（仍可安装）。", en: "This list was frozen on DSH {frozen}; you are on {local}, so it may not be compatible (you can still install)." },
-      shareDiffDshMajorMismatch: { zh: "清单冻结于 DSH {frozen}，你当前是 {local}，跨大版本沿用冻结版本可能崩溃，推荐按市场最新版本安装。", en: "This list was frozen on DSH {frozen}; you are on {local}. Frozen versions across release lines can crash, so installing the market latest is recommended." },
+      shareDiffDshMismatch: { zh: "清单冻结于 DSH {frozen}，你当前是 {local}；将按插件市场已验证的版本安装。", en: "This list was frozen on DSH {frozen}; you are on {local}. Installation will use the versions verified by the plugin market." },
       shareDiffLoading: { zh: "正在解析这份分享…", en: "Resolving this share…" },
       shareDiffFailed: { zh: "这份分享读不出来。", en: "This share could not be read." },
       shareDiffEmpty: { zh: "这份分享里没有插件。", en: "This share lists no plugins." },
@@ -2109,10 +2108,6 @@ window.__ModuleLoader__.load({
       shareDiffFailures: { zh: "失败：{names}；另有 {rest} 个。", en: "Failed: {names}; {rest} more." },
       shareInstallAll: { zh: "全部装成这一套（{n}）", en: "Install all {n}" },
       shareInstallMissing: { zh: "只补缺的（{n}）", en: "Install the missing {n}" },
-      shareInstallLatestAll: { zh: "按市场最新版全部安装（{n}）", en: "Install the market latest for all {n}" },
-      shareInstallLatestMissing: { zh: "按市场最新版补缺（{n}）", en: "Install the market latest for the missing {n}" },
-      shareInstallFrozen: { zh: "仍按冻结版本安装（{n}）", en: "Keep the frozen versions ({n})" },
-      shareInstallLatestBatchTitle: { zh: "按市场最新版安装分享清单（{n} 个插件）", en: "Install the shared list at market latest ({n} plugins)" },
       shareCardTitle: { zh: "分享卡片", en: "Share card" },
       shareCardOpen: { zh: "打开分享卡", en: "Open the share card" },
       shareCardBusy: { zh: "正在生成卡片…", en: "Drawing the card…" },
@@ -11371,13 +11366,19 @@ window.__ModuleLoader__.load({
     }
 
     // src/plugin/share-diff.ts
-    function sameVersion(local, frozen) {
+    function sameVersion(local, target) {
       const left = local.trim();
-      const right = frozen.trim();
+      const right = target.trim();
+      if (right === "") return true;
       if (left === right) return true;
-      if (left === "" || right === "") return false;
+      if (left === "") return false;
       if (left.includes("-") || right.includes("-")) return false;
       return compareVersions2(left, right) === 0;
+    }
+    function targetVersionOf(entry) {
+      const spec = (entry.installSpec ?? "").trim();
+      if (spec !== "") return versionInSpec(spec)?.value ?? "";
+      return entry.version.trim();
     }
     function diffShare(frozen, local) {
       const installed = /* @__PURE__ */ new Map();
@@ -11395,9 +11396,10 @@ window.__ModuleLoader__.load({
         const name = entry.name.trim();
         if (name === "") continue;
         frozenNames.add(name);
-        const frozenVersion = entry.version.trim();
+        const targetVersion = targetVersionOf(entry);
+        const spec = (entry.installSpec ?? "").trim() || name;
         const localVersion = installed.get(name);
-        const row = localVersion === void 0 ? { name, frozen: frozenVersion, local: null, kind: "missing" } : { name, frozen: frozenVersion, local: localVersion, kind: sameVersion(localVersion, frozenVersion) ? "same" : "different" };
+        const row = localVersion === void 0 ? { name, target: targetVersion, local: null, spec, kind: "missing" } : { name, target: targetVersion, local: localVersion, spec, kind: sameVersion(localVersion, targetVersion) ? "same" : "different" };
         rows.push(row);
         if (row.kind === "same") same.push(row);
         else if (row.kind === "missing") missing.push(row);
@@ -11423,24 +11425,8 @@ window.__ModuleLoader__.load({
       const right = local.trim();
       return left !== "" && right !== "" && left !== right;
     }
-    function releaseLine(version) {
-      const core = coreVersion(version).replace(/^v/i, "");
-      const parts = core.split(".");
-      if (parts.length < 2) return "";
-      const [major, minor] = parts;
-      if (!/^\d+$/.test(major ?? "") || !/^\d+$/.test(minor ?? "")) return "";
-      return major + "." + minor;
-    }
-    function dshMajorMismatch(frozen, local) {
-      const left = releaseLine(frozen);
-      const right = releaseLine(local);
-      return left !== "" && right !== "" && left !== right;
-    }
     function shareInstallSpec(row) {
-      return row.frozen === "" ? row.name : row.name + "@" + row.frozen;
-    }
-    function shareLatestSpec(row) {
-      return row.name;
+      return row.spec.trim() === "" ? row.name : row.spec;
     }
     function shareInstallItems(diff, mode) {
       if (mode === "all") return diff.rows.slice();
@@ -11588,6 +11574,23 @@ window.__ModuleLoader__.load({
         return [];
       }
     }
+    async function marketSpecOf(name) {
+      try {
+        const entry = await apiGet("/entry", { id: name });
+        const spec = (entry.installSpec ?? "").trim();
+        return spec === "" ? name : spec;
+      } catch {
+        return name;
+      }
+    }
+    async function withMarketSpecs(items) {
+      return Promise.all(
+        items.map(async (item) => ({
+          ...item,
+          installSpec: await marketSpecOf(item.name)
+        }))
+      );
+    }
     function formatWhen(iso) {
       const at = new Date(iso);
       if (Number.isNaN(at.getTime())) return "";
@@ -11653,15 +11656,17 @@ window.__ModuleLoader__.load({
       }
     }
     async function applyResolution(resolution) {
-      const items = resolution.items.map((item) => ({
-        name: item.name,
-        version: item.version,
-        description: item.description,
-        stars: item.stars,
-        downloads: item.downloads,
-        domain: item.domain,
-        enabled: item.enabled
-      }));
+      const items = await withMarketSpecs(
+        resolution.items.map((item) => ({
+          name: item.name,
+          version: item.version,
+          description: item.description,
+          stars: item.stars,
+          downloads: item.downloads,
+          domain: item.domain,
+          enabled: item.enabled
+        }))
+      );
       const diff = diffShare(items, await installedOf());
       set2({
         sheet: "ready",
@@ -11707,7 +11712,7 @@ window.__ModuleLoader__.load({
       set2({ importOpen: false, barError: null });
     }
     async function openCommands(items) {
-      const frozen = items.map((item) => ({ name: item.name, version: item.version }));
+      const frozen = await withMarketSpecs(items.map((item) => ({ name: item.name, version: item.version })));
       const diff = diffShare(frozen, await installedOf());
       set2({
         sheet: "ready",
@@ -11732,19 +11737,18 @@ window.__ModuleLoader__.load({
       if (state2.progress !== null) return;
       set2({ sheet: "closed", diff: null, items: [], message: null, outcomes: {}, result: null, source: "", label: null, manifesto: "", nickname: "", frozenAt: "", frozenDsh: "", revision: 0 });
     }
-    async function installShared(mode, source = "auto") {
+    async function installShared(mode) {
       const current3 = state2;
       if (deps2 === null || current3.diff === null || current3.progress !== null) return;
       const rows = shareInstallItems(current3.diff, mode);
       if (rows.length === 0) return;
-      const latest = source === "frozen" ? false : dshMajorMismatch(current3.frozenDsh, current3.localDsh);
       const finish = deps2;
-      const items = rows.map((row) => ({ name: row.name, spec: latest ? shareLatestSpec(row) : shareInstallSpec(row) }));
+      const items = rows.map((row) => ({ name: row.name, spec: shareInstallSpec(row) }));
       set2({ progress: null, outcomes: {}, result: null });
       closeShareSheet();
       await startInstallBatch(finish.controller, items, {
-        title: latest ? t("shareInstallLatestBatchTitle", { n: items.length }) : t("shareInstallBatchTitle", { n: items.length }),
-        // The sheet listed these frozen versions and the reader pressed install on that list.
+        title: t("shareInstallBatchTitle", { n: items.length }),
+        // The sheet listed these market specs and the reader pressed install on that list.
         approveBuilds: true,
         onFinished: () => {
           finish.onInstalled?.();
@@ -11904,7 +11908,6 @@ window.__ModuleLoader__.load({
       const title = current3.label === null ? t("shareDiffTitlePlain", { n: counts.total }) : t("shareDiffTitle", { label: current3.label });
       const lead = current3.frozenAt === "" ? t("shareDiffLeadBlock") : t("shareDiffLead", { when: formatWhen(current3.frozenAt) });
       const dshMismatch = dshVersionMismatch(current3.frozenDsh, current3.localDsh);
-      const dshMajor = dshMajorMismatch(current3.frozenDsh, current3.localDsh);
       const footer = /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dsm-sip-footer", children: [
         current3.progress !== null && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dsm-sip-progress dsm-sip-progress--foot", role: "status", "aria-live": "polite", children: [
           /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dsm-sip-progress-line", children: [
@@ -11947,7 +11950,7 @@ window.__ModuleLoader__.load({
             /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { children: t("dismiss") })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dsm-sip-footer-actions", children: [
-            diff !== null && gap > 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: () => void installShared("missing"), disabled: busy, children: dshMajor ? t("shareInstallLatestMissing", { n: gap }) : t("shareInstallMissing", { n: gap }) }),
+            diff !== null && gap > 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: () => void installShared("missing"), disabled: busy, children: t("shareInstallMissing", { n: gap }) }),
             diff !== null && counts.total > 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
               "button",
               {
@@ -11955,10 +11958,9 @@ window.__ModuleLoader__.load({
                 className: "dsm-acc-btn dsm-acc-btn--primary",
                 onClick: () => void installShared("all"),
                 disabled: busy,
-                children: dshMajor ? t("shareInstallLatestAll", { n: counts.total }) : t("shareInstallAll", { n: counts.total })
+                children: t("shareInstallAll", { n: counts.total })
               }
-            ),
-            diff !== null && counts.total > 0 && dshMajor && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { type: "button", className: "dsm-acc-btn", onClick: () => void installShared("all", "frozen"), disabled: busy, children: t("shareInstallFrozen", { n: counts.total }) })
+            )
           ] })
         ] })
       ] });
@@ -11976,7 +11978,7 @@ window.__ModuleLoader__.load({
         body = /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
           dshMismatch && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dsm-sip-warn", role: "status", children: [
             /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(IconWarning, { size: 13, strokeWidth: 1.9, "aria-hidden": "true" }),
-            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { children: dshMajor ? t("shareDiffDshMajorMismatch", { frozen: current3.frozenDsh.trim(), local: current3.localDsh.trim() }) : t("shareDiffDshMismatch", { frozen: current3.frozenDsh.trim(), local: current3.localDsh.trim() }) })
+            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { children: t("shareDiffDshMismatch", { frozen: current3.frozenDsh.trim(), local: current3.localDsh.trim() }) })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dsm-sip-summary", children: [
             /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dsm-sip-stats", children: [
@@ -12528,8 +12530,8 @@ window.__ModuleLoader__.load({
                 versioned ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("span", { className: "dsm-sip-row-ver", children: [
                   /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { children: row.local }),
                   /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "dsm-sip-row-arrow", "aria-hidden": "true", children: "→" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "dsm-sip-row-ver--frozen", children: row.frozen })
-                ] }) : /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "dsm-sip-row-ver", children: row.frozen }),
+                  /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "dsm-sip-row-ver--frozen", children: row.target })
+                ] }) : /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "dsm-sip-row-ver", children: row.target }),
                 /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "dsm-sip-row-state", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(DiffRowState, { outcome, running }) })
               ] }, row.name);
             }) })
