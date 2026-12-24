@@ -22,7 +22,7 @@ import { encodeQr, QR_QUIET_ZONE } from './qrcode'
 export const CARD_SIZE = { width: CARD.width, height: CARD.height }
 
 /** The brand the card signs with, in one place so both repos spell it the same way. */
-export const BRAND = 'DSH-MARKET-NEXT'
+export const BRAND = 'DSH.so'
 
 const SANS = '"Segoe UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif'
 const SERIF = '"Songti SC", "Noto Serif SC", "Source Han Serif SC", Georgia, "Times New Roman", serif'
@@ -194,12 +194,6 @@ const THEMES = [
 /** The tag the deck's own cover wears; plugin cards carry the brand seal instead. */
 const COVER_TICKET = '私藏清单'
 
-const SOURCE_LABELS: Record<string, string> = {
-  template: '模板自动',
-  ai: 'AI 生成',
-  manual: '手动修改',
-}
-
 const FALLBACK_ABILITIES = ['一键装回', '版本冻结', '换机可用']
 
 const NOTE_BG = '#fffaf1'
@@ -249,7 +243,6 @@ const F_SMALL: CardFont = { size: 32, weight: 600, family: SANS, lineHeight: 42,
 const F_STARS: CardFont = { size: 33, weight: 700, family: SANS, lineHeight: 33 }
 const F_MONOGRAM: CardFont = { size: 57, weight: 900, family: SERIF, lineHeight: 108 }
 const F_LABEL: CardFont = { size: 30, weight: 800, family: SANS, lineHeight: 42, letterSpacing: 2.7 }
-const F_BADGE: CardFont = { size: 27, weight: 800, family: SANS, lineHeight: 36 }
 const F_REASON: CardFont = { size: 46, weight: 600, family: SERIF, lineHeight: 76, letterSpacing: 0.2 }
 const F_FOOT: CardFont = { size: 33, weight: 700, family: SANS, lineHeight: 33 }
 const F_LIST_NO: CardFont = { size: 28, weight: 800, family: SANS, lineHeight: 28, letterSpacing: 2.4 }
@@ -936,7 +929,7 @@ function drawEndingPage(
 
   drawCoverTop(ctx, theme, '一键装回', page.index)
 
-  drawText(ctx, 'dsh-market-next', PAD, 206, F_END_BRAND, theme.ink, 0.74)
+  drawText(ctx, 'DSH.so', PAD, 206, F_END_BRAND, theme.ink, 0.74)
   drawText(ctx, '插件市场', PAD, 278, F_END_MARK, theme.ink)
   drawText(ctx, '把这一套，装回你的工作台。', PAD, 444, F_END_SUB, theme.ink, 0.88)
 
@@ -950,13 +943,22 @@ function drawEndingPage(
   ctx.stroke()
   ctx.restore()
 
-  const steps: { title: string; note: string; click?: boolean }[] = [
-    { title: '打开分享链接', note: shortLinkOf(view) },
-    { title: '输入分享码', note: view.code !== null ? view.code : '打开链接即可', click: true },
-    { title: '一键装回', note: '版本已冻结，装完就能用' },
+  const steps: { title: string; notes: string[]; paste?: boolean }[] = [
+    { title: '复制链接或短码', notes: [shortLinkOf(view)] },
+    {
+      title: '进入【插件市场】或从【发现页】导入',
+      notes: [
+        '进入【插件市场】后会自动弹窗',
+        '【发现页】右上角【导入分享】图标：剪贴板加右箭头',
+        '点它粘贴本页链接或短码',
+      ],
+      paste: true,
+    },
+    { title: '点击【一键装回】完成安装', notes: ['版本已冻结，装完就能用'] },
   ]
+  const stepTops = [590, 700, 858]
   for (let index = 0; index < steps.length; index += 1) {
-    const y = 604 + index * 118
+    const y = stepTops[index]
     ctx.beginPath()
     ctx.arc(PAD + 26, y + 30, 26, 0, Math.PI * 2)
     ctx.fillStyle = theme.accent
@@ -965,12 +967,14 @@ function drawEndingPage(
     drawText(ctx, String(index + 1), PAD + 26, y + 31, F_STEP_NO, theme.accentInk, 1, 'center')
     ctx.textBaseline = 'top'
     drawText(ctx, steps[index].title, PAD + 78, y + 2, F_STEP, theme.ink)
-    if (steps[index].click === true) {
+    if (steps[index].paste === true) {
       setFont(ctx, F_STEP)
       const titleWidth = ctx.measureText(steps[index].title).width
-      drawClickIcon(ctx, PAD + 78 + titleWidth + 14, y + 1, 36, theme.ink)
+      drawPasteIcon(ctx, PAD + 78 + titleWidth + 14, y + 1, 36, theme.ink)
     }
-    drawText(ctx, steps[index].note, PAD + 78, y + 50, F_STEP_NOTE, theme.ink, 0.7)
+    for (let line = 0; line < steps[index].notes.length; line += 1) {
+      drawText(ctx, steps[index].notes[line], PAD + 78, y + 50 + line * F_STEP_NOTE.lineHeight, F_STEP_NOTE, theme.ink, 0.7)
+    }
   }
 
   /*
@@ -1063,7 +1067,7 @@ function drawNote(
   ctx.restore()
 
   const noteTop = COVER_H + 33
-  drawNoteHead(ctx, item, noteTop)
+  drawNoteHead(ctx, noteTop)
 
   // The code block is taller than the old link line: a label sits above it.
   const footHeight = withQr && view.code !== null && view.url.length > 0 ? 132 : 96
@@ -1101,41 +1105,12 @@ function drawNote(
   drawNoteFoot(ctx, view, theme, footTop, footHeight, withQr)
 }
 
-function drawNoteHead(ctx: CanvasRenderingContext2D, item: CardItem, top: number): void {
+function drawNoteHead(ctx: CanvasRenderingContext2D, top: number): void {
   ctx.beginPath()
   ctx.arc(PAD + 7, top + 22, 7, 0, Math.PI * 2)
   ctx.fillStyle = NOTE_BRAND
   ctx.fill()
   drawText(ctx, '推荐理由', PAD + 24, top, F_LABEL, NOTE_BRAND)
-
-  const sourceKey = item.source ?? ''
-  const source = sourceKey.length > 0 ? SOURCE_LABELS[sourceKey] ?? '' : ''
-  if (source === '') return
-
-  setFont(ctx, F_BADGE)
-  const width = ctx.measureText(source).width + 36
-  const height = 48
-  const left = CARD.width - PAD - width
-  const colors =
-    item.source === 'ai'
-      ? { line: 'rgba(47, 107, 75, 0.28)', fill: 'rgba(47, 107, 75, 0.1)', text: '#2f6b4b' }
-      : item.source === 'manual'
-        ? { line: 'rgba(155, 91, 32, 0.3)', fill: 'rgba(155, 91, 50, 0.08)', text: '#9b5b32' }
-        : { line: 'rgba(138, 107, 80, 0.3)', fill: 'rgba(138, 107, 80, 0.07)', text: '#856b52' }
-
-  fillRoundedRect(ctx, left, top - 3, width, height, height / 2, colors.fill)
-  if (item.source === 'template') {
-    ctx.save()
-    ctx.strokeStyle = colors.line
-    ctx.lineWidth = BORDER
-    ctx.setLineDash([10, 7])
-    roundedRectPath(ctx, left, top - 3, width, height, height / 2)
-    ctx.stroke()
-    ctx.restore()
-  } else {
-    strokeRoundedRect(ctx, left, top - 3, width, height, height / 2, BORDER, colors.line)
-  }
-  drawText(ctx, source, left + width / 2, top + 4, F_BADGE, colors.text, 1, 'center')
 }
 
 function drawNoteFoot(
@@ -1493,9 +1468,10 @@ const DOWNLOAD_DOWN_PATH = 'm7 10 5 5 5-5'
 const DOWNLOAD_TRAY_PATH = 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'
 const DOWNLOAD_LINE_PATH = 'M12 15V3'
 const STAR_PATH = 'm12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17.1 6.4 20l1.2-6.2L3 9.5l6.3-.8Z'
-// Lucide mouse-pointer-click: a cursor with click rays, for 'type the code' on the ending.
-const CLICK_POINTER_PATH = 'M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z'
-const CLICK_RAYS_PATHS = ['M14 4.1 12 6', 'm5.1 8-2.9-.8', 'm6 12-1.9 2', 'M7.2 2.2 8 5.1']
+// Lucide clipboard-paste: the 发现页右上角 Import-share glyph, a clipboard with a right arrow.
+const PASTE_BOARD_PATH = 'M15 4h2a2 2 0 0 1 2 2v3M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8'
+const PASTE_CLIP_PATH = 'M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Z'
+const PASTE_ARROW_PATHS = ['M21 14H11', 'm15 10-4 4 4 4']
 
 function drawIcon(
   ctx: CanvasRenderingContext2D,
@@ -1532,8 +1508,8 @@ function drawStar(ctx: CanvasRenderingContext2D, x: number, y: number, size: num
   drawIcon(ctx, [STAR_PATH], x, y, size, color, true)
 }
 
-function drawClickIcon(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string): void {
-  drawIcon(ctx, [CLICK_POINTER_PATH, ...CLICK_RAYS_PATHS], x, y, size, color, false)
+function drawPasteIcon(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string): void {
+  drawIcon(ctx, [PASTE_BOARD_PATH, PASTE_CLIP_PATH, ...PASTE_ARROW_PATHS], x, y, size, color, false)
 }
 
 /** Trim with an ellipsis until the text fits, and never exceed the character budget. */

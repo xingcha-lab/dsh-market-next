@@ -948,7 +948,7 @@ export async function shareChecks(test: Runner): Promise<void> {
     }
   })
 
-  await test('the closing page names dsh-market-next and marks the code step as a click', async () => {
+  await test('the closing page names DSH.so and lays out the import-share steps', async () => {
     const items = ['s0'].map((name) => ({ name, version: '1.0.0', domain: 'dev' }))
     const view = cardViewOf({
       label: '我的工作台',
@@ -973,17 +973,61 @@ export async function shareChecks(test: Runner): Promise<void> {
     }
     try {
       const painted = paintWith(ending, view)
-      // The closing page signs as the plugin market, not as the share host.
-      assert.ok(painted.texts.includes('dsh-market-next'), 'the brand prints on the closing page')
+      // The closing page signs as the share host and names the plugin market as the destination.
+      assert.ok(painted.texts.includes('DSH.so'), 'the brand prints on the closing page')
       assert.ok(painted.texts.includes('插件市场'), 'the Chinese brand prints on the closing page')
-      assert.ok(!painted.texts.includes('DSH.so'), 'the old host wordmark is gone')
-      // The code step carries the Lucide mouse-pointer-click icon so the action reads at a glance.
+      assert.ok(!painted.texts.includes('dsh-market-next'), 'the old plugin-market path is gone')
+      assert.ok(painted.texts.includes('复制链接或短码'), 'step 1 names copying the link or code')
       assert.ok(
-        paths.some((d) => d.startsWith('M9.037 9.69a.498.498')),
-        'the code step draws the click pointer',
+        painted.texts.includes('进入【插件市场】或从【发现页】导入'),
+        'step 2 names both entry points',
+      )
+      assert.ok(
+        painted.texts.includes('【发现页】右上角【导入分享】图标：剪贴板加右箭头'),
+        'step 2 describes the import-share glyph',
+      )
+      assert.ok(painted.texts.includes('点击【一键装回】完成安装'), 'step 3 names the one-click install')
+      // Step 2 draws the Lucide clipboard-paste glyph so the entry reads at a glance.
+      assert.ok(
+        paths.some((d) => d.startsWith('M15 4h2a2 2 0 0 1 2 2v3')) && paths.some((d) => d === 'M21 14H11'),
+        'the import step draws the clipboard-paste glyph',
       )
     } finally {
       ;(globalThis as { Path2D?: unknown }).Path2D = original
+    }
+  })
+
+  await test('every card shows stars and downloads and carries no source label', async () => {
+    const view = cardViewOf({
+      label: '我的工作台',
+      handle: 'alice',
+      frozenAt: '2026-12-13T09:30:00.000Z',
+      dshVersion: '0.3.0',
+      itemCount: 1,
+      items: [{
+        name: 'alpha',
+        version: '1.0.0',
+        domain: 'dev',
+        hook: '一句钩子',
+        reason: '我的推荐理由',
+        stars: 1200,
+        downloads: 2300000,
+        source: 'ai',
+      }],
+      url: 'https://dsh.so/s/ABCD2345',
+      code: 'ABCD2345',
+      installCommand: 'dsh plugin add alpha@1.0.0',
+    })
+    const pages = cardPagesOf(view)
+    const coverTexts = paintWith(pages[0], view).texts
+    assert.ok(coverTexts.includes('1,200') && coverTexts.includes('2.3m'), 'the cover row shows stars and downloads')
+    const cardTexts = paintWith(pages[1], view).texts
+    assert.ok(cardTexts.includes('1,200') && cardTexts.includes('2.3m'), 'the plugin card shows stars and downloads')
+    for (const page of pages) {
+      const texts = paintWith(page, view).texts
+      for (const label of ['AI 生成', '手动修改', '模板自动']) {
+        assert.ok(!texts.includes(label), 'no source label prints on page ' + page.index)
+      }
     }
   })
 
