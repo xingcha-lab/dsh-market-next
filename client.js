@@ -1599,7 +1599,7 @@ window.__ModuleLoader__.load({
     // package.json
     var package_default = {
       name: "dsh-market-next",
-      version: "0.2.3",
+      version: "0.2.4",
       license: "MIT",
       author: "xingcha-lab",
       publishConfig: {
@@ -3584,13 +3584,13 @@ window.__ModuleLoader__.load({
       };
     }
 
-    // ../../node_modules/lucide-react/dist/esm/createLucideIcon.mjs
+    // node_modules/lucide-react/dist/esm/createLucideIcon.mjs
     var import_react3 = require("react");
 
-    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.mjs
+    // node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.mjs
     var toKebabCase = (string) => string?.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 
-    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/toLucideIconData.mjs
+    // node_modules/lucide-react/dist/esm/shared/src/utils/toLucideIconData.mjs
     function toLucideIconData(iconName, iconNode, aliases = []) {
       if (iconNode == null) {
         throw new Error("[lucide]: iconNode is required when icon name is used");
@@ -3603,7 +3603,7 @@ window.__ModuleLoader__.load({
       };
     }
 
-    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/toCamelCase.mjs
+    // node_modules/lucide-react/dist/esm/shared/src/utils/toCamelCase.mjs
     var toCamelCase = (string) => {
       let out = "";
       let upperNext = false;
@@ -3622,21 +3622,21 @@ window.__ModuleLoader__.load({
       return out;
     };
 
-    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/toPascalCase.mjs
+    // node_modules/lucide-react/dist/esm/shared/src/utils/toPascalCase.mjs
     var toPascalCase = (string) => {
       const camelCase = toCamelCase(string);
       return camelCase.charAt(0).toUpperCase() + camelCase.slice(1);
     };
 
-    // ../../node_modules/lucide-react/dist/esm/Icon.mjs
+    // node_modules/lucide-react/dist/esm/Icon.mjs
     var import_react2 = require("react");
 
-    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/mergeClasses.mjs
+    // node_modules/lucide-react/dist/esm/shared/src/utils/mergeClasses.mjs
     var mergeClasses = (...classes) => classes.filter((className, index, array) => {
       return Boolean(className) && className.trim() !== "" && array.indexOf(className) === index;
     }).join(" ").trim();
 
-    // ../../node_modules/lucide-react/dist/esm/shared/src/build/defaultAttributes.mjs
+    // node_modules/lucide-react/dist/esm/shared/src/build/defaultAttributes.mjs
     var defaultAttributes = {
       xmlns: "http://www.w3.org/2000/svg",
       width: 24,
@@ -3649,7 +3649,7 @@ window.__ModuleLoader__.load({
       "stroke-linejoin": "round"
     };
 
-    // ../../node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconNode.mjs
+    // node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconNode.mjs
     function isDefined(value) {
       return value !== null && value !== void 0;
     }
@@ -3702,7 +3702,7 @@ window.__ModuleLoader__.load({
       ];
     }
 
-    // ../../node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconForReact.mjs
+    // node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconForReact.mjs
     function buildLucideIconForReact(icon, params = {}) {
       return buildLucideIconNode(icon, {
         ...params,
@@ -3717,7 +3717,7 @@ window.__ModuleLoader__.load({
       });
     }
 
-    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/hasA11yProp.mjs
+    // node_modules/lucide-react/dist/esm/shared/src/utils/hasA11yProp.mjs
     var hasA11yProp = (props) => {
       for (const prop in props) {
         if (prop.startsWith("aria-") || prop === "role" || prop === "title") {
@@ -3727,12 +3727,12 @@ window.__ModuleLoader__.load({
       return false;
     };
 
-    // ../../node_modules/lucide-react/dist/esm/context.mjs
+    // node_modules/lucide-react/dist/esm/context.mjs
     var import_react = require("react");
     var LucideContext = (0, import_react.createContext)({});
     var useLucideContext = () => (0, import_react.useContext)(LucideContext);
 
-    // ../../node_modules/lucide-react/dist/esm/Icon.mjs
+    // node_modules/lucide-react/dist/esm/Icon.mjs
     var Icon = (0, import_react2.forwardRef)(
       ({
         color,
@@ -3786,7 +3786,7 @@ window.__ModuleLoader__.load({
       }
     );
 
-    // ../../node_modules/lucide-react/dist/esm/createLucideIcon.mjs
+    // node_modules/lucide-react/dist/esm/createLucideIcon.mjs
     function createLucideIcon(iconDataOrName, iconNode = [], aliases = []) {
       const iconData = typeof iconDataOrName === "string" ? toLucideIconData(iconDataOrName, iconNode, aliases) : iconDataOrName;
       const Component = (0, import_react3.forwardRef)(
@@ -3803,7 +3803,7 @@ window.__ModuleLoader__.load({
       return Component;
     }
 
-    // ../../node_modules/lucide-react/dist/esm/icons/arrow-right.mjs
+    // node_modules/lucide-react/dist/esm/icons/arrow-right.mjs
     var __iconData = {
       name: "arrow-right",
       size: 24,
@@ -3815,7 +3815,7 @@ window.__ModuleLoader__.load({
     __iconData.node;
     var ArrowRight = createLucideIcon(__iconData);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/arrow-up-right.mjs
+    // node_modules/lucide-react/dist/esm/icons/arrow-up-right.mjs
     var __iconData2 = {
       name: "arrow-up-right",
       size: 24,
@@ -3827,7 +3827,7 @@ window.__ModuleLoader__.load({
     __iconData2.node;
     var ArrowUpRight = createLucideIcon(__iconData2);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
+    // node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
     var __iconData3 = {
       name: "arrow-up",
       size: 24,
@@ -3839,7 +3839,7 @@ window.__ModuleLoader__.load({
     __iconData3.node;
     var ArrowUp = createLucideIcon(__iconData3);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/chart-column.mjs
+    // node_modules/lucide-react/dist/esm/icons/chart-column.mjs
     var __iconData4 = {
       name: "chart-column",
       size: 24,
@@ -3854,7 +3854,7 @@ window.__ModuleLoader__.load({
     __iconData4.node;
     var ChartColumn = createLucideIcon(__iconData4);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/check.mjs
+    // node_modules/lucide-react/dist/esm/icons/check.mjs
     var __iconData5 = {
       name: "check",
       size: 24,
@@ -3863,7 +3863,7 @@ window.__ModuleLoader__.load({
     __iconData5.node;
     var Check = createLucideIcon(__iconData5);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
+    // node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
     var __iconData6 = {
       name: "chevron-down",
       size: 24,
@@ -3872,7 +3872,7 @@ window.__ModuleLoader__.load({
     __iconData6.node;
     var ChevronDown = createLucideIcon(__iconData6);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/chevron-left.mjs
+    // node_modules/lucide-react/dist/esm/icons/chevron-left.mjs
     var __iconData7 = {
       name: "chevron-left",
       size: 24,
@@ -3881,7 +3881,7 @@ window.__ModuleLoader__.load({
     __iconData7.node;
     var ChevronLeft = createLucideIcon(__iconData7);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/chevron-right.mjs
+    // node_modules/lucide-react/dist/esm/icons/chevron-right.mjs
     var __iconData8 = {
       name: "chevron-right",
       size: 24,
@@ -3890,7 +3890,7 @@ window.__ModuleLoader__.load({
     __iconData8.node;
     var ChevronRight = createLucideIcon(__iconData8);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/clipboard-paste.mjs
+    // node_modules/lucide-react/dist/esm/icons/clipboard-paste.mjs
     var __iconData9 = {
       name: "clipboard-paste",
       size: 24,
@@ -3908,7 +3908,7 @@ window.__ModuleLoader__.load({
     __iconData9.node;
     var ClipboardPaste = createLucideIcon(__iconData9);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/clock-3.mjs
+    // node_modules/lucide-react/dist/esm/icons/clock-3.mjs
     var __iconData10 = {
       name: "clock-3",
       size: 24,
@@ -3920,7 +3920,7 @@ window.__ModuleLoader__.load({
     __iconData10.node;
     var Clock3 = createLucideIcon(__iconData10);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/compass.mjs
+    // node_modules/lucide-react/dist/esm/icons/compass.mjs
     var __iconData11 = {
       name: "compass",
       size: 24,
@@ -3938,7 +3938,7 @@ window.__ModuleLoader__.load({
     __iconData11.node;
     var Compass = createLucideIcon(__iconData11);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/copy.mjs
+    // node_modules/lucide-react/dist/esm/icons/copy.mjs
     var __iconData12 = {
       name: "copy",
       size: 24,
@@ -3950,7 +3950,7 @@ window.__ModuleLoader__.load({
     __iconData12.node;
     var Copy = createLucideIcon(__iconData12);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/download.mjs
+    // node_modules/lucide-react/dist/esm/icons/download.mjs
     var __iconData13 = {
       name: "download",
       size: 24,
@@ -3963,7 +3963,7 @@ window.__ModuleLoader__.load({
     __iconData13.node;
     var Download = createLucideIcon(__iconData13);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/external-link.mjs
+    // node_modules/lucide-react/dist/esm/icons/external-link.mjs
     var __iconData14 = {
       name: "external-link",
       size: 24,
@@ -3976,7 +3976,7 @@ window.__ModuleLoader__.load({
     __iconData14.node;
     var ExternalLink = createLucideIcon(__iconData14);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/funnel.mjs
+    // node_modules/lucide-react/dist/esm/icons/funnel.mjs
     var __iconData15 = {
       name: "funnel",
       size: 24,
@@ -3994,7 +3994,7 @@ window.__ModuleLoader__.load({
     __iconData15.node;
     var Funnel = createLucideIcon(__iconData15);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/heart.mjs
+    // node_modules/lucide-react/dist/esm/icons/heart.mjs
     var __iconData16 = {
       name: "heart",
       size: 24,
@@ -4011,7 +4011,7 @@ window.__ModuleLoader__.load({
     __iconData16.node;
     var Heart = createLucideIcon(__iconData16);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/info.mjs
+    // node_modules/lucide-react/dist/esm/icons/info.mjs
     var __iconData17 = {
       name: "info",
       size: 24,
@@ -4024,7 +4024,7 @@ window.__ModuleLoader__.load({
     __iconData17.node;
     var Info = createLucideIcon(__iconData17);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/languages.mjs
+    // node_modules/lucide-react/dist/esm/icons/languages.mjs
     var __iconData18 = {
       name: "languages",
       size: 24,
@@ -4040,7 +4040,7 @@ window.__ModuleLoader__.load({
     __iconData18.node;
     var Languages = createLucideIcon(__iconData18);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/laptop.mjs
+    // node_modules/lucide-react/dist/esm/icons/laptop.mjs
     var __iconData19 = {
       name: "laptop",
       size: 24,
@@ -4058,7 +4058,7 @@ window.__ModuleLoader__.load({
     __iconData19.node;
     var Laptop = createLucideIcon(__iconData19);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/layout-dashboard.mjs
+    // node_modules/lucide-react/dist/esm/icons/layout-dashboard.mjs
     var __iconData20 = {
       name: "layout-dashboard",
       size: 24,
@@ -4072,7 +4072,7 @@ window.__ModuleLoader__.load({
     __iconData20.node;
     var LayoutDashboard = createLucideIcon(__iconData20);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/layout-grid.mjs
+    // node_modules/lucide-react/dist/esm/icons/layout-grid.mjs
     var __iconData21 = {
       name: "layout-grid",
       size: 24,
@@ -4086,7 +4086,7 @@ window.__ModuleLoader__.load({
     __iconData21.node;
     var LayoutGrid = createLucideIcon(__iconData21);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/life-buoy.mjs
+    // node_modules/lucide-react/dist/esm/icons/life-buoy.mjs
     var __iconData22 = {
       name: "life-buoy",
       size: 24,
@@ -4102,7 +4102,7 @@ window.__ModuleLoader__.load({
     __iconData22.node;
     var LifeBuoy = createLucideIcon(__iconData22);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/loader-circle.mjs
+    // node_modules/lucide-react/dist/esm/icons/loader-circle.mjs
     var __iconData23 = {
       name: "loader-circle",
       size: 24,
@@ -4112,7 +4112,7 @@ window.__ModuleLoader__.load({
     __iconData23.node;
     var LoaderCircle = createLucideIcon(__iconData23);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/mail.mjs
+    // node_modules/lucide-react/dist/esm/icons/mail.mjs
     var __iconData24 = {
       name: "mail",
       size: 24,
@@ -4124,7 +4124,7 @@ window.__ModuleLoader__.load({
     __iconData24.node;
     var Mail = createLucideIcon(__iconData24);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/message-square-plus.mjs
+    // node_modules/lucide-react/dist/esm/icons/message-square-plus.mjs
     var __iconData25 = {
       name: "message-square-plus",
       size: 24,
@@ -4143,7 +4143,7 @@ window.__ModuleLoader__.load({
     __iconData25.node;
     var MessageSquarePlus = createLucideIcon(__iconData25);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/moon.mjs
+    // node_modules/lucide-react/dist/esm/icons/moon.mjs
     var __iconData26 = {
       name: "moon",
       size: 24,
@@ -4160,7 +4160,7 @@ window.__ModuleLoader__.load({
     __iconData26.node;
     var Moon = createLucideIcon(__iconData26);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/monitor.mjs
+    // node_modules/lucide-react/dist/esm/icons/monitor.mjs
     var __iconData27 = {
       name: "monitor",
       size: 24,
@@ -4173,7 +4173,7 @@ window.__ModuleLoader__.load({
     __iconData27.node;
     var Monitor = createLucideIcon(__iconData27);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/package-plus.mjs
+    // node_modules/lucide-react/dist/esm/icons/package-plus.mjs
     var __iconData28 = {
       name: "package-plus",
       size: 24,
@@ -4195,7 +4195,7 @@ window.__ModuleLoader__.load({
     __iconData28.node;
     var PackagePlus = createLucideIcon(__iconData28);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/package.mjs
+    // node_modules/lucide-react/dist/esm/icons/package.mjs
     var __iconData29 = {
       name: "package",
       size: 24,
@@ -4215,7 +4215,7 @@ window.__ModuleLoader__.load({
     __iconData29.node;
     var Package = createLucideIcon(__iconData29);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/panel-left.mjs
+    // node_modules/lucide-react/dist/esm/icons/panel-left.mjs
     var __iconData30 = {
       name: "panel-left",
       size: 24,
@@ -4228,7 +4228,7 @@ window.__ModuleLoader__.load({
     __iconData30.node;
     var PanelLeft = createLucideIcon(__iconData30);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/plus.mjs
+    // node_modules/lucide-react/dist/esm/icons/plus.mjs
     var __iconData31 = {
       name: "plus",
       size: 24,
@@ -4240,7 +4240,7 @@ window.__ModuleLoader__.load({
     __iconData31.node;
     var Plus = createLucideIcon(__iconData31);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/refresh-cw.mjs
+    // node_modules/lucide-react/dist/esm/icons/refresh-cw.mjs
     var __iconData32 = {
       name: "refresh-cw",
       size: 24,
@@ -4254,7 +4254,7 @@ window.__ModuleLoader__.load({
     __iconData32.node;
     var RefreshCw = createLucideIcon(__iconData32);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
+    // node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
     var __iconData33 = {
       name: "rotate-cw",
       size: 24,
@@ -4266,7 +4266,7 @@ window.__ModuleLoader__.load({
     __iconData33.node;
     var RotateCw = createLucideIcon(__iconData33);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/search.mjs
+    // node_modules/lucide-react/dist/esm/icons/search.mjs
     var __iconData34 = {
       name: "search",
       size: 24,
@@ -4278,7 +4278,7 @@ window.__ModuleLoader__.load({
     __iconData34.node;
     var Search = createLucideIcon(__iconData34);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/settings.mjs
+    // node_modules/lucide-react/dist/esm/icons/settings.mjs
     var __iconData35 = {
       name: "settings",
       size: 24,
@@ -4296,7 +4296,7 @@ window.__ModuleLoader__.load({
     __iconData35.node;
     var Settings = createLucideIcon(__iconData35);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/shield-check.mjs
+    // node_modules/lucide-react/dist/esm/icons/shield-check.mjs
     var __iconData36 = {
       name: "shield-check",
       size: 24,
@@ -4314,7 +4314,7 @@ window.__ModuleLoader__.load({
     __iconData36.node;
     var ShieldCheck = createLucideIcon(__iconData36);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/sparkles.mjs
+    // node_modules/lucide-react/dist/esm/icons/sparkles.mjs
     var __iconData37 = {
       name: "sparkles",
       size: 24,
@@ -4335,7 +4335,7 @@ window.__ModuleLoader__.load({
     __iconData37.node;
     var Sparkles = createLucideIcon(__iconData37);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/star.mjs
+    // node_modules/lucide-react/dist/esm/icons/star.mjs
     var __iconData38 = {
       name: "star",
       size: 24,
@@ -4352,7 +4352,7 @@ window.__ModuleLoader__.load({
     __iconData38.node;
     var Star = createLucideIcon(__iconData38);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/store.mjs
+    // node_modules/lucide-react/dist/esm/icons/store.mjs
     var __iconData39 = {
       name: "store",
       size: 24,
@@ -4371,7 +4371,7 @@ window.__ModuleLoader__.load({
     __iconData39.node;
     var Store = createLucideIcon(__iconData39);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/sun.mjs
+    // node_modules/lucide-react/dist/esm/icons/sun.mjs
     var __iconData40 = {
       name: "sun",
       size: 24,
@@ -4390,7 +4390,7 @@ window.__ModuleLoader__.load({
     __iconData40.node;
     var Sun = createLucideIcon(__iconData40);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
+    // node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
     var __iconData41 = {
       name: "triangle-exclamation-point",
       size: 24,
@@ -4410,7 +4410,7 @@ window.__ModuleLoader__.load({
     __iconData41.node;
     var TriangleExclamationPoint = createLucideIcon(__iconData41);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/user.mjs
+    // node_modules/lucide-react/dist/esm/icons/user.mjs
     var __iconData42 = {
       name: "user",
       size: 24,
@@ -4422,7 +4422,7 @@ window.__ModuleLoader__.load({
     __iconData42.node;
     var User = createLucideIcon(__iconData42);
 
-    // ../../node_modules/lucide-react/dist/esm/icons/x.mjs
+    // node_modules/lucide-react/dist/esm/icons/x.mjs
     var __iconData43 = {
       name: "x",
       size: 24,
