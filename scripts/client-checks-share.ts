@@ -61,6 +61,13 @@ import {
 import { setLang, t } from '../src/i18n'
 import { SHARE_AI_STORAGE_KEY, readShareAiPref, shareAiModelKey, writeShareAiPref } from '../src/plugin/share-ai-pref'
 import { bannedTermsIn, findBannedTerm } from '../src/plugin/share-banned'
+import {
+  CLIPBOARD_SEEN_STORAGE_KEY,
+  MAX_CLIPBOARD_SEEN,
+  fingerprintOf,
+  isClipboardSeen,
+  rememberClipboardSeen,
+} from '../src/plugin/clipboard-seen'
 
 /** The runner's `test` wrapper, awaited so failures are counted before the summary. */
 type Runner = (name: string, body: () => Promise<void>) => Promise<void>
@@ -822,6 +829,29 @@ export async function shareChecks(test: Runner): Promise<void> {
       const scope = globalThis as unknown as { window: { localStorage: Storage } }
       scope.window.localStorage.setItem(SHARE_AI_STORAGE_KEY, '{oops')
       assert.deepEqual(readShareAiPref(), { on: false, consentModel: null })
+    } finally {
+      restore()
+    }
+  })
+
+  await test('a dismissed clipboard offer stays dismissed across reloads', async () => {
+    const restore = withStorage()
+    try {
+      assert.equal(isClipboardSeen('VRPLD28V'), false)
+      rememberClipboardSeen('VRPLD28V')
+      assert.equal(isClipboardSeen('VRPLD28V'), true)
+      assert.equal(isClipboardSeen('OTHER123'), false)
+      // A fresh module reads the stored list, not just the in-memory set.
+      const scope = globalThis as unknown as { window: { localStorage: Storage } }
+      const fresh = 'FRESH234'
+      scope.window.localStorage.setItem(CLIPBOARD_SEEN_STORAGE_KEY, JSON.stringify([fingerprintOf(fresh)]))
+      assert.equal(isClipboardSeen(fresh), true)
+      // The list is capped, newest first.
+      for (let index = 0; index < MAX_CLIPBOARD_SEEN + 5; index += 1) rememberClipboardSeen('code-' + index)
+      const stored = JSON.parse(scope.window.localStorage.getItem(CLIPBOARD_SEEN_STORAGE_KEY) ?? '[]') as string[]
+      assert.equal(stored.length, MAX_CLIPBOARD_SEEN)
+      assert.equal(stored[0], fingerprintOf('code-' + (MAX_CLIPBOARD_SEEN + 4)))
+      assert.equal(stored.includes(fingerprintOf('code-0')), false)
     } finally {
       restore()
     }

@@ -51,6 +51,7 @@ import {
   type ShareDiffRow,
 } from './share-diff'
 import { isShareCode, parseShareInput, shareUrlOf, type ShareInput } from './share-parse'
+import { isClipboardSeen, rememberClipboardSeen } from './clipboard-seen'
 import shareImportCss from '../styles/share-import.css'
 
 /** How many failure names the result line prints before it summarises the rest. */
@@ -462,6 +463,7 @@ export function submitShareInput(text: string): boolean {
  * @returns nothing.
  */
 export function openShareImport(): void {
+  if (state.clipboard !== null) rememberClipboardSeen(state.clipboard.text)
   set({ importOpen: true, barError: null, clipboard: null })
 }
 
@@ -559,28 +561,8 @@ export async function installShared(mode: 'all' | 'missing'): Promise<void> {
   })
 }
 
-/** Fingerprints of pastes already offered, so a dismissed offer never comes back. */
-const seenClipboard = new Set<string>()
-
 /** Whether a clipboard read is in flight; a second focus must not start another. */
 let clipboardReading = false
-
-/**
- * A cheap, stable fingerprint of a pasted string.
- *
- * The offer is remembered per content, not per read: the same clipboard has to stay
- * silent once closed, while a different link is worth offering again.
- *
- * @param text - the clipboard text.
- * @returns a compact key.
- */
-function fingerprintOf(text: string): string {
-  let hash = 5381
-  for (let index = 0; index < text.length; index += 1) {
-    hash = ((hash << 5) + hash + text.charCodeAt(index)) | 0
-  }
-  return hash.toString(36) + ':' + text.length
-}
 
 /**
  * Offer the clipboard, but only when the reader did something.
@@ -601,7 +583,7 @@ export function offerClipboard(): void {
       if (state.importOpen || state.sheet !== 'closed' || state.clipboard !== null) return
       const parsed = parseShareInput(text)
       if (parsed.kind !== 'code' && parsed.kind !== 'token-link' && parsed.kind !== 'commands') return
-      if (seenClipboard.has(fingerprintOf(text))) return
+      if (isClipboardSeen(text)) return
       set({ clipboard: { input: parsed, text } })
     },
     () => {
@@ -617,7 +599,7 @@ export function offerClipboard(): void {
  */
 export function dismissClipboard(): void {
   const offer = state.clipboard
-  if (offer !== null) seenClipboard.add(fingerprintOf(offer.text))
+  if (offer !== null) rememberClipboardSeen(offer.text)
   set({ clipboard: null })
 }
 
@@ -629,7 +611,7 @@ export function dismissClipboard(): void {
 export function acceptClipboard(): void {
   const offer = state.clipboard
   if (offer === null) return
-  seenClipboard.add(fingerprintOf(offer.text))
+  rememberClipboardSeen(offer.text)
   set({ clipboard: null })
   submitShareInput(offer.text)
 }

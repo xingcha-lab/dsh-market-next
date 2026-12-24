@@ -3582,13 +3582,13 @@ window.__ModuleLoader__.load({
       };
     }
 
-    // node_modules/lucide-react/dist/esm/createLucideIcon.mjs
+    // ../../node_modules/lucide-react/dist/esm/createLucideIcon.mjs
     var import_react3 = require("react");
 
-    // node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.mjs
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.mjs
     var toKebabCase = (string) => string?.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 
-    // node_modules/lucide-react/dist/esm/shared/src/utils/toLucideIconData.mjs
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/toLucideIconData.mjs
     function toLucideIconData(iconName, iconNode, aliases = []) {
       if (iconNode == null) {
         throw new Error("[lucide]: iconNode is required when icon name is used");
@@ -3601,7 +3601,7 @@ window.__ModuleLoader__.load({
       };
     }
 
-    // node_modules/lucide-react/dist/esm/shared/src/utils/toCamelCase.mjs
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/toCamelCase.mjs
     var toCamelCase = (string) => {
       let out = "";
       let upperNext = false;
@@ -3620,21 +3620,21 @@ window.__ModuleLoader__.load({
       return out;
     };
 
-    // node_modules/lucide-react/dist/esm/shared/src/utils/toPascalCase.mjs
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/toPascalCase.mjs
     var toPascalCase = (string) => {
       const camelCase = toCamelCase(string);
       return camelCase.charAt(0).toUpperCase() + camelCase.slice(1);
     };
 
-    // node_modules/lucide-react/dist/esm/Icon.mjs
+    // ../../node_modules/lucide-react/dist/esm/Icon.mjs
     var import_react2 = require("react");
 
-    // node_modules/lucide-react/dist/esm/shared/src/utils/mergeClasses.mjs
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/mergeClasses.mjs
     var mergeClasses = (...classes) => classes.filter((className, index, array) => {
       return Boolean(className) && className.trim() !== "" && array.indexOf(className) === index;
     }).join(" ").trim();
 
-    // node_modules/lucide-react/dist/esm/shared/src/build/defaultAttributes.mjs
+    // ../../node_modules/lucide-react/dist/esm/shared/src/build/defaultAttributes.mjs
     var defaultAttributes = {
       xmlns: "http://www.w3.org/2000/svg",
       width: 24,
@@ -3647,7 +3647,7 @@ window.__ModuleLoader__.load({
       "stroke-linejoin": "round"
     };
 
-    // node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconNode.mjs
+    // ../../node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconNode.mjs
     function isDefined(value) {
       return value !== null && value !== void 0;
     }
@@ -3700,7 +3700,7 @@ window.__ModuleLoader__.load({
       ];
     }
 
-    // node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconForReact.mjs
+    // ../../node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconForReact.mjs
     function buildLucideIconForReact(icon, params = {}) {
       return buildLucideIconNode(icon, {
         ...params,
@@ -3715,7 +3715,7 @@ window.__ModuleLoader__.load({
       });
     }
 
-    // node_modules/lucide-react/dist/esm/shared/src/utils/hasA11yProp.mjs
+    // ../../node_modules/lucide-react/dist/esm/shared/src/utils/hasA11yProp.mjs
     var hasA11yProp = (props) => {
       for (const prop in props) {
         if (prop.startsWith("aria-") || prop === "role" || prop === "title") {
@@ -3725,12 +3725,12 @@ window.__ModuleLoader__.load({
       return false;
     };
 
-    // node_modules/lucide-react/dist/esm/context.mjs
+    // ../../node_modules/lucide-react/dist/esm/context.mjs
     var import_react = require("react");
     var LucideContext = (0, import_react.createContext)({});
     var useLucideContext = () => (0, import_react.useContext)(LucideContext);
 
-    // node_modules/lucide-react/dist/esm/Icon.mjs
+    // ../../node_modules/lucide-react/dist/esm/Icon.mjs
     var Icon = (0, import_react2.forwardRef)(
       ({
         color,
@@ -3784,7 +3784,7 @@ window.__ModuleLoader__.load({
       }
     );
 
-    // node_modules/lucide-react/dist/esm/createLucideIcon.mjs
+    // ../../node_modules/lucide-react/dist/esm/createLucideIcon.mjs
     function createLucideIcon(iconDataOrName, iconNode = [], aliases = []) {
       const iconData = typeof iconDataOrName === "string" ? toLucideIconData(iconDataOrName, iconNode, aliases) : iconDataOrName;
       const Component = (0, import_react3.forwardRef)(
@@ -3801,7 +3801,7 @@ window.__ModuleLoader__.load({
       return Component;
     }
 
-    // node_modules/lucide-react/dist/esm/icons/arrow-right.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/arrow-right.mjs
     var __iconData = {
       name: "arrow-right",
       size: 24,
@@ -3813,7 +3813,7 @@ window.__ModuleLoader__.load({
     __iconData.node;
     var ArrowRight = createLucideIcon(__iconData);
 
-    // node_modules/lucide-react/dist/esm/icons/arrow-up-right.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/arrow-up-right.mjs
     var __iconData2 = {
       name: "arrow-up-right",
       size: 24,
@@ -3825,7 +3825,7 @@ window.__ModuleLoader__.load({
     __iconData2.node;
     var ArrowUpRight = createLucideIcon(__iconData2);
 
-    // node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/arrow-up.mjs
     var __iconData3 = {
       name: "arrow-up",
       size: 24,
@@ -3837,7 +3837,7 @@ window.__ModuleLoader__.load({
     __iconData3.node;
     var ArrowUp = createLucideIcon(__iconData3);
 
-    // node_modules/lucide-react/dist/esm/icons/chart-column.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/chart-column.mjs
     var __iconData4 = {
       name: "chart-column",
       size: 24,
@@ -3852,7 +3852,7 @@ window.__ModuleLoader__.load({
     __iconData4.node;
     var ChartColumn = createLucideIcon(__iconData4);
 
-    // node_modules/lucide-react/dist/esm/icons/check.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/check.mjs
     var __iconData5 = {
       name: "check",
       size: 24,
@@ -3861,7 +3861,7 @@ window.__ModuleLoader__.load({
     __iconData5.node;
     var Check = createLucideIcon(__iconData5);
 
-    // node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
     var __iconData6 = {
       name: "chevron-down",
       size: 24,
@@ -3870,7 +3870,7 @@ window.__ModuleLoader__.load({
     __iconData6.node;
     var ChevronDown = createLucideIcon(__iconData6);
 
-    // node_modules/lucide-react/dist/esm/icons/chevron-left.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/chevron-left.mjs
     var __iconData7 = {
       name: "chevron-left",
       size: 24,
@@ -3879,7 +3879,7 @@ window.__ModuleLoader__.load({
     __iconData7.node;
     var ChevronLeft = createLucideIcon(__iconData7);
 
-    // node_modules/lucide-react/dist/esm/icons/chevron-right.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/chevron-right.mjs
     var __iconData8 = {
       name: "chevron-right",
       size: 24,
@@ -3888,7 +3888,7 @@ window.__ModuleLoader__.load({
     __iconData8.node;
     var ChevronRight = createLucideIcon(__iconData8);
 
-    // node_modules/lucide-react/dist/esm/icons/clipboard-paste.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/clipboard-paste.mjs
     var __iconData9 = {
       name: "clipboard-paste",
       size: 24,
@@ -3906,7 +3906,7 @@ window.__ModuleLoader__.load({
     __iconData9.node;
     var ClipboardPaste = createLucideIcon(__iconData9);
 
-    // node_modules/lucide-react/dist/esm/icons/clock-3.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/clock-3.mjs
     var __iconData10 = {
       name: "clock-3",
       size: 24,
@@ -3918,7 +3918,7 @@ window.__ModuleLoader__.load({
     __iconData10.node;
     var Clock3 = createLucideIcon(__iconData10);
 
-    // node_modules/lucide-react/dist/esm/icons/compass.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/compass.mjs
     var __iconData11 = {
       name: "compass",
       size: 24,
@@ -3936,7 +3936,7 @@ window.__ModuleLoader__.load({
     __iconData11.node;
     var Compass = createLucideIcon(__iconData11);
 
-    // node_modules/lucide-react/dist/esm/icons/copy.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/copy.mjs
     var __iconData12 = {
       name: "copy",
       size: 24,
@@ -3948,7 +3948,7 @@ window.__ModuleLoader__.load({
     __iconData12.node;
     var Copy = createLucideIcon(__iconData12);
 
-    // node_modules/lucide-react/dist/esm/icons/download.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/download.mjs
     var __iconData13 = {
       name: "download",
       size: 24,
@@ -3961,7 +3961,7 @@ window.__ModuleLoader__.load({
     __iconData13.node;
     var Download = createLucideIcon(__iconData13);
 
-    // node_modules/lucide-react/dist/esm/icons/external-link.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/external-link.mjs
     var __iconData14 = {
       name: "external-link",
       size: 24,
@@ -3974,7 +3974,7 @@ window.__ModuleLoader__.load({
     __iconData14.node;
     var ExternalLink = createLucideIcon(__iconData14);
 
-    // node_modules/lucide-react/dist/esm/icons/funnel.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/funnel.mjs
     var __iconData15 = {
       name: "funnel",
       size: 24,
@@ -3992,7 +3992,7 @@ window.__ModuleLoader__.load({
     __iconData15.node;
     var Funnel = createLucideIcon(__iconData15);
 
-    // node_modules/lucide-react/dist/esm/icons/heart.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/heart.mjs
     var __iconData16 = {
       name: "heart",
       size: 24,
@@ -4009,7 +4009,7 @@ window.__ModuleLoader__.load({
     __iconData16.node;
     var Heart = createLucideIcon(__iconData16);
 
-    // node_modules/lucide-react/dist/esm/icons/info.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/info.mjs
     var __iconData17 = {
       name: "info",
       size: 24,
@@ -4022,7 +4022,7 @@ window.__ModuleLoader__.load({
     __iconData17.node;
     var Info = createLucideIcon(__iconData17);
 
-    // node_modules/lucide-react/dist/esm/icons/languages.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/languages.mjs
     var __iconData18 = {
       name: "languages",
       size: 24,
@@ -4038,7 +4038,7 @@ window.__ModuleLoader__.load({
     __iconData18.node;
     var Languages = createLucideIcon(__iconData18);
 
-    // node_modules/lucide-react/dist/esm/icons/laptop.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/laptop.mjs
     var __iconData19 = {
       name: "laptop",
       size: 24,
@@ -4056,7 +4056,7 @@ window.__ModuleLoader__.load({
     __iconData19.node;
     var Laptop = createLucideIcon(__iconData19);
 
-    // node_modules/lucide-react/dist/esm/icons/layout-dashboard.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/layout-dashboard.mjs
     var __iconData20 = {
       name: "layout-dashboard",
       size: 24,
@@ -4070,7 +4070,7 @@ window.__ModuleLoader__.load({
     __iconData20.node;
     var LayoutDashboard = createLucideIcon(__iconData20);
 
-    // node_modules/lucide-react/dist/esm/icons/layout-grid.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/layout-grid.mjs
     var __iconData21 = {
       name: "layout-grid",
       size: 24,
@@ -4084,7 +4084,7 @@ window.__ModuleLoader__.load({
     __iconData21.node;
     var LayoutGrid = createLucideIcon(__iconData21);
 
-    // node_modules/lucide-react/dist/esm/icons/life-buoy.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/life-buoy.mjs
     var __iconData22 = {
       name: "life-buoy",
       size: 24,
@@ -4100,7 +4100,7 @@ window.__ModuleLoader__.load({
     __iconData22.node;
     var LifeBuoy = createLucideIcon(__iconData22);
 
-    // node_modules/lucide-react/dist/esm/icons/loader-circle.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/loader-circle.mjs
     var __iconData23 = {
       name: "loader-circle",
       size: 24,
@@ -4110,7 +4110,7 @@ window.__ModuleLoader__.load({
     __iconData23.node;
     var LoaderCircle = createLucideIcon(__iconData23);
 
-    // node_modules/lucide-react/dist/esm/icons/mail.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/mail.mjs
     var __iconData24 = {
       name: "mail",
       size: 24,
@@ -4122,7 +4122,7 @@ window.__ModuleLoader__.load({
     __iconData24.node;
     var Mail = createLucideIcon(__iconData24);
 
-    // node_modules/lucide-react/dist/esm/icons/message-square-plus.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/message-square-plus.mjs
     var __iconData25 = {
       name: "message-square-plus",
       size: 24,
@@ -4141,7 +4141,7 @@ window.__ModuleLoader__.load({
     __iconData25.node;
     var MessageSquarePlus = createLucideIcon(__iconData25);
 
-    // node_modules/lucide-react/dist/esm/icons/moon.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/moon.mjs
     var __iconData26 = {
       name: "moon",
       size: 24,
@@ -4158,7 +4158,7 @@ window.__ModuleLoader__.load({
     __iconData26.node;
     var Moon = createLucideIcon(__iconData26);
 
-    // node_modules/lucide-react/dist/esm/icons/monitor.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/monitor.mjs
     var __iconData27 = {
       name: "monitor",
       size: 24,
@@ -4171,7 +4171,7 @@ window.__ModuleLoader__.load({
     __iconData27.node;
     var Monitor = createLucideIcon(__iconData27);
 
-    // node_modules/lucide-react/dist/esm/icons/package-plus.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/package-plus.mjs
     var __iconData28 = {
       name: "package-plus",
       size: 24,
@@ -4193,7 +4193,7 @@ window.__ModuleLoader__.load({
     __iconData28.node;
     var PackagePlus = createLucideIcon(__iconData28);
 
-    // node_modules/lucide-react/dist/esm/icons/package.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/package.mjs
     var __iconData29 = {
       name: "package",
       size: 24,
@@ -4213,7 +4213,7 @@ window.__ModuleLoader__.load({
     __iconData29.node;
     var Package = createLucideIcon(__iconData29);
 
-    // node_modules/lucide-react/dist/esm/icons/panel-left.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/panel-left.mjs
     var __iconData30 = {
       name: "panel-left",
       size: 24,
@@ -4226,7 +4226,7 @@ window.__ModuleLoader__.load({
     __iconData30.node;
     var PanelLeft = createLucideIcon(__iconData30);
 
-    // node_modules/lucide-react/dist/esm/icons/plus.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/plus.mjs
     var __iconData31 = {
       name: "plus",
       size: 24,
@@ -4238,7 +4238,7 @@ window.__ModuleLoader__.load({
     __iconData31.node;
     var Plus = createLucideIcon(__iconData31);
 
-    // node_modules/lucide-react/dist/esm/icons/refresh-cw.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/refresh-cw.mjs
     var __iconData32 = {
       name: "refresh-cw",
       size: 24,
@@ -4252,7 +4252,7 @@ window.__ModuleLoader__.load({
     __iconData32.node;
     var RefreshCw = createLucideIcon(__iconData32);
 
-    // node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
     var __iconData33 = {
       name: "rotate-cw",
       size: 24,
@@ -4264,7 +4264,7 @@ window.__ModuleLoader__.load({
     __iconData33.node;
     var RotateCw = createLucideIcon(__iconData33);
 
-    // node_modules/lucide-react/dist/esm/icons/search.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/search.mjs
     var __iconData34 = {
       name: "search",
       size: 24,
@@ -4276,7 +4276,7 @@ window.__ModuleLoader__.load({
     __iconData34.node;
     var Search = createLucideIcon(__iconData34);
 
-    // node_modules/lucide-react/dist/esm/icons/settings.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/settings.mjs
     var __iconData35 = {
       name: "settings",
       size: 24,
@@ -4294,7 +4294,7 @@ window.__ModuleLoader__.load({
     __iconData35.node;
     var Settings = createLucideIcon(__iconData35);
 
-    // node_modules/lucide-react/dist/esm/icons/shield-check.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/shield-check.mjs
     var __iconData36 = {
       name: "shield-check",
       size: 24,
@@ -4312,7 +4312,7 @@ window.__ModuleLoader__.load({
     __iconData36.node;
     var ShieldCheck = createLucideIcon(__iconData36);
 
-    // node_modules/lucide-react/dist/esm/icons/sparkles.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/sparkles.mjs
     var __iconData37 = {
       name: "sparkles",
       size: 24,
@@ -4333,7 +4333,7 @@ window.__ModuleLoader__.load({
     __iconData37.node;
     var Sparkles = createLucideIcon(__iconData37);
 
-    // node_modules/lucide-react/dist/esm/icons/star.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/star.mjs
     var __iconData38 = {
       name: "star",
       size: 24,
@@ -4350,7 +4350,7 @@ window.__ModuleLoader__.load({
     __iconData38.node;
     var Star = createLucideIcon(__iconData38);
 
-    // node_modules/lucide-react/dist/esm/icons/store.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/store.mjs
     var __iconData39 = {
       name: "store",
       size: 24,
@@ -4369,7 +4369,7 @@ window.__ModuleLoader__.load({
     __iconData39.node;
     var Store = createLucideIcon(__iconData39);
 
-    // node_modules/lucide-react/dist/esm/icons/sun.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/sun.mjs
     var __iconData40 = {
       name: "sun",
       size: 24,
@@ -4388,7 +4388,7 @@ window.__ModuleLoader__.load({
     __iconData40.node;
     var Sun = createLucideIcon(__iconData40);
 
-    // node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
     var __iconData41 = {
       name: "triangle-exclamation-point",
       size: 24,
@@ -4408,7 +4408,7 @@ window.__ModuleLoader__.load({
     __iconData41.node;
     var TriangleExclamationPoint = createLucideIcon(__iconData41);
 
-    // node_modules/lucide-react/dist/esm/icons/user.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/user.mjs
     var __iconData42 = {
       name: "user",
       size: 24,
@@ -4420,7 +4420,7 @@ window.__ModuleLoader__.load({
     __iconData42.node;
     var User = createLucideIcon(__iconData42);
 
-    // node_modules/lucide-react/dist/esm/icons/x.mjs
+    // ../../node_modules/lucide-react/dist/esm/icons/x.mjs
     var __iconData43 = {
       name: "x",
       size: 24,
@@ -11511,6 +11511,54 @@ window.__ModuleLoader__.load({
       return { kind: "invalid" };
     }
 
+    // src/plugin/clipboard-seen.ts
+    var CLIPBOARD_SEEN_STORAGE_KEY = "dsh-market.clipboard-seen";
+    var MAX_CLIPBOARD_SEEN = 50;
+    var memorySeen = /* @__PURE__ */ new Set();
+    function fingerprintOf(text) {
+      let hash = 5381;
+      for (let index = 0; index < text.length; index += 1) {
+        hash = (hash << 5) + hash + text.charCodeAt(index) | 0;
+      }
+      return hash.toString(36) + ":" + text.length;
+    }
+    function readStored() {
+      if (typeof window === "undefined") return null;
+      try {
+        const raw = window.localStorage.getItem(CLIPBOARD_SEEN_STORAGE_KEY);
+        if (raw === null) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed.filter((value) => typeof value === "string" && value !== "");
+      } catch {
+        return null;
+      }
+    }
+    function writeStored(list) {
+      if (typeof window === "undefined") return;
+      try {
+        window.localStorage.setItem(CLIPBOARD_SEEN_STORAGE_KEY, JSON.stringify(list));
+      } catch {
+      }
+    }
+    function isClipboardSeen(text) {
+      const fingerprint = fingerprintOf(text);
+      if (memorySeen.has(fingerprint)) return true;
+      const stored = readStored();
+      if (stored === null || !stored.includes(fingerprint)) return false;
+      memorySeen.add(fingerprint);
+      return true;
+    }
+    function rememberClipboardSeen(text) {
+      const fingerprint = fingerprintOf(text);
+      memorySeen.add(fingerprint);
+      const stored = readStored();
+      if (stored === null) return;
+      if (stored[0] === fingerprint) return;
+      const next = [fingerprint, ...stored.filter((item) => item !== fingerprint)].slice(0, MAX_CLIPBOARD_SEEN);
+      writeStored(next);
+    }
+
     // src/styles/share-import.css
     var share_import_default = ".dsh-market-next--app .dsm-acc-modal.dsm-sip-import-modal{\n  width: min(600px, calc(100vw - 32px));\n  max-height: min(88vh, 760px);\n  border-radius: 20px;\n  background: var(--dshm-surface);\n  box-shadow: 0 24px 64px rgba(var(--dshm-shadow), 0.32);\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-head{\n  align-items: flex-start;\n  gap: 14px;\n  padding: 22px 22px 14px;\n}\n.dsh-market-next .dsm-acc-modal-mark{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: center;\n  width: 40px;\n  height: 40px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 12px;\n  background: var(--dshm-accent-soft);\n  color: var(--dshm-accent-text);\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-title{\n  font-size: 19px;\n  line-height: 1.3;\n  letter-spacing: -0.01em;\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-lead{\n  margin-top: 6px;\n  max-width: 46ch;\n  font-size: 12.5px;\n  line-height: 1.65;\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-x{\n  width: 30px;\n  height: 30px;\n  border-radius: 8px;\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-body{\n  padding: 0 22px 16px;\n}\n.dsh-market-next .dsm-sip-import-form{\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n}\n.dsh-market-next .dsm-sip-steps{\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 8px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n.dsh-market-next .dsm-sip-step{\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  padding: 8px 10px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 10px;\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text-3);\n  font-size: 11.5px;\n  font-weight: 500;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-sip-step.is-current{\n  border-color: var(--dshm-accent);\n  background: var(--dshm-accent-soft);\n  color: var(--dshm-accent-text);\n}\n.dsh-market-next .dsm-sip-step-no{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: center;\n  width: 20px;\n  height: 20px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 50%;\n  background: var(--dshm-surface);\n  color: var(--dshm-text-3);\n  font-size: 11px;\n  font-weight: 600;\n}\n.dsh-market-next .dsm-sip-step.is-current .dsm-sip-step-no{\n  border-color: transparent;\n  background: var(--dshm-accent);\n  color: var(--dshm-btn-text);\n}\n.dsh-market-next .dsm-sip-field{\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.dsh-market-next .dsm-sip-field-head{\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n}\n.dsh-market-next .dsm-sip-field-label{\n  color: var(--dshm-text);\n  font-size: 12px;\n  font-weight: 600;\n}\n.dsh-market-next .dsm-sip-field-meta{\n  color: var(--dshm-text-3);\n  font-size: 11px;\n}\n.dsh-market-next .dsm-sip-editor{\n  border: 1px solid var(--dshm-line-hi);\n  border-radius: 14px;\n  background: var(--dshm-surface-2);\n  overflow: hidden;\n  transition: border-color 140ms ease, box-shadow 140ms ease;\n}\n.dsh-market-next .dsm-sip-editor:focus-within{\n  border-color: var(--dshm-accent);\n  box-shadow: 0 0 0 3px var(--dshm-focus);\n}\n.dsh-market-next .dsm-sip-editor.is-invalid{\n  border-color: var(--dshm-danger);\n  box-shadow: 0 0 0 3px var(--dshm-danger-soft);\n}\n.dsh-market-next .dsm-sip-editor .dsm-sip-textarea{\n  box-sizing: border-box;\n  display: block;\n  width: 100%;\n  min-height: 132px;\n  margin: 0;\n  resize: none;\n  padding: 14px 14px 10px;\n  border: 0;\n  border-radius: 0;\n  background: transparent;\n  color: var(--dshm-text);\n  font-family: var(--dshm-mono);\n  font-size: 12.5px;\n  line-height: 1.65;\n  outline: none;\n  box-shadow: none;\n}\n.dsh-market-next .dsm-sip-editor .dsm-sip-textarea::placeholder{\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-sip-import-tools{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 8px 10px;\n  border-top: 1px solid var(--dshm-line);\n  background: var(--dshm-surface);\n}\n.dsh-market-next .dsm-sip-paste{\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  height: 28px;\n  padding: 0 10px;\n  border: 1px solid var(--dshm-line-hi);\n  border-radius: 7px;\n  background: var(--dshm-surface);\n  color: var(--dshm-text-2);\n  font: inherit;\n  font-size: 11.5px;\n  font-weight: 500;\n  cursor: pointer;\n  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;\n}\n.dsh-market-next .dsm-sip-paste:hover:not(:disabled){\n  border-color: var(--dshm-accent);\n  background: var(--dshm-accent-soft);\n  color: var(--dshm-accent-text);\n}\n.dsh-market-next .dsm-sip-hint{\n  color: var(--dshm-text-3);\n  font-size: 11px;\n}\n.dsh-market-next .dsm-sip-err{\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin: 0;\n  padding: 8px 10px;\n  border: 1px solid var(--dshm-danger);\n  border-radius: 10px;\n  background: var(--dshm-danger-soft);\n  color: var(--dshm-danger);\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n.dsh-market-next .dsm-sip-err svg{\n  flex: 0 0 auto;\n}\n.dsh-market-next .dsm-sip-safe{\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  padding: 12px 14px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 12px;\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next .dsm-sip-safe-mark{\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  border-radius: 8px;\n  background: var(--dshm-success-soft);\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-sip-safe-copy{\n  min-width: 0;\n}\n.dsh-market-next .dsm-sip-safe-copy strong{\n  display: block;\n  color: var(--dshm-text);\n  font-size: 12px;\n  font-weight: 600;\n}\n.dsh-market-next .dsm-sip-safe-copy p{\n  margin: 3px 0 0;\n  color: var(--dshm-text-2);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n.dsh-market-next .dsm-sip-offer{\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.dsh-market-next .dsm-sip-offer-label{\n  color: var(--dshm-text-3);\n  font-size: 11px;\n  font-weight: 600;\n  letter-spacing: 0.04em;\n}\n.dsh-market-next .dsm-sip-offer-code{\n  display: block;\n  max-height: 180px;\n  overflow: auto;\n  margin: 0;\n  padding: 12px 14px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 12px;\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text);\n  font-family: var(--dshm-mono);\n  font-size: 12px;\n  line-height: 1.65;\n  white-space: pre-wrap;\n  word-break: break-word;\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-foot{\n  gap: 12px;\n  padding: 12px 22px;\n  background: var(--dshm-surface-2);\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-sip-footer{\n  flex-direction: row;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n}\n.dsh-market-next .dsm-sip-foot-hint{\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  color: var(--dshm-text-3);\n  font-size: 11px;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-sip-foot-hint kbd{\n  display: inline-flex;\n  align-items: center;\n  height: 20px;\n  padding: 0 6px;\n  border: 1px solid var(--dshm-line-hi);\n  border-radius: 5px;\n  background: var(--dshm-surface);\n  color: var(--dshm-text-2);\n  font-family: var(--dshm-mono);\n  font-size: 10px;\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-btn{\n  height: 34px;\n  padding: 0 14px;\n  border-radius: 9px;\n  font-size: 12.5px;\n}\n.dsh-market-next--app .dsm-sip-import-modal .dsm-sip-submit{\n  justify-content: center;\n  gap: 6px;\n  min-width: 110px;\n}\n@media (max-width: 560px){.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-head{\n    padding: 18px 16px 12px;\n  }\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-body{\n    padding: 0 16px 14px;\n  }\n.dsh-market-next .dsm-sip-steps{\n    grid-template-columns: 1fr;\n    gap: 6px;\n  }\n.dsh-market-next .dsm-sip-step{\n    padding: 6px 10px;\n  }\n.dsh-market-next--app .dsm-sip-import-modal .dsm-acc-modal-foot{\n    padding: 12px 16px;\n  }\n.dsh-market-next .dsm-sip-foot-hint{\n    display: none;\n  }\n.dsh-market-next--app .dsm-sip-import-modal .dsm-sip-footer{\n    justify-content: flex-end;\n  }}\n.dsh-market-next .dsm-sip-lead-row{\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 12px;\n}\n.dsh-market-next .dsm-sip-warn{\n  display: flex;\n  gap: 8px;\n  margin: 0 0 12px;\n  padding: 8px 10px;\n  border-radius: var(--dshm-r-sm);\n  background: var(--dshm-warn-soft);\n  color: var(--dshm-warn);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n.dsh-market-next .dsm-sip-warn > svg{\n  flex: none;\n  margin-top: 1px;\n}\n.dsh-market-next .dsm-sip-summary{\n  margin: 0 0 16px;\n  border: 1px solid var(--dshm-line);\n  border-radius: var(--dshm-r-md);\n  background: var(--dshm-surface);\n  overflow: hidden;\n}\n.dsh-market-next .dsm-sip-stats{\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 0;\n  margin: 0;\n}\n.dsh-market-next .dsm-sip-stat{\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  padding: 10px 13px;\n  border: 0;\n  border-left: 1px solid var(--dshm-line);\n  border-radius: 0;\n  background: var(--dshm-surface);\n}\n.dsh-market-next .dsm-sip-stat:first-child{\n  border-left: 0;\n}\n.dsh-market-next .dsm-sip-stat--different{\n  background: var(--dshm-warn-soft);\n}\n.dsh-market-next .dsm-sip-stat--missing{\n  background: var(--dshm-accent-soft);\n}\n.dsh-market-next .dsm-sip-stat--same{\n  background: var(--dshm-success-soft);\n}\n.dsh-market-next .dsm-sip-stat-value{\n  flex: none;\n  font-family: var(--dshm-font-display);\n  font-size: 22px;\n  font-weight: 600;\n  line-height: 1;\n  color: var(--dshm-text);\n  font-variant-numeric: tabular-nums;\n}\n.dsh-market-next .dsm-sip-stat--different .dsm-sip-stat-value{\n  color: var(--dshm-warn);\n}\n.dsh-market-next .dsm-sip-stat--missing .dsm-sip-stat-value{\n  color: var(--dshm-accent-text);\n}\n.dsh-market-next .dsm-sip-stat--same .dsm-sip-stat-value{\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-sip-stat-label{\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n  font-size: 11.5px;\n  color: var(--dshm-text-2);\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-sip-stat-dot{\n  flex: none;\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: currentColor;\n  opacity: 0.7;\n}\n.dsh-market-next .dsm-sip-stat--different .dsm-sip-stat-label{\n  color: var(--dshm-warn);\n}\n.dsh-market-next .dsm-sip-stat--missing .dsm-sip-stat-label{\n  color: var(--dshm-accent-text);\n}\n.dsh-market-next .dsm-sip-stat--same .dsm-sip-stat-label{\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-sip-meter{\n  display: flex;\n  height: 4px;\n  background: var(--dshm-line);\n}\n.dsh-market-next .dsm-sip-meter span{\n  display: block;\n  height: 100%;\n}\n.dsh-market-next .dsm-sip-meter .is-different{\n  background: var(--dshm-warn);\n}\n.dsh-market-next .dsm-sip-meter .is-missing{\n  background: var(--dshm-accent);\n}\n.dsh-market-next .dsm-sip-meter .is-same{\n  background: var(--dshm-success);\n}\n.dsh-market-next .dsm-sip-groups{\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n}\n.dsh-market-next .dsm-sip-group{\n  border: 1px solid var(--dshm-line);\n  border-radius: var(--dshm-r-md);\n  background: var(--dshm-surface);\n  overflow: hidden;\n}\n.dsh-market-next .dsm-sip-group-head{\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  margin: 0;\n  padding: 9px 12px;\n  border-bottom: 1px solid var(--dshm-line);\n  background: var(--dshm-surface-2);\n  font-size: 11.5px;\n  font-weight: 600;\n  letter-spacing: 0;\n  color: var(--dshm-text-2);\n  list-style: none;\n}\n.dsh-market-next .dsm-sip-group-head::-webkit-details-marker{\n  display: none;\n}\n.dsh-market-next .dsm-sip-group summary.dsm-sip-group-head{\n  cursor: pointer;\n}\n.dsh-market-next .dsm-sip-group summary.dsm-sip-group-head:hover{\n  color: var(--dshm-text);\n}\n.dsh-market-next .dsm-sip-group:not([open]) .dsm-sip-group-head{\n  border-bottom: 0;\n}\n.dsh-market-next .dsm-sip-group-dot{\n  flex: none;\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-sip-group--different .dsm-sip-group-dot{\n  background: var(--dshm-warn);\n}\n.dsh-market-next .dsm-sip-group--missing .dsm-sip-group-dot{\n  background: var(--dshm-accent);\n}\n.dsh-market-next .dsm-sip-group--same .dsm-sip-group-dot{\n  background: var(--dshm-success);\n}\n.dsh-market-next .dsm-sip-group-count{\n  min-width: 20px;\n  margin-left: auto;\n  padding: 1px 6px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 999px;\n  background: var(--dshm-surface);\n  color: var(--dshm-text-3);\n  font-size: 10.5px;\n  font-weight: 500;\n  text-align: center;\n  font-variant-numeric: tabular-nums;\n}\n.dsh-market-next .dsm-sip-group-chevron{\n  flex: none;\n  color: var(--dshm-text-3);\n  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);\n}\n.dsh-market-next .dsm-sip-group[open] .dsm-sip-group-chevron{\n  transform: rotate(180deg);\n}\n.dsh-market-next .dsm-sip-list{\n  display: flex;\n  flex-direction: column;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n.dsh-market-next .dsm-sip-row{\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  min-height: 32px;\n  padding: 5px 12px;\n  border-top: 1px solid var(--dshm-line);\n  background: var(--dshm-surface);\n  font-size: 11.5px;\n}\n.dsh-market-next .dsm-sip-row:first-child{\n  border-top: 0;\n}\n.dsh-market-next .dsm-sip-row-name{\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--dshm-text);\n  font-family: var(--dshm-mono);\n  font-size: 11.5px;\n}\n.dsh-market-next .dsm-sip-group--same .dsm-sip-row-name{\n  color: var(--dshm-text-2);\n}\n.dsh-market-next .dsm-sip-row-ver{\n  display: inline-flex;\n  align-items: baseline;\n  gap: 5px;\n  flex: none;\n  color: var(--dshm-text-3);\n  font-family: var(--dshm-mono);\n  font-size: 11px;\n}\n.dsh-market-next .dsm-sip-row-arrow{\n  flex: none;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-sip-row-ver--frozen{\n  color: var(--dshm-text);\n  font-weight: 600;\n}\n.dsh-market-next .dsm-sip-row-state{\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 14px;\n  font-size: 11px;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-sip-row--working{\n  background: var(--dshm-accent-soft);\n}\n.dsh-market-next .dsm-sip-row--failed .dsm-sip-row-state{\n  color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-sip-row--done .dsm-sip-row-state{\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-sip-spin{\n  flex: none;\n  color: var(--dshm-accent);\n  animation: dsm-sip-spin 900ms linear infinite;\n}\n@keyframes dsm-sip-spin{\n  to {\n    transform: rotate(360deg);\n  }\n}\n.dsh-market-next .dsm-sip-extra{\n  margin: 12px 0 0;\n  border: 1px solid var(--dshm-line);\n  border-radius: var(--dshm-r-sm);\n  background: var(--dshm-surface-2);\n  font-size: 11.5px;\n  line-height: 1.5;\n  color: var(--dshm-text-3);\n  overflow: hidden;\n}\n.dsh-market-next .dsm-sip-extra summary{\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  padding: 10px 12px;\n  list-style: none;\n  cursor: pointer;\n}\n.dsh-market-next .dsm-sip-extra summary::-webkit-details-marker{\n  display: none;\n}\n.dsh-market-next .dsm-sip-extra-icon{\n  display: inline-flex;\n  flex: none;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  border: 1px solid var(--dshm-line);\n  border-radius: 7px;\n  background: var(--dshm-surface);\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-sip-extra-label{\n  flex: none;\n  color: var(--dshm-text-2);\n  font-weight: 600;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-sip-extra-hint{\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next .dsm-sip-extra-hint::before{\n  content: '·';\n  margin-right: 6px;\n}\n.dsh-market-next .dsm-sip-extra-action{\n  display: inline-flex;\n  flex: none;\n  align-items: center;\n  gap: 4px;\n  color: var(--dshm-text-3);\n  font-size: 11px;\n}\n.dsh-market-next .dsm-sip-extra-action svg{\n  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);\n}\n.dsh-market-next .dsm-sip-extra-when-open{\n  display: none;\n}\n.dsh-market-next .dsm-sip-extra[open] .dsm-sip-extra-when-open{\n  display: inline;\n}\n.dsh-market-next .dsm-sip-extra[open] .dsm-sip-extra-when-closed{\n  display: none;\n}\n.dsh-market-next .dsm-sip-extra[open] .dsm-sip-extra-action svg{\n  transform: rotate(180deg);\n}\n.dsh-market-next .dsm-sip-extra-list{\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  max-height: 150px;\n  margin: 0;\n  padding: 0 12px 12px;\n  list-style: none;\n  overflow-y: auto;\n}\n.dsh-market-next .dsm-sip-extra-item{\n  display: inline-flex;\n  align-items: baseline;\n  gap: 6px;\n  max-width: 100%;\n  padding: 3px 7px;\n  border: 1px solid var(--dshm-line);\n  border-radius: var(--dshm-r-sm);\n  background: var(--dshm-surface);\n  color: var(--dshm-text-2);\n  font-family: var(--dshm-mono);\n  font-size: 10.5px;\n}\n.dsh-market-next .dsm-sip-extra-name{\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.dsh-market-next .dsm-sip-empty,.dsh-market-next .dsm-sip-message{\n  margin: 0;\n  padding: 10px 12px;\n  border: 1px solid var(--dshm-line);\n  border-radius: var(--dshm-r-md);\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text-2);\n  font-size: 12px;\n  line-height: 1.6;\n}\n.dsh-market-next .dsm-sip-message--danger{\n  border-color: var(--dshm-danger-soft);\n  background: var(--dshm-danger-soft);\n  color: var(--dshm-danger);\n}\n.dsh-market-next .dsm-sip-message{\n  margin-bottom: 12px;\n}\n.dsh-market-next .dsm-sip-progress{\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  margin: 0 0 2px;\n  font-size: 11.5px;\n  color: var(--dshm-text-2);\n}\n.dsh-market-next .dsm-sip-progress--foot{\n  margin: 0;\n  padding: 9px 11px;\n  border: 1px solid var(--dshm-line);\n  border-radius: var(--dshm-r-sm);\n  background: var(--dshm-surface);\n}\n.dsh-market-next .dsm-sip-progress-line{\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n}\n.dsh-market-next .dsm-sip-progress-name{\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--dshm-text-3);\n  font-family: var(--dshm-mono);\n  font-size: 11px;\n}\n.dsh-market-next .dsm-sip-progress-track{\n  height: 3px;\n  border-radius: 2px;\n  background: var(--dshm-skel);\n  overflow: hidden;\n}\n.dsh-market-next .dsm-sip-progress-fill{\n  height: 100%;\n  background: var(--dshm-accent);\n  transition: width 180ms cubic-bezier(0.2, 0.8, 0.2, 1);\n}\n.dsh-market-next .dsm-sip-result{\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  margin: 0;\n  padding: 9px 11px;\n  border: 1px solid var(--dshm-success-soft);\n  border-radius: var(--dshm-r-sm);\n  background: var(--dshm-success-soft);\n  font-size: 11.5px;\n  line-height: 1.5;\n  color: var(--dshm-success);\n}\n.dsh-market-next .dsm-sip-result--warn{\n  border-color: var(--dshm-warn-soft);\n  background: var(--dshm-warn-soft);\n  color: var(--dshm-warn);\n}\n.dsh-market-next .dsm-sip-result-icon{\n  display: inline-flex;\n  flex: none;\n  margin-top: 1px;\n}\n.dsh-market-next .dsm-sip-result-body{\n  min-width: 0;\n}\n.dsh-market-next .dsm-sip-result-body strong{\n  font-weight: 600;\n}\n.dsh-market-next .dsm-sip-result-detail{\n  margin: 2px 0 0;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next--app .dsm-acc-modal.dsm-sip-card-modal{\n  width: min(560px, calc(100vw - 32px));\n  max-height: min(92vh, 900px);\n}\n.dsh-market-next .dsm-sip-card-stage{\n  position: relative;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  margin: 0 auto;\n  border-radius: var(--dshm-r-md);\n  background: var(--dshm-surface-2);\n  overflow: hidden;\n}\n.dsh-market-next .dsm-sip-card-stage::before{\n  content: '';\n  display: block;\n  padding-top: 133.333%;\n}\n.dsh-market-next .dsm-sip-card-img{\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  object-fit: contain;\n  opacity: 1;\n  transition: opacity 160ms ease;\n}\n.dsh-market-next .dsm-sip-card-busy{\n  position: absolute;\n  inset: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  background: var(--dshm-scrim);\n  color: var(--dshm-hero-text);\n  font-size: 12px;\n}\n.dsh-market-next .dsm-sip-card-fail{\n  position: absolute;\n  inset: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 0 18px;\n  text-align: center;\n  color: var(--dshm-danger);\n  font-size: 12px;\n  line-height: 1.6;\n}\n.dsh-market-next .dsm-sip-card-foot{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  width: 100%;\n}\n.dsh-market-next .dsm-sip-card-variant{\n  margin-top: 12px;\n}\n.dsh-market-next .dsm-sip-card-variant .dsm-acc-seg{\n  width: 100%;\n}\n.dsh-market-next .dsm-sip-card-pager{\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 14px;\n  margin-top: 12px;\n}\n.dsh-market-next .dsm-sip-card-arrow{\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 30px;\n  height: 30px;\n  padding: 0;\n  border: 1px solid var(--dshm-line);\n  border-radius: 999px;\n  background: var(--dshm-surface);\n  color: var(--dshm-text-2);\n  cursor: pointer;\n  transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease;\n}\n.dsh-market-next .dsm-sip-card-arrow:hover:not(:disabled){\n  background: var(--dshm-surface-2);\n  color: var(--dshm-text);\n}\n.dsh-market-next .dsm-sip-card-arrow:disabled{\n  opacity: 0.38;\n  cursor: default;\n}\n.dsh-market-next .dsm-sip-card-count{\n  min-width: 68px;\n  text-align: center;\n  font-family: var(--dshm-mono);\n  font-size: 12px;\n  letter-spacing: 0.04em;\n  font-variant-numeric: tabular-nums;\n  color: var(--dshm-text-2);\n}\n.dsh-market-next .dsm-sip-note{\n  margin: 0;\n  font-size: 11px;\n  color: var(--dshm-text-3);\n}\n.dsh-market-next--app .dsm-acc-modal.dsm-sip-modal{\n  width: min(720px, calc(100vw - 32px));\n  max-height: min(88vh, 760px);\n  border-radius: 20px;\n  box-shadow: 0 24px 64px rgba(var(--dshm-shadow), 0.3);\n}\n.dsh-market-next--app .dsm-sip-modal .dsm-acc-modal-head{\n  align-items: flex-start;\n  gap: 14px;\n  padding: 22px 22px 14px;\n}\n.dsh-market-next--app .dsm-sip-modal .dsm-acc-modal-title{\n  font-size: 19px;\n  line-height: 1.3;\n  letter-spacing: -0.01em;\n}\n.dsh-market-next--app .dsm-sip-modal .dsm-acc-modal-lead{\n  max-width: 58ch;\n  margin-top: 6px;\n  font-size: 12.5px;\n  line-height: 1.65;\n}\n.dsh-market-next--app .dsm-sip-modal .dsm-acc-modal-x{\n  width: 30px;\n  height: 30px;\n  border-radius: 8px;\n}\n.dsh-market-next--app .dsm-sip-modal .dsm-acc-modal-body{\n  padding: 0 22px 16px;\n}\n.dsh-market-next--app .dsm-sip-modal .dsm-acc-modal-foot{\n  padding: 14px 22px;\n}\n.dsh-market-next .dsm-sip-footer{\n  display: flex;\n  flex: 1 1 auto;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n}\n.dsh-market-next .dsm-sip-footer-row{\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  min-width: 0;\n}\n.dsh-market-next .dsm-sip-footer-actions{\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 8px;\n  margin-left: auto;\n}\n.dsh-market-next .dsm-sip-progress-count{\n  flex: none;\n  color: var(--dshm-text-3);\n  font-variant-numeric: tabular-nums;\n}\n@media (max-width: 720px){.dsh-market-next--app .dsm-sip-modal .dsm-acc-modal-head{\n    padding: 18px 16px 12px;\n    gap: 12px;\n  }\n.dsh-market-next--app .dsm-sip-modal .dsm-acc-modal-body{\n    padding: 0 16px 14px;\n  }\n.dsh-market-next--app .dsm-sip-modal .dsm-acc-modal-foot{\n    padding: 12px 16px;\n  }\n.dsh-market-next .dsm-sip-stat{\n    gap: 6px;\n    padding: 9px 10px;\n  }\n.dsh-market-next .dsm-sip-stat-value{\n    font-size: 19px;\n  }\n.dsh-market-next .dsm-sip-stat-label{\n    gap: 4px;\n    font-size: 10.5px;\n  }}\n@media (max-width: 560px){.dsh-market-next--app .dsm-sip-modal .dsm-acc-modal-title{\n    font-size: 17px;\n  }\n.dsh-market-next .dsm-sip-stat{\n    flex-direction: column;\n    align-items: flex-start;\n    gap: 3px;\n    padding: 8px 10px;\n  }\n.dsh-market-next .dsm-sip-stat-value{\n    font-size: 18px;\n  }\n.dsh-market-next .dsm-sip-stat-label{\n    gap: 4px;\n    font-size: 10px;\n    white-space: normal;\n  }\n.dsh-market-next .dsm-sip-extra-hint{\n    display: none;\n  }}";
 
@@ -11706,6 +11754,7 @@ window.__ModuleLoader__.load({
       return false;
     }
     function openShareImport() {
+      if (state2.clipboard !== null) rememberClipboardSeen(state2.clipboard.text);
       set2({ importOpen: true, barError: null, clipboard: null });
     }
     function closeShareImport() {
@@ -11755,15 +11804,7 @@ window.__ModuleLoader__.load({
         }
       });
     }
-    var seenClipboard = /* @__PURE__ */ new Set();
     var clipboardReading = false;
-    function fingerprintOf(text) {
-      let hash = 5381;
-      for (let index = 0; index < text.length; index += 1) {
-        hash = (hash << 5) + hash + text.charCodeAt(index) | 0;
-      }
-      return hash.toString(36) + ":" + text.length;
-    }
     function offerClipboard() {
       if (clipboardReading || state2.importOpen || state2.sheet !== "closed" || state2.clipboard !== null) return;
       if (typeof navigator === "undefined" || navigator.clipboard === void 0) return;
@@ -11774,7 +11815,7 @@ window.__ModuleLoader__.load({
           if (state2.importOpen || state2.sheet !== "closed" || state2.clipboard !== null) return;
           const parsed = parseShareInput(text);
           if (parsed.kind !== "code" && parsed.kind !== "token-link" && parsed.kind !== "commands") return;
-          if (seenClipboard.has(fingerprintOf(text))) return;
+          if (isClipboardSeen(text)) return;
           set2({ clipboard: { input: parsed, text } });
         },
         () => {
@@ -11784,13 +11825,13 @@ window.__ModuleLoader__.load({
     }
     function dismissClipboard() {
       const offer = state2.clipboard;
-      if (offer !== null) seenClipboard.add(fingerprintOf(offer.text));
+      if (offer !== null) rememberClipboardSeen(offer.text);
       set2({ clipboard: null });
     }
     function acceptClipboard() {
       const offer = state2.clipboard;
       if (offer === null) return;
-      seenClipboard.add(fingerprintOf(offer.text));
+      rememberClipboardSeen(offer.text);
       set2({ clipboard: null });
       submitShareInput(offer.text);
     }
