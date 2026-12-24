@@ -2088,6 +2088,7 @@ window.__ModuleLoader__.load({
       shareDiffTitlePlain: { zh: "这份分享的 {n} 个插件", en: "{n} plugins in this share" },
       shareDiffLead: { zh: "冻结于 {when} · 先看差异，再决定装什么。", en: "Frozen {when} · read the difference before installing." },
       shareDiffLeadBlock: { zh: "来自一段安装命令 · 先看差异，再决定装什么。", en: "From an install block · read the difference before installing." },
+      shareDiffDshMismatch: { zh: "清单冻结于 DSH {frozen}，你当前是 {local}，可能不兼容（仍可安装）。", en: "This list was frozen on DSH {frozen}; you are on {local}, so it may not be compatible (you can still install)." },
       shareDiffLoading: { zh: "正在解析这份分享…", en: "Resolving this share…" },
       shareDiffFailed: { zh: "这份分享读不出来。", en: "This share could not be read." },
       shareDiffEmpty: { zh: "这份分享里没有插件。", en: "This share lists no plugins." },
@@ -11440,6 +11441,11 @@ window.__ModuleLoader__.load({
         counts: { same: same.length, missing: missing.length, different: different.length, total: rows.length }
       };
     }
+    function dshVersionMismatch(frozen, local) {
+      const left = frozen.trim();
+      const right = local.trim();
+      return left !== "" && right !== "" && left !== right;
+    }
     function shareInstallSpec(row) {
       return row.frozen === "" ? row.name : row.name + "@" + row.frozen;
     }
@@ -11903,6 +11909,7 @@ window.__ModuleLoader__.load({
       const gap = counts.missing + counts.different;
       const title = current3.label === null ? t("shareDiffTitlePlain", { n: counts.total }) : t("shareDiffTitle", { label: current3.label });
       const lead = current3.frozenAt === "" ? t("shareDiffLeadBlock") : t("shareDiffLead", { when: formatWhen(current3.frozenAt) });
+      const dshMismatch = dshVersionMismatch(current3.frozenDsh, current3.localDsh);
       const footer = /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dsm-sip-footer", children: [
         current3.progress !== null && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dsm-sip-progress dsm-sip-progress--foot", role: "status", "aria-live": "polite", children: [
           /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dsm-sip-progress-line", children: [
@@ -11971,6 +11978,10 @@ window.__ModuleLoader__.load({
         body = /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "dsm-sip-empty", children: t("shareDiffEmpty") });
       } else {
         body = /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
+          dshMismatch && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dsm-sip-warn", role: "status", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(IconWarning, { size: 13, strokeWidth: 1.9, "aria-hidden": "true" }),
+            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { children: t("shareDiffDshMismatch", { frozen: current3.frozenDsh.trim(), local: current3.localDsh.trim() }) })
+          ] }),
           /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dsm-sip-summary", children: [
             /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dsm-sip-stats", children: [
               /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "dsm-sip-stat dsm-sip-stat--different", children: [

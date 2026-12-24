@@ -257,6 +257,7 @@ const DICT: Record<string, Entry> = {
   shareDiffTitlePlain: { zh: '这份分享的 {n} 个插件', en: '{n} plugins in this share' },
   shareDiffLead: { zh: '冻结于 {when} · 先看差异，再决定装什么。', en: 'Frozen {when} · read the difference before installing.' },
   shareDiffLeadBlock: { zh: '来自一段安装命令 · 先看差异，再决定装什么。', en: 'From an install block · read the difference before installing.' },
+  shareDiffDshMismatch: { zh: '清单冻结于 DSH {frozen}，你当前是 {local}，可能不兼容（仍可安装）。', en: 'This list was frozen on DSH {frozen}; you are on {local}, so it may not be compatible (you can still install).' },
   shareDiffLoading: { zh: '正在解析这份分享…', en: 'Resolving this share…' },
   shareDiffFailed: { zh: '这份分享读不出来。', en: 'This share could not be read.' },
   shareDiffEmpty: { zh: '这份分享里没有插件。', en: 'This share lists no plugins.' },

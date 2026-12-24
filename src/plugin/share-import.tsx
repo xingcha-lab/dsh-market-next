@@ -40,6 +40,7 @@ import {
 import { canSaveWithDownload, renderShareCards, saveCardBlob } from './share-card'
 import { loadShareAvatars } from './share-avatars'
 import {
+  dshVersionMismatch,
   diffShare,
   shareInstallItems,
   shareInstallSpec,
@@ -786,6 +787,7 @@ function ShareDiffSheet() {
   const lead = current.frozenAt === ''
     ? t('shareDiffLeadBlock')
     : t('shareDiffLead', { when: formatWhen(current.frozenAt) })
+  const dshMismatch = dshVersionMismatch(current.frozenDsh, current.localDsh)
 
   const footer = (
     <div className="dsm-sip-footer">
@@ -865,6 +867,12 @@ function ShareDiffSheet() {
   } else {
     body = (
       <>
+        {dshMismatch && (
+          <div className="dsm-sip-warn" role="status">
+            <IconWarning size={13} strokeWidth={1.9} aria-hidden="true" />
+            <span>{t('shareDiffDshMismatch', { frozen: current.frozenDsh.trim(), local: current.localDsh.trim() })}</span>
+          </div>
+        )}
         <div className="dsm-sip-summary">
           <div className="dsm-sip-stats">
             <div className="dsm-sip-stat dsm-sip-stat--different">

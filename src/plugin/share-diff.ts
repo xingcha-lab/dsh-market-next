@@ -137,6 +137,24 @@ export function diffShare(frozen: readonly ShareDiffEntry[], local: readonly Loc
 }
 
 /**
+ * Whether a snapshot's DSH version differs from the one running here.
+ *
+ * A snapshot with no recorded version, or a panel that cannot name its own, has nothing
+ * to warn about: an absence is not evidence of incompatibility. The comparison is exact
+ * text — `0.3.0` and `0.3.0-rc.4` are different releases here, unlike plugin versions
+ * where the numeric core is enough.
+ *
+ * @param frozen - the DSH version the snapshot was frozen on, as stored.
+ * @param local - the running DSH version.
+ * @returns true when both are known and differ.
+ */
+export function dshVersionMismatch(frozen: string, local: string): boolean {
+  const left = frozen.trim()
+  const right = local.trim()
+  return left !== '' && right !== '' && left !== right
+}
+
+/**
  * Turn a row into the spec the plugin manager installs.
  *
  * A snapshot that froze no version installs the bare name — the same thing the share

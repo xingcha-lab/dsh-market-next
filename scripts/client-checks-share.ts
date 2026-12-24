@@ -35,7 +35,7 @@ import {
   shareManifestoLength,
 } from '../src/api/cloud-types'
 import { ACC } from '../src/plugin/cloud-i18n'
-import { diffShare, shareInstallItems, shareInstallSpec } from '../src/plugin/share-diff'
+import { diffShare, dshVersionMismatch, shareInstallItems, shareInstallSpec } from '../src/plugin/share-diff'
 import {
   SHARE_CODE_ALPHABET,
   SHARE_ORIGIN,
@@ -358,6 +358,18 @@ export async function shareChecks(test: Runner): Promise<void> {
     // A name listed twice (bundle + dependency) is read once.
     const duplicated = diffShare([{ name: 'a', version: '1.0.0' }], [{ name: 'a', version: '1.0.0' }, { name: 'a', version: '0.1.0' }])
     assert.equal(duplicated.counts.same, 1)
+  })
+
+  await test('a frozen DSH version that differs from this machine is flagged, not hidden', async () => {
+    assert.equal(dshVersionMismatch('0.3.0', '0.2.4'), true)
+    assert.equal(dshVersionMismatch('0.3.0', '0.3.0'), false)
+    assert.equal(dshVersionMismatch(' 0.3.0 ', '0.3.0'), false)
+    // A pre-release is not the final release, even though the numeric core matches.
+    assert.equal(dshVersionMismatch('0.3.0-rc.4', '0.3.0'), true)
+    // An unknown side has nothing to compare, so there is no warning to print.
+    assert.equal(dshVersionMismatch('', '0.3.0'), false)
+    assert.equal(dshVersionMismatch('0.3.0', ''), false)
+    assert.equal(dshVersionMismatch('  ', '  '), false)
   })
 
   await test('the card title falls back from the label to the handle, never to empty', async () => {
