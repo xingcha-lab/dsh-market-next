@@ -119,9 +119,9 @@ export function useListing(
   /* The language is part of the request the API layer builds, so it re-runs the listing. */
   const lang = useLang()
 
-  // Only the catalogue has a listing; the installed view owns its bundles, the
-  // leaderboard its own feed, and saved/updates their own reads.
-  const enabled = query.view === 'market' && !query.rank
+  // Only the catalogue has a listing; the installed view owns its bundles, and
+  // saved/updates their own reads. The leaderboard is a second feed in its own card.
+  const enabled = query.view === 'market'
 
   /**
    * The request this query produces, and a stable key for it.

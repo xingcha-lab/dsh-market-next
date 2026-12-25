@@ -95,6 +95,8 @@ export interface RankViewProps {
   onInstall: (entry: RankEntry) => void
   onRetry: () => void
   onLoadMore: () => void
+  /** Render the dense row used inside the Discover leaderboard card. */
+  compact?: boolean
 }
 
 /**
@@ -113,6 +115,7 @@ export function RankView({
   onInstall,
   onRetry,
   onLoadMore,
+  compact = false,
 }: RankViewProps) {
   // A failed page load must not be retried by the observer: the notice above offers
   // the retry, and asking again on every render would flood the Host.
@@ -162,6 +165,7 @@ export function RankView({
             key={`${entry.category}:${entry.id}`}
             entry={entry}
             labels={labels}
+            dense={compact}
             onOpen={() => onOpen(entry)}
             onInstall={() => onInstall(entry)}
           />
@@ -206,11 +210,13 @@ export function ownerOfRank(entry: Pick<RankEntry, 'repository' | 'source' | 'au
 function RankRow({
   entry,
   labels,
+  dense,
   onOpen,
   onInstall,
 }: {
   entry: RankEntry
   labels: Record<string, { title?: Record<string, string> | string }>
+  dense: boolean
   onOpen: () => void
   onInstall: () => void
 }) {
@@ -232,12 +238,18 @@ function RankRow({
   const blurb = blurbOf(entry)
 
   return (
-    <li className="dsh-market-next__rank-row">
+    <li className={'dsh-market-next__rank-row' + (dense ? ' dsh-market-next__rank-row--compact' : '')}>
       <button type="button" className="dsh-market-next__rank-main" onClick={onOpen}>
         <span className={`dsh-market-next__rank-index${shown <= 3 ? ' dsh-market-next__rank-index--top' : ''}`}>
           {shown > 0 ? shown : '—'}
         </span>
-        <PluginAvatar id={entry.id} name={title} alias={entry.name} owner={ownerOfRank(entry)} size={34} />
+        <PluginAvatar
+          id={entry.id}
+          name={title}
+          alias={entry.name}
+          owner={ownerOfRank(entry)}
+          size={dense ? 28 : 34}
+        />
         <span className="dsh-market-next__rank-body">
           <span className="dsh-market-next__rank-title-row">
             <span className="dsh-market-next__card-title">{title}</span>
@@ -245,7 +257,7 @@ function RankRow({
             {/* Same two verdicts a catalogue card carries, so a row can be judged here.
                 They use the market's wash badge rather than the older outline, so the
                 leaderboard reads as part of the same surface. */}
-            {typeof entry.level === 'number' && entry.level > 0 && (
+            {!dense && typeof entry.level === 'number' && entry.level > 0 && (
               /ecosystem/i.test(entry.levelLabel ?? '') ? (
                 <span className="dsm-badge dsm-badge--eco" title={t('ecosystemPluginHint')}>
                   <IconPackage size={10} strokeWidth={1.8} />
@@ -258,7 +270,7 @@ function RankRow({
                 </span>
               )
             )}
-            {typeof entry.riskLevel === 'string' && entry.riskLevel !== '' && entry.riskLevel !== 'unknown' && (
+            {!dense && typeof entry.riskLevel === 'string' && entry.riskLevel !== '' && entry.riskLevel !== 'unknown' && (
               <span
                 className={
                   'dsm-badge' +
@@ -274,10 +286,12 @@ function RankRow({
               </span>
             )}
           </span>
-          <span className="dsh-market-next__card-desc">
-            {blurb.ai && <AiSummaryTag />}
-            {blurb.text === '' ? t('noDescription') : blurb.text}
-          </span>
+          {!dense && (
+            <span className="dsh-market-next__card-desc">
+              {blurb.ai && <AiSummaryTag />}
+              {blurb.text === '' ? t('noDescription') : blurb.text}
+            </span>
+          )}
         </span>
         <span className="dsh-market-next__rank-stats">
           {entry.stars > 0 && (

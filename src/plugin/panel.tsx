@@ -99,8 +99,8 @@ import {
   type NavKey,
 } from './market-ui'
 import { packageNameOfEntry } from './package-name'
-import { orderBoards, useRank, type RankEntry } from './rank-data'
-import { RankView } from './rank-view'
+import { useRank, type RankEntry } from './rank-data'
+import { RankBoardCard } from './rank-card'
 import { FilterPanel } from './toolbar'
 import { useUpdates } from './updates'
 import { readHash, setPanelActive, subscribeHash, writeHash } from './hash'
@@ -1403,9 +1403,13 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   // The leaderboard is a second feed, so its board selection is local to this view
   // rather than part of the catalogue query.
   const [rankBoard, setRankBoard] = useState('all')
-  // Loaded with the panel, not on demand: the boards are part of the destination row, so
-  // they must be known before anyone can ask for one.
-  const rankState = useRank(rankBoard, true)
+  // The card belongs to the whole-plugin Discover page only: a search or a narrowing
+  // filter turns the page into a result list, and the card would compete with it.
+  const showRankCard = query.view === 'market' && query.q === '' && activeFilterCount(query) === 0
+  // The leaderboard is a second feed; do not pay for it until its card is on screen.
+  /* The low-risk gate is read from the catalogue index; when the index is first downloaded or
+   * refreshed, the leaderboard must ask again instead of keeping an empty first answer. */
+  const rankState = useRank(rankBoard, showRankCard, status?.savedAt ?? 0)
   // The featured strip follows the selected category in the catalogue and stays
   // visible in the leaderboard view too: it is a recommendation, not a section of one
   // particular feed.
@@ -1413,7 +1417,6 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   // category or a search makes the page a result list, not a storefront.
   const showFeatured =
     query.view === 'market' &&
-    !query.rank &&
     query.q === '' &&
     query.domains.length === 0 &&
     featuredState.entries.length > 0
@@ -1533,11 +1536,9 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
           ? 'updates'
           : query.view === 'favorites'
             ? 'favorites'
-            : query.rank
-              ? 'rank'
-              : isWorkbench(query)
-                ? 'workbench'
-                : 'discover'
+            : isWorkbench(query)
+              ? 'workbench'
+              : 'discover'
   const installedCount = bundles.filter((bundle) => bundle.installed).length + plainCatalogue.length
   const installedOverrides = bundles.reduce((total, bundle) => total + bundle.overrides.length, 0)
   const generatedAt = status?.generatedAt ?? null
@@ -1597,10 +1598,6 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
       }))
       setSearchDraft('')
       setFiltersOpen(false)
-      return
-    }
-    if (key === 'rank') {
-      setQuery((current) => ({ ...current, view: 'market', rank: true, author: '', offset: 0 }))
       return
     }
     setQuery((current) => ({ ...current, view: key, rank: false, author: '', offset: 0 }))
@@ -1968,72 +1965,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
 
             {query.view === 'account' && <AccountPage controller={controller} favorites={favorites} />}
 
-            {query.view === 'market' && query.rank && (
-              <>
-                <div className="dsm-view-head">
-                  <div>
-                    <h2 className="dsm-list-title">{t('navRank')}</h2>
-                    <p className="dsm-list-meta">
-                      {t('pluginCount', { n: rankState.total })} ·{' '}
-                      {rankBoard === 'npm-total' ? t('npmBoardHint') : t('rankFeedHint')}
-                    </p>
-                  </div>
-                  <div className="dsm-view-head-actions">
-                    <button
-                      type="button"
-                      className="dsm-iconbtn"
-                      disabled={rankState.loading}
-                      title={rankState.loading ? t('refreshing') : t('refreshList')}
-                      aria-label={t('refreshList')}
-                      onClick={rankState.retry}
-                    >
-                      <IconRefresh size={16} strokeWidth={1.6} />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="dsh-market-next__pills" role="tablist" aria-label={t('rankBoard')}>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={rankBoard === 'all'}
-                    className={'dsh-market-next__pill' + (rankBoard === 'all' ? ' dsh-market-next__pill--active' : '')}
-                    onClick={() => setRankBoard('all')}
-                  >
-                    {t('all')}
-                  </button>
-                  {orderBoards(rankState.boards).map((board) => (
-                    <button
-                      key={board.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={rankBoard === board.id}
-                      className={
-                        'dsh-market-next__pill' + (rankBoard === board.id ? ' dsh-market-next__pill--active' : '')
-                      }
-                      title={board.title}
-                      onClick={() => setRankBoard(board.id)}
-                    >
-                      {board.title === '' ? board.id : board.title}
-                    </button>
-                  ))}
-                </div>
-
-                <RankView
-                  entries={rankState.entries}
-                  labels={rankState.labels}
-                  loading={rankState.loading}
-                  error={rankState.error}
-                  hasMore={rankState.hasMore}
-                  onLoadMore={rankState.loadMore}
-                  onOpen={(rankEntry) => openEntryById(rankEntry.id)}
-                  onInstall={(rankEntry) => installRank(rankEntry)}
-                  onRetry={rankState.retry}
-                />
-              </>
-            )}
-
-            {query.view === 'market' && !query.rank && (
+            {query.view === 'market' && (
               <>
                 {!showFeatured && featuredState.loading && query.q === '' && query.domains.length === 0 && (
                   <div className="dsm-hero-grid" aria-hidden="true">
@@ -2120,6 +2052,8 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                   </>
                 )}
 
+                <div className={'dsm-discover' + (showRankCard ? ' dsm-discover--with-rank' : '')}>
+                  <div className="dsm-discover-main">
                 <ListHeader title={sectionTitle} meta={sectionMeta} flush={!showFeatured}>
                   {activeDomain !== null && (
                     <button type="button" className="dsm-link" onClick={() => change({ domains: [], offset: 0 })}>
@@ -2261,6 +2195,18 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                     {t('retry')}
                   </button>
                 )}
+                  </div>
+
+                  {showRankCard && (
+                    <RankBoardCard
+                      board={rankBoard}
+                      onBoard={setRankBoard}
+                      state={rankState}
+                      onOpen={(rankEntry) => openEntryById(rankEntry.id)}
+                      onInstall={(rankEntry) => installRank(rankEntry)}
+                    />
+                  )}
+                </div>
               </>
             )}
 

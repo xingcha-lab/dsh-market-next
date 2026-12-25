@@ -293,6 +293,14 @@ const DICT: Record<string, Entry> = {
   },
   rankFeedHint: { zh: '精选榜单 · 仅低风险', en: 'Curated boards · low risk only' },
   rankBoard: { zh: '榜单分类', en: 'Leaderboard' },
+  // The Discover card's board tabs. The product names them explicitly rather than
+  // reusing the feed's titles, so the strip reads the same on every feed revision.
+  rankBoardStars: { zh: 'Star总榜', en: 'Star all-time' },
+  rankBoardNpmTotal: { zh: 'Npm下载榜', en: 'npm downloads' },
+  rankBoardStarGain: { zh: 'Star周榜', en: 'Star weekly' },
+  rankBoardNpmWeek: { zh: 'Npm周增', en: 'npm weekly' },
+  rankBoardActive: { zh: '活跃榜', en: 'Active' },
+  rankBoardNewArrivals: { zh: '新上架', en: 'New arrivals' },
   addPlugin: { zh: '添加插件', en: 'Add plugin' },
   addFromMarket: { zh: '从插件市场添加', en: 'Add from the plugin market' },
   addFromMarketHint: {

@@ -25,8 +25,12 @@ const view = readFileSync(path.join(root, 'src', 'plugin', 'rank-view.tsx'), 'ut
 const problems = []
 
 // 1. The board effect must not empty the list before the replacement arrives.
-const boardEffect = data.slice(data.indexOf('useEffect(() => {'), data.indexOf('}, [board, nonce])'))
-if (/setEntries\(\[\]\)/.test(boardEffect)) {
+// Match the whole effect through its dependency array so added dependencies do not
+// silently turn the slice below into an empty (passing) check.
+const boardEffect = /useEffect\(\(\) => \{[\s\S]*?\n  \}, \[board,[^\]]*\]\)/.exec(data)?.[0] ?? ''
+if (boardEffect === '') {
+  problems.push('the board effect (ending in [board, ...]) was not found; update this guard with rank-data.ts')
+} else if (/setEntries\(\[\]\)/.test(boardEffect)) {
   problems.push('the board effect clears the rows, which makes a fast switch flash an empty list')
 }
 
