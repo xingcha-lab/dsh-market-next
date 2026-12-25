@@ -1584,7 +1584,7 @@ window.__ModuleLoader__.load({
     // package.json
     var package_default = {
       name: "dsh-market-next",
-      version: "0.2.5",
+      version: "0.2.6",
       license: "MIT",
       author: "xingcha-lab",
       publishConfig: {
