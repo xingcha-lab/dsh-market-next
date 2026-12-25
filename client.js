@@ -2138,7 +2138,7 @@ window.__ModuleLoader__.load({
       rankBoardStars: { zh: "Star总榜", en: "Star all-time" },
       rankBoardNpmTotal: { zh: "Npm下载榜", en: "npm downloads" },
       rankBoardStarGain: { zh: "Star周榜", en: "Star weekly" },
-      rankBoardNpmWeek: { zh: "Npm周增", en: "npm weekly" },
+      rankBoardNpmWeek: { zh: "Npm周榜", en: "npm weekly" },
       rankBoardActive: { zh: "活跃榜", en: "Active" },
       rankBoardNewArrivals: { zh: "新上架", en: "New arrivals" },
       addPlugin: { zh: "添加插件", en: "Add plugin" },
