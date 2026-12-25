@@ -100,7 +100,8 @@ import {
 } from './market-ui'
 import { packageNameOfEntry } from './package-name'
 import { useRank, type RankEntry } from './rank-data'
-import { RankBoardCard } from './rank-card'
+import { DiscoverTabs } from './discover-tabs'
+import { RankView } from './rank-view'
 import { FilterPanel } from './toolbar'
 import { useUpdates } from './updates'
 import { readHash, setPanelActive, subscribeHash, writeHash } from './hash'
@@ -1403,16 +1404,21 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   // The leaderboard is a second feed, so its board selection is local to this view
   // rather than part of the catalogue query.
   const [rankBoard, setRankBoard] = useState('all')
-  // The card belongs to the whole-plugin Discover page only: a search or a narrowing
-  // filter turns the page into a result list, and the card would compete with it.
-  const showRankCard = query.view === 'market' && query.q === '' && activeFilterCount(query) === 0
-  // The leaderboard is a second feed; do not pay for it until its card is on screen.
+  // A search or a narrowing filter turns Discover into a result list: the boards step
+  // aside, and clearing the filter starts again on the plugin catalogue.
+  const marketFilterActive = query.q !== '' || activeFilterCount(query) > 0
+  const showBoardTabs = query.view === 'market' && !marketFilterActive
+  const showRankTab = showBoardTabs && rankBoard !== 'all'
+  useEffect(() => {
+    if (query.view === 'market' && marketFilterActive) setRankBoard('all')
+  }, [query.view, marketFilterActive])
+  // The leaderboard is a second feed; do not pay for it until its tab is on screen.
   /* The low-risk gate is read from the catalogue index; when the index is first downloaded or
    * refreshed, the leaderboard must ask again instead of keeping an empty first answer. */
-  const rankState = useRank(rankBoard, showRankCard, status?.savedAt ?? 0)
+  const rankState = useRank(rankBoard, showRankTab, status?.savedAt ?? 0)
   // The featured strip follows the selected category in the catalogue and stays
-  // visible in the leaderboard view too: it is a recommendation, not a section of one
-  // particular feed.
+  // visible above the board tabs on every board: it is a recommendation, not a
+  // section of one particular feed.
   // The prototype shows the featured pair only on the untouched Discover feed: a
   // category or a search makes the page a result list, not a storefront.
   const showFeatured =
@@ -2052,9 +2058,55 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                   </>
                 )}
 
-                <div className={'dsm-discover' + (showRankCard ? ' dsm-discover--with-rank' : '')}>
-                  <div className="dsm-discover-main">
-                <ListHeader title={sectionTitle} meta={sectionMeta} flush={!showFeatured}>
+                {showBoardTabs && (
+                  <DiscoverTabs board={rankBoard} onBoard={setRankBoard} boards={rankState.boards} />
+                )}
+
+                {showRankTab && (
+                  <>
+                    <div className="dsm-view-head">
+                      <div>
+                        <h2 className="dsm-list-title">{t('feedLeaderboard')}</h2>
+                        <p className="dsm-list-meta">
+                          {t('pluginCount', { n: rankState.total })} ·{' '}
+                          {rankBoard === 'npm-total' ? t('npmBoardHint') : t('rankFeedHint')}
+                        </p>
+                      </div>
+                      <div className="dsm-view-head-actions">
+                        <button
+                          type="button"
+                          className="dsm-iconbtn"
+                          disabled={rankState.loading}
+                          title={rankState.loading ? t('refreshing') : t('refreshList')}
+                          aria-label={t('refreshList')}
+                          onClick={rankState.retry}
+                        >
+                          <IconRefresh
+                            className={rankState.loading ? 'dsh-market-next__spin' : undefined}
+                            size={16}
+                            strokeWidth={1.6}
+                          />
+                        </button>
+                      </div>
+                    </div>
+
+                    <RankView
+                      entries={rankState.entries}
+                      labels={rankState.labels}
+                      loading={rankState.loading}
+                      error={rankState.error}
+                      hasMore={rankState.hasMore}
+                      onLoadMore={rankState.loadMore}
+                      onOpen={(rankEntry) => openEntryById(rankEntry.id)}
+                      onInstall={(rankEntry) => installRank(rankEntry)}
+                      onRetry={rankState.retry}
+                    />
+                  </>
+                )}
+
+                {!showRankTab && (
+                  <>
+                <ListHeader title={sectionTitle} meta={sectionMeta} flush={!showFeatured || showBoardTabs}>
                   {activeDomain !== null && (
                     <button type="button" className="dsm-link" onClick={() => change({ domains: [], offset: 0 })}>
                       {t('clearFilters')}
@@ -2195,18 +2247,8 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                     {t('retry')}
                   </button>
                 )}
-                  </div>
-
-                  {showRankCard && (
-                    <RankBoardCard
-                      board={rankBoard}
-                      onBoard={setRankBoard}
-                      state={rankState}
-                      onOpen={(rankEntry) => openEntryById(rankEntry.id)}
-                      onInstall={(rankEntry) => installRank(rankEntry)}
-                    />
-                  )}
-                </div>
+                  </>
+                )}
               </>
             )}
 
