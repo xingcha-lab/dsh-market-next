@@ -1695,6 +1695,55 @@ test('a saved board file is read back instead of refetched', async () => {
   rmSync(file, { force: true })
 })
 
+test('a cache from before weekly star gains is reloaded once', async () => {
+  const file = path.join(tmpdir(), `dsh-market-next-rank-gain-${process.pid}-${Date.now()}.json`)
+  const oldDocument = {
+    metadata: { categories: { 'star-gain': { title: { zh: 'Star 飙升周榜' } } }, labels: {} },
+    entries: [{ id: 'legacy', name: 'legacy', category: 'star-gain', rank: 1, labels: [], stars: 10, downloads: 2 }],
+  }
+  const writer = new RankStore({ file })
+  await writer.save(oldDocument)
+
+  const feed = {
+    format: 1,
+    title: { zh: '榜单' },
+    description: {},
+    metadata: { categories: {}, labels: {} },
+    plugins: [
+      {
+        name: 'fresh',
+        title: 'fresh',
+        description: 'fresh',
+        author: 'a',
+        metadata: {
+          category: 'star-gain',
+          labels: [],
+          sortKeys: { stars: 20, rank: 1, downloads: 3, 'star-gain': 7 },
+        },
+        versions: [],
+      },
+    ],
+  }
+  const originalFetch = globalThis.fetch
+  let calls = 0
+  globalThis.fetch = async () => {
+    calls += 1
+    return { ok: true, status: 200, json: async () => feed }
+  }
+  try {
+    const reader = new RankStore({ file })
+    const loaded = await reader.ensure()
+    assert.equal(calls, 1, 'the stale cache must be reloaded instead of reused')
+    assert.equal(loaded.entries[0].name, 'fresh')
+    assert.equal(loaded.entries[0].starGain, 7)
+    await reader.ensure()
+    assert.equal(calls, 1, 'the refreshed cache is fresh and must not reload again')
+  } finally {
+    globalThis.fetch = originalFetch
+    rmSync(file, { force: true })
+  }
+})
+
 console.log('authors')
 test('an npm scope is the publisher', () => {
   // The GitHub owner is absent for `billion-context`, but the scope names the publisher.
@@ -2575,6 +2624,13 @@ test('the feed’s own lifetime npm total is read', () => {
     npmRows.every((entry) => entry.downloads === null || entry.downloadsTotal >= entry.downloads),
     'lifetime can never be below the weekly figure',
   )
+})
+
+test('the star-gain board reads its weekly star gain', () => {
+  // The board is ranked by star-gain, not the lifetime total it also publishes.
+  const gainRows = rankDocument.entries.filter((entry) => entry.category === 'star-gain')
+  assert.ok(gainRows.length > 0)
+  assert.ok(gainRows.every((entry) => typeof entry.starGain === 'number' && entry.starGain >= 0))
 })
 
 test('version facts come from the versions array', () => {

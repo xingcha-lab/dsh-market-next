@@ -26,6 +26,8 @@ export interface RankEntry {
   category: string
   labels: string[]
   stars: number
+  /** Stars gained in the last seven days, when the feed publishes the weekly gain. */
+  starGain?: number | null
   downloads: number | null
   /** Lifetime npm downloads from the catalogue; null when it has none for this package. */
   downloadsTotal?: number | null

@@ -10,6 +10,7 @@
 
 import type { LucideIcon } from 'lucide-react'
 import {
+  Activity,
   ArrowRight,
   ArrowUp,
   ArrowUpRight,
@@ -25,6 +26,7 @@ import {
   Download,
   ExternalLink,
   Filter,
+  Flame,
   Heart,
   Info,
   Languages,
@@ -51,7 +53,9 @@ import {
   Star,
   Store,
   Sun,
+  TrendingUp,
   TriangleAlert,
+  Trophy,
   User,
   X,
 } from 'lucide-react'
@@ -201,6 +205,14 @@ export const IconWarning = make(TriangleAlert)
 export const IconCompass = make(Compass)
 /** Dashboard panels: the Workbench destination. */
 export const IconWorkbench = make(LayoutDashboard)
+/** Trophy: the all-time leaderboard. */
+export const IconTrophy = make(Trophy)
+/** Flame: a fast-rising weekly board. */
+export const IconFlame = make(Flame)
+/** Upward trend: a weekly growth board. */
+export const IconTrendingUp = make(TrendingUp)
+/** Activity pulse: the active leaderboard. */
+export const IconActivity = make(Activity)
 /** Bars: the curated leaderboard. */
 export const IconChart = make(BarChart3)
 /** Four tiles: the installed bundles. */

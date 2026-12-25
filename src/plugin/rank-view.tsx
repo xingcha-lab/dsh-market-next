@@ -279,10 +279,14 @@ function describeRank(
     ? entry.downloadsTotal
     : null
   const cumulative = exactTotal === null ? cumulativeBucket(entry, labels) : null
+  // The star-gain board ranks by last week's gain, not the lifetime star total.
+  const starGain = entry.category === 'star-gain' && typeof entry.starGain === 'number' ? entry.starGain : null
+  // The npm-week board ranks by weekly downloads; label that figure explicitly.
+  const weeklyBoard = entry.category === 'npm-week'
   // Only the npm board's rows come from the catalogue and carry a summary; curated rows
   // keep the feed's own localized description.
   const blurb = blurbOf(entry)
-  return { title, shown, exactTotal, cumulative, blurb }
+  return { title, shown, exactTotal, cumulative, blurb, starGain, weeklyBoard }
 }
 
 /**
@@ -347,7 +351,7 @@ function RankRow({
   onOpen: () => void
   onInstall: () => void
 }) {
-  const { title, shown, exactTotal, cumulative, blurb } = describeRank(entry, labels)
+  const { title, shown, exactTotal, cumulative, blurb, starGain, weeklyBoard } = describeRank(entry, labels)
 
   return (
     <li className="dsh-market-next__rank-row">
@@ -368,10 +372,16 @@ function RankRow({
           </span>
         </span>
         <span className="dsh-market-next__rank-stats">
-          {entry.stars > 0 && (
-            <span className="dsh-market-next__stat" title={t('starsLabel', { n: entry.stars })}>
-              ★ {compact(entry.stars)}
+          {starGain !== null ? (
+            <span className="dsh-market-next__stat dsm-rank-surge" title={t('starGainLabel', { n: starGain })}>
+              ★ {t('rankSurgeStarGain', { n: compact(starGain) })}
             </span>
+          ) : (
+            entry.stars > 0 && (
+              <span className="dsh-market-next__stat" title={t('starsLabel', { n: entry.stars })}>
+                ★ {compact(entry.stars)}
+              </span>
+            )
           )}
           {exactTotal !== null ? (
             <span className="dsh-market-next__stat" title={t('totalDownloadsLabel', { n: exactTotal })}>
@@ -383,8 +393,11 @@ function RankRow({
             </span>
           ) : (
             entry.downloads !== null && (
-              <span className="dsh-market-next__stat" title={t('downloadsLabel', { n: entry.downloads })}>
-                ↓ {compact(entry.downloads)}
+              <span
+                className={'dsh-market-next__stat' + (weeklyBoard ? ' dsm-rank-surge' : '')}
+                title={t('downloadsLabel', { n: entry.downloads })}
+              >
+                ↓ {weeklyBoard ? t('rankSurgeDownloads', { n: compact(entry.downloads) }) : compact(entry.downloads)}
               </span>
             )
           )}
@@ -426,7 +439,7 @@ function RankCard({
   onOpen: () => void
   onInstall: () => void
 }) {
-  const { title, shown, exactTotal, cumulative, blurb } = describeRank(entry, labels)
+  const { title, shown, exactTotal, cumulative, blurb, starGain, weeklyBoard } = describeRank(entry, labels)
 
   return (
     <article
@@ -467,11 +480,18 @@ function RankCard({
       </p>
 
       <div className="dsm-card-stats">
-        {entry.stars > 0 && (
-          <span className="dsm-stat" title={t('starsLabel', { n: entry.stars })}>
+        {starGain !== null ? (
+          <span className="dsm-stat dsm-rank-surge" title={t('starGainLabel', { n: starGain })}>
             <IconStar size={12} strokeWidth={1.3} />
-            {compact(entry.stars)}
+            {t('rankSurgeStarGain', { n: compact(starGain) })}
           </span>
+        ) : (
+          entry.stars > 0 && (
+            <span className="dsm-stat" title={t('starsLabel', { n: entry.stars })}>
+              <IconStar size={12} strokeWidth={1.3} />
+              {compact(entry.stars)}
+            </span>
+          )
         )}
         {exactTotal !== null ? (
           <span className="dsm-stat" title={t('totalDownloadsLabel', { n: exactTotal })}>
@@ -485,9 +505,12 @@ function RankCard({
           </span>
         ) : (
           entry.downloads !== null && (
-            <span className="dsm-stat" title={t('downloadsLabel', { n: entry.downloads })}>
+            <span
+              className={'dsm-stat' + (weeklyBoard ? ' dsm-rank-surge' : '')}
+              title={t('downloadsLabel', { n: entry.downloads })}
+            >
               <IconDownload size={12} strokeWidth={1.5} />
-              {compact(entry.downloads)}
+              {weeklyBoard ? t('rankSurgeDownloads', { n: compact(entry.downloads) }) : compact(entry.downloads)}
             </span>
           )
         )}

@@ -1897,6 +1897,17 @@
   gap: 14px;
 }
 
+/* Weekly surge figures lead their board, so they carry the accent instead of the
+   muted stat tone used by lifetime totals. */
+.dsh-market-next--app .dsm-rank-surge {
+  color: var(--dshm-accent);
+  font-weight: 600;
+}
+
+.dsh-market-next--app .dsm-rank-surge svg {
+  color: currentColor;
+}
+
 .dsh-market-next--app .dsh-market-next__rank-install {
   flex: 0 0 auto;
   height: 32px;
@@ -2013,7 +2024,20 @@
 }
 
 .dsh-market-next--app .dsm-board-tabs .dsh-market-next__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
   white-space: nowrap;
+}
+
+.dsh-market-next--app .dsm-board-tabs .dsm-board-tab__icon {
+  flex: none;
+  opacity: 0.72;
+}
+
+.dsh-market-next--app .dsm-board-tabs .dsh-market-next__pill--active .dsm-board-tab__icon {
+  opacity: 1;
 }
 
 .dsh-market-next--app .dsh-market-next__installed > .dsh-market-next__toolbar-meta {

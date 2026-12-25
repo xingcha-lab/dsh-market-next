@@ -298,12 +298,14 @@ const DICT: Record<string, Entry> = {
   rankViewCards: { zh: '卡片', en: 'Cards' },
   rankViewListHint: { zh: '以列表显示榜单', en: 'Show the board as a list' },
   rankViewCardsHint: { zh: '以卡片显示榜单', en: 'Show the board as cards' },
+  rankSurgeStarGain: { zh: '周增 +{n}', en: '+{n}/wk' },
+  rankSurgeDownloads: { zh: '周下载 {n}', en: '{n}/wk' },
   // The Discover card's board tabs. The product names them explicitly rather than
   // reusing the feed's titles, so the strip reads the same on every feed revision.
-  rankBoardStars: { zh: 'Star总榜', en: 'Star all-time' },
-  rankBoardNpmTotal: { zh: 'Npm下载榜', en: 'npm downloads' },
-  rankBoardStarGain: { zh: 'Star周榜', en: 'Star weekly' },
-  rankBoardNpmWeek: { zh: 'Npm周榜', en: 'npm weekly' },
+  rankBoardStars: { zh: 'Star星标总榜', en: 'Star all-time' },
+  rankBoardNpmTotal: { zh: 'npm下载总榜', en: 'npm downloads' },
+  rankBoardStarGain: { zh: 'Star飙升周榜', en: 'Star weekly' },
+  rankBoardNpmWeek: { zh: 'Npm飙升周榜', en: 'npm weekly' },
   rankBoardActive: { zh: '活跃榜', en: 'Active' },
   rankBoardNewArrivals: { zh: '新上架', en: 'New arrivals' },
   addPlugin: { zh: '添加插件', en: 'Add plugin' },
@@ -424,6 +426,7 @@ const DICT: Record<string, Entry> = {
   // cards
   noDescription: { zh: '暂无描述', en: 'No description provided.' },
   starsLabel: { zh: '{n} 星标', en: '{n} stars' },
+  starGainLabel: { zh: '近 7 天星标增量 +{n}', en: '{n} stars gained in the last 7 days' },
   /** The leaderboard's `downloads` field is weekly; the cumulative figure arrives as a bucket label. */
   totalDownloadsLabel: { zh: 'npm 累计下载 {n} 次', en: '{n} npm downloads in total' },
   /** Tooltip for the npm-total board, whose value is a published bucket, not a number. */
