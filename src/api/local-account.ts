@@ -9,6 +9,7 @@
 
 import { apiUrl } from './client.js'
 import type { SyncEntry } from './cloud-types.js'
+import type { ChangeResult } from './installation.js'
 import type { ShareCopyFacts } from '../plugin/share-copy.js'
 
 /** What the Host knows about the session; tokens are handed over per call, not stored here. */
@@ -248,6 +249,27 @@ export async function readHostBase(): Promise<HostBase | null> {
  */
 export function writeHostBase(base: HostBase): Promise<void> {
   return call<unknown>('/base', { method: 'PUT', body: JSON.stringify(base) }).then(() => undefined)
+}
+
+/**
+ * Enable or disable several bundles in one Host request.
+ *
+ * @param toggles - plugin names with their desired enabled state.
+ * @returns the manager's change result, or null when this Host has no batch route.
+ */
+export async function writeBundleToggles(
+  toggles: ReadonlyArray<{ name: string; enabled: boolean }>,
+): Promise<ChangeResult | null> {
+  try {
+    const data = await call<{ result: ChangeResult }>('/bundle-toggles', {
+      method: 'POST',
+      body: JSON.stringify({ toggles }),
+    })
+    return data?.result ?? null
+  } catch (error) {
+    if (error instanceof HostCallError && error.status === 404) return null
+    throw error
+  }
 }
 
 /** @returns the Host-side auto-sync preference. */

@@ -68,6 +68,13 @@ import {
 import { isOwnShareCode } from './share-own'
 import { InstalledView } from './installed'
 import {
+  bindPendingBootId,
+  forgetPendingToggle,
+  rememberPendingToggle,
+  snapshotPendingToggles,
+  subscribePendingToggles,
+} from './pending-toggles'
+import {
   DataCredit,
   FeatureHero,
   FeatureSpot,
@@ -332,6 +339,20 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   const subjectRef = useRef<{ title: string; description: string; version: string | null; spec: string; ecosystem: boolean } | null>(null)
 
   const { status, statusError, reloadStatus } = useStatus()
+  /**
+   * Bundle toggles waiting for the next DSH start.
+   *
+   * The Host boot id from /status owns their lifetime: the same process keeps
+   * them across reloads, and a new process (a real DSH restart) clears them.
+   */
+  const pendingToggles = useSyncExternalStore(
+    subscribePendingToggles,
+    snapshotPendingToggles,
+    snapshotPendingToggles,
+  )
+  useEffect(() => {
+    bindPendingBootId(status?.bootId ?? null)
+  }, [status?.bootId])
   /*
    * The running DSH release, for every version-scoped verification claim.
    *
@@ -1071,6 +1092,8 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         setBundles((current) => current.map((item) => (item.name === bundle.name ? { ...item, enabled: next } : item)))
       applyEnabled(enabled)
       try {
+        const waitingBefore = snapshotPendingToggles()[bundle.name]
+        const runtimeBefore = waitingBefore === undefined ? bundle.enabled : !waitingBefore.enabled
         const result = await controller.setEnabled(bundle.name, enabled)
         report(result, `${enabled ? 'Enable' : 'Disable'} ${bundle.name}`)
         /*
@@ -1079,6 +1102,12 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
          * click — a switch that stays on after a refused disable is a lie about the profile.
          */
         if (result.application === 'overridden' || result.application === 'failed') applyEnabled(!enabled)
+        if (result.application === 'restart-required' && result.changed) {
+          if (enabled === runtimeBefore) forgetPendingToggle(bundle.name)
+          else rememberPendingToggle(bundle.name, enabled, result.restartReason ?? null)
+        } else if (result.application !== 'failed') {
+          forgetPendingToggle(bundle.name)
+        }
       } catch (error: unknown) {
         applyEnabled(!enabled)
         setToast({ text: t('changeFailed', { msg: reasonOf(error) }), tone: 'danger' })
@@ -1760,6 +1789,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                   needle={installedNeedle}
                   working={working}
                   plugins={plugins}
+                  pending={pendingToggles}
                   onTogglePlugin={(entryId, label, enabled) => void runTogglePlugin(entryId, label, enabled)}
                   // The plate lives on the account page; the entry only exists once a
                   // machine is signed in, since a diff needs both sides.

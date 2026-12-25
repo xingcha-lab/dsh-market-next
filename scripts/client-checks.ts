@@ -38,7 +38,8 @@ import { reportInstall } from '../src/api/report'
 import { DATA_LICENSE_ATTRIBUTION, DATA_LICENSE_NAME, DATA_LICENSE_SPDX, DATA_LICENSE_URL, MARKET_WEBSITE, NPMMIRROR_REGISTRY, PUBLISH_URL, REPORT_API_PREFIX } from '../constants.js'
 import { licenceIdOf, licenceNameOf, licenceUrlOf } from '../src/plugin/links'
 import { isOfficialBundle } from '../src/api/installation'
-import { ownerOfBundle, ownerOfInstalledBundle, ownerOfName, ownerOfNpmScope, ownerOfPackage, sourceKey } from '../src/plugin/installed'
+import { InstalledView, ownerOfBundle, ownerOfInstalledBundle, ownerOfName, ownerOfNpmScope, ownerOfPackage, sourceKey } from '../src/plugin/installed'
+import { bindPendingBootId, forgetPendingToggle, rememberPendingToggle, resetPendingTogglesForTest, snapshotPendingToggles } from '../src/plugin/pending-toggles'
 import { ownerOfRank } from '../src/plugin/rank-view'
 import { orderBoards } from '../src/plugin/rank-data'
 import {
@@ -384,6 +385,59 @@ test('a link dependency exposes its target', () => {
 
 test('a registry bundle is not linked', () => {
   assert.equal(isLinked(bundle()), false)
+})
+
+console.log('pending restart toggles')
+test('a saved toggle waits for the same DSH boot and clears when the boot id changes', () => {
+  resetPendingTogglesForTest()
+  bindPendingBootId('boot-a')
+  rememberPendingToggle('dsh-pet', false, 'package-moved')
+  assert.deepEqual(snapshotPendingToggles()['dsh-pet'], { enabled: false, reason: 'package-moved' })
+  bindPendingBootId('boot-a')
+  assert.ok(snapshotPendingToggles()['dsh-pet'] !== undefined, 'the same DSH process keeps the pending toggle')
+  forgetPendingToggle('dsh-pet')
+  assert.deepEqual(snapshotPendingToggles(), {})
+  rememberPendingToggle('dsh-pet', false, 'package-moved')
+  bindPendingBootId('boot-b')
+  assert.deepEqual(snapshotPendingToggles(), {}, 'a restarted DSH clears every pending toggle')
+  resetPendingTogglesForTest()
+})
+
+test('a bundle pending a disable stays in the enabled tab and says it is still running', () => {
+  setLang('zh')
+  const html = renderToStaticMarkup(
+    createElement(InstalledView, {
+      bundles: [bundle({ name: 'dsh-pet', enabled: false })],
+      plain: [],
+      onOpenPlain: () => {},
+      loading: false,
+      error: null,
+      onToggle: () => {},
+      onRemove: () => {},
+      onInspect: () => {},
+      onReload: () => {},
+      needle: '',
+      onBrowse: () => {},
+      working: null,
+      pending: { 'dsh-pet': { enabled: false, reason: 'package-moved' } },
+    }),
+  )
+  assert.match(html, /重启 DSH 后停用/)
+  assert.match(html, /仍在运行/)
+  assert.match(html, /解析到了另一个目录/)
+  assert.match(html, /待重启/)
+  assert.match(html, /aria-checked="false"/)
+  setLang('zh')
+})
+
+test('a known restart reason is described instead of shown as its code', () => {
+  setLang('zh')
+  const message = describeResult(
+    { changed: true, application: 'restart-required', restartReason: 'package-moved', stage: 'enable', target: 'x' },
+    '停用 x',
+  )
+  assert.match(message.text, /解析到了另一个目录/)
+  assert.doesNotMatch(message.text, /package-moved/)
 })
 
 console.log('result wording')

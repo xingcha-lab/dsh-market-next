@@ -1049,6 +1049,13 @@
   border-style: dashed;
 }
 
+/* A saved toggle waiting for the next DSH start: real, but not running yet. */
+.dsh-market-next__badge--state-pending {
+  background: transparent;
+  color: var(--dshm-warn);
+  border-color: var(--dshm-warn);
+}
+
 /* Only `deleted` renders a health badge on a card, so the danger tone is the only
    health colour the list needs. */
 
@@ -2931,6 +2938,14 @@
 
 .dsh-market-next__bundle-status.is-on .dsh-market-next__dot-state {
   background: var(--dshm-success);
+}
+
+.dsh-market-next__bundle-status.is-pending {
+  color: var(--dshm-warn);
+}
+
+.dsh-market-next__bundle-status.is-pending .dsh-market-next__dot-state {
+  background: var(--dshm-warn);
 }
 
 /* A local path is an address, so it is set apart from the prose facts beside it. */

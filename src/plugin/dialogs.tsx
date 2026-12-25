@@ -15,6 +15,7 @@ import type { ChangeResult } from '../api/installation'
 import type { PreflightResult } from '../api/types'
 import { healthLabel, riskLabel, t } from '../i18n'
 import { withDshUtm } from './links'
+import { restartReasonText } from './restart'
 
 /** What the user is being asked to confirm. */
 export type ConfirmRequest =
@@ -588,7 +589,7 @@ export function describeResult(result: ChangeResult, action: string): { text: st
   }
   if (result.application === 'restart-required') {
     return {
-      text: t('resultRestart', { action, reason: result.restartReason ?? t('noHotReload') }),
+      text: t('resultRestart', { action, reason: restartReasonText(result.restartReason) }),
       tone: 'warn',
     }
   }

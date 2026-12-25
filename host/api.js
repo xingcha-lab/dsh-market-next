@@ -15,6 +15,18 @@ import { dshRuntime } from './preflight.js'
 import { RankError, rankEntryAsCatalogueEntry } from './rank.js'
 
 /**
+ * The DSH process this Host belongs to.
+ *
+ * Kept on globalThis so a Hot-reloaded market Host keeps the same id; a real
+ * DSH restart starts a new process, hence a new pid and start time, and lets
+ * the panel drop toggles that were waiting for that restart.
+ */
+const BOOT_ID_KEY = Symbol.for('dsh-market-next.host-boot-id')
+const BOOT_ID =
+  globalThis[BOOT_ID_KEY] ??
+  (globalThis[BOOT_ID_KEY] = `${process.pid}-${Math.round(Date.now() - process.uptime() * 1000)}`)
+
+/**
  * Routes that answer from the catalogue feed.
  *
  * Their language is part of the request, so the store can serve `zh` or `en` without a
@@ -227,6 +239,8 @@ async function handleGet(route, url, response, deps) {
          * the feed, so it is the build that will actually load the plugin.
          */
         dshVersion: dshRuntime().version,
+        /** Changes whenever this DSH process starts, so pending toggles expire. */
+        bootId: BOOT_ID,
         client: deps.clientRow?.() ?? null,
         // Facets describe the whole index, not the current query, so the
         // category row stays stable while the user filters.

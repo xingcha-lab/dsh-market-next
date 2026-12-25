@@ -1086,6 +1086,7 @@ export async function apply(force = false): Promise<SyncRunResult | null> {
   if (rows.length > 0) {
     result = await runSync(rows, {
       controller,
+      setEnabledBatch: (toggles) => host.writeBundleToggles(toggles),
       /*
        * A merge is one deliberate action — the preview shows the batch, the reader
        * confirms it — so the runs it needs are approved as a set. The ordinary install

@@ -572,6 +572,26 @@ test('the status names the DSH release the Host runs', async () => {
   assert.ok(data.dshVersion === null || typeof data.dshVersion === 'string')
 })
 
+test('the status carries a stable boot id so a DSH restart clears pending toggles', async () => {
+  const first = fakeResponse()
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/status', headers: { host: '127.0.0.1:3080' } },
+    first,
+    apiDeps([]),
+  )
+  const second = fakeResponse()
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/status', headers: { host: '127.0.0.1:3080' } },
+    second,
+    apiDeps([]),
+  )
+  const one = JSON.parse(first.body).data.bootId
+  const two = JSON.parse(second.body).data.bootId
+  assert.equal(typeof one, 'string')
+  assert.ok(one.length > 0)
+  assert.equal(one, two)
+})
+
 test('entries are looked up by npm package name in the order asked', async () => {
   const built = buildIndex(fullFeed.plugins)
   const withPkg = built.entries.find((record) => record.packageName !== '')

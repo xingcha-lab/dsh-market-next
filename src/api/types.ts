@@ -196,6 +196,8 @@ export interface MarketStatus {
    * the "your version" row of the history table) is compared against this.
    */
   dshVersion?: string | null
+  /** The Host process identity; a new one means DSH restarted. */
+  bootId?: string | null
 }
 
 /** Which feed served the active language. */

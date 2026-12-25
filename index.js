@@ -159,6 +159,7 @@ export function apply(ctx, config) {
   let bundleTimesCache = null
   let bundleTimesAt = 0
   let bundleTimesInFlight = null
+  let bundleTimesGeneration = 0
 
   /**
    * Build (or reuse) the queryable index.
@@ -364,6 +365,7 @@ export function apply(ctx, config) {
     const fresh = Date.now() - bundleTimesAt < BUNDLE_TIMES_TTL_MS
     if (bundleTimesCache !== null && fresh) return bundleTimesCache
     if (bundleTimesInFlight !== null) return bundleTimesInFlight
+    const generation = bundleTimesGeneration
     bundleTimesInFlight = (async () => {
       const times = new Map()
       try {
@@ -379,13 +381,76 @@ export function apply(ctx, config) {
       } catch {
         /* An unreadable bundle list downgrades every row to "age unknown". */
       }
-      bundleTimesCache = times
-      bundleTimesAt = Date.now()
+      if (generation === bundleTimesGeneration) {
+        bundleTimesCache = times
+        bundleTimesAt = Date.now()
+      }
       return times
     })().finally(() => {
-      bundleTimesInFlight = null
+      if (generation === bundleTimesGeneration) bundleTimesInFlight = null
     })
     return bundleTimesInFlight
+  }
+
+  /** Forget the cached bundle listing after a write that changes enabled state. */
+  function invalidateBundleTimes() {
+    bundleTimesGeneration += 1
+    bundleTimesCache = null
+    bundleTimesAt = 0
+    bundleTimesInFlight = null
+  }
+
+  /**
+   * Enable or disable several bundles through one manager change and one reload.
+   *
+   * The manager's public API changes one bundle per call, and every call reconciles the
+   * whole profile. A sync that toggles a dozen plugins therefore pays for a dozen
+   * reconciliations. This runs the same private change/configure/selectBundle steps once
+   * for the whole list, then reloads once with every newly enabled bundle's rows.
+   *
+   * @param {Array<{ name: string, enabled: boolean }>} toggles - validated toggles.
+   * @returns {Promise<any>} the manager's change result.
+   */
+  async function setBundlesEnabled(toggles) {
+    const manager = ctx.get('pluginManager')
+    const usable =
+      manager !== null &&
+      manager !== undefined &&
+      typeof manager.change === 'function' &&
+      typeof manager.configure === 'function' &&
+      typeof manager.selectBundle === 'function' &&
+      typeof manager.bundleRows === 'function' &&
+      typeof manager.publishAndReload === 'function' &&
+      typeof manager.reload === 'function'
+    if (!usable) throw new Error('the plugin manager does not expose batch toggles in this build')
+    const first = toggles[0]
+    const request = { stage: 'enable', target: first.name, enabled: first.enabled }
+    try {
+      return await manager.change(
+        (result) =>
+          manager.configure(async () => {
+            const required = []
+            for (const toggle of toggles) {
+              result.target = toggle.name
+              result.enabled = toggle.enabled
+              await manager.selectBundle(toggle.name, toggle.enabled)
+              if (toggle.enabled) {
+                for (const row of manager.bundleRows(toggle.name)) {
+                  if (row !== null && typeof row === 'object' && typeof row.id === 'string' && !required.includes(row.id)) {
+                    required.push(row.id)
+                  }
+                }
+              }
+            }
+            const reloaded = required.length > 0 ? await manager.publishAndReload(required) : await manager.reload()
+            if (reloaded !== null && typeof reloaded === 'object') Object.assign(result, reloaded)
+          }),
+        request,
+        'bundle',
+      )
+    } finally {
+      invalidateBundleTimes()
+    }
   }
 
   /**
@@ -446,6 +511,7 @@ export function apply(ctx, config) {
 
   const deps = {
     dependencies: readDependencies,
+    setBundlesEnabled,
     /*
      * Where the inventory looks for a package's own age: the profile's node_modules. The
      * account routes cannot import this file's knowledge of the profile, so they are
