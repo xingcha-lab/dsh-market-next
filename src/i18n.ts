@@ -1075,8 +1075,8 @@ const DICT: Record<string, Entry> = {
   // updates confirmation
   confirmUpdateTitle: { zh: '更新 {name} 到 v{version}？', en: 'Update {name} to v{version}?' },
   confirmUpdateBody: {
-    zh: '这会把 {name} 从 v{from} 替换为 v{to}，安装后可能需要重启 DSH。',
-    en: 'This replaces {name} v{from} with v{to}; DSH may need a restart afterward.',
+    zh: '这会把 {name} 从 v{from} 替换为 v{to}。',
+    en: 'This replaces {name} v{from} with v{to}.',
   },
   showMarkets: { zh: '显示插件市场', en: 'Show plugin markets' },
   marketHiddenHint: {
