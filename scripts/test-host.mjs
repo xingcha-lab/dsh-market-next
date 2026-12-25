@@ -33,6 +33,7 @@ import { handle } from '../host/api.js'
 import { hostAiChecks } from './host-ai.test.mjs'
 import { hostAvatarChecks } from './host-avatar.test.mjs'
 import { hostCloudChecks } from './host-cloud.test.mjs'
+import { hostPrefetchChecks } from './host-prefetch.test.mjs'
 import { FeedStore, applyDelta, deltaMatches, identityDescribes, validateDelta, validateFullFeed } from '../host/feed.js'
 import { DetailStore, UPDATED_AT_BATCH_LIMIT } from '../host/detail.js'
 import { DISCOVER_INDEX_URLS, ensureDiscoverIndexes, indexSourceKey, mergeIndexSources } from '../host/discover.js'
@@ -3591,6 +3592,9 @@ console.log('the account surface')
 await hostCloudChecks(test)
 await hostAiChecks(test)
 await hostAvatarChecks(test)
+console.log('')
+console.log('the prefetch surface')
+await hostPrefetchChecks(test)
 
 await Promise.all(pending)
 

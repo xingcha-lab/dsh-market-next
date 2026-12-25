@@ -23,10 +23,10 @@ import {
   toSearchParams,
 } from '../src/api/query-state'
 import { findBundleForSpec, installStateOf, isLinked, linkedTarget, type BundleInfo } from '../src/api/installation'
-import { describeResult, isInstallableSpec } from '../src/plugin/dialogs'
+import { ConfirmDialog, describeResult, isInstallableSpec } from '../src/plugin/dialogs'
 import { createController, unwrap } from '../src/plugin/controller'
 import { detailUpdatedAt, formatTestedAt, levelCell, levelCellHint, overallVerdict, pluginVersionOf, securityVerdict, verificationOutcome, verificationResultText, versionOf } from '../src/plugin/detail'
-import { appendChunk } from '../src/plugin/install-progress'
+import { InstallProgressSheet, appendChunk } from '../src/plugin/install-progress'
 import { columnsFor } from '../src/plugin/measured'
 import { boardsAfter, orderRankEntries } from '../src/plugin/rank-data'
 import { FEATURED_SIZE } from '../src/plugin/featured'
@@ -58,6 +58,7 @@ import { EditorialTag } from '../src/plugin/badges'
 import { FeatureHero, FeatureSpot, MarketCard, MarketTopBar, SORT_CHOICES, UpdateReminder, UpdatesView, VerifiedBadge, subtitleOf, updatedOnLabel } from '../src/plugin/market-ui'
 import { domainLabelResolver, labelForDomain } from '../src/plugin/domain-labels'
 import { offeredUpdates } from '../src/plugin/updates'
+import { stagedUpdateOffer, updateNeedsDownload } from '../src/plugin/update-download'
 import type { UpdateCheck } from '../src/plugin/updates'
 import { editorialReasonOf } from '../src/plugin/blurb'
 import { VersionTag } from '../src/plugin/badges'
@@ -2864,6 +2865,128 @@ test('an in-flight run lives outside the panel component', () => {
   forgetInstallRun('run-1')
   assert.equal(getInstallRun('run-1'), undefined)
   assert.equal(installRunsSnapshot().length, 0)
+})
+
+console.log('market update download flow')
+test('only the market itself downloads before installing its update', () => {
+  assert.equal(updateNeedsDownload('dsh-market-next'), true)
+  assert.equal(updateNeedsDownload('@scope/dsh-market-next'), true)
+  assert.equal(updateNeedsDownload('@deepseek-ai/dsh-web'), false)
+  assert.equal(updateNeedsDownload('community-plugin'), false)
+})
+
+test('a finished download re-opens the install prompt for the same version only', () => {
+  const staged = { name: 'dsh-market-next', version: '0.2.4', registry: 'https://registry.npmjs.org' }
+  assert.deepEqual(stagedUpdateOffer(staged, 'dsh-market-next', '0.2.4'), staged)
+  assert.equal(stagedUpdateOffer(staged, 'dsh-market-next', '0.2.5'), null)
+  assert.equal(stagedUpdateOffer(staged, '@scope/dsh-market-next', '0.2.4'), null)
+  assert.equal(stagedUpdateOffer(null, 'dsh-market-next', '0.2.4'), null)
+})
+
+test('the downloaded-update prompt asks to install now', () => {
+  const html = renderToStaticMarkup(
+    createElement(ConfirmDialog, {
+      request: { kind: 'update-ready', title: 'dsh-market-next', version: '0.2.4', registry: null },
+      onCancel: () => {},
+      onConfirm: () => {},
+      busy: false,
+    }),
+  )
+  assert.ok(html.includes(t('updateReadyTitle', { name: 'dsh-market-next', version: '0.2.4' })))
+  assert.ok(html.includes(t('updateReadyBody', { name: 'dsh-market-next', version: '0.2.4' })))
+  assert.ok(html.includes(t('installNow')))
+  assert.ok(html.includes(t('cancel')))
+})
+
+test('the ordinary update prompt keeps its replace wording for the download start', () => {
+  const html = renderToStaticMarkup(
+    createElement(ConfirmDialog, {
+      request: {
+        kind: 'update',
+        title: 'dsh-market-next',
+        from: '0.2.3',
+        to: '0.2.4',
+        registry: 'https://registry.npmjs.org',
+      },
+      onCancel: () => {},
+      onConfirm: () => {},
+      busy: false,
+    }),
+  )
+  assert.ok(html.includes(t('confirmUpdateTitle', { name: 'dsh-market-next', version: '0.2.4' })))
+  assert.ok(html.includes(t('confirmUpdateBody', { name: 'dsh-market-next', from: '0.2.3', to: '0.2.4' })))
+  assert.ok(html.includes(t('update')))
+  assert.ok(!html.includes(t('installNow')))
+})
+
+test('the market update download sheet says the market stays open and can be cancelled', () => {
+  const state = {
+    title: 'dsh-market-next',
+    marketName: null,
+    description: '',
+    version: '0.2.4',
+    spec: 'dsh-market-next@0.2.4',
+    requestId: 'update-check-run',
+    phase: 'running' as const,
+    log: '',
+    error: null,
+    cancelling: false,
+    purpose: 'market-update' as const,
+    prefetchJobId: 'prefetch-1',
+    registry: 'https://registry.npmjs.org',
+  }
+  const html = renderToStaticMarkup(
+    createElement(InstallProgressSheet, { state, onClose: () => {}, onCancel: () => {} }),
+  )
+  assert.ok(html.includes(t('updateDownloadRunning')))
+  assert.ok(html.includes(t('updateDownloadHint')))
+  assert.ok(html.includes(t('updateDownloadCancel')))
+  assert.ok(html.includes(t('updateDownloadNoOutput')))
+  assert.ok(html.includes(t('updateDownloadTitle')))
+  assert.ok(!html.includes(t('installProgressTitle')), 'a download does not read as an install')
+  const done = renderToStaticMarkup(
+    createElement(InstallProgressSheet, {
+      state: { ...state, phase: 'done' },
+      onClose: () => {},
+      onCancel: () => {},
+    }),
+  )
+  assert.ok(done.includes(t('updateDownloadDone')))
+  const failed = renderToStaticMarkup(
+    createElement(InstallProgressSheet, {
+      state: { ...state, phase: 'failed', error: 'registry unreachable' },
+      onClose: () => {},
+      onCancel: () => {},
+      onRetry: () => {},
+    }),
+  )
+  assert.ok(failed.includes(t('updateDownloadFailed')))
+  assert.ok(failed.includes('registry unreachable'))
+  assert.ok(failed.includes(t('retry')))
+})
+
+test('a normal install sheet keeps its install wording', () => {
+  const html = renderToStaticMarkup(
+    createElement(InstallProgressSheet, {
+      state: {
+        title: 'owner/plugin',
+        marketName: 'Plugin',
+        description: '',
+        version: '1.0.0',
+        spec: 'github:owner/plugin#v1',
+        requestId: 'install-check-run',
+        phase: 'running' as const,
+        log: '',
+        error: null,
+        cancelling: false,
+      },
+      onClose: () => {},
+      onCancel: () => {},
+    }),
+  )
+  assert.ok(html.includes(t('installProgressTitle')))
+  assert.ok(html.includes(t('cancelInstall')))
+  assert.ok(!html.includes(t('updateDownloadHint')))
 })
 
 test('both accelerators are on by default', () => {

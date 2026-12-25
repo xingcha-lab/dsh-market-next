@@ -31,6 +31,7 @@ import { buildIndex, facets, featured, isLeaderboardEligible, npmBoard, packageN
 import { dshCopyRoute, generateDshCopy, generateDshCopyBatch } from './host/dsh-copy.js'
 import { installTarget, resolveNpmFallback } from './host/npm.js'
 import { preflight } from './host/preflight.js'
+import { createPrefetcher } from './host/prefetch.js'
 import { probeInstall } from './host/probe.js'
 import { RankStore, findRankEntry, rankPage } from './host/rank.js'
 import { InstallReporter } from './host/report.js'
@@ -538,6 +539,10 @@ export function apply(ctx, config) {
       return npmBoard(ensureIndex(), { ...options, totals: feedTotals(document), eligible: rankEligibleNames() })
     },
     installTarget,
+    prefetch: createPrefetcher({
+      profileDir: profileContext?.dir ?? null,
+      packageManager: profileContext?.packageManager ?? null,
+    }),
     reports,
     appendPerf,
     feed,
@@ -604,6 +609,7 @@ export function apply(ctx, config) {
       idleTimer = null
       index = null
       facetCache = null
+      deps.prefetch.dispose()
     },
     'dsh-market-next: dispose',
   )

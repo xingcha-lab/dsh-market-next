@@ -57,6 +57,14 @@ export interface InstallProgress {
   probe?: { state: 'ok' | 'warn' | 'fail'; message: string }
   /** Progress details when one run installs a list of plugins. */
   batch?: InstallBatch
+  /** The run is pre-downloading the market's own update instead of installing it. */
+  purpose?: 'market-update'
+  /** The Host job that owns the download, when the run is a market update. */
+  prefetchJobId?: string
+  /** The registry the downloaded market version came from. */
+  registry?: string | null
+  /** Whether the finished download has already been offered as the switch dialog. */
+  downloadNotified?: boolean
 }
 
 /** Props for the progress sheet. */
@@ -98,6 +106,7 @@ export function InstallProgressSheet({ state, onClose, onCancel, onRetry, onBack
   }
 
   const running = state.phase === 'running'
+  const marketUpdate = state.purpose === 'market-update'
   const dismiss = running && onBackground !== undefined ? onBackground : onClose
 
   // Keep the latest dismiss target in a ref so streamed log updates do not re-bind the
@@ -128,7 +137,7 @@ export function InstallProgressSheet({ state, onClose, onCancel, onRetry, onBack
         className="dsh-market-next__install-progress"
         role="dialog"
         aria-modal="true"
-        aria-label={t('installProgressTitle')}
+        aria-label={marketUpdate ? t('updateDownloadTitle') : t('installProgressTitle')}
       >
         <button
           type="button"
@@ -164,12 +173,20 @@ export function InstallProgressSheet({ state, onClose, onCancel, onRetry, onBack
           )}
           <h2>
             {state.phase === 'running'
-              ? t('installProgressTitle')
+              ? marketUpdate
+                ? t('updateDownloadRunning')
+                : t('installProgressTitle')
               : state.phase === 'done'
-                ? t('installProgressDone')
+                ? marketUpdate
+                  ? t('updateDownloadDone')
+                  : t('installProgressDone')
                 : state.phase === 'cancelled'
-                  ? t('installProgressCancelled')
-                  : t('installProgressFailed')}
+                  ? marketUpdate
+                    ? t('updateDownloadCancelled')
+                    : t('installProgressCancelled')
+                  : marketUpdate
+                    ? t('updateDownloadFailed')
+                    : t('installProgressFailed')}
           </h2>
         </header>
 
@@ -198,6 +215,9 @@ export function InstallProgressSheet({ state, onClose, onCancel, onRetry, onBack
             <p className="dsh-market-next__install-progress-alias">{state.marketName}</p>
           )}
           {state.description !== '' && <p>{state.description}</p>}
+          {marketUpdate && running && (
+            <p className="dsh-market-next__install-progress-via">{t('updateDownloadHint')}</p>
+          )}
           {state.resolving === true && (
           <p className="dsh-market-next__install-progress-via">{t('resolvingSource')}</p>
         )}
@@ -266,7 +286,13 @@ export function InstallProgressSheet({ state, onClose, onCancel, onRetry, onBack
                   onClick={onCancel}
                   disabled={state.cancelling}
                 >
-                  {state.cancelling ? t('installCancelling') : t('cancelInstall')}
+                  {state.cancelling
+                    ? marketUpdate
+                      ? t('updateDownloadCancelling')
+                      : t('installCancelling')
+                    : marketUpdate
+                      ? t('updateDownloadCancel')
+                      : t('cancelInstall')}
                 </button>
               </>
             ) : (
@@ -286,7 +312,11 @@ export function InstallProgressSheet({ state, onClose, onCancel, onRetry, onBack
 
         {detailsOpen && (
           <pre ref={bodyRef} className="dsh-market-next__install-progress-log">
-            {state.log === '' ? t('installDetailsNoOutput') : state.log}
+            {state.log === ''
+              ? marketUpdate
+                ? t('updateDownloadNoOutput')
+                : t('installDetailsNoOutput')
+              : state.log}
           </pre>
         )}
       </div>

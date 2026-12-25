@@ -9,6 +9,7 @@ import { t } from '../i18n'
 import type { InstallLogChunk, MarketController } from './controller'
 import { appendChunk } from './install-progress'
 import { getInstallRun, installRunsSnapshot, patchInstallRun } from './install-runs'
+import { cancelUpdateDownload } from './update-download'
 
 /** A short notice for the surface that triggered an action. */
 export interface InstallNotice {
@@ -70,6 +71,7 @@ export async function cancelInstallRun(
 ): Promise<InstallNotice | null> {
   const run = getInstallRun(requestId)
   if (run === undefined || run.phase !== 'running') return null
+  if (run.purpose === 'market-update') return cancelUpdateDownload(requestId)
   patchInstallRun(requestId, { cancelling: true })
   try {
     const outcome = await controller.cancelInstall(run.requestId)

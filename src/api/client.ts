@@ -110,6 +110,31 @@ export async function apiRefresh<T>(options: { force?: boolean } = {}): Promise<
   return body.data as T
 }
 
+/**
+ * Send one JSON payload to the Host and read its envelope back.
+ *
+ * @param route - path below the API prefix, such as `/prefetch`.
+ * @param payload - JSON-serializable request body.
+ * @returns the `data` member.
+ */
+export async function apiPost<T>(route: string, payload: unknown = {}): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(apiUrl(route), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload ?? {}),
+    })
+  } catch (error) {
+    throw new ApiError('network', messageOf(error))
+  }
+  const body = await readEnvelope(response)
+  if (!response.ok || body.ok !== true) {
+    throw new ApiError(body.code || `http-${response.status}`, body.error || `HTTP ${response.status}`)
+  }
+  return body.data as T
+}
+
 /** A parsed Host envelope. */
 interface Envelope {
   ok?: boolean
