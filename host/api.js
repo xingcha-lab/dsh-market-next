@@ -11,6 +11,7 @@ import { API_PREFIX, REPORT_API_PREFIX } from '../constants.js'
 import { avatarPng, isAvatarOwner } from './avatar.js'
 import { handleAccount } from './account.js'
 import { FeedError } from './feed.js'
+import { PrefetchError } from './prefetch.js'
 import { dshRuntime } from './preflight.js'
 import { RankError, rankEntryAsCatalogueEntry } from './rank.js'
 
@@ -84,6 +85,14 @@ export async function handle(request, response, deps) {
       await handlePost(request, url, response, deps)
       return
     }
+    if (request.method === 'POST' && route === '/prefetch') {
+      await handlePrefetchStart(request, response, deps)
+      return
+    }
+    if (request.method === 'POST' && route === '/prefetch/cancel') {
+      await handlePrefetchCancel(request, response, deps)
+      return
+    }
     sendJson(response, 405, { ok: false, code: 'method-not-allowed', error: `method ${request.method} is not allowed` })
   } catch (error) {
     const code = error instanceof FeedError ? error.code : 'internal-error'
@@ -105,6 +114,25 @@ export async function handle(request, response, deps) {
  * @returns {Promise<void>} resolves once answered.
  */
 async function handleGet(route, url, response, deps) {
+  if (route === '/prefetch-status') {
+    if (deps.prefetch === undefined) {
+      sendJson(response, 503, { ok: false, code: 'prefetch-unavailable', error: 'pre-downloading is not available on this Host' })
+      return
+    }
+    const id = url.searchParams.get('id') ?? ''
+    if (id === '') {
+      sendJson(response, 400, { ok: false, code: 'invalid-prefetch', error: 'a job id is required' })
+      return
+    }
+    const job = deps.prefetch.status(id)
+    if (job === null) {
+      sendJson(response, 404, { ok: false, code: 'prefetch-not-found', error: 'no download has that id' })
+      return
+    }
+    sendJson(response, 200, { ok: true, data: job })
+    return
+  }
+
   if (FEED_ROUTES.has(route)) {
     /*
      * The panel's language is a per-browser choice the Host cannot read, so every
@@ -617,6 +645,90 @@ async function handleInstallReport(request, response, deps) {
     return
   }
   sendJson(response, 202, { ok: true, data: { queued: 1 } })
+}
+
+/**
+ * Start warming the pnpm store for one package version.
+ *
+ * The client only calls this for this market's own update; the Host still runs the
+ * download with the profile's own package manager, so the registry configuration and
+ * packaged pnpm binary match the install that follows.
+ *
+ * @param {import('node:http').IncomingMessage} request - incoming request.
+ * @param {import('node:http').ServerResponse} response - outgoing response.
+ * @param {any} deps - host dependencies.
+ * @returns {Promise<void>} resolves once answered.
+ */
+async function handlePrefetchStart(request, response, deps) {
+  if (!sameOrigin(request)) {
+    sendJson(response, 403, { ok: false, code: 'origin-not-allowed', error: 'cross-origin downloads are refused' })
+    return
+  }
+  if (deps.prefetch === undefined) {
+    sendJson(response, 503, { ok: false, code: 'prefetch-unavailable', error: 'pre-downloading is not available on this Host' })
+    return
+  }
+  let payload
+  try {
+    payload = JSON.parse(await readJsonBody(request, MAX_BODY_BYTES))
+  } catch (error) {
+    const code = error instanceof FeedError ? error.code : 'invalid-json'
+    sendJson(response, error instanceof FeedError ? 413 : 400, { ok: false, code, error: messageOf(error) })
+    return
+  }
+  if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) {
+    sendJson(response, 400, { ok: false, code: 'invalid-prefetch', error: 'the request must be a JSON object' })
+    return
+  }
+  try {
+    const job = deps.prefetch.start(payload)
+    sendJson(response, 200, { ok: true, data: job })
+  } catch (error) {
+    if (!(error instanceof PrefetchError)) throw error
+    sendJson(response, error.code === 'profile-unavailable' ? 503 : 400, {
+      ok: false,
+      code: error.code,
+      error: error.message,
+    })
+  }
+}
+
+/**
+ * Stop one running download. A finished job is answered unchanged.
+ *
+ * @param {import('node:http').IncomingMessage} request - incoming request.
+ * @param {import('node:http').ServerResponse} response - outgoing response.
+ * @param {any} deps - host dependencies.
+ * @returns {Promise<void>} resolves once answered.
+ */
+async function handlePrefetchCancel(request, response, deps) {
+  if (!sameOrigin(request)) {
+    sendJson(response, 403, { ok: false, code: 'origin-not-allowed', error: 'cross-origin cancellations are refused' })
+    return
+  }
+  if (deps.prefetch === undefined) {
+    sendJson(response, 503, { ok: false, code: 'prefetch-unavailable', error: 'pre-downloading is not available on this Host' })
+    return
+  }
+  let payload
+  try {
+    payload = JSON.parse(await readJsonBody(request, MAX_BODY_BYTES))
+  } catch (error) {
+    const code = error instanceof FeedError ? error.code : 'invalid-json'
+    sendJson(response, error instanceof FeedError ? 413 : 400, { ok: false, code, error: messageOf(error) })
+    return
+  }
+  const id = payload !== null && typeof payload === 'object' && typeof payload.id === 'string' ? payload.id : ''
+  if (id === '') {
+    sendJson(response, 400, { ok: false, code: 'invalid-prefetch', error: 'a job id is required' })
+    return
+  }
+  const job = deps.prefetch.cancel(id)
+  if (job === null) {
+    sendJson(response, 404, { ok: false, code: 'prefetch-not-found', error: 'no download has that id' })
+    return
+  }
+  sendJson(response, 200, { ok: true, data: job })
 }
 
 /**

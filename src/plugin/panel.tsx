@@ -41,6 +41,7 @@ import { DetailView, versionOf } from './detail'
 import { blurbOf } from './blurb'
 import { useFeatured } from './featured'
 import { InstallProgressSheet, type InstallProgress } from './install-progress'
+import { cancelInstallRun } from './install-actions'
 import {
   forgetInstallRun,
   getInstallRun,
@@ -58,6 +59,13 @@ import {
   unmountInstallPanel,
 } from './install-sheet'
 import { InstallQueue } from './install-queue'
+import {
+  beginUpdateDownload,
+  resumeUpdateDownloads,
+  stagedUpdateOffer,
+  updateNeedsDownload,
+  type UpdateDownloadTarget,
+} from './update-download'
 import {
   ShareImportSurfaces,
   forgetShareCodeFromLocation,
@@ -286,6 +294,8 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   /** Catalogue entries matched to those dependencies, for cards and the installed view. */
   const [plainEntries, setPlainEntries] = useState<MarketEntry[]>([])
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null)
+  /** A completed market download whose "install now" prompt was dismissed; the reminder reopens it. */
+  const [stagedUpdate, setStagedUpdate] = useState<UpdateDownloadTarget | null>(null)
   const [working, setWorking] = useState<string | null>(null)
   const [toast, setToast] = useState<Toast | null>(null)
   const [detailEntry, setDetailEntry] = useState<MarketEntry | null>(null)
@@ -480,11 +490,35 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
    */
   useEffect(() => {
     mountInstallPanel()
+    resumeUpdateDownloads()
     return () => {
       unmountInstallPanel()
       hideInstallSheet()
     }
   }, [])
+
+  /*
+   * A finished pre-download becomes the "install now" prompt. The run is closed so the
+   * queue stays clean, and the staged target is kept: cancelling the prompt leaves the
+   * top-bar reminder able to open it again without downloading twice.
+   */
+  useEffect(() => {
+    if (confirm !== null) return
+    const ready = runList.find(
+      (run) => run.purpose === 'market-update' && run.phase === 'done' && run.downloadNotified !== true,
+    )
+    if (ready === undefined) return
+    const target: UpdateDownloadTarget = {
+      name: ready.title,
+      version: ready.version ?? '',
+      registry: ready.registry ?? null,
+    }
+    patchInstallRun(ready.requestId, { downloadNotified: true })
+    setStagedUpdate(target)
+    setConfirm({ kind: 'update-ready', title: target.name, version: target.version, registry: target.registry })
+    forgetInstallRun(ready.requestId)
+    hideInstallSheet(ready.requestId)
+  }, [confirm, runList])
 
   /**
    * Read the profile's direct dependencies.
@@ -753,26 +787,16 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
    */
   const cancelRun = useCallback(
     (requestId: string) => {
-      const run = getInstallRun(requestId)
-      if (run === undefined || run.phase !== 'running') return
-      patchRun(requestId, { cancelling: true })
       void (async () => {
         try {
-          const outcome = await controller.cancelInstall(run.requestId)
-          patchRun(run.requestId, {
-            cancelling: false,
-            ...(outcome.status === 'cancelled' ? { phase: 'cancelled' as const } : {}),
-          })
-          if (outcome.status === 'too-late') {
-            setToast({ text: t('installCancelTooLate'), tone: 'warn' })
-          }
+          const notice = await cancelInstallRun(controller, requestId)
+          if (notice !== null) setToast({ text: notice.text, tone: notice.tone })
         } catch (error: unknown) {
-          patchRun(run.requestId, { cancelling: false })
           setToast({ text: t('installFailed', { msg: reasonOf(error) }), tone: 'danger' })
         }
       })()
     },
-    [controller, patchRun],
+    [controller],
   )
 
   const askInstall = useCallback((entry: MarketEntry) => {
@@ -838,10 +862,28 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
    * @param to - the version to install.
    * @returns nothing.
    */
-  const askUpdate = useCallback((name: string, from: string, to: string) => {
-    setConfirm({ kind: 'update', title: name, from, to })
-  }, [])
+  const askUpdate = useCallback(
+    (name: string, from: string, to: string, registry: string | null = null) => {
+      setConfirm({ kind: 'update', title: name, from, to, registry })
+    },
+    [],
+  )
 
+  /**
+   * Open the update prompt, or re-open the ready-to-install prompt when this version
+   * was already downloaded and the reader simply dismissed the install question.
+   */
+  const openUpdate = useCallback(
+    (name: string, from: string, to: string, registry: string | null) => {
+      const ready = stagedUpdateOffer(stagedUpdate, name, to)
+      if (ready !== null) {
+        setConfirm({ kind: 'update-ready', title: name, version: ready.version, registry: ready.registry })
+        return
+      }
+      askUpdate(name, from, to, registry)
+    },
+    [askUpdate, stagedUpdate],
+  )
   const askRemove = useCallback((bundle: BundleInfo) => {
     if (isSelfBundle(bundle.name)) {
       setToast({ text: t('cannotUninstallSelf'), tone: 'warn' })
@@ -1065,6 +1107,43 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     [controller, loadBundles, report, updates],
   )
 
+  /**
+   * Download a market update into the store first; only the finished prompt installs it.
+   * A running download for the same version is reused instead of started twice.
+   */
+  const startUpdateDownload = useCallback(async (target: UpdateDownloadTarget) => {
+    const existing = installRunsSnapshot().find(
+      (run) =>
+        run.purpose === 'market-update' &&
+        run.title === target.name &&
+        run.version === target.version &&
+        (run.phase === 'running' || (run.phase === 'done' && run.downloadNotified !== true)),
+    )
+    if (existing !== undefined) {
+      if (existing.phase === 'running') showInstallSheet(existing.requestId)
+      return
+    }
+    // A different target supersedes any previously staged copy.
+    setStagedUpdate((current) =>
+      current !== null && current.name === target.name && current.version === target.version ? current : null,
+    )
+    try {
+      await beginUpdateDownload(target)
+    } catch (error: unknown) {
+      setToast({ text: t('updateDownloadStartFailed', { msg: reasonOf(error) }), tone: 'danger' })
+    }
+  }, [])
+
+  /** Retry a failed market download from a fresh Host job. */
+  const retryUpdateDownload = useCallback(
+    (run: InstallProgress) => {
+      forgetInstallRun(run.requestId)
+      hideInstallSheet(run.requestId)
+      void startUpdateDownload({ name: run.title, version: run.version ?? '', registry: run.registry ?? null })
+    },
+    [startUpdateDownload],
+  )
+
   const runRemove = useCallback(
     async (name: string) => {
       setWorking(name)
@@ -1152,10 +1231,19 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         if (spec !== undefined && spec !== '') await runInstall(spec)
       } else if (request.kind === 'install') await runInstall(request.spec, undefined, packageName ?? null)
       else if (request.kind === 'remove') await runRemove(request.title)
-      else if (request.kind === 'update') await runUpdate(request.title, request.to)
-      else request.retry()
+      else if (request.kind === 'update') {
+        if (updateNeedsDownload(request.title)) {
+          setStagedUpdate(null)
+          await startUpdateDownload({ name: request.title, version: request.to, registry: request.registry })
+        } else {
+          await runUpdate(request.title, request.to)
+        }
+      } else if (request.kind === 'update-ready') {
+        setStagedUpdate(null)
+        await runUpdate(request.title, request.version)
+      } else request.retry()
     },
-    [confirm, runInstall, runRemove, runUpdate],
+    [confirm, runInstall, runRemove, runUpdate, startUpdateDownload],
   )
 
   /**
@@ -1348,8 +1436,8 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
 
   /** Newer versions keyed by bundle name, from the last update check. */
   const latestByBundle = useMemo(() => {
-    const map = new Map<string, string>()
-    for (const item of updates.items) map.set(item.name, item.latest)
+    const map = new Map<string, { version: string; registry: string | null }>()
+    for (const item of updates.items) map.set(item.name, { version: item.latest, registry: item.registry })
     return map
   }, [updates.items])
 
@@ -1363,7 +1451,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     (entry: MarketEntry): string | null => {
       const bundle = bundleForEntry(entry)
       if (bundle === undefined) return null
-      return latestByBundle.get(bundle.name) ?? null
+      return latestByBundle.get(bundle.name)?.version ?? null
     },
     [bundleForEntry, latestByBundle],
   )
@@ -1380,9 +1468,9 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
       if (bundle === undefined || bundle.version === undefined) return
       const latest = latestByBundle.get(bundle.name)
       if (latest === undefined) return
-      askUpdate(bundle.name, bundle.version, latest)
+      openUpdate(bundle.name, bundle.version, latest.version, latest.registry)
     },
-    [askUpdate, bundleForEntry, latestByBundle],
+    [bundleForEntry, latestByBundle, openUpdate],
   )
 
   const runSummaries = [...runList]
@@ -1669,7 +1757,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
            * produced the version runs in the background, so the sheet is safe to open.
            */
           onUpdateSelf={() => {
-            if (selfUpdate !== null) askUpdate(selfUpdate.name, selfUpdate.installed, selfUpdate.latest)
+            if (selfUpdate !== null) openUpdate(selfUpdate.name, selfUpdate.installed, selfUpdate.latest, selfUpdate.registry)
           }}
           mobileNav={<MarketMobileNav active={activeNav} onNavigate={navigate} />}
         >
@@ -1816,7 +1904,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                   checked={updates.checked}
                   error={updates.error}
                   onCheck={updates.check}
-                  onUpdate={(item) => askUpdate(item.name, item.installed, item.latest)}
+                  onUpdate={(item) => openUpdate(item.name, item.installed, item.latest, item.registry)}
                   working={working}
                 />
                 {updatesVisible.length > 0 && <p className="dsm-muted">{t('updatesGitNote')}</p>}
@@ -2281,7 +2369,13 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
            */
           onBackground={() => hideInstallSheet(shownRun.requestId)}
           /* A batch cannot be retried as one spec; the reader starts a new import instead. */
-          onRetry={shownRun.batch === undefined ? () => void runInstall(shownRun.spec) : undefined}
+          onRetry={
+            shownRun.purpose === 'market-update'
+              ? () => retryUpdateDownload(shownRun)
+              : shownRun.batch === undefined
+                ? () => void runInstall(shownRun.spec)
+                : undefined
+          }
           onCancel={() => cancelRun(shownRun.requestId)}
         />
       )}

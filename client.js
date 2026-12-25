@@ -2895,9 +2895,29 @@ window.__ModuleLoader__.load({
       // updates confirmation
       confirmUpdateTitle: { zh: "更新 {name} 到 v{version}？", en: "Update {name} to v{version}?" },
       confirmUpdateBody: {
-        zh: "这会把 {name} 从 v{from} 替换为 v{to}，安装后可能需要重启 DSH。",
-        en: "This replaces {name} v{from} with v{to}; DSH may need a restart afterward."
+        zh: "这会把 {name} 从 v{from} 替换为 v{to}。",
+        en: "This replaces {name} v{from} with v{to}."
       },
+      updateDownloadTitle: { zh: "正在下载更新…", en: "Downloading update…" },
+      updateDownloadRunning: { zh: "正在下载…", en: "Downloading…" },
+      updateDownloadDone: { zh: "下载完成", en: "Download complete" },
+      updateDownloadFailed: { zh: "下载失败", en: "Download failed" },
+      updateDownloadCancelled: { zh: "已取消下载", en: "Download cancelled" },
+      updateDownloadCancel: { zh: "取消下载", en: "Cancel download" },
+      updateDownloadCancelling: { zh: "正在取消…", en: "Cancelling…" },
+      updateDownloadNoOutput: { zh: "本次下载没有收到终端输出。", en: "This download produced no terminal output." },
+      updateDownloadHint: {
+        zh: "下载完成前，市场不会被替换；完成后会询问你是否立即安装。",
+        en: "The market stays open while it downloads; once finished, you decide whether to install it."
+      },
+      updateDownloadStartFailed: { zh: "无法开始下载更新：{msg}", en: "Could not start the update download: {msg}" },
+      updateDownloadCancelFailed: { zh: "无法取消下载：{msg}", en: "Could not cancel the download: {msg}" },
+      updateReadyTitle: { zh: "更新已下载：{name} v{version}", en: "Update downloaded: {name} v{version}" },
+      updateReadyBody: {
+        zh: "{name} v{version} 已准备好，安装时会替换当前版本。现在安装吗？",
+        en: "{name} v{version} is ready; installing replaces the current version. Install now?"
+      },
+      installNow: { zh: "立即安装", en: "Install now" },
       showMarkets: { zh: "显示插件市场", en: "Show plugin markets" },
       marketHiddenHint: {
         zh: "插件市场本身也收录在这份目录里，默认不列在卡片中；搜索或筛选时自动包含。",
@@ -4890,6 +4910,7 @@ window.__ModuleLoader__.load({
         }
       };
       const running = state3.phase === "running";
+      const marketUpdate = state3.purpose === "market-update";
       const dismiss = running && onBackground !== void 0 ? onBackground : onClose;
       const dismissRef = (0, import_react4.useRef)(dismiss);
       dismissRef.current = dismiss;
@@ -4916,7 +4937,7 @@ window.__ModuleLoader__.load({
               className: "dsh-market-next__install-progress",
               role: "dialog",
               "aria-modal": "true",
-              "aria-label": t("installProgressTitle"),
+              "aria-label": marketUpdate ? t("updateDownloadTitle") : t("installProgressTitle"),
               children: [
                 /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
                   "button",
@@ -4938,7 +4959,7 @@ window.__ModuleLoader__.load({
                       children: state3.phase === "done" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(IconCheck, { size: 14, strokeWidth: 2.8 }) : state3.phase === "failed" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(IconClose, { size: 13, strokeWidth: 2.6 }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "dsh-market-next__install-progress-mark-dash" })
                     }
                   ),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: state3.phase === "running" ? t("installProgressTitle") : state3.phase === "done" ? t("installProgressDone") : state3.phase === "cancelled" ? t("installProgressCancelled") : t("installProgressFailed") })
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: state3.phase === "running" ? marketUpdate ? t("updateDownloadRunning") : t("installProgressTitle") : state3.phase === "done" ? marketUpdate ? t("updateDownloadDone") : t("installProgressDone") : state3.phase === "cancelled" ? marketUpdate ? t("updateDownloadCancelled") : t("installProgressCancelled") : marketUpdate ? t("updateDownloadFailed") : t("installProgressFailed") })
                 ] }),
                 /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "dsh-market-next__install-progress-card", children: [
                   /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: state3.title }),
@@ -4961,6 +4982,7 @@ window.__ModuleLoader__.load({
                   ),
                   state3.marketName !== null && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "dsh-market-next__install-progress-alias", children: state3.marketName }),
                   state3.description !== "" && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: state3.description }),
+                  marketUpdate && running && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "dsh-market-next__install-progress-via", children: t("updateDownloadHint") }),
                   state3.resolving === true && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "dsh-market-next__install-progress-via", children: t("resolvingSource") }),
                   state3.viaProxy === true && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "dsh-market-next__install-progress-via", children: t("installedViaProxy") }),
                   state3.ecosystem === true && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "dsh-market-next__install-progress-via", children: t("ecosystemProgressNote") }),
@@ -5015,7 +5037,7 @@ window.__ModuleLoader__.load({
                           className: "dsh-market-next__button",
                           onClick: onCancel,
                           disabled: state3.cancelling,
-                          children: state3.cancelling ? t("installCancelling") : t("cancelInstall")
+                          children: state3.cancelling ? marketUpdate ? t("updateDownloadCancelling") : t("installCancelling") : marketUpdate ? t("updateDownloadCancel") : t("cancelInstall")
                         }
                       )
                     ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
@@ -5024,7 +5046,7 @@ window.__ModuleLoader__.load({
                     ] })
                   ] })
                 ] }),
-                detailsOpen && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("pre", { ref: bodyRef, className: "dsh-market-next__install-progress-log", children: state3.log === "" ? t("installDetailsNoOutput") : state3.log })
+                detailsOpen && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("pre", { ref: bodyRef, className: "dsh-market-next__install-progress-log", children: state3.log === "" ? marketUpdate ? t("updateDownloadNoOutput") : t("installDetailsNoOutput") : state3.log })
               ]
             }
           )
@@ -5073,6 +5095,277 @@ window.__ModuleLoader__.load({
       emit();
     }
 
+    // src/api/client.ts
+    var ApiError = class extends Error {
+      /** Stable code such as `network`, `invalid-query`, or `http-502`. */
+      code;
+      /**
+       * @param code - the Host code, or `network` for a transport failure.
+       * @param message - human-readable reason.
+       */
+      constructor(code, message) {
+        super(message);
+        this.name = "ApiError";
+        this.code = code;
+      }
+    };
+    function apiUrl(route, params = {}, lang = null) {
+      const url = new URL(`${API_PREFIX}${route}`, document.baseURI);
+      for (const [key, value] of Object.entries(params)) {
+        if (value === null || value === void 0 || value === "") continue;
+        url.searchParams.set(key, String(value));
+      }
+      if (!url.searchParams.has("lang")) url.searchParams.set("lang", lang ?? getLang());
+      return url.toString();
+    }
+    async function apiGet(route, params = {}, options = {}) {
+      let response;
+      try {
+        response = await fetch(apiUrl(route, params), {
+          headers: { accept: "application/json" },
+          signal: options.signal
+        });
+      } catch (error) {
+        if (isAbort(error)) throw error;
+        throw new ApiError("network", messageOf(error));
+      }
+      const body = await readEnvelope(response);
+      if (!response.ok || body.ok !== true) {
+        throw new ApiError(body.code || `http-${response.status}`, body.error || `HTTP ${response.status}`);
+      }
+      return body.data;
+    }
+    async function apiRefresh(options = {}) {
+      let response;
+      try {
+        response = await fetch(apiUrl("/refresh", { force: options.force ? "1" : null }), {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: "{}"
+        });
+      } catch (error) {
+        throw new ApiError("network", messageOf(error));
+      }
+      const body = await readEnvelope(response);
+      if (!response.ok || body.ok !== true) {
+        throw new ApiError(body.code || `http-${response.status}`, body.error || `HTTP ${response.status}`);
+      }
+      return body.data;
+    }
+    async function apiPost(route, payload = {}) {
+      let response;
+      try {
+        response = await fetch(apiUrl(route), {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload ?? {})
+        });
+      } catch (error) {
+        throw new ApiError("network", messageOf(error));
+      }
+      const body = await readEnvelope(response);
+      if (!response.ok || body.ok !== true) {
+        throw new ApiError(body.code || `http-${response.status}`, body.error || `HTTP ${response.status}`);
+      }
+      return body.data;
+    }
+    async function readEnvelope(response) {
+      try {
+        return await response.json();
+      } catch {
+        return { ok: false, code: `http-${response.status}`, error: "the Host answered with a non-JSON body" };
+      }
+    }
+    function isAbort(error) {
+      return error instanceof DOMException && error.name === "AbortError";
+    }
+    function messageOf(error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+    function apiPerf(phase, ms, detail) {
+      try {
+        const body = JSON.stringify({ phase, ms: Math.round(ms), detail: detail ?? "" });
+        void fetch(`${API_PREFIX}/perf`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body,
+          keepalive: true
+        }).catch(() => {
+        });
+      } catch {
+      }
+    }
+
+    // src/plugin/install-sheet.ts
+    var sheetListeners = /* @__PURE__ */ new Set();
+    var mountListeners = /* @__PURE__ */ new Set();
+    var openRequestId = null;
+    var mountedPanels = 0;
+    function emitSheet() {
+      for (const listener of sheetListeners) listener();
+    }
+    function emitMount() {
+      for (const listener of mountListeners) listener();
+    }
+    function subscribeInstallSheet(listener) {
+      sheetListeners.add(listener);
+      return () => sheetListeners.delete(listener);
+    }
+    function installSheetSnapshot() {
+      return openRequestId;
+    }
+    function showInstallSheet(requestId) {
+      if (openRequestId === requestId) return;
+      openRequestId = requestId;
+      emitSheet();
+    }
+    function hideInstallSheet(requestId) {
+      if (openRequestId === null) return;
+      if (requestId !== void 0 && openRequestId !== requestId) return;
+      openRequestId = null;
+      emitSheet();
+    }
+    function subscribeInstallPanelMount(listener) {
+      mountListeners.add(listener);
+      return () => mountListeners.delete(listener);
+    }
+    function installPanelMountSnapshot() {
+      return mountedPanels;
+    }
+    function mountInstallPanel() {
+      mountedPanels += 1;
+      emitMount();
+    }
+    function unmountInstallPanel() {
+      mountedPanels = Math.max(0, mountedPanels - 1);
+      emitMount();
+    }
+
+    // src/plugin/update-download.ts
+    var POLL_MS = 1e3;
+    var MAX_POLL_FAILURES = 5;
+    function updateNeedsDownload(name) {
+      return isSelfBundle(name);
+    }
+    function stagedUpdateOffer(staged, name, version) {
+      if (staged === null || staged.name !== name || staged.version !== version) return null;
+      return { name: staged.name, version: staged.version, registry: staged.registry };
+    }
+    var pollers = /* @__PURE__ */ new Map();
+    function messageOf2(error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+    function stopPolling(requestId) {
+      const poller = pollers.get(requestId);
+      if (poller === void 0) return;
+      window.clearInterval(poller.timer);
+      pollers.delete(requestId);
+    }
+    function applyJob(requestId, job) {
+      const current3 = getInstallRun(requestId);
+      if (current3 === void 0) return;
+      patchInstallRun(requestId, {
+        phase: job.phase,
+        log: job.log,
+        error: job.error,
+        cancelling: job.cancelling
+      });
+      if (job.phase !== "running") stopPolling(requestId);
+    }
+    async function pollOnce(requestId, jobId) {
+      const poller = pollers.get(requestId);
+      if (poller === void 0 || poller.inFlight) return;
+      const run = getInstallRun(requestId);
+      if (run === void 0 || run.phase !== "running") {
+        stopPolling(requestId);
+        return;
+      }
+      poller.inFlight = true;
+      try {
+        const job = await apiGet("/prefetch-status", { id: jobId });
+        poller.failures = 0;
+        applyJob(requestId, job);
+      } catch (error) {
+        poller.failures += 1;
+        if (poller.failures >= MAX_POLL_FAILURES) {
+          stopPolling(requestId);
+          patchInstallRun(requestId, {
+            phase: "failed",
+            error: messageOf2(error),
+            cancelling: false
+          });
+        }
+      } finally {
+        poller.inFlight = false;
+      }
+    }
+    function ensurePolling(requestId, jobId) {
+      if (pollers.has(requestId)) return;
+      const poller = {
+        timer: window.setInterval(() => {
+          void pollOnce(requestId, jobId);
+        }, POLL_MS),
+        jobId,
+        failures: 0,
+        inFlight: false
+      };
+      pollers.set(requestId, poller);
+      void pollOnce(requestId, jobId);
+    }
+    function resumeUpdateDownloads() {
+      const live = /* @__PURE__ */ new Set();
+      for (const run of installRunsSnapshot()) {
+        if (run.purpose !== "market-update" || run.prefetchJobId === void 0) continue;
+        if (run.phase !== "running") continue;
+        live.add(run.requestId);
+        ensurePolling(run.requestId, run.prefetchJobId);
+      }
+      for (const requestId of [...pollers.keys()]) {
+        if (!live.has(requestId)) stopPolling(requestId);
+      }
+    }
+    async function beginUpdateDownload(target) {
+      const job = await apiPost("/prefetch", {
+        name: target.name,
+        version: target.version,
+        registry: target.registry
+      });
+      const requestId = `update-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      startInstallRun({
+        title: target.name,
+        marketName: null,
+        description: "",
+        version: target.version,
+        spec: `${target.name}@${target.version}`,
+        requestId,
+        phase: job.phase,
+        log: job.log,
+        error: job.error,
+        cancelling: job.cancelling,
+        purpose: "market-update",
+        prefetchJobId: job.id,
+        registry: job.registry
+      });
+      if (job.phase !== "done") showInstallSheet(requestId);
+      if (job.phase === "running") ensurePolling(requestId, job.id);
+      return requestId;
+    }
+    async function cancelUpdateDownload(requestId) {
+      const run = getInstallRun(requestId);
+      if (run?.purpose !== "market-update" || run.phase !== "running" || run.prefetchJobId === void 0) {
+        return null;
+      }
+      patchInstallRun(requestId, { cancelling: true });
+      try {
+        const job = await apiPost("/prefetch/cancel", { id: run.prefetchJobId });
+        applyJob(requestId, job);
+        return null;
+      } catch (error) {
+        patchInstallRun(requestId, { cancelling: false });
+        return { text: t("updateDownloadCancelFailed", { msg: messageOf2(error) }), tone: "danger" };
+      }
+    }
+
     // src/plugin/install-actions.ts
     function routeInstallLog(chunk) {
       const current3 = installRunsSnapshot();
@@ -5091,6 +5384,7 @@ window.__ModuleLoader__.load({
     async function cancelInstallRun(controller, requestId) {
       const run = getInstallRun(requestId);
       if (run === void 0 || run.phase !== "running") return null;
+      if (run.purpose === "market-update") return cancelUpdateDownload(requestId);
       patchInstallRun(requestId, { cancelling: true });
       try {
         const outcome = await controller.cancelInstall(run.requestId);
@@ -5207,51 +5501,6 @@ window.__ModuleLoader__.load({
       return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(IconDownload, { className: "dsh-market-next__install-icon", size, strokeWidth: 1.6 });
     }
 
-    // src/plugin/install-sheet.ts
-    var sheetListeners = /* @__PURE__ */ new Set();
-    var mountListeners = /* @__PURE__ */ new Set();
-    var openRequestId = null;
-    var mountedPanels = 0;
-    function emitSheet() {
-      for (const listener of sheetListeners) listener();
-    }
-    function emitMount() {
-      for (const listener of mountListeners) listener();
-    }
-    function subscribeInstallSheet(listener) {
-      sheetListeners.add(listener);
-      return () => sheetListeners.delete(listener);
-    }
-    function installSheetSnapshot() {
-      return openRequestId;
-    }
-    function showInstallSheet(requestId) {
-      if (openRequestId === requestId) return;
-      openRequestId = requestId;
-      emitSheet();
-    }
-    function hideInstallSheet(requestId) {
-      if (openRequestId === null) return;
-      if (requestId !== void 0 && openRequestId !== requestId) return;
-      openRequestId = null;
-      emitSheet();
-    }
-    function subscribeInstallPanelMount(listener) {
-      mountListeners.add(listener);
-      return () => mountListeners.delete(listener);
-    }
-    function installPanelMountSnapshot() {
-      return mountedPanels;
-    }
-    function mountInstallPanel() {
-      mountedPanels += 1;
-      emitMount();
-    }
-    function unmountInstallPanel() {
-      mountedPanels = Math.max(0, mountedPanels - 1);
-      emitMount();
-    }
-
     // src/plugin/theme.ts
     var THEME_STORAGE_KEY = "dsh-market-next:theme";
     var listeners3 = /* @__PURE__ */ new Set();
@@ -5348,90 +5597,6 @@ window.__ModuleLoader__.load({
 
     // src/plugin/panel.tsx
     var import_react29 = require("react");
-
-    // src/api/client.ts
-    var ApiError = class extends Error {
-      /** Stable code such as `network`, `invalid-query`, or `http-502`. */
-      code;
-      /**
-       * @param code - the Host code, or `network` for a transport failure.
-       * @param message - human-readable reason.
-       */
-      constructor(code, message) {
-        super(message);
-        this.name = "ApiError";
-        this.code = code;
-      }
-    };
-    function apiUrl(route, params = {}, lang = null) {
-      const url = new URL(`${API_PREFIX}${route}`, document.baseURI);
-      for (const [key, value] of Object.entries(params)) {
-        if (value === null || value === void 0 || value === "") continue;
-        url.searchParams.set(key, String(value));
-      }
-      if (!url.searchParams.has("lang")) url.searchParams.set("lang", lang ?? getLang());
-      return url.toString();
-    }
-    async function apiGet(route, params = {}, options = {}) {
-      let response;
-      try {
-        response = await fetch(apiUrl(route, params), {
-          headers: { accept: "application/json" },
-          signal: options.signal
-        });
-      } catch (error) {
-        if (isAbort(error)) throw error;
-        throw new ApiError("network", messageOf(error));
-      }
-      const body = await readEnvelope(response);
-      if (!response.ok || body.ok !== true) {
-        throw new ApiError(body.code || `http-${response.status}`, body.error || `HTTP ${response.status}`);
-      }
-      return body.data;
-    }
-    async function apiRefresh(options = {}) {
-      let response;
-      try {
-        response = await fetch(apiUrl("/refresh", { force: options.force ? "1" : null }), {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: "{}"
-        });
-      } catch (error) {
-        throw new ApiError("network", messageOf(error));
-      }
-      const body = await readEnvelope(response);
-      if (!response.ok || body.ok !== true) {
-        throw new ApiError(body.code || `http-${response.status}`, body.error || `HTTP ${response.status}`);
-      }
-      return body.data;
-    }
-    async function readEnvelope(response) {
-      try {
-        return await response.json();
-      } catch {
-        return { ok: false, code: `http-${response.status}`, error: "the Host answered with a non-JSON body" };
-      }
-    }
-    function isAbort(error) {
-      return error instanceof DOMException && error.name === "AbortError";
-    }
-    function messageOf(error) {
-      return error instanceof Error ? error.message : String(error);
-    }
-    function apiPerf(phase, ms, detail) {
-      try {
-        const body = JSON.stringify({ phase, ms: Math.round(ms), detail: detail ?? "" });
-        void fetch(`${API_PREFIX}/perf`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body,
-          keepalive: true
-        }).catch(() => {
-        });
-      } catch {
-      }
-    }
 
     // src/api/report.ts
     function reportInstall(input) {
@@ -6241,6 +6406,9 @@ window.__ModuleLoader__.load({
       if (request.kind === "install") return t("confirmInstallTitle", { name: request.title });
       if (request.kind === "remove") return t("confirmRemoveTitle", { name: request.title });
       if (request.kind === "update") return t("confirmUpdateTitle", { name: request.title, version: request.to });
+      if (request.kind === "update-ready") {
+        return t("updateReadyTitle", { name: request.title, version: request.version });
+      }
       return t("confirmBuildsTitle", { name: request.title });
     }
     function dialogBody(request, spec, setSpec, specOk, install) {
@@ -6289,6 +6457,9 @@ window.__ModuleLoader__.load({
       if (request.kind === "update") {
         return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { children: t("confirmUpdateBody", { name: request.title, from: request.from, to: request.to }) });
       }
+      if (request.kind === "update-ready") {
+        return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { children: t("updateReadyBody", { name: request.title, version: request.version }) });
+      }
       if (request.kind === "remove") {
         return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
           /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { children: t("confirmRemoveBody") }),
@@ -6307,6 +6478,7 @@ window.__ModuleLoader__.load({
       if (request.kind === "install") return t("install");
       if (request.kind === "remove") return t("uninstall");
       if (request.kind === "update") return t("update");
+      if (request.kind === "update-ready") return t("installNow");
       return t("approveAndRetry");
     }
     function describeResult(result, action) {
@@ -7426,8 +7598,8 @@ window.__ModuleLoader__.load({
             ) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("kbd", { className: "dsm-kbd", children: "Ctrl K" })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-top-actions", children: [
-            children,
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(UpdateReminder, { version: selfVersion, onUpdate: onUpdateSelf }),
+            children,
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(FeedbackMenu, {}),
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
               "button",
@@ -10171,14 +10343,14 @@ window.__ModuleLoader__.load({
         set({ share: { enabled: false, url: null }, shares: [], sharesLoaded: true, sharesError: shareErrorOf(error) });
       }
     }
-    function stopPolling() {
+    function stopPolling2() {
       if (pollTimer !== null) {
         clearTimeout(pollTimer);
         pollTimer = null;
       }
     }
     async function poll(attemptId, secret, expiresAt) {
-      stopPolling();
+      stopPolling2();
       const deadline = Date.parse(expiresAt);
       const tick = async () => {
         if (state.login.step !== "waiting" || state.login.attemptId !== attemptId) return;
@@ -10301,14 +10473,14 @@ window.__ModuleLoader__.load({
       }
     }
     function cancelLogin() {
-      stopPolling();
+      stopPolling2();
       setLogin(EMPTY_LOGIN);
     }
     function setPublicComputer(value) {
       set({ publicComputer: value });
     }
     async function signOut() {
-      stopPolling();
+      stopPolling2();
       try {
         await cloud.logout();
       } catch {
@@ -17017,6 +17189,7 @@ window.__ModuleLoader__.load({
       const [plainDeps, setPlainDeps] = (0, import_react29.useState)([]);
       const [plainEntries, setPlainEntries] = (0, import_react29.useState)([]);
       const [confirm, setConfirm] = (0, import_react29.useState)(null);
+      const [stagedUpdate, setStagedUpdate] = (0, import_react29.useState)(null);
       const [working, setWorking] = (0, import_react29.useState)(null);
       const [toast, setToast] = (0, import_react29.useState)(null);
       const [detailEntry, setDetailEntry] = (0, import_react29.useState)(null);
@@ -17122,11 +17295,29 @@ window.__ModuleLoader__.load({
       }, [searchDraft, query.q, query.view]);
       (0, import_react29.useEffect)(() => {
         mountInstallPanel();
+        resumeUpdateDownloads();
         return () => {
           unmountInstallPanel();
           hideInstallSheet();
         };
       }, []);
+      (0, import_react29.useEffect)(() => {
+        if (confirm !== null) return;
+        const ready = runList.find(
+          (run) => run.purpose === "market-update" && run.phase === "done" && run.downloadNotified !== true
+        );
+        if (ready === void 0) return;
+        const target = {
+          name: ready.title,
+          version: ready.version ?? "",
+          registry: ready.registry ?? null
+        };
+        patchInstallRun(ready.requestId, { downloadNotified: true });
+        setStagedUpdate(target);
+        setConfirm({ kind: "update-ready", title: target.name, version: target.version, registry: target.registry });
+        forgetInstallRun(ready.requestId);
+        hideInstallSheet(ready.requestId);
+      }, [confirm, runList]);
       const loadPlainDependencies = (0, import_react29.useCallback)(async () => {
         try {
           const data = await apiGet("/dependencies");
@@ -17284,26 +17475,16 @@ window.__ModuleLoader__.load({
       }, []);
       const cancelRun = (0, import_react29.useCallback)(
         (requestId) => {
-          const run = getInstallRun(requestId);
-          if (run === void 0 || run.phase !== "running") return;
-          patchRun(requestId, { cancelling: true });
           void (async () => {
             try {
-              const outcome = await controller.cancelInstall(run.requestId);
-              patchRun(run.requestId, {
-                cancelling: false,
-                ...outcome.status === "cancelled" ? { phase: "cancelled" } : {}
-              });
-              if (outcome.status === "too-late") {
-                setToast({ text: t("installCancelTooLate"), tone: "warn" });
-              }
+              const notice = await cancelInstallRun(controller, requestId);
+              if (notice !== null) setToast({ text: notice.text, tone: notice.tone });
             } catch (error) {
-              patchRun(run.requestId, { cancelling: false });
               setToast({ text: t("installFailed", { msg: reasonOf2(error) }), tone: "danger" });
             }
           })();
         },
-        [controller, patchRun]
+        [controller]
       );
       const askInstall = (0, import_react29.useCallback)((entry) => {
         if (entry.installSpec === null) return;
@@ -17346,9 +17527,23 @@ window.__ModuleLoader__.load({
           ecosystem: /ecosystem/i.test(rankEntry.levelLabel ?? "")
         });
       }, [settings]);
-      const askUpdate = (0, import_react29.useCallback)((name, from, to) => {
-        setConfirm({ kind: "update", title: name, from, to });
-      }, []);
+      const askUpdate = (0, import_react29.useCallback)(
+        (name, from, to, registry = null) => {
+          setConfirm({ kind: "update", title: name, from, to, registry });
+        },
+        []
+      );
+      const openUpdate = (0, import_react29.useCallback)(
+        (name, from, to, registry) => {
+          const ready = stagedUpdateOffer(stagedUpdate, name, to);
+          if (ready !== null) {
+            setConfirm({ kind: "update-ready", title: name, version: ready.version, registry: ready.registry });
+            return;
+          }
+          askUpdate(name, from, to, registry);
+        },
+        [askUpdate, stagedUpdate]
+      );
       const askRemove = (0, import_react29.useCallback)((bundle) => {
         if (isSelfBundle(bundle.name)) {
           setToast({ text: t("cannotUninstallSelf"), tone: "warn" });
@@ -17508,6 +17703,31 @@ window.__ModuleLoader__.load({
         },
         [controller, loadBundles, report2, updates]
       );
+      const startUpdateDownload = (0, import_react29.useCallback)(async (target) => {
+        const existing = installRunsSnapshot().find(
+          (run) => run.purpose === "market-update" && run.title === target.name && run.version === target.version && (run.phase === "running" || run.phase === "done" && run.downloadNotified !== true)
+        );
+        if (existing !== void 0) {
+          if (existing.phase === "running") showInstallSheet(existing.requestId);
+          return;
+        }
+        setStagedUpdate(
+          (current3) => current3 !== null && current3.name === target.name && current3.version === target.version ? current3 : null
+        );
+        try {
+          await beginUpdateDownload(target);
+        } catch (error) {
+          setToast({ text: t("updateDownloadStartFailed", { msg: reasonOf2(error) }), tone: "danger" });
+        }
+      }, []);
+      const retryUpdateDownload = (0, import_react29.useCallback)(
+        (run) => {
+          forgetInstallRun(run.requestId);
+          hideInstallSheet(run.requestId);
+          void startUpdateDownload({ name: run.title, version: run.version ?? "", registry: run.registry ?? null });
+        },
+        [startUpdateDownload]
+      );
       const runRemove = (0, import_react29.useCallback)(
         async (name) => {
           setWorking(name);
@@ -17579,10 +17799,19 @@ window.__ModuleLoader__.load({
             if (spec !== void 0 && spec !== "") await runInstall(spec);
           } else if (request.kind === "install") await runInstall(request.spec, void 0, packageName ?? null);
           else if (request.kind === "remove") await runRemove(request.title);
-          else if (request.kind === "update") await runUpdate(request.title, request.to);
-          else request.retry();
+          else if (request.kind === "update") {
+            if (updateNeedsDownload(request.title)) {
+              setStagedUpdate(null);
+              await startUpdateDownload({ name: request.title, version: request.to, registry: request.registry });
+            } else {
+              await runUpdate(request.title, request.to);
+            }
+          } else if (request.kind === "update-ready") {
+            setStagedUpdate(null);
+            await runUpdate(request.title, request.version);
+          } else request.retry();
         },
-        [confirm, runInstall, runRemove, runUpdate]
+        [confirm, runInstall, runRemove, runUpdate, startUpdateDownload]
       );
       const doRefresh = (0, import_react29.useCallback)(
         async (force, silent = false) => {
@@ -17687,14 +17916,14 @@ window.__ModuleLoader__.load({
       ]);
       const latestByBundle = (0, import_react29.useMemo)(() => {
         const map = /* @__PURE__ */ new Map();
-        for (const item of updates.items) map.set(item.name, item.latest);
+        for (const item of updates.items) map.set(item.name, { version: item.latest, registry: item.registry });
         return map;
       }, [updates.items]);
       const latestFor = (0, import_react29.useCallback)(
         (entry) => {
           const bundle = bundleForEntry(entry);
           if (bundle === void 0) return null;
-          return latestByBundle.get(bundle.name) ?? null;
+          return latestByBundle.get(bundle.name)?.version ?? null;
         },
         [bundleForEntry, latestByBundle]
       );
@@ -17704,9 +17933,9 @@ window.__ModuleLoader__.load({
           if (bundle === void 0 || bundle.version === void 0) return;
           const latest = latestByBundle.get(bundle.name);
           if (latest === void 0) return;
-          askUpdate(bundle.name, bundle.version, latest);
+          openUpdate(bundle.name, bundle.version, latest.version, latest.registry);
         },
-        [askUpdate, bundleForEntry, latestByBundle]
+        [bundleForEntry, latestByBundle, openUpdate]
       );
       const runSummaries = [...runList].filter((run) => run.phase === "running").concat(runList.filter((run) => run.phase !== "running")).map((run) => ({
         requestId: run.requestId,
@@ -17874,7 +18103,7 @@ window.__ModuleLoader__.load({
                   onToggleLanguage: () => changeLanguage(language === "zh" ? "en" : "zh"),
                   selfVersion: selfUpdate?.latest ?? null,
                   onUpdateSelf: () => {
-                    if (selfUpdate !== null) askUpdate(selfUpdate.name, selfUpdate.installed, selfUpdate.latest);
+                    if (selfUpdate !== null) openUpdate(selfUpdate.name, selfUpdate.installed, selfUpdate.latest, selfUpdate.registry);
                   },
                   mobileNav: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(MarketMobileNav, { active: activeNav, onNavigate: navigate }),
                   children: [
@@ -18004,7 +18233,7 @@ window.__ModuleLoader__.load({
                       checked: updates.checked,
                       error: updates.error,
                       onCheck: updates.check,
-                      onUpdate: (item) => askUpdate(item.name, item.installed, item.latest),
+                      onUpdate: (item) => openUpdate(item.name, item.installed, item.latest, item.registry),
                       working
                     }
                   ),
@@ -18385,7 +18614,7 @@ window.__ModuleLoader__.load({
                   hideInstallSheet(shownRun.requestId);
                 },
                 onBackground: () => hideInstallSheet(shownRun.requestId),
-                onRetry: shownRun.batch === void 0 ? () => void runInstall(shownRun.spec) : void 0,
+                onRetry: shownRun.purpose === "market-update" ? () => retryUpdateDownload(shownRun) : shownRun.batch === void 0 ? () => void runInstall(shownRun.spec) : void 0,
                 onCancel: () => cancelRun(shownRun.requestId)
               }
             ),

@@ -31,7 +31,8 @@ export type ConfirmRequest =
     }
   | { kind: 'remove'; title: string; linked: boolean; target: string | null }
   | { kind: 'pending-builds'; title: string; scripts: string[]; retry: () => void }
-  | { kind: 'update'; title: string; from: string; to: string }
+  | { kind: 'update'; title: string; from: string; to: string; registry: string | null }
+  | { kind: 'update-ready'; title: string; version: string; registry: string | null }
   | { kind: 'add'; title: string }
 
 /**
@@ -446,6 +447,9 @@ function dialogTitle(request: ConfirmRequest): string {
   if (request.kind === 'install') return t('confirmInstallTitle', { name: request.title })
   if (request.kind === 'remove') return t('confirmRemoveTitle', { name: request.title })
   if (request.kind === 'update') return t('confirmUpdateTitle', { name: request.title, version: request.to })
+  if (request.kind === 'update-ready') {
+    return t('updateReadyTitle', { name: request.title, version: request.version })
+  }
   return t('confirmBuildsTitle', { name: request.title })
 }
 
@@ -521,6 +525,14 @@ function dialogBody(
     return <p>{t('confirmUpdateBody', { name: request.title, from: request.from, to: request.to })}</p>
   }
 
+  if (request.kind === 'update-ready') {
+    return (
+      <p>
+        {t('updateReadyBody', { name: request.title, version: request.version })}
+      </p>
+    )
+  }
+
   if (request.kind === 'remove') {
     return (
       <>
@@ -559,6 +571,7 @@ function confirmLabel(request: ConfirmRequest): string {
   if (request.kind === 'install') return t('install')
   if (request.kind === 'remove') return t('uninstall')
   if (request.kind === 'update') return t('update')
+  if (request.kind === 'update-ready') return t('installNow')
   return t('approveAndRetry')
 }
 
