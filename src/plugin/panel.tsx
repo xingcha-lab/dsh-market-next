@@ -12,7 +12,6 @@ import { IconChevronDown, IconClipboardPaste, IconFilter, IconRefresh } from './
 import { getThemeMode, nextThemeMode, setThemeMode, subscribeThemeMode } from './theme'
 
 import { apiGet, apiPerf } from '../api/client'
-import { cloud } from '../api/cloud'
 import { reportInstall } from '../api/report'
 import { findBundleForSpec, installStateOf, isLinked, linkedTarget, type BundleInfo, type ChangeResult, type InstallState } from '../api/installation'
 import {
@@ -68,6 +67,13 @@ import {
 } from './share-import'
 import { isOwnShareCode } from './share-own'
 import { InstalledView } from './installed'
+import {
+  bindPendingBootId,
+  forgetPendingToggle,
+  rememberPendingToggle,
+  snapshotPendingToggles,
+  subscribePendingToggles,
+} from './pending-toggles'
 import {
   DataCredit,
   FeatureHero,
@@ -333,6 +339,20 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   const subjectRef = useRef<{ title: string; description: string; version: string | null; spec: string; ecosystem: boolean } | null>(null)
 
   const { status, statusError, reloadStatus } = useStatus()
+  /**
+   * Bundle toggles waiting for the next DSH start.
+   *
+   * The Host boot id from /status owns their lifetime: the same process keeps
+   * them across reloads, and a new process (a real DSH restart) clears them.
+   */
+  const pendingToggles = useSyncExternalStore(
+    subscribePendingToggles,
+    snapshotPendingToggles,
+    snapshotPendingToggles,
+  )
+  useEffect(() => {
+    bindPendingBootId(status?.bootId ?? null)
+  }, [status?.bootId])
   /*
    * The running DSH release, for every version-scoped verification claim.
    *
@@ -377,22 +397,13 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
       void openShareCode(code)
       return
     }
-    if (account.sharesLoaded && account.shares.some((row) => row.code.trim().toUpperCase() === code)) return
-    const ownHandle = account.user?.handle?.trim() ?? ''
-    if (ownHandle === '') {
-      void openShareCode(code)
-      return
-    }
-    void (async () => {
-      try {
-        const resolution = await cloud.resolveShare(code)
-        if (resolution.handle.trim().toLowerCase() === ownHandle.toLowerCase()) return
-        await openShareCode(code, resolution)
-      } catch {
-        await openShareCode(code)
-      }
-    })()
-  }, [account.phase, account.shares, account.sharesLoaded, account.user?.handle])
+    // Ownership is decided only by the account's own share list. A public nickname is
+    // user-editable and need not be unique, so matching it against a resolution could
+    // swallow somebody else's link or open one of our own.
+    if (!account.sharesLoaded) return
+    if (account.shares.some((row) => row.code.trim().toUpperCase() === code)) return
+    void openShareCode(code)
+  }, [account.phase, account.shares, account.sharesLoaded])
   /**
    * Whether the panel has been idle long enough to look for updates.
    *
@@ -1081,6 +1092,8 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         setBundles((current) => current.map((item) => (item.name === bundle.name ? { ...item, enabled: next } : item)))
       applyEnabled(enabled)
       try {
+        const waitingBefore = snapshotPendingToggles()[bundle.name]
+        const runtimeBefore = waitingBefore === undefined ? bundle.enabled : !waitingBefore.enabled
         const result = await controller.setEnabled(bundle.name, enabled)
         report(result, `${enabled ? 'Enable' : 'Disable'} ${bundle.name}`)
         /*
@@ -1089,6 +1102,12 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
          * click — a switch that stays on after a refused disable is a lie about the profile.
          */
         if (result.application === 'overridden' || result.application === 'failed') applyEnabled(!enabled)
+        if (result.application === 'restart-required' && result.changed) {
+          if (enabled === runtimeBefore) forgetPendingToggle(bundle.name)
+          else rememberPendingToggle(bundle.name, enabled, result.restartReason ?? null)
+        } else if (result.application !== 'failed') {
+          forgetPendingToggle(bundle.name)
+        }
       } catch (error: unknown) {
         applyEnabled(!enabled)
         setToast({ text: t('changeFailed', { msg: reasonOf(error) }), tone: 'danger' })
@@ -1616,8 +1635,8 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         generatedAt={generatedAt}
         entryCount={status?.count ?? null}
         spdx={status?.spdx ?? null}
-        accountName={account.user !== null ? account.user.handle : t('navAccount')}
-        accountSub={account.user !== null ? account.user.email ?? t('accStatusIn') : t('navAccountHint')}
+        accountName={account.user !== null ? account.user.nickname : t('navAccount')}
+        accountSub={account.user !== null ? t('accIdentityTitle') : t('navAccountHint')}
       />
 
       <main className="dsm-main">
@@ -1770,6 +1789,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                   needle={installedNeedle}
                   working={working}
                   plugins={plugins}
+                  pending={pendingToggles}
                   onTogglePlugin={(entryId, label, enabled) => void runTogglePlugin(entryId, label, enabled)}
                   // The plate lives on the account page; the entry only exists once a
                   // machine is signed in, since a diff needs both sides.

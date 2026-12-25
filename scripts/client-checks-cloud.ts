@@ -433,7 +433,7 @@ export async function cloudChecks(test: Runner): Promise<void> {
     const fake = fakeFetch(() => {
       round += 1
       if (round === 1) return { status: 401, body: { error: { code: 'token_expired', message: 'expired' } } }
-      return { body: { handle: 'me', email: null, avatarUrl: null, createdAt: '2026-01-01T00:00:00.000Z' } }
+      return { body: { nickname: '小黄鸭在唱歌', email: null, avatarUrl: null, createdAt: '2026-01-01T00:00:00.000Z' } }
     })
     let renewed = 0
     const seen: string[] = []
@@ -449,12 +449,23 @@ export async function cloudChecks(test: Runner): Promise<void> {
     })
     client.setToken('access-1', null)
     const me = await client.getMe()
-    assert.equal(me.handle, 'me')
+    assert.equal(me.nickname, '小黄鸭在唱歌')
     assert.equal(renewed, 1)
     assert.equal(fake.calls.length, 2)
     assert.equal(fake.calls[0]?.headers.authorization, 'Bearer access-1')
     assert.equal(fake.calls[1]?.headers.authorization, 'Bearer access-2')
     assert.equal(seen[seen.length - 1], 'access-2')
+  })
+
+  await test('setting a nickname patches /me and returns the updated account', async () => {
+    const fake = fakeFetch(() => ({ body: { nickname: '小黄鸭在唱歌', email: null, avatarUrl: null, createdAt: '2026-01-01T00:00:00.000Z' } }))
+    const client = new CloudClient({ fetchImpl: fake.fetchImpl })
+    client.setToken('access-1', null)
+    const me = await client.updateNickname('小黄鸭在唱歌')
+    assert.equal(me.nickname, '小黄鸭在唱歌')
+    assert.equal(fake.calls[0]?.method, 'PATCH')
+    assert.ok(fake.calls[0]?.url.endsWith('/me'), JSON.stringify(fake.calls[0]))
+    assert.deepEqual(fake.calls[0]?.body, { nickname: '小黄鸭在唱歌' })
   })
 
   await test('an almost-expired token is renewed before it is used', async () => {

@@ -8,8 +8,8 @@
  * this module rather than in the bar, because the sheet has to survive the reader
  * navigating away from the view that opened it.
  *
- * The install itself is deliberately plain: one frozen version at a time through the
- * plugin manager, in snapshot order, a failure recorded per row, and the run carrying on.
+ * The install itself is deliberately plain: one market-verified spec at a time through
+ * the plugin manager, in snapshot order, a failure recorded per row, and the run carrying on.
  * That is the contract the account sync runner honours — a half-done batch has to report
  * which half — and it is why "install all 12" can never claim 12 when three failed.
  */
@@ -19,6 +19,8 @@ import type { ReactNode } from 'react'
 
 import type { ShareResolution } from '../api/cloud-types.js'
 import { cloud, CloudError } from '../api/cloud.js'
+import { apiGet } from '../api/client.js'
+import type { MarketEntry } from '../api/types.js'
 import { installCommandOf } from '../shared/install-command'
 import type { CardViewInput } from '../shared/share-card-render'
 import { getLang, t } from '../i18n'
@@ -40,6 +42,7 @@ import {
 import { canSaveWithDownload, renderShareCards, saveCardBlob } from './share-card'
 import { loadShareAvatars } from './share-avatars'
 import {
+  dshVersionMismatch,
   diffShare,
   shareInstallItems,
   shareInstallSpec,
@@ -48,6 +51,8 @@ import {
   type ShareDiffRow,
 } from './share-diff'
 import { isShareCode, parseShareInput, shareUrlOf, type ShareInput } from './share-parse'
+import { isClipboardSeen, rememberClipboardSeen } from './clipboard-seen'
+import { isOwnShareInput } from './share-own'
 import shareImportCss from '../styles/share-import.css'
 
 /** How many failure names the result line prints before it summarises the rest. */
@@ -94,7 +99,8 @@ interface ShareImportState {
   label: string | null
   /** Handwritten cover manifesto, or '' for the fallback copy. */
   manifesto: string
-  handle: string
+  /** The sharer's public nickname (never a login handle or email). */
+  nickname: string
   /** ISO stamp the snapshot was frozen at, `''` for a pasted command block. */
   frozenAt: string
   /** The panel version that froze the snapshot, `''` when unknown. */
@@ -119,7 +125,7 @@ const INITIAL: ShareImportState = {
   source: '',
   label: null,
   manifesto: '',
-  handle: '',
+  nickname: '',
   frozenAt: '',
   frozenDsh: '',
   localDsh: '',
@@ -183,7 +189,7 @@ export function useShareImport(): ShareImportState {
 
 /** What the flow needs from the panel. */
 export interface ShareImportDeps {
-  /** The plugin manager, for installing one frozen version at a time. */
+  /** The plugin manager, for installing one market-verified spec at a time. */
   controller: Pick<MarketController, 'install' | 'listBundles'>
   /** This panel's version, compared against the version the snapshot was frozen on. */
   dshVersion: string | null
@@ -232,6 +238,41 @@ async function installedOf(): Promise<ShareDiffEntry[]> {
   } catch {
     return []
   }
+}
+
+/**
+ * Resolve one plugin name to the install spec the market verified for it.
+ *
+ * The share list only carries names; the market is the authority on which release has
+ * passed installation verification. A name the market does not know falls back to the
+ * bare name so the plugin manager can still resolve it, never to the snapshot's pin.
+ *
+ * @param name - the package name from the share list.
+ * @returns the market's install spec, or the bare name.
+ */
+async function marketSpecOf(name: string): Promise<string> {
+  try {
+    const entry = await apiGet<MarketEntry>('/entry', { id: name })
+    const spec = (entry.installSpec ?? '').trim()
+    return spec === '' ? name : spec
+  } catch {
+    return name
+  }
+}
+
+/**
+ * Attach the market's verified install spec to every snapshot item.
+ *
+ * @param items - snapshot items in share order.
+ * @returns the same items with `installSpec` filled in.
+ */
+async function withMarketSpecs(items: readonly ShareDiffEntry[]): Promise<ShareDiffEntry[]> {
+  return Promise.all(
+    items.map(async (item) => ({
+      ...item,
+      installSpec: await marketSpecOf(item.name),
+    })),
+  )
 }
 
 /**
@@ -319,7 +360,7 @@ export async function openShareCode(raw: string, preloaded?: ShareResolution): P
     source: code,
     label: null,
     manifesto: '',
-    handle: '',
+    nickname: '',
     frozenAt: '',
     frozenDsh: '',
     revision: 0,
@@ -353,22 +394,24 @@ export async function openShareCode(raw: string, preloaded?: ShareResolution): P
  * @returns nothing.
  */
 async function applyResolution(resolution: ShareResolution): Promise<void> {
-  const items: ShareDiffEntry[] = resolution.items.map((item) => ({
-    name: item.name,
-    version: item.version,
-    description: item.description,
-    stars: item.stars,
-    downloads: item.downloads,
-    domain: item.domain,
-    enabled: item.enabled,
-  }))
+  const items = await withMarketSpecs(
+    resolution.items.map((item) => ({
+      name: item.name,
+      version: item.version,
+      description: item.description,
+      stars: item.stars,
+      downloads: item.downloads,
+      domain: item.domain,
+      enabled: item.enabled,
+    })),
+  )
   const diff = diffShare(items, await installedOf())
   set({
     sheet: 'ready',
     source: resolution.code.toUpperCase(),
     label: resolution.label,
     manifesto: resolution.manifesto ?? '',
-    handle: resolution.handle,
+    nickname: resolution.nickname,
     frozenAt: resolution.frozenAt,
     frozenDsh: resolution.dshVersion ?? '',
     revision: resolution.revision,
@@ -421,6 +464,7 @@ export function submitShareInput(text: string): boolean {
  * @returns nothing.
  */
 export function openShareImport(): void {
+  if (state.clipboard !== null) rememberClipboardSeen(state.clipboard.text)
   set({ importOpen: true, barError: null, clipboard: null })
 }
 
@@ -443,14 +487,14 @@ export function closeShareImport(): void {
  * @returns nothing.
  */
 async function openCommands(items: ReadonlyArray<{ name: string; version: string }>): Promise<void> {
-  const frozen: ShareDiffEntry[] = items.map((item) => ({ name: item.name, version: item.version }))
+  const frozen = await withMarketSpecs(items.map((item) => ({ name: item.name, version: item.version })))
   const diff = diffShare(frozen, await installedOf())
   set({
     sheet: 'ready',
     source: '',
     label: null,
     manifesto: '',
-    handle: '',
+    nickname: '',
     frozenAt: '',
     frozenDsh: '',
     revision: 0,
@@ -481,7 +525,7 @@ export function clearShareBarError(): void {
  */
 export function closeShareSheet(): void {
   if (state.progress !== null) return
-  set({ sheet: 'closed', diff: null, items: [], message: null, outcomes: {}, result: null, source: '', label: null, manifesto: '', handle: '', frozenAt: '', frozenDsh: '', revision: 0 })
+  set({ sheet: 'closed', diff: null, items: [], message: null, outcomes: {}, result: null, source: '', label: null, manifesto: '', nickname: '', frozenAt: '', frozenDsh: '', revision: 0 })
 }
 
 /**
@@ -494,7 +538,7 @@ export function closeShareSheet(): void {
  * claim 12 when three failed.
  *
  * @param mode - `all` for the whole snapshot (same versions included), `missing` for the
- *   rows this machine does not have at the frozen version.
+ *   rows this machine does not have at the market's verified version.
  * @returns nothing; the run lives in the install store.
  */
 export async function installShared(mode: 'all' | 'missing'): Promise<void> {
@@ -509,7 +553,7 @@ export async function installShared(mode: 'all' | 'missing'): Promise<void> {
   closeShareSheet()
   await startInstallBatch(finish.controller, items, {
     title: t('shareInstallBatchTitle', { n: items.length }),
-    // The sheet listed these frozen versions and the reader pressed install on that list.
+    // The sheet listed these market specs and the reader pressed install on that list.
     approveBuilds: true,
     onFinished: () => {
       // The installed list changed while the reader was away from this sheet.
@@ -518,28 +562,8 @@ export async function installShared(mode: 'all' | 'missing'): Promise<void> {
   })
 }
 
-/** Fingerprints of pastes already offered, so a dismissed offer never comes back. */
-const seenClipboard = new Set<string>()
-
 /** Whether a clipboard read is in flight; a second focus must not start another. */
 let clipboardReading = false
-
-/**
- * A cheap, stable fingerprint of a pasted string.
- *
- * The offer is remembered per content, not per read: the same clipboard has to stay
- * silent once closed, while a different link is worth offering again.
- *
- * @param text - the clipboard text.
- * @returns a compact key.
- */
-function fingerprintOf(text: string): string {
-  let hash = 5381
-  for (let index = 0; index < text.length; index += 1) {
-    hash = ((hash << 5) + hash + text.charCodeAt(index)) | 0
-  }
-  return hash.toString(36) + ':' + text.length
-}
 
 /**
  * Offer the clipboard, but only when the reader did something.
@@ -560,7 +584,11 @@ export function offerClipboard(): void {
       if (state.importOpen || state.sheet !== 'closed' || state.clipboard !== null) return
       const parsed = parseShareInput(text)
       if (parsed.kind !== 'code' && parsed.kind !== 'token-link' && parsed.kind !== 'commands') return
-      if (seenClipboard.has(fingerprintOf(text))) return
+      if (isOwnShareInput(parsed)) {
+        rememberClipboardSeen(text)
+        return
+      }
+      if (isClipboardSeen(text)) return
       set({ clipboard: { input: parsed, text } })
     },
     () => {
@@ -576,7 +604,7 @@ export function offerClipboard(): void {
  */
 export function dismissClipboard(): void {
   const offer = state.clipboard
-  if (offer !== null) seenClipboard.add(fingerprintOf(offer.text))
+  if (offer !== null) rememberClipboardSeen(offer.text)
   set({ clipboard: null })
 }
 
@@ -588,7 +616,7 @@ export function dismissClipboard(): void {
 export function acceptClipboard(): void {
   const offer = state.clipboard
   if (offer === null) return
-  seenClipboard.add(fingerprintOf(offer.text))
+  rememberClipboardSeen(offer.text)
   set({ clipboard: null })
   submitShareInput(offer.text)
 }
@@ -610,7 +638,7 @@ function cardInputOf(current: ShareImportState, code: string | null): CardViewIn
   return {
     label: current.label,
     manifesto: current.manifesto,
-    handle: current.handle,
+    handle: current.nickname,
     frozenAt: current.frozenAt,
     dshVersion: current.frozenDsh,
     itemCount: current.items.length,
@@ -679,7 +707,7 @@ export async function openShareCard(code: string): Promise<void> {
       view = {
         label: resolution.label,
         manifesto: resolution.manifesto ?? '',
-        handle: resolution.handle,
+        handle: resolution.nickname,
         frozenAt: resolution.frozenAt,
         dshVersion: resolution.dshVersion ?? '',
         itemCount: resolution.itemCount,
@@ -786,6 +814,7 @@ function ShareDiffSheet() {
   const lead = current.frozenAt === ''
     ? t('shareDiffLeadBlock')
     : t('shareDiffLead', { when: formatWhen(current.frozenAt) })
+  const dshMismatch = dshVersionMismatch(current.frozenDsh, current.localDsh)
 
   const footer = (
     <div className="dsm-sip-footer">
@@ -865,6 +894,14 @@ function ShareDiffSheet() {
   } else {
     body = (
       <>
+        {dshMismatch && (
+          <div className="dsm-sip-warn" role="status">
+            <IconWarning size={13} strokeWidth={1.9} aria-hidden="true" />
+            <span>
+              {t('shareDiffDshMismatch', { frozen: current.frozenDsh.trim(), local: current.localDsh.trim() })}
+            </span>
+          </div>
+        )}
         <div className="dsm-sip-summary">
           <div className="dsm-sip-stats">
             <div className="dsm-sip-stat dsm-sip-stat--different">
@@ -1591,7 +1628,7 @@ interface DiffGroupProps {
   tone: 'different' | 'missing' | 'same'
   label: string
   rows: readonly ShareDiffRow[]
-  /** True for the group whose rows show `local → frozen`. */
+  /** True for the group whose rows show `local → target`. */
   versioned: boolean
   outcomes: Record<string, RowOutcome>
   /** The row currently being installed, if any. */
@@ -1638,10 +1675,10 @@ function DiffGroup({ tone, label, rows, versioned, outcomes, current, collapsed 
                 <span className="dsm-sip-row-ver">
                   <span>{row.local}</span>
                   <span className="dsm-sip-row-arrow" aria-hidden="true">→</span>
-                  <span className="dsm-sip-row-ver--frozen">{row.frozen}</span>
+                  <span className="dsm-sip-row-ver--frozen">{row.target}</span>
                 </span>
               ) : (
-                <span className="dsm-sip-row-ver">{row.frozen}</span>
+                <span className="dsm-sip-row-ver">{row.target}</span>
               )}
               <span className="dsm-sip-row-state">
                 <DiffRowState outcome={outcome} running={running} />

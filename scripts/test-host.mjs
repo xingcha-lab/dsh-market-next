@@ -572,6 +572,26 @@ test('the status names the DSH release the Host runs', async () => {
   assert.ok(data.dshVersion === null || typeof data.dshVersion === 'string')
 })
 
+test('the status carries a stable boot id so a DSH restart clears pending toggles', async () => {
+  const first = fakeResponse()
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/status', headers: { host: '127.0.0.1:3080' } },
+    first,
+    apiDeps([]),
+  )
+  const second = fakeResponse()
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/status', headers: { host: '127.0.0.1:3080' } },
+    second,
+    apiDeps([]),
+  )
+  const one = JSON.parse(first.body).data.bootId
+  const two = JSON.parse(second.body).data.bootId
+  assert.equal(typeof one, 'string')
+  assert.ok(one.length > 0)
+  assert.equal(one, two)
+})
+
 test('entries are looked up by npm package name in the order asked', async () => {
   const built = buildIndex(fullFeed.plugins)
   const withPkg = built.entries.find((record) => record.packageName !== '')
@@ -1416,6 +1436,48 @@ await testAsync('the startup prefetch leaves the panel a fresh list', async () =
   const value = await store.picks('zh')
   assert.equal(value.source, 'network')
   assert.equal(fetched, 1)
+  rmSync(dir, { recursive: true, force: true })
+})
+
+await testAsync('the startup prefetch revalidates a fresh cache', async () => {
+  const dir = scratchDir('dsh-market-next-editorial-')
+  const file = path.join(dir, 'editorial-zh.json')
+  const writer = new EditorialStore({
+    fetchImpl: async () => new Response(feedText, { status: 200 }),
+    fileFor: () => file,
+    now: () => 1_000,
+  })
+  await writer.picks('zh')
+  for (let attempt = 0; attempt < 50 && !existsSync(file); attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+
+  // dsh.so corrects an editorial pick while the disk cache is still within its TTL.
+  const corrected = JSON.stringify({
+    items: [
+      {
+        id: 'ccch1mneyyy-dsh-go',
+        name: '@ccch1mneyyy/dsh-Go',
+        kind: 'ecosystem-app',
+        reason: { zh: '修正后的 DSH-GO 条目。', en: 'The corrected DSH-GO entry.' },
+      },
+    ],
+  })
+  let fetched = 0
+  const store = new EditorialStore({
+    fetchImpl: async () => {
+      fetched += 1
+      return new Response(corrected, { status: 200 })
+    },
+    fileFor: () => file,
+    now: () => 1_000 + 10 * 60 * 1000,
+  })
+  const warmed = await store.prefetch('zh')
+  assert.equal(fetched, 1)
+  assert.equal(warmed.source, 'network')
+  assert.equal(warmed.picks[0].id, 'ccch1mneyyy-dsh-go')
+  assert.equal(warmed.picks[0].reason, '修正后的 DSH-GO 条目。')
+  assert.equal((await store.picks('zh')).picks[0].id, 'ccch1mneyyy-dsh-go')
   rmSync(dir, { recursive: true, force: true })
 })
 

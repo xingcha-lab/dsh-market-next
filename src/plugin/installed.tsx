@@ -21,6 +21,8 @@ import { t } from '../i18n'
 import { AiSummaryTag, ToggleSwitch } from './badges'
 import { blurbOf } from './blurb'
 import { displayNameOfEntry } from './package-name'
+import type { PendingToggles } from './pending-toggles'
+import { restartReasonText } from './restart'
 
 /** Props for the installed view. */
 export interface InstalledProps {
@@ -65,6 +67,13 @@ export interface InstalledProps {
    * here. Undefined means no account is signed in on this Host and the entry is left out.
    */
   onSync?: () => void
+  /**
+   * Bundle toggles saved on disk that wait for the next DSH start, by package name.
+   *
+   * Their tab and running state follow the process still running, while the switch
+   * and status copy show the saved target and that a restart is outstanding.
+   */
+  pending?: PendingToggles
 }
 
 /**
@@ -248,6 +257,7 @@ export function InstalledView({
   plugins,
   onTogglePlugin,
   onSync,
+  pending = {},
 }: InstalledProps) {
   const [open, setOpen] = useState<string | null>(null)
   const [tab, setTab] = useState<'enabled' | 'disabled'>('enabled')
@@ -261,13 +271,18 @@ export function InstalledView({
     })
   }, [bundles, needle])
 
-  const enabledBundles = filtered.filter((bundle) => bundle.enabled)
-  const disabledBundles = filtered.filter((bundle) => !bundle.enabled)
+  const runtimeEnabledOf = (bundle: BundleInfo): boolean => {
+    const waiting = pending[bundle.name]
+    return waiting === undefined ? bundle.enabled : !waiting.enabled
+  }
+  const enabledBundles = filtered.filter(runtimeEnabledOf)
+  const disabledBundles = filtered.filter((bundle) => !runtimeEnabledOf(bundle))
   const activeBundles = tab === 'enabled' ? enabledBundles : disabledBundles
   const community = activeBundles.filter((bundle) => !isOfficialBundle(bundle))
   const official = activeBundles.filter(isOfficialBundle)
-  const enabledCount = bundles.filter((bundle) => bundle.enabled).length + plain.length
-  const disabledCount = bundles.filter((bundle) => !bundle.enabled).length
+  const enabledCount = bundles.filter(runtimeEnabledOf).length + plain.length
+  const disabledCount = bundles.filter((bundle) => !runtimeEnabledOf(bundle)).length
+  const pendingCount = bundles.filter((bundle) => pending[bundle.name] !== undefined).length
   const overrides = bundles.reduce((total, bundle) => total + bundle.overrides.length, 0)
   const plainFiltered = useMemo(() => {
     const text = needle.trim().toLowerCase()
@@ -324,13 +339,15 @@ export function InstalledView({
     const busy = working === bundle.name
     const linked = isLinked(bundle)
     const protectedRow = bundle.readOnlyReason !== undefined
+    const waiting = pending[bundle.name]
+    const runtimeEnabled = waiting === undefined ? bundle.enabled : !waiting.enabled
     const expanded = open === bundle.name
     const target = linked ? linkedTarget(bundle) : null
 
     return (
       <article
         key={bundle.name}
-        className={`dsh-market-next__bundle${bundle.enabled ? '' : ' dsh-market-next__bundle--off'}`}
+        className={`dsh-market-next__bundle${runtimeEnabled ? '' : ' dsh-market-next__bundle--off'}`}
       >
         <div className="dsh-market-next__bundle-head">
           <InstalledAvatar bundle={bundle} avatars={avatars} />
@@ -345,6 +362,9 @@ export function InstalledView({
               {protectedRow && (
                 <span className="dsh-market-next__badge dsh-market-next__badge--state-provided">{t('unmanaged')}</span>
               )}
+              {waiting !== undefined && (
+                <span className="dsh-market-next__badge dsh-market-next__badge--state-pending">{t('restartPendingBadge')}</span>
+              )}
             </div>
 
             {bundle.description !== undefined && bundle.description !== '' && (
@@ -352,9 +372,19 @@ export function InstalledView({
             )}
 
             <p className="dsh-market-next__bundle-facts">
-              <span className={`dsh-market-next__bundle-status${bundle.enabled ? ' is-on' : ''}`}>
+              <span
+                className={`dsh-market-next__bundle-status${
+                  waiting !== undefined ? ' is-pending' : runtimeEnabled ? ' is-on' : ''
+                }`}
+              >
                 <span className="dsh-market-next__dot-state" aria-hidden="true" />
-                {bundle.enabled ? t('running') : t('disabled')}
+                {waiting !== undefined
+                  ? bundle.enabled
+                    ? t('restartPendingOn')
+                    : t('restartPendingOff')
+                  : runtimeEnabled
+                    ? t('running')
+                    : t('disabled')}
               </span>
               <span className="dsh-market-next__dot">·</span>
               <span>{t('componentsCount', { n: bundle.rows.length })}</span>
@@ -376,6 +406,13 @@ export function InstalledView({
             {protectedRow && (
               <p className="dsh-market-next__bundle-reason">
                 {bundle.readOnlyReason === 'management-required' ? t('unmanagedExternal') : t('unmanagedUnaddressable')}
+              </p>
+            )}
+            {waiting !== undefined && (
+              <p className="dsh-market-next__bundle-reason">
+                {t(bundle.enabled ? 'restartPendingOnHint' : 'restartPendingOffHint', {
+                  reason: restartReasonText(waiting.reason),
+                })}
               </p>
             )}
           </div>
@@ -490,6 +527,11 @@ export function InstalledView({
           <button type="button" className="dsh-market-next__button" onClick={onReload} disabled={loading}>
             {loading ? t('loading') : t('retry')}
           </button>
+        </div>
+      )}
+      {pendingCount > 0 && (
+        <div className="dsh-market-next__notice dsh-market-next__notice--warn" role="status">
+          <span>{t('restartPendingBanner', { n: pendingCount })}</span>
         </div>
       )}
       {/* The title and the search live in the shared toolbar; this line carries the two

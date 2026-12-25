@@ -12,6 +12,8 @@
  * truth, so losing it (private window, cleared storage) only costs one extra popup.
  */
 
+import type { ShareInput } from './share-parse'
+
 /** Where the remembered codes live in this browser. */
 const STORAGE_KEY = 'dsh-market.own-shares'
 
@@ -64,6 +66,19 @@ export function isOwnShareCode(code: string): boolean {
   const normalized = code.trim().toUpperCase()
   if (normalized === '') return false
   return readCodes().includes(normalized)
+}
+
+/**
+ * Whether a parsed paste points at a share this browser created.
+ *
+ * Only short links and bare codes carry a code the local history can match; a legacy
+ * token link or an install block has no code to compare and stays offerable.
+ *
+ * @param input - the parsed clipboard or paste.
+ * @returns true when the input names one of this browser's own shares.
+ */
+export function isOwnShareInput(input: ShareInput): boolean {
+  return input.kind === 'code' && isOwnShareCode(input.code)
 }
 
 /**

@@ -12,7 +12,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 
-import { getLang, t } from '../i18n'
+import { compact, getLang, t } from '../i18n'
 import { ACC } from './cloud-i18n'
 import {
   MAX_SHARE_HOOK,
@@ -64,11 +64,12 @@ import {
 } from './account-data'
 import { openShareCard } from './share-import'
 import { rememberOwnShare } from './share-own'
+import { rememberClipboardSeen } from './clipboard-seen'
 import { readShareAiPref, shareAiModelKey, writeShareAiPref, type ShareAiPref } from './share-ai-pref'
 import { readShareCopyMemory, rememberShareCopy } from './share-copy-memory'
 import { loadShareOwners } from './share-avatars'
 import { bannedTermsIn } from './share-banned'
-import { IconCheck, IconCopy, IconExternalLink, IconInfo, IconPlus, IconRefreshCw, IconSparkles, IconSpinner, IconWarning } from './icons'
+import { IconCheck, IconCopy, IconDownload, IconExternalLink, IconInfo, IconPlus, IconRefreshCw, IconSparkles, IconSpinner, IconStar, IconWarning } from './icons'
 import shareCss from '../styles/share.css'
 
 /** How long a copied button keeps its confirmation, in ms. */
@@ -212,7 +213,11 @@ export function ShareList({ className, commandOf }: ShareListProps) {
 
   const copyInto = async (key: string, text: string): Promise<void> => {
     if (text === '') return
-    if (await copyText(text)) flashCopy(key)
+    if (await copyText(text)) {
+      // Copying one of this browser's own shares must not offer it back on the next focus.
+      rememberClipboardSeen(text)
+      flashCopy(key)
+    }
   }
 
   const failure: ShareError | null = account.sharesError
@@ -846,13 +851,6 @@ function CopySwitch({ label, on, disabled, onChange }: {
   )
 }
 
-/** Human label for where one card's copy came from. */
-function copySourceText(source: ShareCopyDraft['source'] | undefined): string {
-  if (source === 'ai') return t(ACC.copySourceAi)
-  if (source === 'manual') return t(ACC.copySourceManual)
-  return t(ACC.copySourceTemplate)
-}
-
 /** Turn a Host failure into one line the dialog can show next to the button. */
 function aiErrorMessage(error: unknown): string {
   const code = hostErrorCode(error)
@@ -1114,6 +1112,18 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     const key = name.toLowerCase()
     const entry = factsLive.current[key] ?? facts[key]
     return shareReasonOf(entry)
+  }
+
+  /** Stars and lifetime downloads for one card, read from the catalogue entry. */
+  const statsOfName = (name: string): { stars: number; downloads: number | null } => {
+    const key = name.toLowerCase()
+    const entry = factsLive.current[key] ?? facts[key]
+    return {
+      stars: typeof entry?.stars === 'number' && Number.isFinite(entry.stars) ? entry.stars : 0,
+      downloads: typeof entry?.downloadsTotal === 'number' && Number.isFinite(entry.downloadsTotal)
+        ? entry.downloadsTotal
+        : null,
+    }
   }
 
   /** The template copy for one plugin, used as the placeholders and the reset target. */
@@ -1651,6 +1661,11 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
       onClose={closeShareDialog}
       footer={
         <>
+          {busy && (
+            <span className="dsm-share-busy" role="status">
+              {t(ACC.freezeBusy)}
+            </span>
+          )}
           <button type="button" className="dsm-acc-btn" onClick={closeShareDialog} disabled={busy}>
             {t(ACC.closeDialog)}
           </button>
@@ -1663,7 +1678,9 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
             }}
           >
             {busy && <IconSpinner size={13} />}
-            {mode === 'update' ? t(ACC.update) : t(ACC.newLink)}
+            {busy
+              ? t(mode === 'update' ? ACC.updateBusy : ACC.newLinkBusy)
+              : t(mode === 'update' ? ACC.update : ACC.newLink)}
           </button>
         </>
       }
@@ -1941,6 +1958,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                       : failure.message
                   const generating = aiBusyNames.has(name)
                   const refusedTerms = bannedCards.get(name) ?? []
+                  const stats = statsOfName(name)
                   /*
                    * While the model writes, its half-finished text takes the fields: that is
                    * the only way a slow answer reads as progress instead of a frozen spinner.
@@ -1975,7 +1993,24 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                         <span className={'dsm-share-state ' + (entry.enabled ? 'dsm-share-state--on' : 'dsm-share-state--off')}>
                           {t(entry.enabled ? 'enabled' : 'disabled')}
                         </span>
-                        <span className="dsm-share-psrc" data-src={source}>{copySourceText(source)}</span>
+                        <span className="dsm-share-pstats">
+                          <span
+                            className="dsm-share-pstat"
+                            title={t('starsLabel', { n: stats.stars })}
+                          >
+                            <IconStar size={12} strokeWidth={1.3} />
+                            {compact(stats.stars)}
+                          </span>
+                          <span
+                            className="dsm-share-pstat"
+                            title={stats.downloads === null
+                              ? t('downloadsShort')
+                              : t('totalDownloadsLabel', { n: stats.downloads })}
+                          >
+                            <IconDownload size={12} strokeWidth={1.5} />
+                            {stats.downloads === null ? '—' : compact(stats.downloads)}
+                          </span>
+                        </span>
                         <div className="dsm-share-ptools">
                           <button
                             type="button"

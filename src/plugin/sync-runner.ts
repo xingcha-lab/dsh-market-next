@@ -33,6 +33,11 @@ export interface SyncRunResult {
 
 export interface SyncRunnerDeps {
   controller: Pick<MarketController, 'install' | 'remove' | 'setEnabled'>
+  /**
+   * Toggle several bundles in one Host request. Null or a failed answer falls back to
+   * controller.setEnabled row by row so a Host without the batch route still works.
+   */
+  setEnabledBatch?: (toggles: ReadonlyArray<{ name: string; enabled: boolean }>) => Promise<ChangeResult | null>
   /** Favourites are local state, not a plugin manager call. */
   setFavorite?: (name: string, favorite: boolean) => void
   /**
@@ -104,6 +109,46 @@ async function runRow(row: DiffRow, deps: SyncRunnerDeps): Promise<{ ok: boolean
 }
 
 /**
+ * Apply a contiguous group of enable/disable rows, trying one batch request first.
+ *
+ * @param group - rows in apply order.
+ * @param deps - runner dependencies.
+ * @param start - index of the group's first row in the whole plan.
+ * @param total - number of rows in the plan.
+ * @returns one outcome per row in the group.
+ */
+async function runToggleGroup(
+  group: readonly DiffRow[],
+  deps: SyncRunnerDeps,
+  start: number,
+  total: number,
+): Promise<Array<{ ok: boolean; reason: string; restart: boolean }>> {
+  deps.onProgress?.({ index: start, total, row: group[0] })
+  let batch: ChangeResult | null = null
+  try {
+    batch = await deps.setEnabledBatch?.(
+      group.map((row) => ({ name: row.name, enabled: row.kind === 'enable' })),
+    ) ?? null
+  } catch {
+    batch = null
+  }
+  if (batch !== null && applied(batch)) {
+    for (let offset = 1; offset < group.length; offset += 1) {
+      deps.onProgress?.({ index: start + offset, total, row: group[offset] })
+    }
+    const restart = batch.application === 'restart-required'
+    return group.map(() => ({ ok: true, reason: '', restart }))
+  }
+  const outcomes = []
+  for (let offset = 0; offset < group.length; offset += 1) {
+    if (offset > 0) deps.onProgress?.({ index: start + offset, total, row: group[offset] })
+    if (deps.shouldStop?.() === true) break
+    outcomes.push(await runRow(group[offset], deps))
+  }
+  return outcomes
+}
+
+/**
  * Apply every ticked row, serially.
  *
  * A failure does not stop the run: the next row is often unrelated, and stopping would
@@ -119,14 +164,29 @@ export async function runSync(rows: readonly DiffRow[], deps: SyncRunnerDeps): P
   let succeeded = 0
   let restartRequired = false
   const failures: SyncFailure[] = []
-  for (let index = 0; index < work.length; index += 1) {
+  for (let index = 0; index < work.length; ) {
     const row = work[index]
     if (deps.shouldStop?.() === true) break
+    if (deps.setEnabledBatch !== undefined && (row.kind === 'enable' || row.kind === 'disable')) {
+      let end = index + 1
+      while (end < work.length && (work[end].kind === 'enable' || work[end].kind === 'disable')) end += 1
+      const outcomes = await runToggleGroup(work.slice(index, end), deps, index, work.length)
+      for (let offset = 0; offset < outcomes.length; offset += 1) {
+        const outcome = outcomes[offset]
+        const target = work[index + offset]
+        if (outcome.ok) succeeded += 1
+        else failures.push({ name: target.name, kind: target.kind, reason: outcome.reason })
+        if (outcome.restart) restartRequired = true
+      }
+      index = index + outcomes.length
+      continue
+    }
     deps.onProgress?.({ index, total: work.length, row })
     const outcome = await runRow(row, deps)
     if (outcome.ok) succeeded += 1
     else failures.push({ name: row.name, kind: row.kind, reason: outcome.reason })
     if (outcome.restart) restartRequired = true
+    index += 1
   }
   return {
     total: work.length,

@@ -166,8 +166,12 @@ export const EDITORIAL_FEED_URL = 'https://cdn.dsh.so/data/editor-picks.json'
  */
 export const EDITORIAL_PICK_LEVEL = 5
 
-/** A parsed pick list stays fresh for six hours; the curation changes a few times a month. */
-export const EDITORIAL_TTL_MS = 6 * 60 * 60 * 1000
+/**
+ * A parsed pick list stays fresh for one hour, matching the feed's `Cache-Control:`
+ * `public, max-age=3600`. A longer window kept an upstream correction invisible for
+ * hours after dsh.so had already fixed the editorial list.
+ */
+export const EDITORIAL_TTL_MS = 60 * 60 * 1000
 
 /** After a failed read, wait this long before asking dsh.so again. */
 export const EDITORIAL_RETRY_MS = 10 * 60 * 1000
@@ -195,7 +199,7 @@ export const EDITORIAL_COLD_TIMEOUT_MS = 2500
 export const EDITORIAL_MAX_BYTES = 4 * 1024 * 1024
 
 /**
- * The picks as of 2026-11-24, in the pack's own order.
+ * The picks as of 2026-12-24, in the pack's own order.
  *
  * Only used when neither the network nor a cache answers — a first run behind a
  * blocked dsh.so. The ids are the catalogue's entry ids; a pick missing from the
@@ -203,11 +207,15 @@ export const EDITORIAL_MAX_BYTES = 4 * 1024 * 1024
  * an empty one.
  */
 export const EDITORIAL_SNAPSHOT = Object.freeze([
+  'deepseek-harness',
+  'dsh-desktop-97',
   'modlens',
-  'dshgo',
+  'dsh-better-sidebar',
+  'ccch1mneyyy-dsh-go',
   'dsh-purge-2',
   'dsh-our-free-model-2',
   'dsh-bili-whale',
+  'deepseek-balance-whale-widget',
 ])
 
 /**

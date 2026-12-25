@@ -211,13 +211,3 @@ export function factsFromEntry(entry: MarketEntry): ShareCopyFacts {
     security: [entry.riskLevel, entry.securityStatus].filter(Boolean).join(' / '),
   }
 }
-
-/** A source that can be shown in the editor, defaulting to template. */
-export function copySourceOf(value: unknown): ShareCopySource {
-  return value === 'ai' || value === 'manual' ? value : 'template'
-}
-
-/** Plain-language name of a copy source, for labels and badges. */
-export function copySourceLabel(source: ShareCopySource): string {
-  return source === 'ai' ? 'AI 生成' : source === 'manual' ? '手动修改' : '模板自动'
-}

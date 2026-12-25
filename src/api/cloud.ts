@@ -364,6 +364,16 @@ export class CloudClient {
     return this.unwrap<AccountUser>(await this.request('/me'))
   }
 
+  /**
+   * Change the public display name.
+   *
+   * @param nickname - the new nickname, already trimmed by the caller.
+   * @returns the updated account.
+   */
+  async updateNickname(nickname: string): Promise<AccountUser> {
+    return this.unwrap<AccountUser>(await this.request('/me', { method: 'PATCH', json: { nickname } }))
+  }
+
   /** @returns every device on the account. */
   async listDevices(): Promise<DeviceInfo[]> {
     const body = await this.unwrap<{ devices?: DeviceInfo[] }>(await this.request('/devices'))

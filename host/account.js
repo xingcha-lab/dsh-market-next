@@ -50,6 +50,31 @@ export const DEFAULT_CLOUD_BASE = DEFAULT_CLOUD_BASE_URL
 
 /** The largest JSON body any account route accepts. */
 const MAX_ACCOUNT_BODY = 256 * 1024
+const MAX_BUNDLE_TOGGLES = 200
+
+/**
+ * Validate a batch-toggle body.
+ *
+ * @param {any} body - parsed JSON body.
+ * @returns {Array<{ name: string, enabled: boolean }> | null} toggles, or null when invalid.
+ */
+function parseBundleToggles(body) {
+  if (body === null || typeof body !== 'object' || !Array.isArray(body.toggles)) return null
+  if (body.toggles.length === 0 || body.toggles.length > MAX_BUNDLE_TOGGLES) return null
+  const seen = new Set()
+  const toggles = []
+  for (const item of body.toggles) {
+    if (item === null || typeof item !== 'object') return null
+    const name = item.name
+    const enabled = item.enabled
+    if (typeof name !== 'string' || name === '' || name.length > 214) return null
+    if (typeof enabled !== 'boolean') return null
+    if (seen.has(name)) return null
+    seen.add(name)
+    toggles.push({ name, enabled })
+  }
+  return toggles
+}
 
 /** Version stamped into every file this module writes, so a future shape can migrate. */
 const FILE_VERSION = 1
@@ -762,6 +787,21 @@ export async function handleAccount(request, response, route, deps) {
     if (path_ === '/inventory' && (method === 'GET' || method === 'HEAD')) {
       const data = await inventory({ dir, dependencies: deps.dependencies, now: deps.now, disk: deps.disk })
       send(response, 200, { ok: true, data })
+      return
+    }
+    if (path_ === '/bundle-toggles' && method === 'POST') {
+      if (typeof deps.setBundlesEnabled !== 'function') {
+        send(response, 503, { ok: false, code: 'toggles-unavailable', error: 'batch toggles are not available on this Host' })
+        return
+      }
+      const body = await readJsonRequest(request, MAX_ACCOUNT_BODY)
+      const toggles = parseBundleToggles(body)
+      if (toggles === null) {
+        send(response, 400, { ok: false, code: 'invalid-toggles', error: 'toggles must be a non-empty list of unique plugin names with boolean enabled values' })
+        return
+      }
+      const result = await deps.setBundlesEnabled(toggles)
+      send(response, 200, { ok: true, data: { result } })
       return
     }
     if (path_ === '/base') {

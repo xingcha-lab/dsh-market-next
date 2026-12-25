@@ -266,14 +266,16 @@ export class EditorialStore {
    * Warm one language, so the first panel open does not pay for the read.
    *
    * Startup is where a network round trip is affordable: the list is fetched here, once,
-   * instead of on the request that paints the strip.
+   * instead of on the request that paints the strip. A fresh disk cache is revalidated
+   * too, so restarting the Host picks up an upstream editorial correction without
+   * waiting out the TTL.
    *
    * @param {unknown} lang - the panel language; anything unknown is the default.
    * @returns {Promise<{ picks: any[], source: string, fetchedAt: number }>} the list, best effort.
    */
   async prefetch(lang = DEFAULT_FEED_LANG) {
     const value = await this.picks(lang)
-    if (value.source === 'network' || value.source === 'cache') return value
+    if (value.source === 'network') return value
     const refreshed = await this.refresh(lang)
     return refreshed ?? value
   }

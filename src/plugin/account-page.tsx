@@ -24,9 +24,12 @@ import {
   check,
   deleteAccount,
   exportAccount,
+  NICKNAME_MAX,
+  clearNicknameError,
   refreshDevices,
   removeDevice,
   resolveConflict,
+  saveNickname,
   selectRows,
   setAutoSync,
   setPublicComputer,
@@ -204,7 +207,13 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
   const [previewApplies, setPreviewApplies] = useState(false)
   const [removeTarget, setRemoveTarget] = useState<DeviceInfo | null>(null)
   const [busy, setBusy] = useState<'sign-out' | 'delete' | 'remove' | 'export' | null>(null)
+  const [nicknameEditing, setNicknameEditing] = useState(false)
+  const [nicknameDraft, setNicknameDraft] = useState('')
   const devicesBox = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!nicknameEditing) setNicknameDraft(account.user?.nickname ?? '')
+  }, [account.user?.nickname, nicknameEditing])
 
   useEffect(() => {
     if (sync.conflict) setConflictOpen(true)
@@ -478,8 +487,16 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
 
   /** The identity band: one row that says who this is and how to leave. */
   const renderIdentity = () => {
-    const handle = account.user?.handle ?? ''
-    const initial = handle.slice(0, 1).toUpperCase()
+    const nickname = account.user?.nickname ?? ''
+    const initial = nickname.slice(0, 1).toUpperCase()
+    const nicknameError =
+      account.nicknameError === 'invalid'
+        ? t(ACC.nicknameInvalid)
+        : account.nicknameError === 'network'
+          ? t(ACC.nicknameNetwork)
+          : account.nicknameError === 'failed'
+            ? t(ACC.nicknameFailed)
+            : null
     return (
       <section className="dsm-acc-band">
         <span className="dsm-acc-avatar" aria-hidden="true">
@@ -487,9 +504,76 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
         </span>
         <div className="dsm-acc-ident">
           <div className="dsm-acc-ident-top">
-            <b className="dsm-acc-handle">{handle === '' ? '—' : handle}</b>
+            <b className="dsm-acc-handle">{nickname === '' ? '—' : nickname}</b>
             <span className="dsm-acc-pill">{t(ACC.identityTitle)}</span>
+            {!nicknameEditing && (
+              <button
+                type="button"
+                className="dsm-acc-nickedit"
+                onClick={() => {
+                  clearNicknameError()
+                  setNicknameDraft(nickname)
+                  setNicknameEditing(true)
+                }}
+              >
+                {t(ACC.nicknameEdit)}
+              </button>
+            )}
           </div>
+          {nicknameEditing && (
+            <form
+              className="dsm-acc-nickform"
+              onSubmit={(event) => {
+                event.preventDefault()
+                void saveNickname(nicknameDraft).then((ok) => {
+                  if (ok) setNicknameEditing(false)
+                })
+              }}
+            >
+              <label className="dsm-acc-nicklabel" htmlFor="dsm-acc-nickname">
+                {t(ACC.nicknameLabel)}
+              </label>
+              <div className="dsm-acc-nickrow">
+                <input
+                  id="dsm-acc-nickname"
+                  className="dsm-acc-input dsm-acc-nickinput"
+                  value={nicknameDraft}
+                  disabled={account.nicknameBusy}
+                  autoFocus
+                  onChange={(event) => {
+                    setNicknameDraft(event.target.value)
+                    clearNicknameError()
+                  }}
+                />
+                <button
+                  type="submit"
+                  className="dsm-acc-btn dsm-acc-btn--primary dsm-acc-btn--sm"
+                  disabled={account.nicknameBusy}
+                >
+                  {account.nicknameBusy ? t(ACC.nicknameSaving) : t(ACC.nicknameSave)}
+                </button>
+                <button
+                  type="button"
+                  className="dsm-acc-btn dsm-acc-btn--ghost dsm-acc-btn--sm"
+                  disabled={account.nicknameBusy}
+                  onClick={() => {
+                    clearNicknameError()
+                    setNicknameEditing(false)
+                  }}
+                >
+                  {t(ACC.nicknameCancel)}
+                </button>
+              </div>
+              <p className="dsm-acc-nickmeta">
+                {t(ACC.nicknameHint)} ({Array.from(nicknameDraft.trim()).length}/{NICKNAME_MAX})
+              </p>
+              {nicknameError !== null && (
+                <p className="dsm-acc-note dsm-acc-note--danger" role="alert">
+                  <IconWarning size={13} strokeWidth={1.6} /> {nicknameError}
+                </p>
+              )}
+            </form>
+          )}
           <p className="dsm-acc-ident-meta">
             {account.user?.email ?? t(ACC.identityNoEmail)} · {t(ACC.identityJoined)}{' '}
             {when(account.user?.createdAt ?? null)}

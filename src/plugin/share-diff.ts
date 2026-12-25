@@ -12,11 +12,19 @@
  */
 
 import { compareVersions } from './sync-diff.js'
+import { versionInSpec } from './plugin-version.js'
 
 /** One plugin a snapshot froze. `enabled` is display-only and never blocks an install. */
 export interface ShareDiffEntry {
   name: string
+  /** The version the snapshot froze; display-only once the market spec is known. */
   version: string
+  /**
+   * The install spec the plugin market verified for this name, such as `name@1.2.3`.
+   * When present it is the install target and the version source for the diff; the
+   * snapshot's frozen version is never installed.
+   */
+  installSpec?: string
   /** Freeze-time enable state; display-only like the card metadata below. */
   enabled?: boolean
   /** Card metadata carried from the snapshot; the diff itself ignores these. */
@@ -42,10 +50,12 @@ export type ShareDiffKind = 'same' | 'missing' | 'different'
 /** One row of the sheet. */
 export interface ShareDiffRow {
   name: string
-  /** The version the snapshot froze, `''` when it froze none. */
-  frozen: string
+  /** The version the market verified, `''` when the market could not name one. */
+  target: string
   /** The version installed here, or null when it is not installed at all. */
   local: string | null
+  /** The spec the plugin manager installs: the market's verified spec, or the bare name. */
+  spec: string
   kind: ShareDiffKind
 }
 
@@ -72,21 +82,39 @@ export interface ShareDiff {
  * @param frozen - the version the snapshot froze.
  * @returns true when the reader already has what the snapshot asks for.
  */
-function sameVersion(local: string, frozen: string): boolean {
+function sameVersion(local: string, target: string): boolean {
   const left = local.trim()
-  const right = frozen.trim()
+  const right = target.trim()
+  // With no target version, presence is the whole question: the market could not name
+  // a release, so an installed copy is not evidence of a mismatch.
+  if (right === '') return true
   if (left === right) return true
-  if (left === '' || right === '') return false
+  if (left === '') return false
   if (left.includes('-') || right.includes('-')) return false
   return compareVersions(left, right) === 0
 }
 
 /**
+ * The version the sheet compares against.
+ *
+ * A resolved market spec is authoritative. Without one, the snapshot's own version is
+ * used so the pure diff still works for callers that only have a frozen list.
+ *
+ * @param entry - one snapshot item.
+ * @returns the target version, or `''` when neither source names one.
+ */
+function targetVersionOf(entry: ShareDiffEntry): string {
+  const spec = (entry.installSpec ?? '').trim()
+  if (spec !== '') return versionInSpec(spec)?.value ?? ''
+  return entry.version.trim()
+}
+
+/**
  * Diff a frozen snapshot against what is installed.
  *
- * The frozen order is kept so the sheet reads the same as the share page, and a plugin
- * whose frozen version is empty is still `missing`/`same` by presence: the snapshot knew
- * the name but not the version.
+ * The snapshot order is kept so the sheet reads the same as the share page. A plugin
+ * whose target version is empty is still `missing`/`same` by presence: the name is the
+ * only thing the sheet needs to install the market's verified release.
  *
  * @param frozen - the snapshot's items, in snapshot order.
  * @param local - every plugin this machine reports as installed.
@@ -109,12 +137,13 @@ export function diffShare(frozen: readonly ShareDiffEntry[], local: readonly Loc
     const name = entry.name.trim()
     if (name === '') continue
     frozenNames.add(name)
-    const frozenVersion = entry.version.trim()
+    const targetVersion = targetVersionOf(entry)
+    const spec = (entry.installSpec ?? '').trim() || name
     const localVersion = installed.get(name)
     const row: ShareDiffRow =
       localVersion === undefined
-        ? { name, frozen: frozenVersion, local: null, kind: 'missing' }
-        : { name, frozen: frozenVersion, local: localVersion, kind: sameVersion(localVersion, frozenVersion) ? 'same' : 'different' }
+        ? { name, target: targetVersion, local: null, spec, kind: 'missing' }
+        : { name, target: targetVersion, local: localVersion, spec, kind: sameVersion(localVersion, targetVersion) ? 'same' : 'different' }
     rows.push(row)
     if (row.kind === 'same') same.push(row)
     else if (row.kind === 'missing') missing.push(row)
@@ -137,16 +166,35 @@ export function diffShare(frozen: readonly ShareDiffEntry[], local: readonly Loc
 }
 
 /**
+ * Whether a snapshot's DSH version differs from the one running here.
+ *
+ * A snapshot with no recorded version, or a panel that cannot name its own, has nothing
+ * to warn about: an absence is not evidence of incompatibility. The comparison is exact
+ * text — `0.3.0` and `0.3.0-rc.4` are different releases here, unlike plugin versions
+ * where the numeric core is enough.
+ *
+ * @param frozen - the DSH version the snapshot was frozen on, as stored.
+ * @param local - the running DSH version.
+ * @returns true when both are known and differ.
+ */
+export function dshVersionMismatch(frozen: string, local: string): boolean {
+  const left = frozen.trim()
+  const right = local.trim()
+  return left !== '' && right !== '' && left !== right
+}
+
+/**
  * Turn a row into the spec the plugin manager installs.
  *
- * A snapshot that froze no version installs the bare name — the same thing the share
- * page's command block prints, where a versionless entry has no `@` at all.
+ * The share list only supplies the plugin name; the market's verified spec is what gets
+ * installed. A row without a resolved spec falls back to the bare name, never to the
+ * snapshot's frozen version.
  *
  * @param row - one row of the diff.
- * @returns `name@version`, or just `name`.
+ * @returns the market's install spec, or just `name`.
  */
-export function shareInstallSpec(row: Pick<ShareDiffRow, 'name' | 'frozen'>): string {
-  return row.frozen === '' ? row.name : row.name + '@' + row.frozen
+export function shareInstallSpec(row: Pick<ShareDiffRow, 'name' | 'spec'>): string {
+  return row.spec.trim() === '' ? row.name : row.spec
 }
 
 /**

@@ -35,7 +35,12 @@ import {
   shareManifestoLength,
 } from '../src/api/cloud-types'
 import { ACC } from '../src/plugin/cloud-i18n'
-import { diffShare, shareInstallItems, shareInstallSpec } from '../src/plugin/share-diff'
+import {
+  diffShare,
+  dshVersionMismatch,
+  shareInstallItems,
+  shareInstallSpec,
+} from '../src/plugin/share-diff'
 import {
   SHARE_CODE_ALPHABET,
   SHARE_ORIGIN,
@@ -56,6 +61,14 @@ import {
 import { setLang, t } from '../src/i18n'
 import { SHARE_AI_STORAGE_KEY, readShareAiPref, shareAiModelKey, writeShareAiPref } from '../src/plugin/share-ai-pref'
 import { bannedTermsIn, findBannedTerm } from '../src/plugin/share-banned'
+import {
+  CLIPBOARD_SEEN_STORAGE_KEY,
+  MAX_CLIPBOARD_SEEN,
+  fingerprintOf,
+  isClipboardSeen,
+  rememberClipboardSeen,
+} from '../src/plugin/clipboard-seen'
+import { isOwnShareInput, rememberOwnShare } from '../src/plugin/share-own'
 
 /** The runner's `test` wrapper, awaited so failures are counted before the summary. */
 type Runner = (name: string, body: () => Promise<void>) => Promise<void>
@@ -327,24 +340,26 @@ export async function shareChecks(test: Runner): Promise<void> {
       { name: 'extra', version: '9.9.9' },
     ]
     const diff = diffShare(frozen, local)
-    // A frozen entry without a version is "different" when something else is installed:
-    // the snapshot could not name the release, so it cannot claim the local one is it.
-    assert.deepEqual(diff.counts, { same: 1, missing: 1, different: 3, total: 5 })
+    // A snapshot entry without a target version is matched by presence: the share list
+    // only needs the plugin name, and the market supplies the verified release.
+    assert.deepEqual(diff.counts, { same: 2, missing: 1, different: 2, total: 5 })
     assert.deepEqual(
       diff.rows.map((row) => [row.name, row.kind]),
-      [['same', 'same'], ['missing', 'missing'], ['different', 'different'], ['bump', 'different'], ['unversioned', 'different']],
+      [['same', 'same'], ['missing', 'missing'], ['different', 'different'], ['bump', 'different'], ['unversioned', 'same']],
     )
     // The groups are the same rows, so a row cannot be counted in one place and installed from another.
-    assert.deepEqual(diff.same.concat(diff.missing, diff.different), diff.rows)
+    const grouped = diff.same.concat(diff.missing, diff.different)
+    assert.equal(grouped.length, diff.rows.length)
+    assert.ok(diff.rows.every((row) => grouped.includes(row)))
     assert.equal(diff.same.length + diff.missing.length + diff.different.length, diff.rows.length)
     // AC-29: plugins this machine has but the snapshot does not are display-only.
     assert.deepEqual(diff.extra, [{ name: 'extra', version: '9.9.9' }])
     assert.equal(diff.extra.some((entry) => diff.rows.some((row) => row.name === entry.name)), false)
-    // "Install all" is the whole snapshot, including rows already at the frozen version.
+    // "Install all" is the whole snapshot, including rows already at the target version.
     assert.equal(shareInstallItems(diff, 'all').length, 5)
-    assert.deepEqual(shareInstallItems(diff, 'missing').map((row) => row.name), ['missing', 'different', 'bump', 'unversioned'])
-    assert.equal(shareInstallSpec({ name: 'a', frozen: '1.0.0' }), 'a@1.0.0')
-    assert.equal(shareInstallSpec({ name: 'a', frozen: '' }), 'a')
+    assert.deepEqual(shareInstallItems(diff, 'missing').map((row) => row.name), ['missing', 'different', 'bump'])
+    assert.equal(shareInstallSpec({ name: 'a', spec: 'a@1.0.0' }), 'a@1.0.0')
+    assert.equal(shareInstallSpec({ name: 'a', spec: '' }), 'a')
   })
 
   await test('a pre-release or a missing version is never treated as already installed', async () => {
@@ -358,6 +373,37 @@ export async function shareChecks(test: Runner): Promise<void> {
     // A name listed twice (bundle + dependency) is read once.
     const duplicated = diffShare([{ name: 'a', version: '1.0.0' }], [{ name: 'a', version: '1.0.0' }, { name: 'a', version: '0.1.0' }])
     assert.equal(duplicated.counts.same, 1)
+  })
+
+  await test('a frozen DSH version that differs from this machine is flagged, not hidden', async () => {
+    assert.equal(dshVersionMismatch('0.3.0', '0.2.4'), true)
+    assert.equal(dshVersionMismatch('0.3.0', '0.3.0'), false)
+    assert.equal(dshVersionMismatch(' 0.3.0 ', '0.3.0'), false)
+    // A pre-release is not the final release, even though the numeric core matches.
+    assert.equal(dshVersionMismatch('0.3.0-rc.4', '0.3.0'), true)
+    // An unknown side has nothing to compare, so there is no warning to print.
+    assert.equal(dshVersionMismatch('', '0.3.0'), false)
+    assert.equal(dshVersionMismatch('0.3.0', ''), false)
+    assert.equal(dshVersionMismatch('  ', '  '), false)
+  })
+
+  await test('a share installs the market verified spec, not the frozen pin', async () => {
+    const diff = diffShare(
+      [
+        { name: 'a', version: '1.0.0', installSpec: 'a@2.0.0' },
+        { name: 'b', version: '1.0.0', installSpec: 'b' },
+      ],
+      [
+        { name: 'a', version: '1.0.0' },
+        { name: 'b', version: '1.0.0' },
+      ],
+    )
+    assert.equal(diff.different.length, 1)
+    assert.equal(diff.different[0].target, '2.0.0')
+    assert.equal(shareInstallSpec(diff.different[0]), 'a@2.0.0')
+    assert.equal(diff.same.length, 1)
+    assert.equal(diff.same[0].target, '')
+    assert.equal(shareInstallSpec(diff.same[0]), 'b')
   })
 
   await test('the card title falls back from the label to the handle, never to empty', async () => {
@@ -457,6 +503,18 @@ export async function shareChecks(test: Runner): Promise<void> {
     }
     setLang('zh')
     assert.equal(MAX_SHARE_LINKS, 10)
+  })
+
+  await test('creating or updating a share says it is freezing the list and may take a few seconds', async () => {
+    setLang('zh')
+    assert.equal(t(ACC.newLinkBusy), '正在创建…')
+    assert.equal(t(ACC.updateBusy), '正在更新…')
+    assert.equal(t(ACC.freezeBusy), '正在冻结插件清单，可能需要几秒…')
+    setLang('en')
+    assert.equal(t(ACC.newLinkBusy), 'Creating…')
+    assert.equal(t(ACC.updateBusy), 'Updating…')
+    assert.equal(t(ACC.freezeBusy), 'Freezing the plugin list; this can take a few seconds…')
+    setLang('zh')
   })
 
   await test('the list call is a plain authorized GET', async () => {
@@ -612,12 +670,19 @@ export async function shareChecks(test: Runner): Promise<void> {
     assert.equal(withManifesto?.manifesto, '主编宣言\n第二行')
     const resolved = normalizeShareResolution({
       code: 'ABCD2345',
-      handle: 'alice',
+      nickname: '小黄鸭在唱歌',
       manifesto: '  这不是一堆插件\r\n是一套工作台  ',
       items: [{ name: 'a', version: '1.0.0', enabled: true, domain: 'DEV' }],
     })
+    assert.equal(resolved?.nickname, '小黄鸭在唱歌')
     assert.equal(resolved?.manifesto, '这不是一堆插件\n是一套工作台')
     assert.equal(resolved?.items[0].domain, 'dev')
+    const legacy = normalizeShareResolution({
+      code: 'ABCD2345',
+      handle: 'email-local-part',
+      items: [],
+    })
+    assert.equal(legacy?.nickname, '', 'a legacy handle is never promoted to a public name')
   })
 
   await test('the copy stream fills the hook while the model is still writing', async () => {
@@ -765,6 +830,42 @@ export async function shareChecks(test: Runner): Promise<void> {
       const scope = globalThis as unknown as { window: { localStorage: Storage } }
       scope.window.localStorage.setItem(SHARE_AI_STORAGE_KEY, '{oops')
       assert.deepEqual(readShareAiPref(), { on: false, consentModel: null })
+    } finally {
+      restore()
+    }
+  })
+
+  await test('a dismissed clipboard offer stays dismissed across reloads', async () => {
+    const restore = withStorage()
+    try {
+      assert.equal(isClipboardSeen('VRPLD28V'), false)
+      rememberClipboardSeen('VRPLD28V')
+      assert.equal(isClipboardSeen('VRPLD28V'), true)
+      assert.equal(isClipboardSeen('OTHER123'), false)
+      // A fresh module reads the stored list, not just the in-memory set.
+      const scope = globalThis as unknown as { window: { localStorage: Storage } }
+      const fresh = 'FRESH234'
+      scope.window.localStorage.setItem(CLIPBOARD_SEEN_STORAGE_KEY, JSON.stringify([fingerprintOf(fresh)]))
+      assert.equal(isClipboardSeen(fresh), true)
+      // The list is capped, newest first.
+      for (let index = 0; index < MAX_CLIPBOARD_SEEN + 5; index += 1) rememberClipboardSeen('code-' + index)
+      const stored = JSON.parse(scope.window.localStorage.getItem(CLIPBOARD_SEEN_STORAGE_KEY) ?? '[]') as string[]
+      assert.equal(stored.length, MAX_CLIPBOARD_SEEN)
+      assert.equal(stored[0], fingerprintOf('code-' + (MAX_CLIPBOARD_SEEN + 4)))
+      assert.equal(stored.includes(fingerprintOf('code-0')), false)
+    } finally {
+      restore()
+    }
+  })
+
+  await test('an own share is never offered back from the clipboard', async () => {
+    const restore = withStorage()
+    try {
+      rememberOwnShare('ABCD2345')
+      assert.equal(isOwnShareInput(parseShareInput('ABCD2345')), true)
+      assert.equal(isOwnShareInput(parseShareInput('https://dsh.so/s/ABCD2345')), true)
+      assert.equal(isOwnShareInput(parseShareInput('WXYZ6789')), false)
+      assert.equal(isOwnShareInput(parseShareInput('dsh plugin add foo@1.0.0')), false)
     } finally {
       restore()
     }
@@ -948,7 +1049,7 @@ export async function shareChecks(test: Runner): Promise<void> {
     }
   })
 
-  await test('the closing page names dsh-market-next and marks the code step as a click', async () => {
+  await test('the closing page names DSH.so and lays out the import-share steps', async () => {
     const items = ['s0'].map((name) => ({ name, version: '1.0.0', domain: 'dev' }))
     const view = cardViewOf({
       label: '我的工作台',
@@ -973,17 +1074,61 @@ export async function shareChecks(test: Runner): Promise<void> {
     }
     try {
       const painted = paintWith(ending, view)
-      // The closing page signs as the plugin market, not as the share host.
-      assert.ok(painted.texts.includes('dsh-market-next'), 'the brand prints on the closing page')
+      // The closing page signs as the share host and names the plugin market as the destination.
+      assert.ok(painted.texts.includes('DSH.so'), 'the brand prints on the closing page')
       assert.ok(painted.texts.includes('插件市场'), 'the Chinese brand prints on the closing page')
-      assert.ok(!painted.texts.includes('DSH.so'), 'the old host wordmark is gone')
-      // The code step carries the Lucide mouse-pointer-click icon so the action reads at a glance.
+      assert.ok(!painted.texts.includes('dsh-market-next'), 'the old plugin-market path is gone')
+      assert.ok(painted.texts.includes('复制链接或短码'), 'step 1 names copying the link or code')
       assert.ok(
-        paths.some((d) => d.startsWith('M9.037 9.69a.498.498')),
-        'the code step draws the click pointer',
+        painted.texts.includes('进入【插件市场】或从【发现页】导入'),
+        'step 2 names both entry points',
+      )
+      assert.ok(
+        painted.texts.includes('【发现页】右上角【导入分享】图标：剪贴板加右箭头'),
+        'step 2 describes the import-share glyph',
+      )
+      assert.ok(painted.texts.includes('点击【一键装回】完成安装'), 'step 3 names the one-click install')
+      // Step 2 draws the Lucide clipboard-paste glyph so the entry reads at a glance.
+      assert.ok(
+        paths.some((d) => d.startsWith('M15 4h2a2 2 0 0 1 2 2v3')) && paths.some((d) => d === 'M21 14H11'),
+        'the import step draws the clipboard-paste glyph',
       )
     } finally {
       ;(globalThis as { Path2D?: unknown }).Path2D = original
+    }
+  })
+
+  await test('every card shows stars and downloads and carries no source label', async () => {
+    const view = cardViewOf({
+      label: '我的工作台',
+      handle: 'alice',
+      frozenAt: '2026-12-13T09:30:00.000Z',
+      dshVersion: '0.3.0',
+      itemCount: 1,
+      items: [{
+        name: 'alpha',
+        version: '1.0.0',
+        domain: 'dev',
+        hook: '一句钩子',
+        reason: '我的推荐理由',
+        stars: 1200,
+        downloads: 2300000,
+        source: 'ai',
+      }],
+      url: 'https://dsh.so/s/ABCD2345',
+      code: 'ABCD2345',
+      installCommand: 'dsh plugin add alpha@1.0.0',
+    })
+    const pages = cardPagesOf(view)
+    const coverTexts = paintWith(pages[0], view).texts
+    assert.ok(coverTexts.includes('1,200') && coverTexts.includes('2.3m'), 'the cover row shows stars and downloads')
+    const cardTexts = paintWith(pages[1], view).texts
+    assert.ok(cardTexts.includes('1,200') && cardTexts.includes('2.3m'), 'the plugin card shows stars and downloads')
+    for (const page of pages) {
+      const texts = paintWith(page, view).texts
+      for (const label of ['AI 生成', '手动修改', '模板自动']) {
+        assert.ok(!texts.includes(label), 'no source label prints on page ' + page.index)
+      }
     }
   })
 
