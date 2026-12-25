@@ -101,7 +101,7 @@ import {
 import { packageNameOfEntry } from './package-name'
 import { useRank, type RankEntry } from './rank-data'
 import { DiscoverTabs } from './discover-tabs'
-import { RankView } from './rank-view'
+import { RankView, RankViewSwitch, type RankLayout } from './rank-view'
 import { FilterPanel } from './toolbar'
 import { useUpdates } from './updates'
 import { readHash, setPanelActive, subscribeHash, writeHash } from './hash'
@@ -253,6 +253,9 @@ interface Toast {
 /** Where the rail's open/closed choice is remembered. */
 const RAIL_KEY = 'dsh-market-next:rail:v1'
 
+/** Where the leaderboard's list/card choice is remembered. */
+const RANK_LAYOUT_KEY = 'dsh-market-next:rank-layout:v1'
+
 /**
  * Read the remembered rail state.
  *
@@ -263,6 +266,19 @@ function readRailOpen(): boolean {
     return window.localStorage.getItem(RAIL_KEY) !== 'closed'
   } catch {
     return true
+  }
+}
+
+/**
+ * Read the remembered leaderboard layout.
+ *
+ * @returns list or card layout; blocked storage falls back to the existing list.
+ */
+function readRankLayout(): RankLayout {
+  try {
+    return window.localStorage.getItem(RANK_LAYOUT_KEY) === 'grid' ? 'grid' : 'list'
+  } catch {
+    return 'list'
   }
 }
 
@@ -1404,6 +1420,15 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   // The leaderboard is a second feed, so its board selection is local to this view
   // rather than part of the catalogue query.
   const [rankBoard, setRankBoard] = useState('all')
+  const [rankLayout, setRankLayout] = useState<RankLayout>(readRankLayout)
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(RANK_LAYOUT_KEY, rankLayout)
+    } catch {
+      /* a blocked storage must not break the leaderboard */
+    }
+  }, [rankLayout])
   // A search or a narrowing filter turns Discover into a result list: the boards step
   // aside, and clearing the filter starts again on the plugin catalogue.
   const marketFilterActive = query.q !== '' || activeFilterCount(query) > 0
@@ -2073,6 +2098,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                         </p>
                       </div>
                       <div className="dsm-view-head-actions">
+                        <RankViewSwitch layout={rankLayout} onChange={setRankLayout} />
                         <button
                           type="button"
                           className="dsm-iconbtn"
@@ -2093,6 +2119,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                     <RankView
                       entries={rankState.entries}
                       labels={rankState.labels}
+                      layout={rankLayout}
                       loading={rankState.loading}
                       error={rankState.error}
                       hasMore={rankState.hasMore}

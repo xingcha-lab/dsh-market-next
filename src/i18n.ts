@@ -293,6 +293,11 @@ const DICT: Record<string, Entry> = {
   },
   rankFeedHint: { zh: '精选榜单 · 仅低风险', en: 'Curated boards · low risk only' },
   rankBoard: { zh: '榜单分类', en: 'Leaderboard' },
+  rankView: { zh: '榜单视图', en: 'Leaderboard view' },
+  rankViewList: { zh: '列表', en: 'List' },
+  rankViewCards: { zh: '卡片', en: 'Cards' },
+  rankViewListHint: { zh: '以列表显示榜单', en: 'Show the board as a list' },
+  rankViewCardsHint: { zh: '以卡片显示榜单', en: 'Show the board as cards' },
   // The Discover card's board tabs. The product names them explicitly rather than
   // reusing the feed's titles, so the strip reads the same on every feed revision.
   rankBoardStars: { zh: 'Star总榜', en: 'Star all-time' },

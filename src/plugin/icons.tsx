@@ -32,6 +32,7 @@ import {
   LayoutDashboard,
   LayoutGrid,
   LifeBuoy,
+  List,
   LoaderCircle,
   Mail,
   MessageSquarePlus,
@@ -204,6 +205,8 @@ export const IconWorkbench = make(LayoutDashboard)
 export const IconChart = make(BarChart3)
 /** Four tiles: the installed bundles. */
 export const IconGrid = make(LayoutGrid)
+/** Rows: the leaderboard's list layout. */
+export const IconList = make(List)
 /** Arrow pointing right: "open details", "next". */
 export const IconArrowRight = make(ArrowRight)
 /** Clock: an update waiting to be installed. */

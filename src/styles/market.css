@@ -1918,6 +1918,91 @@
   color: var(--dshm-surface);
 }
 
+/* The leaderboard's card layout uses the catalogue grid and card shell, so the two
+   views share their responsive column counts and hover treatment. The rank gets its
+   own top line: at three columns it would otherwise squeeze the title beside the
+   avatar, and it is the one figure the row view is built around. */
+.dsh-market-next--app .dsm-rank-grid {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dsh-market-next--app .dsm-rank-grid__item {
+  display: flex;
+  min-width: 0;
+}
+
+.dsh-market-next--app .dsm-rank-grid__item > .dsm-rank-card {
+  flex: 1 1 auto;
+}
+
+.dsh-market-next--app .dsm-rank-card__top {
+  display: flex;
+  align-items: center;
+  min-height: 15px;
+  margin-bottom: 5px;
+}
+
+.dsh-market-next--app .dsm-rank-card__rank {
+  flex: 0 0 auto;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.dsh-market-next--app .dsm-rank-card .dsm-card-badges:empty {
+  display: none;
+}
+
+/* The view switch beside the refresh action: same segmented surface as the board tabs,
+   with words as well as icons so both layouts are discoverable at a glance. */
+.dsh-market-next--app .dsm-view-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  padding: 3px;
+  background: var(--dshm-surface-2);
+  border: 1px solid var(--dshm-line);
+  border-radius: 9px;
+}
+
+.dsh-market-next--app .dsm-view-switch__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dshm-text-2);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.dsh-market-next--app .dsm-view-switch__btn:hover {
+  color: var(--dshm-text);
+}
+
+.dsh-market-next--app .dsm-view-switch__btn.is-active {
+  background: var(--dshm-surface);
+  color: var(--dshm-text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(var(--dshm-shadow), 0.08);
+}
+
+.dsh-market-next--app .dsm-view-switch__btn:focus-visible {
+  outline: 2px solid var(--dshm-accent);
+  outline-offset: 1px;
+}
+
 /* ---------- discover board tabs ---------- */
 
 /* The seven boards sit in one segmented strip below the editorial pick; the first tab

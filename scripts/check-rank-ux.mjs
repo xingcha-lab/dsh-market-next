@@ -21,6 +21,7 @@ const root = path.resolve(here, '..')
 
 const data = readFileSync(path.join(root, 'src', 'plugin', 'rank-data.ts'), 'utf8')
 const view = readFileSync(path.join(root, 'src', 'plugin', 'rank-view.tsx'), 'utf8')
+const panel = readFileSync(path.join(root, 'src', 'plugin', 'panel.tsx'), 'utf8')
 
 const problems = []
 
@@ -51,10 +52,24 @@ if (delay === null) {
   problems.push(`the loading delay is ${delay[1]}ms, too short to hide a local read`)
 }
 
+// 4. The leaderboard view must offer both list and card layouts from its header.
+if (!/export function RankViewSwitch\(/.test(view)) {
+  problems.push('RankViewSwitch is missing, so the leaderboard layout cannot be switched')
+}
+if (!/dsm-rank-grid/.test(view) || !/function RankCard\(/.test(view)) {
+  problems.push('the leaderboard card layout (RankCard / dsm-rank-grid) is missing')
+}
+if (!/RANK_LAYOUT_KEY/.test(panel) || !/<RankViewSwitch layout=\{rankLayout\}/.test(panel)) {
+  problems.push('the panel no longer wires the persisted leaderboard layout switch')
+}
+if (!/layout=\{rankLayout\}/.test(panel.slice(panel.indexOf('<RankView')))) {
+  problems.push('RankView no longer receives the chosen layout')
+}
+
 if (problems.length > 0) {
   console.log('')
   for (const problem of problems) console.log(`FAIL ${problem}`)
   process.exit(1)
 }
 
-console.log(`board switches keep the old rows and delay the loading line by ${delay[1]}ms`)
+console.log(`board switches keep the old rows, delay the loading line by ${delay[1]}ms, and keep the list/card layout switch wired`)
