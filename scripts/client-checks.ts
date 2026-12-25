@@ -3179,7 +3179,7 @@ test('an update row shows the publisher avatar its package name resolves to', ()
   )
 })
 
-test('the reminder reaches the real header, before the language button', () => {
+test('the reminder reaches the real header, at the far left of the action cluster', () => {
   // The pill is its own component now, so the remaining risk is where it is mounted:
   // render the actual header and read the markup instead of trusting the tree by eye.
   const header = (selfVersion: string | null): string =>
@@ -3208,7 +3208,7 @@ test('the reminder reaches the real header, before the language button', () => {
   const recent = withUpdate.indexOf('probe-queue')
   const pill = withUpdate.indexOf('class="dsm-update-alert"')
   const language = withUpdate.indexOf(`aria-label="${languageLabel}"`)
-  assert.ok(recent >= 0 && pill > recent, 'the pill follows the queue it sits after')
+  assert.ok(recent >= 0 && pill < recent, 'the pill sits left of the queue and the other actions')
   assert.ok(language > pill, 'the pill is left of the language switch, not buried in the row')
   assert.match(withUpdate, /dsm-update-alert-version">v0\.2\.2</, 'the header shows which version it would install')
   assert.match(withUpdate, /dsm-update-alert-label">有新版本</)

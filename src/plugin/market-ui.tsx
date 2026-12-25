@@ -454,9 +454,11 @@ export function MarketMobileCats({
  *
  * A newer version of the market itself is a decision the reader has to make, not metadata
  * to scan: the pill is filled with the accent colour, carries a pulsing ring and names the
- * version it would install. It belongs in the header rather than the rail because the
- * rail's own count disappears when the rail collapses; other plugins' updates stay in the
- * Updates view, which this button does not replace — it opens the confirmation instead.
+ * version it would install. It sits at the far left of the header action cluster so it is
+ * the first thing the eye meets there, and it belongs in the header rather than the rail
+ * because the rail's own count disappears when the rail collapses; other plugins' updates
+ * stay in the Updates view, which this button does not replace — it opens the confirmation
+ * instead.
  *
  * @param props - the newer version, or null before a check has found one, and the handler.
  * @returns the reminder, or null when there is nothing to claim.
@@ -586,8 +588,8 @@ export function MarketTopBar({
         </div>
 
         <div className="dsm-top-actions">
-          {children}
           <UpdateReminder version={selfVersion} onUpdate={onUpdateSelf} />
+          {children}
           {/*
             Help has to be reachable from wherever the reader is stuck: the header is the one
             row that survives rail collapse, narrow widths and an infinitely growing list.

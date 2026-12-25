@@ -7426,8 +7426,8 @@ window.__ModuleLoader__.load({
             ) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("kbd", { className: "dsm-kbd", children: "Ctrl K" })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "dsm-top-actions", children: [
-            children,
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(UpdateReminder, { version: selfVersion, onUpdate: onUpdateSelf }),
+            children,
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(FeedbackMenu, {}),
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
               "button",
