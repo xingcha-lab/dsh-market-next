@@ -184,6 +184,7 @@ function paintWith(
   page: CardPage,
   view: CardView,
   images?: CardImages,
+  withQr = false,
 ): { images: DrawnImage[]; fills: string[]; texts: string[] } {
   const drawn: DrawnImage[] = []
   const fills: string[] = []
@@ -210,7 +211,7 @@ function paintWith(
       return true
     },
   }) as unknown as CanvasRenderingContext2D
-  drawShareCardPage(ctx, view, page, { withQr: false, images })
+  drawShareCardPage(ctx, view, page, { withQr, images })
   return { images: drawn, fills, texts }
 }
 
@@ -974,6 +975,56 @@ export async function shareChecks(test: Runner): Promise<void> {
     assert.equal(cardViewOf(input).installCommand, '')
   })
 
+  await test('dsh-market-next is pinned first in the deck and its install command', async () => {
+    const items = [
+      { name: 'alpha', version: '1.0.0', domain: 'dev' },
+      { name: 'dsh-market-next', version: '0.2.3', domain: 'dev' },
+      { name: 'beta', version: '2.0.0', domain: 'dev' },
+    ]
+    const view = cardViewOf({
+      label: '我的工作台',
+      handle: 'alice',
+      frozenAt: '2026-12-13T09:30:00.000Z',
+      dshVersion: '0.3.0',
+      itemCount: items.length,
+      items,
+      url: 'https://dsh.so/s/ABCD2345',
+      code: 'ABCD2345',
+      installCommand: 'dsh plugin add alpha@1.0.0\ndsh plugin add dsh-market-next@0.2.3\ndsh plugin add beta@2.0.0',
+    })
+    assert.equal(view.items[0].name, 'dsh-market-next', 'the marketplace is pinned first')
+    assert.deepEqual(view.items.slice(1).map((item) => item.name), ['alpha', 'beta'], 'the rest keeps its order')
+    const pages = cardPagesOf(view)
+    assert.deepEqual(pages[0].rows.map((row) => row.name), ['dsh-market-next', 'alpha', 'beta'])
+    assert.equal(
+      view.installCommand.split('\n')[0],
+      'dsh plugin add dsh-market-next@0.2.3',
+      'the marketplace install line is pinned first too',
+    )
+  })
+
+  await test('every deck page prints the full link, with or without a QR code', async () => {
+    const items = [{ name: 'alpha', version: '1.0.0', domain: 'dev' }]
+    const view = cardViewOf({
+      label: '我的工作台',
+      handle: 'alice',
+      frozenAt: '2026-12-13T09:30:00.000Z',
+      dshVersion: '0.3.0',
+      itemCount: items.length,
+      items,
+      url: 'https://dsh.so/s/ABCD2345',
+      code: 'ABCD2345',
+      installCommand: 'dsh plugin add alpha@1.0.0',
+    })
+    for (const page of cardPagesOf(view)) {
+      for (const withQr of [false, true]) {
+        const painted = paintWith(page, view, undefined, withQr)
+        assert.ok(painted.texts.includes('https://dsh.so/s/ABCD2345'), `${page.kind} prints the full link (qr=${withQr})`)
+        assert.ok(painted.texts.includes('ABCD2345'), `${page.kind} keeps the share code (qr=${withQr})`)
+      }
+    }
+  })
+
   await test('the deck copy is one request, and a Host without the route says so', async () => {
     const restore = withDocument()
     const original = globalThis.fetch
@@ -1103,7 +1154,15 @@ export async function shareChecks(test: Runner): Promise<void> {
       // The closing page signs as the share host and names the plugin market as the destination.
       assert.ok(painted.texts.includes('DSH.so'), 'the brand prints on the closing page')
       assert.ok(painted.texts.includes('插件市场'), 'the Chinese brand prints on the closing page')
-      assert.ok(!painted.texts.includes('dsh-market-next'), 'the old plugin-market path is gone')
+      assert.ok(
+        painted.texts.includes('dsh plugin --profile web add dsh-market-next'),
+        'the closing page always prints the marketplace install command',
+      )
+      assert.ok(
+        painted.texts.includes('dsh plugin add s0@1.0.0'),
+        'the closing page still prints the share install lines',
+      )
+      assert.ok(painted.texts.includes('https://dsh.so/s/ABCD2345'), 'step 1 prints the full link')
       assert.ok(painted.texts.includes('复制链接或短码'), 'step 1 names copying the link or code')
       assert.ok(
         painted.texts.includes('进入【插件市场】或从【发现页】导入'),
