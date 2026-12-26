@@ -357,7 +357,7 @@ async function openMarket(page, state, { reload = false } = {}) {
   await dismissPreviewIfPresent(page)
   await dismissStartUsingIfPresent(page)
   await dismissStartUsingIfPresent(page)
-  await waitFor(() => page.evaluate("!!(document.body && (document.body.innerText.includes('DSH.SO') || document.body.innerText.includes('插件市场')))"), { timeout: 10000, label: 'market panel content' })
+  await waitFor(() => page.evaluate("!!(document.body && (document.body.innerText.includes('DSH.so') || document.body.innerText.includes('插件市场')))"), { timeout: 10000, label: 'market panel content' })
 }
 
 async function clickNavUpdates(page) {
