@@ -18,6 +18,7 @@ import type { ShareCopyFacts } from '../src/plugin/share-copy'
 import {
   CURATED_HOOKS,
   DOMAIN_HOOKS as EDITOR_HOOKS,
+  frozenMetaOfEntry,
   shareReasonOf,
   templateCopyOf,
 } from '../src/plugin/share-copy'
@@ -25,6 +26,7 @@ import type { MarketEntry } from '../src/api/types'
 import {
   MAX_SHARE_ITEMS,
   MAX_SHARE_LINKS,
+  MAX_SHARE_DESCRIPTION,
   MAX_SHARE_HOOK,
   MAX_SHARE_MANIFESTO,
   MAX_SHARE_REASON,
@@ -914,6 +916,30 @@ export async function shareChecks(test: Runner): Promise<void> {
     // The snapshot cap still applies to the reused text.
     const long = { description: '一'.repeat(MAX_SHARE_REASON + 40) } as unknown as MarketEntry
     assert.equal(Array.from(shareReasonOf(long)).length, MAX_SHARE_REASON)
+  })
+  await test('a share freezes the catalogue description, stars, downloads and domain', async () => {
+    const entry = {
+      description: '  # 作者说明\n*第二行*  ',
+      stars: 1234.9,
+      downloadsTotal: 56789.9,
+      domain: 'DEV',
+    } as unknown as MarketEntry
+    assert.deepEqual(frozenMetaOfEntry(entry), {
+      description: '作者说明 第二行',
+      stars: 1234,
+      downloads: 56789,
+      domain: 'dev',
+    })
+    // A missing counter stays absent instead of being frozen as 0, and an unknown domain drops.
+    assert.deepEqual(
+      frozenMetaOfEntry({ stars: 0, domain: 'not a domain!' } as unknown as MarketEntry),
+      {},
+    )
+    assert.deepEqual(frozenMetaOfEntry(null), {})
+    assert.deepEqual(frozenMetaOfEntry(undefined), {})
+    // The frozen description obeys the snapshot cap.
+    const long = { description: '一'.repeat(MAX_SHARE_DESCRIPTION + 40) } as unknown as MarketEntry
+    assert.equal(Array.from(frozenMetaOfEntry(long).description ?? '').length, MAX_SHARE_DESCRIPTION)
   })
   await test('a share is a deck: an inventory cover, one page per plugin, and an ending', async () => {
     assert.equal(MAX_SHARE_ITEMS, 10)

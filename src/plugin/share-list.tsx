@@ -38,6 +38,7 @@ import {
   capCopyText,
   copyLengthOf,
   factsFromEntry,
+  frozenMetaOfEntry,
   shareReasonOf,
   storedCopyOf,
   templateCopyOf,
@@ -882,6 +883,8 @@ type CopyNotice =
  * placeholders and the model prompt, neither of which the reader needs on the first frame.
  */
 const FACTS_DELAY_MS = 350
+/** How long a submit waits for catalogue facts to land before freezing without them. */
+const SUBMIT_FACTS_WAIT_MS = 4000
 
 /**
  * Choosing what a link holds.
@@ -1085,12 +1088,27 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   const aiEngine = dshReady ? 'dsh' : customReady ? 'custom' : null
   const aiReady = aiEngine === 'custom' || (aiEngine === 'dsh' && aiConsent)
 
+  const entryOfName = (name: string): MarketEntry | undefined => {
+    const key = name.toLowerCase()
+    return factsLive.current[key] ?? facts[key]
+  }
+
+  /** Metadata already frozen on this share, kept when the catalogue has no answer. */
+  const frozenMetaOf = (item: ShareItem | undefined): ShareItemMeta => {
+    if (item === undefined) return {}
+    const meta: ShareItemMeta = {}
+    if (typeof item.description === 'string') meta.description = item.description
+    if (typeof item.stars === 'number') meta.stars = item.stars
+    if (typeof item.downloads === 'number') meta.downloads = item.downloads
+    if (typeof item.domain === 'string') meta.domain = item.domain
+    return meta
+  }
+
   /** Bounded facts for one plugin, falling back to its name when the catalogue entry is absent. */
   const factsOfName = (name: string): ShareCopyFacts => {
-    const key = name.toLowerCase()
     // The ref holds the same map as the state, but is already filled when a generation
     // starts before the render that carries it.
-    const entry = factsLive.current[key] ?? facts[key]
+    const entry = entryOfName(name)
     if (entry !== undefined) return factsFromEntry(entry)
     return {
       name,
@@ -1109,15 +1127,12 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
 
   /** Recommendation for one card: the market's AI summary, or the author's description. */
   const reasonOfName = (name: string): string => {
-    const key = name.toLowerCase()
-    const entry = factsLive.current[key] ?? facts[key]
-    return shareReasonOf(entry)
+    return shareReasonOf(entryOfName(name))
   }
 
   /** Stars and lifetime downloads for one card, read from the catalogue entry. */
   const statsOfName = (name: string): { stars: number; downloads: number | null } => {
-    const key = name.toLowerCase()
-    const entry = factsLive.current[key] ?? facts[key]
+    const entry = entryOfName(name)
     return {
       stars: typeof entry?.stars === 'number' && Number.isFinite(entry.stars) ? entry.stars : 0,
       downloads: typeof entry?.downloadsTotal === 'number' && Number.isFinite(entry.downloadsTotal)
@@ -1595,9 +1610,23 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     } catch {
       owners = {}
     }
+    // Counters and the domain are frozen from the catalogue, so wait for the background
+    // read that started when the dialog opened; a slow catalogue still lets the share go out.
+    const frozen = mode === 'update' && row !== null ? frozenItemsOf(row.code) : undefined
+    await Promise.race([
+      ensureFacts(frozen),
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, SUBMIT_FACTS_WAIT_MS)
+      }),
+    ])
+    const frozenByName = new Map<string, ShareItem>()
+    for (const item of frozen ?? []) frozenByName.set(item.name.toLowerCase(), item)
     const meta: ShareMetaMap = {}
     for (const name of initial) {
-      const entry: ShareItemMeta = {}
+      const catalogue = entryOfName(name)
+      const entry: ShareItemMeta = catalogue !== undefined
+        ? frozenMetaOfEntry(catalogue)
+        : frozenMetaOf(frozenByName.get(name.toLowerCase()))
       const owner = owners[name]
       if (owner !== undefined) entry.avatarOwner = owner
       const draft = copy[name]

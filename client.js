@@ -11485,6 +11485,16 @@ window.__ModuleLoader__.load({
       const source = typeof summary === "string" && summary.trim() !== "" ? summary : entry?.description;
       return capCopyText(cleanDescription(source), MAX_SHARE_REASON);
     }
+    function frozenMetaOfEntry(entry) {
+      if (entry === null || entry === void 0) return {};
+      const raw = {};
+      const description = cleanDescription(entry.description);
+      if (description !== "") raw.description = description;
+      if (typeof entry.stars === "number") raw.stars = entry.stars;
+      if (typeof entry.downloadsTotal === "number") raw.downloads = entry.downloadsTotal;
+      if (typeof entry.domain === "string") raw.domain = entry.domain;
+      return shareMetaOf(raw);
+    }
     function templateCopyOf(facts) {
       const hook = capCopyText(CURATED_HOOKS[facts.name] ?? DOMAIN_HOOKS[facts.domain] ?? "工作台里的小帮手", MAX_SHARE_HOOK);
       const desc = cleanDescription(facts.description);
@@ -13901,6 +13911,7 @@ window.__ModuleLoader__.load({
       return error instanceof Error ? error.message : String(error);
     }
     var FACTS_DELAY_MS = 350;
+    var SUBMIT_FACTS_WAIT_MS = 4e3;
     function ShareSelectDialog({ mode, row, onCreated }) {
       const account = useAccount();
       const manifest = shareableItems();
@@ -14029,9 +14040,21 @@ window.__ModuleLoader__.load({
       const customReady = aiStatus?.enabled === true;
       const aiEngine = dshReady ? "dsh" : customReady ? "custom" : null;
       const aiReady = aiEngine === "custom" || aiEngine === "dsh" && aiConsent;
-      const factsOfName = (name) => {
+      const entryOfName = (name) => {
         const key = name.toLowerCase();
-        const entry = factsLive.current[key] ?? facts[key];
+        return factsLive.current[key] ?? facts[key];
+      };
+      const frozenMetaOf = (item) => {
+        if (item === void 0) return {};
+        const meta = {};
+        if (typeof item.description === "string") meta.description = item.description;
+        if (typeof item.stars === "number") meta.stars = item.stars;
+        if (typeof item.downloads === "number") meta.downloads = item.downloads;
+        if (typeof item.domain === "string") meta.domain = item.domain;
+        return meta;
+      };
+      const factsOfName = (name) => {
+        const entry = entryOfName(name);
         if (entry !== void 0) return factsFromEntry(entry);
         return {
           name,
@@ -14048,13 +14071,10 @@ window.__ModuleLoader__.load({
         };
       };
       const reasonOfName = (name) => {
-        const key = name.toLowerCase();
-        const entry = factsLive.current[key] ?? facts[key];
-        return shareReasonOf(entry);
+        return shareReasonOf(entryOfName(name));
       };
       const statsOfName = (name) => {
-        const key = name.toLowerCase();
-        const entry = factsLive.current[key] ?? facts[key];
+        const entry = entryOfName(name);
         return {
           stars: typeof entry?.stars === "number" && Number.isFinite(entry.stars) ? entry.stars : 0,
           downloads: typeof entry?.downloadsTotal === "number" && Number.isFinite(entry.downloadsTotal) ? entry.downloadsTotal : null
@@ -14417,9 +14437,19 @@ window.__ModuleLoader__.load({
         } catch {
           owners = {};
         }
+        const frozen = mode === "update" && row !== null ? frozenItemsOf(row.code) : void 0;
+        await Promise.race([
+          ensureFacts(frozen),
+          new Promise((resolve) => {
+            setTimeout(resolve, SUBMIT_FACTS_WAIT_MS);
+          })
+        ]);
+        const frozenByName = /* @__PURE__ */ new Map();
+        for (const item of frozen ?? []) frozenByName.set(item.name.toLowerCase(), item);
         const meta = {};
         for (const name of initial) {
-          const entry = {};
+          const catalogue2 = entryOfName(name);
+          const entry = catalogue2 !== void 0 ? frozenMetaOfEntry(catalogue2) : frozenMetaOf(frozenByName.get(name.toLowerCase()));
           const owner = owners[name];
           if (owner !== void 0) entry.avatarOwner = owner;
           const draft = copy[name];

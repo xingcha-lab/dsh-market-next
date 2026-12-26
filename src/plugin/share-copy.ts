@@ -6,7 +6,7 @@
  * writing. AI copy is an opt-in replacement, and manual edits are the user's own words.
  */
 
-import { MAX_SHARE_HOOK, MAX_SHARE_REASON } from '../api/cloud-types.js'
+import { MAX_SHARE_HOOK, MAX_SHARE_REASON, shareMetaOf } from '../api/cloud-types.js'
 import type { ShareCopySource, ShareItemMeta } from '../api/cloud-types.js'
 import type { MarketEntry } from '../api/types.js'
 import { displayNameOfEntry } from './package-name'
@@ -145,6 +145,27 @@ export function shareReasonOf(entry: MarketEntry | null | undefined): string {
   const summary = entry?.summary?.text
   const source = typeof summary === 'string' && summary.trim() !== '' ? summary : entry?.description
   return capCopyText(cleanDescription(source), MAX_SHARE_REASON)
+}
+
+/**
+ * Catalogue facts frozen into a share item's meta, so the card can draw counts, a tag and a
+ * fallback line on another origin without consulting this machine's catalogue.
+ *
+ * Stars and downloads are omitted when the catalogue does not carry a positive number: a
+ * missing count must stay missing and never be frozen as 0.
+ *
+ * @param entry - the catalogue entry, when it could be read.
+ * @returns only the usable frozen metadata fields.
+ */
+export function frozenMetaOfEntry(entry: MarketEntry | null | undefined): ShareItemMeta {
+  if (entry === null || entry === undefined) return {}
+  const raw: Record<string, unknown> = {}
+  const description = cleanDescription(entry.description)
+  if (description !== '') raw.description = description
+  if (typeof entry.stars === 'number') raw.stars = entry.stars
+  if (typeof entry.downloadsTotal === 'number') raw.downloads = entry.downloadsTotal
+  if (typeof entry.domain === 'string') raw.domain = entry.domain
+  return shareMetaOf(raw)
 }
 
 /**
