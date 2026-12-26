@@ -308,6 +308,23 @@ const DICT: Record<string, Entry> = {
   rankBoardNpmWeek: { zh: 'Npm飙升周榜', en: 'npm weekly' },
   rankBoardActive: { zh: '活跃榜', en: 'Active' },
   rankBoardNewArrivals: { zh: '新上架', en: 'New arrivals' },
+  rankBoardRecommend: { zh: '智能推荐', en: 'Recommended' },
+  rankBoardShuffle: { zh: '摇一摇', en: 'Shake' },
+  rankRecommendRefresh: { zh: '换一批', en: 'New batch' },
+  rankRecommendHint: { zh: '根据你的收藏与安装推荐 · 仅低风险', en: 'Based on your saved and installed plugins · low risk only' },
+  rankRecommendColdStart: { zh: '还没有足够的偏好数据，先从口碑精选开始', en: 'Not enough favourites yet — starting with top-rated picks' },
+  rankRecommendEmpty: { zh: '暂时没有新的推荐，换一批试试', en: 'No new recommendations right now — try another batch' },
+  rankShuffleButton: { zh: '摇一摇', en: 'Shake' },
+  rankShuffleHint: { zh: '随机抽取 · 仅低风险', en: 'Random draw · low risk only' },
+  rankShuffleKeyHint: { zh: '按 R 重新摇一摇', en: 'Press R to shake again' },
+  rankShuffleEmpty: { zh: '当前没有符合条件的插件，稍后再试', en: 'No eligible plugins right now — try again later' },
+  rankReasonFavorite: { zh: '你收藏了「{name}」', en: 'You saved “{name}”' },
+  rankReasonAuthor: { zh: '同作者：{name}', en: 'By {name}' },
+  rankReasonDomain: { zh: '与你常看的「{name}」相近', en: 'Similar to “{name}” you follow' },
+  rankReasonTopic: { zh: '与你收藏的「{name}」主题相近', en: 'Same topic as “{name}” you saved' },
+  rankReasonTopicInstalled: { zh: '与你已安装的「{name}」主题相近', en: 'Same topic as “{name}” you installed' },
+  rankReasonQuality: { zh: '口碑精选 · 低风险', en: 'Top-rated · low risk' },
+  rankReasonQualityLevel: { zh: 'L{n} 安装通过 · 低风险', en: 'L{n} verified · low risk' },
   addPlugin: { zh: '添加插件', en: 'Add plugin' },
   addFromMarket: { zh: '从插件市场添加', en: 'Add from the plugin market' },
   addFromMarketHint: {
@@ -816,6 +833,16 @@ const DICT: Record<string, Entry> = {
   levelUnrated: { zh: '未评级', en: 'Unrated' },
   /** The rung cell for a leaderboard-only entry: the index never rated it. */
   levelNotInIndex: { zh: '索引未收录', en: 'Not in the index' },
+  statsSourceLeaderboard: { zh: '排行榜数据', en: 'Leaderboard data' },
+  statsSourceDetail: { zh: '详情 + npm', en: 'Detail + npm' },
+  statsSourceLeaderboardHint: {
+    zh: '星数与下载数来自排行榜数据，未收录于市场目录',
+    en: 'Stars and downloads come from the leaderboard, not the market catalogue',
+  },
+  statsSourceDetailHint: {
+    zh: '星数来自 dsh.so 插件详情，下载数来自 npm，未收录于市场目录',
+    en: 'Stars come from the dsh.so plugin detail and downloads from npm; not listed in the market catalogue',
+  },
 
   // confirmation dialogs
   confirmInstallTitle: { zh: '安装 {name}？', en: 'Install {name}?' },

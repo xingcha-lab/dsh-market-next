@@ -97,6 +97,14 @@ export interface RankViewProps {
   onInstall: (entry: RankEntry) => void
   onRetry: () => void
   onLoadMore: () => void
+  /** An explanation shown where the rank would sit, used by the recommendation tab. */
+  reasonFor?: (entry: RankEntry) => string | null
+  /** Hide rank numbers entirely, as on the recommendation and shuffle tabs. */
+  hideRank?: boolean
+  /** Copy for the empty state when the caller has a more specific message. */
+  emptyText?: string
+  /** Shuffle draws animate their cards while a fresh draw is on its way. */
+  variant?: 'rank' | 'shuffle'
 }
 
 /** How the leaderboard is laid out; the toggle lives in the view header. */
@@ -153,6 +161,10 @@ export function RankView({
   onInstall,
   onRetry,
   onLoadMore,
+  reasonFor,
+  hideRank = false,
+  emptyText,
+  variant = 'rank',
 }: RankViewProps) {
   // A failed page load must not be retried by the observer: the notice above offers
   // the retry, and asking again on every render would flood the Host.
@@ -176,8 +188,13 @@ export function RankView({
    */
   const showLoading = useDelayedFlag(loading, LOADING_LINE_DELAY_MS)
 
+  const rootClass =
+    'dsh-market-next__rank' +
+    (variant === 'shuffle' ? ' dsm-shuffle' : '') +
+    (variant === 'shuffle' && loading ? ' is-shuffling' : '')
+
   return (
-    <div className="dsh-market-next__rank">
+    <div className={rootClass}>
       {/*
        * The board pills and the count line live in the shared toolbar above: both feeds
        * render the same two rows there, so this view only owns the ranked list.
@@ -194,7 +211,9 @@ export function RankView({
 
       {showLoading && entries.length === 0 && <p className="dsh-market-next__muted">{t('loading')}</p>}
 
-      {!loading && entries.length === 0 && error === null && <p className="dsh-market-next__muted">{t('rankEmpty')}</p>}
+      {!loading && entries.length === 0 && error === null && (
+        <p className="dsh-market-next__muted">{emptyText ?? t('rankEmpty')}</p>
+      )}
 
       {layout === 'grid' ? (
         ordered.length > 0 && (
@@ -204,6 +223,8 @@ export function RankView({
                 <RankCard
                   entry={entry}
                   labels={labels}
+                  reason={reasonFor?.(entry) ?? null}
+                  hideRank={hideRank}
                   onOpen={() => onOpen(entry)}
                   onInstall={() => onInstall(entry)}
                 />
@@ -218,6 +239,8 @@ export function RankView({
               key={`${entry.category}:${entry.id}`}
               entry={entry}
               labels={labels}
+              reason={reasonFor?.(entry) ?? null}
+              hideRank={hideRank}
               onOpen={() => onOpen(entry)}
               onInstall={() => onInstall(entry)}
             />
@@ -343,11 +366,15 @@ function RankBadges({ entry }: { entry: RankEntry }) {
 function RankRow({
   entry,
   labels,
+  reason,
+  hideRank,
   onOpen,
   onInstall,
 }: {
   entry: RankEntry
   labels: Record<string, { title?: Record<string, string> | string }>
+  reason: string | null
+  hideRank: boolean
   onOpen: () => void
   onInstall: () => void
 }) {
@@ -356,9 +383,17 @@ function RankRow({
   return (
     <li className="dsh-market-next__rank-row">
       <button type="button" className="dsh-market-next__rank-main" onClick={onOpen}>
-        <span className={`dsh-market-next__rank-index${shown <= 3 ? ' dsh-market-next__rank-index--top' : ''}`}>
-          {shown > 0 ? shown : '—'}
-        </span>
+        {reason !== null ? (
+          <span className="dsh-market-next__rank-reason" title={reason}>
+            {reason}
+          </span>
+        ) : (
+          !hideRank && (
+            <span className={`dsh-market-next__rank-index${shown <= 3 ? ' dsh-market-next__rank-index--top' : ''}`}>
+              {shown > 0 ? shown : '—'}
+            </span>
+          )
+        )}
         <PluginAvatar id={entry.id} name={title} alias={entry.name} owner={ownerOfRank(entry)} size={34} />
         <span className="dsh-market-next__rank-body">
           <span className="dsh-market-next__rank-title-row">
@@ -431,11 +466,15 @@ function RankRow({
 function RankCard({
   entry,
   labels,
+  reason,
+  hideRank,
   onOpen,
   onInstall,
 }: {
   entry: RankEntry
   labels: Record<string, { title?: Record<string, string> | string }>
+  reason: string | null
+  hideRank: boolean
   onOpen: () => void
   onInstall: () => void
 }) {
@@ -454,11 +493,19 @@ function RankCard({
         onOpen()
       }}
     >
-      <div className="dsm-rank-card__top">
-        <span className={`dsh-market-next__rank-index dsm-rank-card__rank${shown <= 3 ? ' dsh-market-next__rank-index--top' : ''}`}>
-          {shown > 0 ? `#${shown}` : '—'}
-        </span>
-      </div>
+      {(reason !== null || !hideRank) && (
+        <div className="dsm-rank-card__top">
+          {reason !== null ? (
+            <span className="dsm-rank-card__reason" title={reason}>
+              {reason}
+            </span>
+          ) : (
+            <span className={`dsh-market-next__rank-index dsm-rank-card__rank${shown <= 3 ? ' dsh-market-next__rank-index--top' : ''}`}>
+              {shown > 0 ? `#${shown}` : '—'}
+            </span>
+          )}
+        </div>
+      )}
       <div className="dsm-card-head">
         <PluginAvatar id={entry.id} name={title} alias={entry.name} owner={ownerOfRank(entry)} size={42} />
         <div className="dsm-card-id">

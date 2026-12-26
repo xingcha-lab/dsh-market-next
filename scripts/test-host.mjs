@@ -49,6 +49,8 @@ import {
   npmBoard,
   packageNameOf,
   query,
+  recommend,
+  shuffle,
 } from '../host/query.js'
 import { installTarget, proxyTarball, resolveNpmFallback } from '../host/npm.js'
 import { BUNDLE_REQUIRED_FROM, bundleRequiredFrom, evaluateCompatibility, parseNpmSpec, preflight } from '../host/preflight.js'
@@ -57,6 +59,7 @@ import { probeInstall } from '../host/probe.js'
 import { AVATAR_BATCH_LIMIT, installedOwners } from '../host/installed.js'
 import { clearAvatarCache } from '../host/avatar.js'
 import { RankError, RankStore, findRankEntry, normalizeRankEntry, rankEntryAsCatalogueEntry, rankPage } from '../host/rank.js'
+import { UnindexedStore, githubRepositoryOf } from '../host/unindexed.js'
 import {
   DEFAULT_SUBMIT_URL,
   InstallReporter,
@@ -609,6 +612,75 @@ test('entries are looked up by npm package name in the order asked', async () =>
   assert.equal(response.statusCode, 200)
   const data = JSON.parse(response.body).data
   assert.deepEqual(data.entries.map((entry) => entry.id), [withPkg.id])
+})
+
+test('entries absent from the catalogue fall back to live stats sources', async () => {
+  const fallback = {
+    id: '@furongjun1999/dsh-memory',
+    name: '@furongjun1999/dsh-memory',
+    packageName: '@furongjun1999/dsh-memory',
+    stars: 810,
+    downloadsTotal: 12345,
+    statsSource: 'dsh-detail',
+  }
+  const response = fakeResponse()
+  const deps = apiDeps([])
+  deps.unindexed = {
+    resolve: async (key) => (key.toLowerCase() === '@furongjun1999/dsh-memory' ? fallback : null),
+  }
+  const names = encodeURIComponent('missing-plugin,@furongjun1999/dsh-memory')
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/entries?names=' + names, headers: { host: '127.0.0.1:3080' } },
+    response,
+    deps,
+  )
+  assert.equal(response.statusCode, 200)
+  const data = JSON.parse(response.body).data
+  assert.deepEqual(data.entries.map((entry) => entry.statsSource), ['dsh-detail'])
+  assert.equal(data.entries[0].stars, 810)
+  assert.equal(data.entries[0].downloadsTotal, 12345)
+})
+
+test('a single entry below the catalogue threshold still opens', async () => {
+  const response = fakeResponse()
+  const deps = apiDeps([])
+  const fallback = { id: '@furongjun1999/dsh-memory', name: '@furongjun1999/dsh-memory', statsSource: 'dsh-detail' }
+  deps.unindexed = {
+    resolve: async (key) => (key === fallback.id ? fallback : null),
+  }
+  await handle(
+    {
+      method: 'GET',
+      url: API_PREFIX + '/entry?id=' + encodeURIComponent('@furongjun1999/dsh-memory'),
+      headers: { host: '127.0.0.1:3080' },
+    },
+    response,
+    deps,
+  )
+  assert.equal(response.statusCode, 200)
+  assert.equal(JSON.parse(response.body).data.statsSource, 'dsh-detail')
+})
+
+test('installed dependencies outside the catalogue still carry their stats', async () => {
+  const response = fakeResponse()
+  const deps = apiDeps([])
+  deps.dependencies = async () => [{ name: '@furongjun1999/dsh-memory', version: '0.10.4' }]
+  deps.unindexed = {
+    resolve: async (key) =>
+      key === '@furongjun1999/dsh-memory'
+        ? { id: key, packageName: key, name: key, statsSource: 'dsh-detail', stars: 810, downloadsTotal: 12345 }
+        : null,
+  }
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/dependencies', headers: { host: '127.0.0.1:3080' } },
+    response,
+    deps,
+  )
+  assert.equal(response.statusCode, 200)
+  const data = JSON.parse(response.body).data
+  assert.equal(data.entries.length, 1)
+  assert.equal(data.entries[0].stars, 810)
+  assert.equal(data.entries[0].statsSource, 'dsh-detail')
 })
 
 test('a route that never reads the catalogue does not switch the feed', async () => {
@@ -2331,6 +2403,124 @@ const ranked = (name, stars, level, extra = {}) => ({
 })
 const namesOf = (index, params) => query(index, new URLSearchParams(params)).entries.map((row) => row.name)
 
+console.log('discovery')
+const discovered = (name, alias, extra = {}) =>
+  ranked(name, 10, 4, {
+    alias,
+    install: `dsh plugin --profile web add ${alias}`,
+    description: `About ${name}`,
+    ...extra,
+  })
+const discoveryIndex = buildIndex([
+  discovered('saved', '@fav/saved', { stars: 5, domain: 'writing', topics: ['notes'] }),
+  discovered('same-author', '@fav/another', { stars: 5, domain: 'tools' }),
+  discovered('same-domain', '@other/similar', { stars: 5, domain: 'writing' }),
+  discovered('same-topic', '@third/notes', { stars: 5, domain: 'dev', topics: ['notes'] }),
+  discovered('installed', '@toolbox/installed', { stars: 5, domain: 'media', topics: ['video'] }),
+  discovered('installed-author', '@toolbox/sibling', { stars: 10, domain: 'dev' }),
+  discovered('installed-topic', '@fourth/video', { stars: 5, domain: 'dev', topics: ['video'] }),
+  discovered('popular', '@popular/one', { stars: 500, domain: 'dev' }),
+  discovered('risky', '@risky/one', { security: { riskLevel: 'medium' } }),
+  discovered('bundle', '@bundle/one', { kind: 'bundle' }),
+  discovered('no-install', '@noinstall/one', { install: '' }),
+])
+
+test('a recommendation explains itself and leaves out what the reader owns', () => {
+  const page = recommend(discoveryIndex, {
+    favorites: ['saved'],
+    installed: ['@toolbox/installed'],
+    seed: 11,
+    limit: 20,
+  })
+  assert.equal(page.coldStart, false)
+  assert.equal(page.total, 6)
+  const ids = page.entries.map((entry) => entry.id)
+  assert.deepEqual(ids.slice().sort(), [
+    'installed-author',
+    'installed-topic',
+    'popular',
+    'same-author',
+    'same-domain',
+    'same-topic',
+  ])
+  const reasons = Object.fromEntries(page.entries.map((entry) => [entry.id, entry.recommendation]))
+  assert.equal(reasons['same-author'].kind, 'favorite-author')
+  assert.equal(reasons['same-author'].author, 'fav')
+  assert.equal(reasons['same-author'].title, 'saved')
+  assert.equal(reasons['same-domain'].kind, 'favorite-domain')
+  assert.equal(reasons['same-domain'].domain, 'writing')
+  assert.equal(reasons['same-topic'].kind, 'favorite-topic')
+  assert.equal(reasons['same-topic'].topic, 'notes')
+  assert.equal(reasons['installed-author'].kind, 'installed-author')
+  assert.equal(reasons['installed-author'].author, 'toolbox')
+  assert.equal(reasons['installed-topic'].kind, 'installed-topic')
+  assert.equal(reasons['installed-topic'].topic, 'video')
+  assert.equal(reasons.popular.kind, 'quality')
+  assert.equal(ids[0], 'same-author', 'the favourite author boost outranks a high-star pick')
+})
+
+test('a recommendation without any signals is a quality cold start', () => {
+  const page = recommend(discoveryIndex, { seed: 3, limit: 20 })
+  assert.equal(page.coldStart, true)
+  assert.equal(page.entries.length, page.total)
+  assert.ok(page.entries.every((entry) => entry.recommendation.kind === 'quality'))
+  assert.ok(page.entries.every((entry) => entry.category === 'recommend'))
+  assert.ok(page.entries.every((entry) => entry.riskLevel === 'low' && entry.installSource))
+})
+
+test('a recommendation batch honours the limit and the recent list', () => {
+  const page = recommend(discoveryIndex, {
+    favorites: ['saved'],
+    installed: ['@TOOLBOX/INSTALLED'],
+    exclude: ['popular'],
+    seed: 5,
+    limit: 2,
+  })
+  assert.equal(page.entries.length, 2)
+  assert.equal(page.total, 5)
+  assert.equal(page.remaining, 3)
+  assert.ok(page.entries.every((entry) => entry.id !== 'popular'))
+  assert.ok(page.entries.every((entry) => entry.id !== 'installed'))
+})
+
+console.log('shuffle')
+const shuffleIndex = buildIndex([
+  ...['fresh-1', 'fresh-2', 'fresh-3', 'fresh-4'].map((name) => discovered(name, `@shuffle/${name}`)),
+  discovered('installed-1', '@shuffle/installed-1'),
+  discovered('installed-2', '@shuffle/installed-2'),
+  discovered('risky', '@shuffle/risky', { security: { riskLevel: 'high' } }),
+  discovered('copy-less', '@shuffle/copy-less', { description: '' }),
+  discovered('bundle', '@shuffle/bundle', { kind: 'bundle' }),
+  discovered('no-install', '@shuffle/no-install', { install: '' }),
+])
+const installedShuffle = ['@shuffle/installed-1', '@shuffle/installed-2']
+
+test('a shuffle draw is reproducible from its seed', () => {
+  const first = shuffle(shuffleIndex, { installed: installedShuffle, seed: 42, limit: 4 })
+  const again = shuffle(shuffleIndex, { installed: installedShuffle, seed: 42, limit: 4 })
+  assert.equal(first.total, 6, 'only low-risk installable plugins with copy are candidates')
+  assert.equal(first.entries.length, 4)
+  assert.deepEqual(first.entries.map((entry) => entry.id), again.entries.map((entry) => entry.id))
+  assert.ok(first.entries.every((entry) => entry.category === 'shuffle'))
+  assert.ok(first.entries.every((entry) => entry.riskLevel === 'low'))
+  assert.ok(first.entries.every((entry) => entry.description !== ''))
+  assert.ok(first.entries.every((entry) => entry.installSource !== ''))
+  assert.ok(first.entries.every((entry) => entry.id.startsWith('fresh-')), 'fresh plugins win over installed ones')
+})
+
+test('a shuffle draw fills a small page with installed plugins, then with recent repeats', () => {
+  const full = shuffle(shuffleIndex, { installed: installedShuffle, seed: 42, limit: 24 })
+  assert.equal(full.entries.length, 6)
+  assert.equal(new Set(full.entries.map((entry) => entry.id)).size, 6)
+  const recent = ['fresh-1', 'fresh-2', 'fresh-3', 'fresh-4']
+  const draw = shuffle(shuffleIndex, { installed: installedShuffle, exclude: recent, seed: 42, limit: 4 })
+  const ids = draw.entries.map((entry) => entry.id)
+  assert.equal(draw.entries.length, 4)
+  assert.equal(new Set(ids).size, 4)
+  assert.ok(ids.includes('installed-1') && ids.includes('installed-2'))
+  assert.equal(ids.filter((id) => id.startsWith('fresh-')).length, 2, 'recent repeats only fill what is left')
+})
+
 test('a recommendation keeps the popular ones on top', () => {
   // 2026-12-22: `quality` compared the rung first, so a 0-star L5 sat above a 95-star L4
   // and the top of the list was a rung filter; comparing stars alone made the menu entry a
@@ -2827,12 +3017,102 @@ test('every board starts at 1 and ends at its size', () => {
    assert.equal(entry.alias, '', 'no document was read')
    assert.equal(entry.url, '', 'there is no dsh.so page to link to')
    assert.equal(entry.level, 0)
+   assert.equal(entry.statsSource, 'leaderboard', 'the board figures are labelled as such')
    assert.equal(entry.levelLabel, '')
    assert.equal(entry.dshRecords, null)
    assert.equal(typeof entry.description, 'string', 'the page calls trim on it')
    assert.equal(rankEntryAsCatalogueEntry(null), null)
    assert.equal(rankEntryAsCatalogueEntry({ title: 'x' }), null, 'a row without a name has no page')
  })
+
+test('live stats read stars from dsh.so and downloads from npm', async () => {
+  const calls = []
+  const registry = 'https://registry.npmjs.org/@furongjun1999%2Fdsh-memory'
+  const fetch = async (url) => {
+    calls.push(url)
+    if (url === registry) {
+      return {
+        ok: true,
+        json: async () => ({
+          name: '@furongjun1999/dsh-memory',
+          description: 'npm description',
+          repository: { type: 'git', url: 'git+https://github.com/FuRongJun-1999/dsh-memory.git' },
+          'dist-tags': { latest: '1.0.8' },
+          time: { created: '2026-08-14T00:00:00.000Z' },
+        }),
+      }
+    }
+    if (url.startsWith('https://api.npmjs.org/downloads/point/2026-08-14:2026-12-26/')) {
+      return { ok: true, json: async () => ({ downloads: 12345 }) }
+    }
+    if (url.startsWith('https://api.npmjs.org/downloads/point/last-week/')) {
+      return { ok: true, json: async () => ({ downloads: 100 }) }
+    }
+    return { ok: false, status: 404, json: async () => ({}) }
+  }
+  const details = {
+    read: async (alias) =>
+      alias === '@FuRongJun-1999/dsh-memory'
+        ? {
+            status: 'found',
+            payload: {
+              alias,
+              name: 'dsh-memory',
+              description: 'detail description',
+              health: { stars: 810 },
+              verification: { level: 3, label: 'L3 · Instruction tested' },
+              security: { status: 'clean', riskLevel: 'low' },
+            },
+          }
+        : { status: 'not-found' },
+  }
+  const store = new UnindexedStore({
+    details,
+    fetch,
+    clock: () => Date.parse('2026-12-26T00:00:00.000Z'),
+  })
+  const entry = await store.resolve('@furongjun1999/dsh-memory')
+  assert.ok(entry !== null)
+  assert.equal(entry.statsSource, 'dsh-detail')
+  assert.equal(entry.stars, 810)
+  assert.equal(entry.downloadsTotal, 12345)
+  assert.equal(entry.downloadsWeek, 100)
+  assert.equal(entry.packageName, '@furongjun1999/dsh-memory')
+  assert.equal(entry.installSpec, '@furongjun1999/dsh-memory@1.0.8')
+  assert.equal(entry.level, 3)
+  assert.equal(entry.alias, '@FuRongJun-1999/dsh-memory')
+  assert.equal(calls.length, 3, 'one registry read plus two downloads points')
+  const again = await store.resolve('@furongjun1999/dsh-memory')
+  assert.equal(again, entry)
+  assert.equal(calls.length, 3, 'a cached hit makes no request')
+  const byAlias = await store.resolve('@furongjun1999/dsh-memory')
+  assert.equal(byAlias, entry)
+  assert.equal(calls.length, 3)
+})
+
+test('a live stats miss is cached and does not become an entry', async () => {
+  let calls = 0
+  const store = new UnindexedStore({
+    fetch: async () => {
+      calls += 1
+      return { ok: false, status: 404, json: async () => ({}) }
+    },
+    clock: () => Date.parse('2026-12-26T00:00:00.000Z'),
+  })
+  assert.equal(await store.resolve('@nobody/missing'), null)
+  assert.equal(await store.resolve('@nobody/missing'), null)
+  assert.equal(calls, 1)
+})
+
+test('a repository field in any of npm shapes yields the GitHub owner', () => {
+  assert.deepEqual(githubRepositoryOf({ url: 'git+https://github.com/FuRongJun-1999/dsh-memory.git' }), {
+    owner: 'FuRongJun-1999',
+    repo: 'dsh-memory',
+  })
+  assert.deepEqual(githubRepositoryOf('github:owner/repo'), { owner: 'owner', repo: 'repo' })
+  assert.equal(githubRepositoryOf('https://gitlab.com/owner/repo'), null)
+  assert.equal(githubRepositoryOf(null), null)
+})
  
  test('a board name is found however it was spelled', () => {
    const row = rankDocument.entries[0]

@@ -43,6 +43,7 @@ const FEED_ROUTES = new Set([
   '/dependencies',
   '/featured',
   '/npm-board',
+  '/discover',
 ])
 
 /**
@@ -513,6 +514,38 @@ async function handleGet(route, url, response, deps) {
       return
     }
     sendJson(response, 200, { ok: true, data: await deps.npmBoard({ offset, limit }) })
+    return
+  }
+
+  if (route === '/discover') {
+    /*
+     * Personal recommendations and the shuffle draw both read the catalogue index, not
+     * the curated leaderboard feed. The panel sends its favourites and installed
+     * packages so the Host can explain each recommendation and keep the draw fresh.
+     */
+    const mode = url.searchParams.get('mode') === 'shuffle' ? 'shuffle' : 'recommend'
+    const list = (name) =>
+      (url.searchParams.get(name) || '')
+        .split(',')
+        .map((item) => item.trim())
+        .filter((item) => item !== '')
+    const ready = await deps.feed.load()
+    if (!ready) {
+      sendJson(response, 200, {
+        ok: true,
+        data: { entries: [], total: 0, coldStart: mode === 'recommend', remaining: 0, missing: true },
+      })
+      return
+    }
+    const options = {
+      mode,
+      favorites: list('favorites'),
+      installed: list('installed'),
+      exclude: list('exclude'),
+      seed: Number(url.searchParams.get('seed') || '0'),
+      limit: Number(url.searchParams.get('limit') || '24'),
+    }
+    sendJson(response, 200, { ok: true, data: await deps.discover(options) })
     return
   }
 

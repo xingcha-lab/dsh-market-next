@@ -1964,6 +1964,69 @@
   letter-spacing: 0.02em;
 }
 
+/* A recommendation replaces the rank figure with the reason it was picked, so the
+   explanation is the first thing scanned on both the row and the card. */
+.dsh-market-next--app .dsh-market-next__rank-reason {
+  flex: 0 0 168px;
+  min-width: 0;
+  max-width: 168px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--dshm-accent-text);
+}
+
+.dsh-market-next--app .dsm-rank-card__reason {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--dshm-accent-text);
+}
+
+/* Shuffle keeps the previous draw on screen while the next one is in flight, so the
+   cards lift in a staggered wave instead of blanking out. */
+.dsh-market-next--app .dsm-shuffle.is-shuffling .dsm-rank-card {
+  animation: dsm-shuffle-lift 0.3s ease-in-out infinite alternate;
+}
+
+.dsh-market-next--app .dsm-shuffle.is-shuffling .dsm-rank-grid__item:nth-child(3n + 2) .dsm-rank-card {
+  animation-delay: 0.07s;
+}
+
+.dsh-market-next--app .dsm-shuffle.is-shuffling .dsm-rank-grid__item:nth-child(3n) .dsm-rank-card {
+  animation-delay: 0.14s;
+}
+
+@keyframes dsm-shuffle-lift {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsh-market-next--app .dsm-shuffle.is-shuffling .dsm-rank-card {
+    animation: none;
+  }
+}
+
+@container (max-width: 619px) {
+  .dsh-market-next--app .dsh-market-next__rank-reason {
+    flex-basis: 108px;
+    max-width: 108px;
+  }
+}
+
 .dsh-market-next--app .dsm-rank-card .dsm-card-badges:empty {
   display: none;
 }
@@ -2016,7 +2079,7 @@
 
 /* ---------- discover board tabs ---------- */
 
-/* The seven boards sit in one segmented strip below the editorial pick; the first tab
+/* The nine boards sit in one segmented strip below the editorial pick; the first tab
    is the plugin catalogue itself, so the strip stays put while the reader moves
    between the listing and the ranked feeds. */
 .dsh-market-next--app .dsm-board-tabs {

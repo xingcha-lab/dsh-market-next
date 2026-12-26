@@ -27,7 +27,7 @@ import { ensureDiscoverIndexes } from './host/discover.js'
 import { FeedStore, ensureStoreDir } from './host/feed.js'
 import { EditorialStore } from './host/editorial.js'
 import { installedOwners } from './host/installed.js'
-import { buildIndex, facets, featured, isLeaderboardEligible, npmBoard, packageNameOf, query } from './host/query.js'
+import { buildIndex, facets, featured, isLeaderboardEligible, npmBoard, packageNameOf, query, recommend, shuffle } from './host/query.js'
 import { dshCopyRoute, generateDshCopy, generateDshCopyBatch } from './host/dsh-copy.js'
 import { installTarget, resolveNpmFallback } from './host/npm.js'
 import { preflight } from './host/preflight.js'
@@ -537,6 +537,10 @@ export function apply(ctx, config) {
       // numbers, and the merge starts working once the feed has loaded for its own reasons.
       const document = rank.document
       return npmBoard(ensureIndex(), { ...options, totals: feedTotals(document), eligible: rankEligibleNames() })
+    },
+    discover: async (options) => {
+      const index = ensureIndex()
+      return options.mode === 'shuffle' ? shuffle(index, options) : recommend(index, options)
     },
     installTarget,
     prefetch: createPrefetcher({

@@ -23,6 +23,7 @@ import {
   Clock3,
   Compass,
   Copy,
+  Dices,
   Download,
   ExternalLink,
   Filter,
@@ -213,6 +214,8 @@ export const IconFlame = make(Flame)
 export const IconTrendingUp = make(TrendingUp)
 /** Activity pulse: the active leaderboard. */
 export const IconActivity = make(Activity)
+/** Dice: the random shuffle draw. */
+export const IconDices = make(Dices)
 /** Bars: the curated leaderboard. */
 export const IconChart = make(BarChart3)
 /** Four tiles: the installed bundles. */

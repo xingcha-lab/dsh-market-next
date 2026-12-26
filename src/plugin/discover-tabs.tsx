@@ -1,16 +1,18 @@
 /**
  * Discover's board tabs.
  *
- * The seven boards stay one tap apart below the editorial pick and above the Discover
- * feed: the first tab is the plugin catalogue itself, and the rest are the ranked
- * feeds. The leaderboard is not a destination of its own, so the strip belongs to the
- * page rather than to a card.
+ * The nine surfaces stay one tap apart below the editorial pick and above the Discover
+ * feed: the first tab is the plugin catalogue itself, the middle tabs are the ranked
+ * feeds, and the last two are the personal recommendation and shuffle draws. The
+ * leaderboard is not a destination of its own, so the strip belongs to the page rather
+ * than to a card.
  */
 
 import { t } from '../i18n'
 import {
   IconActivity,
   IconChart,
+  IconDices,
   IconDownload,
   IconFlame,
   IconGrid,
@@ -29,6 +31,8 @@ export const RANK_TABS = [
   { id: 'npm-week', labelKey: 'rankBoardNpmWeek', Icon: IconTrendingUp },
   { id: 'active', labelKey: 'rankBoardActive', Icon: IconActivity },
   { id: 'new-arrivals', labelKey: 'rankBoardNewArrivals', Icon: IconSparkles },
+  { id: 'recommend', labelKey: 'rankBoardRecommend', Icon: IconSparkles },
+  { id: 'shuffle', labelKey: 'rankBoardShuffle', Icon: IconDices },
 ] as const
 
 /** Props for the Discover board tabs. */
