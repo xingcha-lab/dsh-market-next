@@ -11222,6 +11222,20 @@ window.__ModuleLoader__.load({
               "button",
               {
                 type: "button",
+                className: "dsm-acc-btn",
+                onClick: () => {
+                  window.open(url, "_blank", "noopener,noreferrer");
+                },
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconExternalLink, { size: 14, strokeWidth: 1.6 }),
+                  t(ACC.shareOpen)
+                ]
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
+              "button",
+              {
+                type: "button",
                 className: "dsm-acc-btn dsm-acc-btn--primary",
                 onClick: () => {
                   onCopy();
