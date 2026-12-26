@@ -383,16 +383,10 @@ function RankRow({
   return (
     <li className="dsh-market-next__rank-row">
       <button type="button" className="dsh-market-next__rank-main" onClick={onOpen}>
-        {reason !== null ? (
-          <span className="dsh-market-next__rank-reason" title={reason}>
-            {reason}
+        {!hideRank && (
+          <span className={`dsh-market-next__rank-index${shown <= 3 ? ' dsh-market-next__rank-index--top' : ''}`}>
+            {shown > 0 ? shown : '—'}
           </span>
-        ) : (
-          !hideRank && (
-            <span className={`dsh-market-next__rank-index${shown <= 3 ? ' dsh-market-next__rank-index--top' : ''}`}>
-              {shown > 0 ? shown : '—'}
-            </span>
-          )
         )}
         <PluginAvatar id={entry.id} name={title} alias={entry.name} owner={ownerOfRank(entry)} size={34} />
         <span className="dsh-market-next__rank-body">
@@ -400,6 +394,11 @@ function RankRow({
             <span className="dsh-market-next__card-title">{title}</span>
             {entry.author !== '' && <span className="dsh-market-next__muted">{entry.author}</span>}
             <RankBadges entry={entry} />
+            {reason !== null && (
+              <span className="dsh-market-next__rank-reason" title={reason}>
+                {reason}
+              </span>
+            )}
           </span>
           <span className="dsh-market-next__card-desc">
             {blurb.ai && <AiSummaryTag />}

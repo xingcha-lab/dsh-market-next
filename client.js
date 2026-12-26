@@ -17166,13 +17166,14 @@ window.__ModuleLoader__.load({
       const { title, shown, exactTotal, cumulative, blurb, starGain, weeklyBoard } = describeRank(entry, labels);
       return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("li", { className: "dsh-market-next__rank-row", children: [
         /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("button", { type: "button", className: "dsh-market-next__rank-main", onClick: onOpen, children: [
-          reason !== null ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsh-market-next__rank-reason", title: reason, children: reason }) : !hideRank && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: `dsh-market-next__rank-index${shown <= 3 ? " dsh-market-next__rank-index--top" : ""}`, children: shown > 0 ? shown : "—" }),
+          !hideRank && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: `dsh-market-next__rank-index${shown <= 3 ? " dsh-market-next__rank-index--top" : ""}`, children: shown > 0 ? shown : "—" }),
           /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(PluginAvatar, { id: entry.id, name: title, alias: entry.name, owner: ownerOfRank(entry), size: 34 }),
           /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "dsh-market-next__rank-body", children: [
             /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "dsh-market-next__rank-title-row", children: [
               /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsh-market-next__card-title", children: title }),
               entry.author !== "" && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsh-market-next__muted", children: entry.author }),
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(RankBadges, { entry })
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(RankBadges, { entry }),
+              reason !== null && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "dsh-market-next__rank-reason", title: reason, children: reason })
             ] }),
             /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "dsh-market-next__card-desc", children: [
               blurb.ai && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(AiSummaryTag, {}),

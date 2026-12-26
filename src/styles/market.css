@@ -1964,8 +1964,8 @@
   letter-spacing: 0.02em;
 }
 
-/* A recommendation replaces the rank figure with the reason it was picked, so the
-   explanation is the first thing scanned on both the row and the card. */
+/* A recommendation explains the pick beside the entry's badges in the row, while the
+   card layout keeps the explanation in its own top line. */
 .dsh-market-next--app .dsh-market-next__rank-reason {
   flex: 0 0 168px;
   min-width: 0;
