@@ -1929,7 +1929,7 @@ window.__ModuleLoader__.load({
     var DICT = {
       // the sidebar entry itself
       panelLabel: { zh: "DSH.so 插件市场", en: "DSH.so Plugin Marketplace" },
-      sidebarMarket: { zh: "插件市场", en: "Plugin market" },
+      sidebarMarket: { zh: "DSH.so 插件市场", en: "DSH.so Plugin Marketplace" },
       // view switching and ordering
       market: { zh: "插件市场", en: "Plugin market" },
       installed: { zh: "已安装", en: "Installed" },
@@ -19568,7 +19568,7 @@ window.__ModuleLoader__.load({
       }
       const sidebarLabel = () => {
         const text = t("sidebarMarket");
-        return text !== "sidebarMarket" ? text : "插件市场";
+        return text !== "sidebarMarket" ? text : "DSH.so 插件市场";
       };
       try {
         ctx.slots.inject(

@@ -185,7 +185,7 @@ export function apply(ctx: ClientContext): void {
 
   const sidebarLabel = (): string => {
     const text = t('sidebarMarket')
-    return text !== 'sidebarMarket' ? text : '插件市场'
+    return text !== 'sidebarMarket' ? text : 'DSH.so 插件市场'
   }
 
   /*
