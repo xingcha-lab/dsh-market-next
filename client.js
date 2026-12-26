@@ -14275,11 +14275,6 @@ window.__ModuleLoader__.load({
         const next = { ...base, ...patch, source: "manual" };
         rememberShareCopy(name, next.hook === "" && next.reason === "" ? null : next);
         setCopy((previous) => {
-          if (next.hook === "" && next.reason === "") {
-            const without = { ...previous };
-            delete without[name];
-            return without;
-          }
           return { ...previous, [name]: next };
         });
         setAiNote(null);
@@ -14287,9 +14282,7 @@ window.__ModuleLoader__.load({
       const clearCopy = (name) => {
         rememberShareCopy(name, null);
         setCopy((previous) => {
-          const next = { ...previous };
-          delete next[name];
-          return next;
+          return { ...previous, [name]: { hook: "", reason: "", source: "manual" } };
         });
         forgetFailure(name);
         setAiNote(null);

@@ -1267,11 +1267,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     // The remembered draft follows the field, so the next share opens with this text.
     rememberShareCopy(name, next.hook === '' && next.reason === '' ? null : next)
     setCopy((previous) => {
-      if (next.hook === '' && next.reason === '') {
-        const without = { ...previous }
-        delete without[name]
-        return without
-      }
+      // Keep an explicit empty manual draft so a late catalogue read cannot refill a cleared field.
       return { ...previous, [name]: next }
     })
     setAiNote(null)
@@ -1281,9 +1277,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     // Clearing a card is a decision; the next dialog must not bring the text back.
     rememberShareCopy(name, null)
     setCopy((previous) => {
-      const next = { ...previous }
-      delete next[name]
-      return next
+      return { ...previous, [name]: { hook: '', reason: '', source: 'manual' } }
     })
     forgetFailure(name)
     setAiNote(null)
