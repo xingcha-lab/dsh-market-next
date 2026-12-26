@@ -597,19 +597,25 @@ export function offerClipboard(): void {
     (text) => {
       clipboardReading = false
       if (state.importOpen || state.sheet !== 'closed' || state.clipboard !== null) return
-      const parsed = parseShareInput(text)
-      if (parsed.kind !== 'code' && parsed.kind !== 'token-link' && parsed.kind !== 'commands') return
-      if (isOwnShareInput(parsed)) {
-        rememberClipboardSeen(text)
-        return
+      try {
+        const parsed = parseShareInput(text)
+        if (parsed.kind !== 'code' && parsed.kind !== 'token-link' && parsed.kind !== 'commands') return
+        if (isOwnShareInput(parsed)) {
+          rememberClipboardSeen(text)
+          return
+        }
+        if (isClipboardSeen(text)) return
+        set({ clipboard: { input: parsed, text } })
+      } catch {
+        // A clipboard that cannot be parsed simply produces no offer.
       }
-      if (isClipboardSeen(text)) return
-      set({ clipboard: { input: parsed, text } })
     },
     () => {
       clipboardReading = false
     },
-  )
+  ).catch(() => {
+    clipboardReading = false
+  })
 }
 
 /**

@@ -44,7 +44,7 @@ import {
 import { AiSummaryTag, PluginAvatar, ToggleSwitch } from './badges'
 import { installedVersionOf, resolvePluginVersion, versionInSpec } from './plugin-version'
 import { blurbOf, sentencesOf } from './blurb'
-import { dshPageHref, withDshUtm } from './links'
+import { dshPageHref, isDshUrl, withDshUtm } from './links'
 import {
   IconCheck,
   IconChevronDown,
@@ -697,7 +697,7 @@ export function DetailView({
             )}
           </div>
           {/* A leaderboard-only entry has no dsh.so page to open, so the way out is absent. */}
-          {entry.url !== '' && (
+          {entry.url !== '' && isDshUrl(entry.url) && (
             <a
               className="dsh-market-next__detail-audit-when"
               href={dshPageHref(entry.url, getLang())}
@@ -789,7 +789,7 @@ export function DetailView({
           <span className="dsh-market-next__detail-src-sep" aria-hidden="true" />
           <span>
             {t('dataFromShort')}{' '}
-            {entry.url === '' ? (
+            {entry.url === '' || !isDshUrl(entry.url) ? (
               'dsh.so'
             ) : (
               <a href={dshPageHref(entry.url, getLang())} target="_blank" rel="noopener noreferrer">

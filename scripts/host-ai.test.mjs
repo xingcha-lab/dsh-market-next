@@ -22,6 +22,7 @@ import {
   generateAiCopy,
   isPublicAddress,
   normalizeAiEndpoint,
+  parseAiCopyBatchText,
   parseAiCopyText,
   partialAiCopy,
   sanitizePluginFacts,
@@ -544,6 +545,45 @@ export async function hostAiChecks(test) {
     assert.equal(result.ok, true)
     // The missing card is the caller's cue to ask again for it alone, not a failed deck.
     assert.deepEqual(result.cards.map((card) => card.name), ['dsh-notes'])
+  })
+
+  test('a deck answer cannot smuggle cards for names that were not asked for', async () => {
+    const llm = scriptedLlm([[
+      '{"cards":[{"name":"dsh-notes","hook":"侧栏写笔记"},',
+      '{"name":"evil-other","hook":"无关卡片"}]}',
+      DONE,
+    ]])
+    const result = await generateDshCopyBatch(llm, selection, [FACTS])
+    assert.equal(result.ok, true)
+    assert.deepEqual(result.cards.map((card) => card.name), ['dsh-notes'])
+  })
+
+  test('a deck answer keeps at most ten cards even when the model returns more', () => {
+    const cards = Array.from({ length: 18 }, (_, index) => ({ name: 'pkg-' + String(index), hook: '一句钩子，' + String(index) }))
+    const parsed = parseAiCopyBatchText(JSON.stringify({ cards }))
+    assert.equal(parsed.length, 10)
+  })
+
+  test('an aborted caller signal stops an AI request instead of waiting for the timeout', async () => {
+    const controller = new AbortController()
+    controller.abort()
+    const seen = []
+    const result = await generateAiCopy({
+      endpoint: 'https://ai.example.com/v1',
+      model: 'm',
+      apiKey: 'sk-test',
+    }, FACTS, {
+      signal: controller.signal,
+      lookupImpl: async () => [{ address: '93.184.216.34', family: 4 }],
+      fetchImpl: async (url, init) => {
+        seen.push({ url, aborted: init.signal.aborted === true })
+        throw new Error('aborted')
+      },
+    })
+    assert.equal(result.ok, false)
+    assert.equal(result.code, 'ai-timeout')
+    assert.equal(seen.length, 1)
+    assert.equal(seen[0].aborted, true)
   })
 
   test('a deck answer that cannot be parsed is retried once and then reported', async () => {

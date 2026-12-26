@@ -35,7 +35,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { MARKET_PACKAGE, MARKET_VERSION } from '../constants.js'
-import { authorOf, installedPackage, installedVersion, packageNameOfSpec } from './installed.js'
+import { authorOf, installedPackage, packageNameOfSpec } from './installed.js'
 import { STORE_DIR } from './paths.js'
 import { SOURCE_ID_FILE, ensureSourceId } from './source-id.js'
 
@@ -483,12 +483,15 @@ export class InstallReporter {
      * installed copy. The client may hand over the version the manager observed
      * in that same copy; the pre-install target is never used as a fallback.
      */
-    const version = ok ? installed?.version ?? installedVersion(source.version) : null
+    const version = ok && installed !== null ? installed.version ?? null : null
     const target = targetFacts(spec, installKind)
-    const at = typeof source.at === 'string' && Number.isFinite(Date.parse(source.at)) ? source.at : new Date().toISOString()
-    const eventId = typeof source.eventId === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/.test(source.eventId)
-      ? source.eventId
-      : randomUUID()
+    /*
+     * Timestamp and event id are facts of this Host, not claims a client can pick.
+     * The spec still comes from the client (the manager saw it), but the contract
+     * fields above are built from the installed copy and the Host clock.
+     */
+    const at = new Date().toISOString()
+    const eventId = randomUUID()
 
     return {
       schemaVersion: SCHEMA_VERSION,

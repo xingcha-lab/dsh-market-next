@@ -574,10 +574,11 @@ export function parseAiCopyBatchText(text) {
     const cards = []
     for (const entry of list) {
       if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) continue
-      const name = textOf(entry.name).replace(/\s+/g, ' ').trim()
+      const name = textOf(entry.name, 120).replace(/\s+/g, ' ').trim()
       const copy = normalizeAiCopy(entry.hook)
       if (name === '' || copy === null) continue
       cards.push({ name, hook: copy.hook })
+      if (cards.length >= AI_MAX_BATCH) break
     }
     if (cards.length > 0) return cards
   }
@@ -755,6 +756,16 @@ async function chatJson(config, call, options = {}) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   timer.unref?.()
+  const external = options.signal
+  const onAbort = () => controller.abort()
+  let listening = false
+  if (external !== undefined && external !== null) {
+    if (external.aborted === true) controller.abort()
+    else if (typeof external.addEventListener === 'function') {
+      external.addEventListener('abort', onAbort, { once: true })
+      listening = true
+    }
+  }
   try {
     const endpoint = normalizeAiEndpoint(config?.endpoint)
     if (!endpoint.ok) return { ok: false, status: 400, code: 'invalid-endpoint', error: endpoint.error }
@@ -821,6 +832,7 @@ async function chatJson(config, call, options = {}) {
     return { ok: false, status: 502, code: 'ai-upstream-failed', error: `AI 接口不可用${message === '' ? '' : ` · ${message}`}` }
   } finally {
     clearTimeout(timer)
+    if (listening) external.removeEventListener('abort', onAbort)
   }
 }
 
@@ -879,6 +891,7 @@ export async function generateAiCopyBatch(config, factsList, options = {}) {
   }, options)
   if (!reply.ok) return reply
   const cards = parseAiCopyBatchText(reply.content)
+    .filter((card) => facts.some((fact) => fact.name === card.name))
   if (cards.length === 0) {
     return { ok: false, status: 502, code: 'ai-response-invalid', error: 'AI 返回的文案格式无法解析' + (snippetOf(reply.content) === '' ? '' : ' · ' + snippetOf(reply.content)) }
   }

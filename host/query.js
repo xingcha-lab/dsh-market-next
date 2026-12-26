@@ -271,6 +271,22 @@ export function normalize(entry) {
   const verification = entry.verification && typeof entry.verification === 'object' ? entry.verification : {}
   const security = entry.security && typeof entry.security === 'object' ? entry.security : {}
   const health = entry.repoHealth && typeof entry.repoHealth === 'object' ? entry.repoHealth : null
+  /** Keep only absolute http(s) links handed to the panel as outbound hrefs. */
+  const httpUrl = (value) => {
+    if (typeof value !== 'string' || value === '') return ''
+    try {
+      const parsed = new URL(value)
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : ''
+    } catch {
+      return ''
+    }
+  }
+  /** dsh.so page links must stay on dsh.so and never become another origin. */
+  const dshUrl = (value) => {
+    const safe = httpUrl(value)
+    if (safe === '') return ''
+    return /(^|\.)dsh\.so$/i.test(new URL(safe).hostname) ? safe : ''
+  }
   /** GitHub owner, when the entry names a repository; feeds the avatar and the author. */
   const owner = avatarOwner(
     typeof entry.source === 'string' ? entry.source : null,
@@ -294,9 +310,9 @@ export function normalize(entry) {
     installProfile: installMatch ? installMatch[1] : null,
     installSpec: installMatch ? installMatch[2] : null,
     kind: typeof entry.kind === 'string' ? entry.kind : 'plugin',
-    source: typeof entry.source === 'string' ? entry.source : null,
+    source: httpUrl(entry.source) || null,
     download: typeof entry.download === 'string' ? entry.download : null,
-    url: typeof entry.url === 'string' ? entry.url : '',
+    url: dshUrl(entry.url),
     level,
     levelRank: LEVEL_RANK[level] ?? 0,
     levelLabel: typeof verification.label === 'string' ? verification.label : '',
@@ -313,7 +329,7 @@ export function normalize(entry) {
     riskLevel,
     riskRank: RISK_RANK[riskLevel] ?? RISK_RANK.unknown,
     healthStatus,
-    renamedTo: health && typeof health.renamedTo === 'string' ? health.renamedTo : null,
+    renamedTo: health ? httpUrl(health.renamedTo) || null : null,
     /* The name a moved project now uses; equal to `name` for a healthy entry. */
     displayName: displayName(name, health),
     /*
@@ -507,7 +523,8 @@ function sortedVisible(index, order, kinds = [], levels = [], markets = false) {
   // Sorted so `plugin,ecosystem-plugin` and `ecosystem-plugin,plugin` share one entry.
   const kindKey = kinds.length === 0 ? '*' : [...kinds].sort().join(',')
   const levelKey = levels.length === 0 ? '*' : [...levels].sort((a, b) => a - b).join(',')
-  const key = `${order}|${kindKey}|${levelKey}|${markets ? 'markets' : ''}`
+  // JSON keeps the fields separated even if a caller passes a value containing `|`.
+  const key = JSON.stringify([order, kindKey, levelKey, markets === true])
   const cached = index.orderCache.get(key)
   if (cached !== undefined) return cached
 

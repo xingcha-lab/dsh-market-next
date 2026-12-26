@@ -3028,7 +3028,8 @@ test('an existing utm_source is replaced, not duplicated', () => {
 
 test('other hosts are left alone', () => {
   assert.equal(withDshUtm('https://github.com/owner/repo'), 'https://github.com/owner/repo')
-  assert.equal(withDshUtm('not a url'), 'not a url')
+  assert.equal(withDshUtm('not a url'), '')
+  assert.equal(withDshUtm('javascript:alert(1)'), '')
 })
 
 console.log('links in the interface language')
@@ -3065,7 +3066,8 @@ test('query and hash survive the language move', () => {
 
 test('only dsh.so links are moved', () => {
   assert.equal(localizedDshUrl('https://github.com/owner/repo', 'zh'), 'https://github.com/owner/repo')
-  assert.equal(localizedDshUrl('not a url', 'zh'), 'not a url')
+  assert.equal(localizedDshUrl('not a url', 'zh'), '')
+  assert.equal(localizedDshUrl('javascript:alert(1)', 'zh'), '')
 })
 
 test('the page link carries both the language and the attribution', () => {

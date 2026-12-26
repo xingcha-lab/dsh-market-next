@@ -283,7 +283,10 @@ export async function hostPrefetchChecks(test) {
     request.method = method
     request.url = API_PREFIX + route
     request.headers = { host: '127.0.0.1:3080', 'content-type': 'application/json' }
-    if (origin !== undefined) request.headers.origin = origin
+    if (origin === null) {
+      /* Explicitly no Origin header. */
+    } else if (origin !== undefined) request.headers.origin = origin
+    else if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') request.headers.origin = 'http://127.0.0.1:3080'
     if (payload !== null) request.headers['content-length'] = String(payload.length)
     const captured = { body: null }
     const response = {
@@ -417,5 +420,35 @@ export async function hostPrefetchChecks(test) {
     } finally {
       prefetcher.dispose()
     }
+  })
+
+  test('writes without an Origin are refused and private probe targets never leave the Host', async () => {
+    const noOrigin = await callRoute({
+      method: 'POST',
+      route: '/prefetch',
+      body: { name: 'market-next', version: '1.2.3' },
+      origin: null,
+      deps: { prefetch: { start() { throw new Error('must not be called') } } },
+    })
+    assert.equal(noOrigin.status, 403)
+    assert.equal(noOrigin.body.code, 'origin-not-allowed')
+    const probeLoopback = await callRoute({
+      method: 'GET',
+      route: '/probe?url=' + encodeURIComponent('http://127.0.0.1:3080/secret'),
+      deps: {},
+    })
+    assert.equal(probeLoopback.status, 400)
+    assert.equal(probeLoopback.body.code, 'invalid-query')
+    const credentialRegistry = await callRoute({
+      method: 'GET',
+      route: '/install-target?spec=pkg&registry=' + encodeURIComponent('https://user:pass@registry.npmjs.org'),
+      deps: {
+        installTarget() {
+          throw new Error('must not be called')
+        },
+      },
+    })
+    assert.equal(credentialRegistry.status, 400)
+    assert.equal(credentialRegistry.body.code, 'invalid-query')
   })
 }

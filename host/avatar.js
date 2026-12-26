@@ -63,7 +63,35 @@ export async function avatarPng(owner, options = {}) {
     if (response === null || response === undefined || !response.ok) return null
     const type = response.headers?.get?.('content-type') ?? ''
     if (!type.startsWith('image/')) return null
-    const bytes = Buffer.from(await response.arrayBuffer())
+    let bytes
+    if (response.body !== null && typeof response.body?.getReader === 'function') {
+      const reader = response.body.getReader()
+      const chunks = []
+      let total = 0
+      try {
+        for (;;) {
+          const { done, value } = await reader.read()
+          if (done) break
+          if (value === undefined || value === null) continue
+          const chunk = Buffer.from(value)
+          total += chunk.byteLength
+          if (total > MAX_BYTES) {
+            try {
+              await reader.cancel()
+            } catch {}
+            return null
+          }
+          chunks.push(chunk)
+        }
+      } finally {
+        try {
+          reader.releaseLock?.()
+        } catch {}
+      }
+      bytes = Buffer.concat(chunks)
+    } else {
+      bytes = Buffer.from(await response.arrayBuffer())
+    }
     if (bytes.length === 0 || bytes.length > MAX_BYTES) return null
     remember(owner, bytes, now)
     return bytes

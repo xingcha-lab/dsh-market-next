@@ -1051,6 +1051,14 @@ export async function handleAccount(request, response, route, deps) {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     const tooLarge = message === 'body too large'
-    send(response, tooLarge ? 413 : 400, { ok: false, code: tooLarge ? 'body-too-large' : 'bad-request', error: message })
+    if (tooLarge) {
+      send(response, 413, { ok: false, code: 'body-too-large', error: 'request body is too large' })
+      return
+    }
+    if (message === 'body is not JSON') {
+      send(response, 400, { ok: false, code: 'bad-request', error: 'request body is not valid JSON' })
+      return
+    }
+    send(response, 500, { ok: false, code: 'internal-error', error: 'the Host could not complete the account request' })
   }
 }

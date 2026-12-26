@@ -8,8 +8,11 @@
 
 import { MAX_BODY_BYTES } from '../constants.js'
 import { API_PREFIX, REPORT_API_PREFIX } from '../constants.js'
+import { lookup as dnsLookup } from 'node:dns/promises'
+import { isIP } from 'node:net'
 import { avatarPng, isAvatarOwner } from './avatar.js'
 import { handleAccount } from './account.js'
+import { isPublicAddress } from './ai-copy.js'
 import { FeedError } from './feed.js'
 import { PrefetchError } from './prefetch.js'
 import { dshRuntime } from './preflight.js'
@@ -78,6 +81,10 @@ export async function handle(request, response, deps) {
       return
     }
     if (request.method === 'POST' && route === '/perf') {
+      if (!sameOrigin(request)) {
+        sendJson(response, 403, { ok: false, code: 'origin-not-allowed', error: 'cross-origin diagnostics are refused' })
+        return
+      }
       await recordPerf(request, deps)
       sendJson(response, 202, { ok: true })
       return
@@ -100,7 +107,7 @@ export async function handle(request, response, deps) {
     sendJson(response, error instanceof FeedError ? 502 : 500, {
       ok: false,
       code,
-      error: messageOf(error),
+      error: error instanceof FeedError ? messageOf(error) : 'the Host could not complete the request',
     })
   }
 }
@@ -155,9 +162,19 @@ async function handleGet(route, url, response, deps) {
     const spec = url.searchParams.get('spec') ?? ''
     const registry = url.searchParams.get('registry')
     const proxy = url.searchParams.get('proxy')
+    const checkedRegistry = checkedServiceUrl(registry, 'registry', false)
+    if (!checkedRegistry.ok) {
+      sendJson(response, 400, { ok: false, code: 'invalid-query', error: checkedRegistry.error })
+      return
+    }
+    const checkedProxy = checkedServiceUrl(proxy, 'proxy', true)
+    if (!checkedProxy.ok) {
+      sendJson(response, 400, { ok: false, code: 'invalid-query', error: checkedProxy.error })
+      return
+    }
     const target = await deps.installTarget(spec, {
-      registry: registry === null || registry === '' ? null : registry,
-      proxy: proxy === null || proxy === '' ? null : proxy,
+      registry: checkedRegistry.value,
+      proxy: checkedProxy.value,
     })
     sendJson(response, 200, { ok: true, data: { npmSpec: target.npmSpec, tarball: target.tarball } })
     return
@@ -190,8 +207,13 @@ async function handleGet(route, url, response, deps) {
       return
     }
     const registry = url.searchParams.get('registry')
+    const checkedRegistry = checkedServiceUrl(registry, 'registry', false)
+    if (!checkedRegistry.ok) {
+      sendJson(response, 400, { ok: false, code: 'invalid-query', error: checkedRegistry.error })
+      return
+    }
     const data = await deps.preflight(spec, {
-      registry: registry === null || registry === '' ? null : registry,
+      registry: checkedRegistry.value,
     })
     sendJson(response, 200, { ok: true, data })
     return
@@ -218,16 +240,59 @@ async function handleGet(route, url, response, deps) {
       sendJson(response, 400, { ok: false, code: 'invalid-query', error: 'only http(s) URLs can be probed' })
       return
     }
+    if (target.username !== '' || target.password !== '') {
+      sendJson(response, 400, { ok: false, code: 'invalid-query', error: 'URL credentials cannot be probed' })
+      return
+    }
+    if (!(await probeTargetAllowed(target))) {
+      sendJson(response, 400, { ok: false, code: 'invalid-query', error: 'url must target a public host' })
+      return
+    }
     const startedAt = Date.now()
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 4000)
     try {
-      const answer = await fetch(target.toString(), {
-        method: 'GET',
-        redirect: 'follow',
-        signal: controller.signal,
-        headers: { accept: '*/*', range: 'bytes=0-0' },
-      })
+      /*
+       * Validate every redirect hop before following it. A public URL that redirects
+       * to a loopback or metadata address must not turn this probe into an SSRF read.
+       */
+      let current = target
+      let answer = null
+      for (let hop = 0; hop <= PROBE_MAX_REDIRECTS; hop += 1) {
+        answer = await fetch(current.toString(), {
+          method: 'GET',
+          redirect: 'manual',
+          signal: controller.signal,
+          headers: { accept: '*/*', range: 'bytes=0-0' },
+        })
+        const location = answer.headers?.get?.('location')
+        if (!(answer.status >= 300 && answer.status < 400) || typeof location !== 'string' || location === '') break
+        if (hop === PROBE_MAX_REDIRECTS) {
+          sendJson(response, 200, {
+            ok: true,
+            data: { reachable: false, status: null, ms: Date.now() - startedAt, error: 'too many redirects' },
+          })
+          return
+        }
+        let next
+        try {
+          next = new URL(location, current)
+        } catch {
+          sendJson(response, 200, {
+            ok: true,
+            data: { reachable: false, status: null, ms: Date.now() - startedAt, error: 'invalid redirect' },
+          })
+          return
+        }
+        if ((next.protocol !== 'http:' && next.protocol !== 'https:') || next.username !== '' || next.password !== '' || !(await probeTargetAllowed(next))) {
+          sendJson(response, 200, {
+            ok: true,
+            data: { reachable: false, status: null, ms: Date.now() - startedAt, error: 'redirect targets a non-public host' },
+          })
+          return
+        }
+        current = next
+      }
       sendJson(response, 200, {
         ok: true,
         data: {
@@ -242,8 +307,8 @@ async function handleGet(route, url, response, deps) {
         error instanceof Error
           ? error.name === 'AbortError'
             ? 'timed out after 4s'
-            : error.message
-          : String(error)
+            : 'request failed'
+          : 'request failed'
       sendJson(response, 200, {
         ok: true,
         data: { reachable: false, status: null, ms: Date.now() - startedAt, error: message },
@@ -805,14 +870,21 @@ async function handlePost(request, url, response, deps) {
 /**
  * Only the page this server serves may drive a write.
  *
+ * Browsers send an Origin header on every write fetch; older scripts and
+ * same-origin GETs may omit it. Writes therefore require a matching Origin
+ * rather than accepting an origin-less request, while reads keep working.
+ *
  * @param {import('node:http').IncomingMessage} request - incoming request.
  * @returns {boolean} whether the request is same-origin or origin-less.
  */
 function sameOrigin(request) {
   const origin = request.headers.origin
-  if (!origin) return true
+  const method = String(request.method ?? 'GET').toUpperCase()
+  if (typeof origin !== 'string' || origin === '') return method === 'GET' || method === 'HEAD' || method === 'OPTIONS'
   try {
-    return new URL(origin).host === request.headers.host
+    const parsed = new URL(origin)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false
+    return parsed.host === request.headers.host
   } catch {
     return false
   }
@@ -901,6 +973,102 @@ export function sendJson(response, status, value) {
   response.setHeader('cache-control', 'no-store')
   response.setHeader('x-content-type-options', 'nosniff')
   response.end(JSON.stringify(value))
+}
+
+/** Redirects a probe may follow before giving up. */
+const PROBE_MAX_REDIRECTS = 3
+
+/**
+ * Normalize the host part of a URL for address checks.
+ *
+ * @param {URL} url - parsed URL.
+ * @returns {string} host without IPv6 brackets or a trailing dot.
+ */
+function hostOfUrl(url) {
+  return url.hostname.toLowerCase().replace(/^\[|\]$/gu, '').replace(/\.$/u, '')
+}
+
+/**
+ * Whether an address is loopback or private (allowed for an explicitly configured
+ * local registry or proxy, but never for the arbitrary-URL probe).
+ *
+ * @param {string} address - IP literal.
+ * @returns {boolean} true for loopback/RFC1918/ULA.
+ */
+function isLoopbackOrPrivate(address) {
+  const version = isIP(address)
+  if (version === 4) {
+    const parts = address.split('.').map(Number)
+    if (parts.length !== 4) return false
+    if (parts[0] === 127 || parts[0] === 10) return true
+    if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true
+    if (parts[0] === 192 && parts[1] === 168) return true
+    return false
+  }
+  if (version === 6) {
+    const lower = address.toLowerCase()
+    return lower === '::1' || lower.startsWith('fc') || lower.startsWith('fd')
+  }
+  return false
+}
+
+/**
+ * A probe must only reach a public host: loopback, private, link-local and
+ * multicast destinations are refused both for the initial URL and each redirect.
+ *
+ * @param {URL} target - parsed http(s) URL.
+ * @returns {Promise<boolean>} whether every resolved address is public.
+ */
+async function probeTargetAllowed(target) {
+  const host = hostOfUrl(target)
+  if (host === '' || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) return false
+  if (isIP(host) !== 0) return isPublicAddress(host)
+  let rows
+  try {
+    rows = await dnsLookup(host, { all: true, verbatim: true })
+  } catch {
+    return false
+  }
+  const list = Array.isArray(rows) ? rows : [rows]
+  return list.length > 0 && list.every((row) => typeof row?.address === 'string' && isPublicAddress(row.address))
+}
+
+/**
+ * Validate a registry or proxy setting before handing it to the Host's outbound
+ * fetchers. Credentials, control characters, and non-http(s) schemes are refused.
+ * Loopback and private hosts stay available for explicitly configured local
+ * mirrors, while link-local metadata, multicast and unspecified addresses do not.
+ *
+ * @param {string | null} raw - query value.
+ * @param {string} label - setting name for the error message.
+ * @param {boolean} allowAuto - whether the special `auto` proxy value is accepted.
+ * @returns {{ok: true, value: string | null} | {ok: false, error: string}} outcome.
+ */
+function checkedServiceUrl(raw, label, allowAuto) {
+  if (raw === null || raw === undefined || raw === '') return { ok: true, value: null }
+  if (allowAuto && raw === 'auto') return { ok: true, value: 'auto' }
+  const value = String(raw).trim()
+  if (value === '' || value.length > 2048 || /[\u0000-\u001f\u007f]/.test(value)) {
+    return { ok: false, error: label + ' is not a usable URL' }
+  }
+  let parsed
+  try {
+    parsed = new URL(value)
+  } catch {
+    return { ok: false, error: label + ' must be an absolute URL' }
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return { ok: false, error: label + ' must use http(s)' }
+  }
+  if (parsed.username !== '' || parsed.password !== '') {
+    return { ok: false, error: label + ' must not contain credentials' }
+  }
+  const host = hostOfUrl(parsed)
+  if (host === '') return { ok: false, error: label + ' must name a host' }
+  if (isIP(host) !== 0 && !isPublicAddress(host) && !isLoopbackOrPrivate(host)) {
+    return { ok: false, error: label + ' targets a disallowed address' }
+  }
+  return { ok: true, value }
 }
 
 /**

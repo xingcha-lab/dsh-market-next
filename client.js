@@ -6074,6 +6074,7 @@ window.__ModuleLoader__.load({
     var LEGACY_BY_LICENCE_URL = "https://creativecommons.org/licenses/by/4.0/";
     var LEGACY_BY_LICENCE_NAME = "CC BY 4.0";
     function withDshUtm(href) {
+      if (!isHttpUrl(href)) return "";
       try {
         const url = new URL(href);
         if (!/(^|\.)dsh\.so$/i.test(url.hostname)) return href;
@@ -6088,6 +6089,7 @@ window.__ModuleLoader__.load({
     }
     var ZH_PREFIX = /^\/zh(?=\/|$)/i;
     function localizedDshUrl(href, lang) {
+      if (!isHttpUrl(href)) return "";
       try {
         const url = new URL(href);
         if (!/(^|\.)dsh\.so$/i.test(url.hostname)) return href;
@@ -6105,6 +6107,23 @@ window.__ModuleLoader__.load({
     }
     function dshPageHref(href, lang) {
       return withDshUtm(localizedDshUrl(href, lang));
+    }
+    function isHttpUrl(href) {
+      try {
+        const url = new URL(href);
+        return url.protocol === "http:" || url.protocol === "https:";
+      } catch {
+        return false;
+      }
+    }
+    function isDshUrl(href) {
+      try {
+        const url = new URL(href);
+        if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+        return /(^|\.)dsh\.so$/i.test(url.hostname);
+      } catch {
+        return false;
+      }
     }
     function licenceIdOf(reported) {
       const trimmed = typeof reported === "string" ? reported.trim() : "";
@@ -6842,7 +6861,7 @@ window.__ModuleLoader__.load({
             " ",
             t("confirmTrust")
           ] }),
-          request.source !== null && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("p", { className: "dsh-market-next__muted", children: [
+          request.source !== null && isHttpUrl(request.source) && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("p", { className: "dsh-market-next__muted", children: [
             t("sourceRepo"),
             "：",
             " ",
@@ -10371,8 +10390,10 @@ window.__ModuleLoader__.load({
         }
         const spec = row.remote?.spec ?? "";
         if (spec === "") return { ok: false, reason: "the cloud entry has no install spec", restart: false };
-        const approved = deps3.approveBuilds?.(row.name);
-        const result = approved === void 0 ? await deps3.controller.install(spec) : await deps3.controller.install(spec, { approvedBuilds: approved });
+        const result = await deps3.controller.install(spec);
+        if (result.application === "failed" && (result.pendingBuilds?.length ?? 0) > 0) {
+          return { ok: false, reason: "build scripts require confirmation on the plugin page", restart: false };
+        }
         return {
           ok: applied(result),
           reason: applied(result) ? "" : result?.error?.diagnostic ?? "the installation did not complete",
@@ -10983,15 +11004,6 @@ window.__ModuleLoader__.load({
         result = await runSync(rows, {
           controller,
           setEnabledBatch: (toggles) => writeBundleToggles(toggles),
-          /*
-           * A merge is one deliberate action — the preview shows the batch, the reader
-           * confirms it — so the runs it needs are approved as a set. The ordinary install
-           * path asks per package because a marketplace click is not consent to run arbitrary
-           * build scripts; here the consent was already given, one dialog higher up. Without
-           * this, any synced plugin with a build step would fail with a refusal a reader
-           * cannot act on from this page.
-           */
-          approveBuilds: (name) => [name],
           setFavorite: (name, favorite) => {
             if (favorites.has(name) !== favorite) favorites.toggle(name);
           },
@@ -12073,6 +12085,7 @@ window.__ModuleLoader__.load({
       } catch {
         return null;
       }
+      if (url.protocol !== "https:") return null;
       if (!/(^|\.)dsh\.so$/i.test(url.hostname)) return null;
       const segments = url.pathname.split("/").filter((segment) => segment !== "");
       if (segments[0] === "s" && segments[1] !== void 0) {
@@ -12080,10 +12093,16 @@ window.__ModuleLoader__.load({
         return isShareCode(code) ? { kind: "code", code, url: shareUrlOf(code) } : null;
       }
       if (segments[0] === "u" && segments[1] !== void 0) {
-        const handle = decodeURIComponent(segments[1]).replace(/^@/, "");
+        let handle;
+        try {
+          handle = decodeURIComponent(segments[1]).replace(/^@/, "");
+        } catch {
+          return null;
+        }
         const token = url.searchParams.get("t") ?? "";
-        if (handle === "" || !TOKEN_PATTERN.test(token)) return null;
-        return { kind: "token-link", handle, token, url: url.toString() };
+        if (handle === "" || handle.length > 100 || /[\u0000-\u001f\u007f]/.test(handle) || !TOKEN_PATTERN.test(token)) return null;
+        const canonical = new URL(`/u/${encodeURIComponent(handle)}?t=${encodeURIComponent(token)}`, SHARE_ORIGIN);
+        return { kind: "token-link", handle, token, url: canonical.toString() };
       }
       return null;
     }
@@ -12456,19 +12475,24 @@ window.__ModuleLoader__.load({
         (text) => {
           clipboardReading = false;
           if (state2.importOpen || state2.sheet !== "closed" || state2.clipboard !== null) return;
-          const parsed = parseShareInput(text);
-          if (parsed.kind !== "code" && parsed.kind !== "token-link" && parsed.kind !== "commands") return;
-          if (isOwnShareInput(parsed)) {
-            rememberClipboardSeen(text);
-            return;
+          try {
+            const parsed = parseShareInput(text);
+            if (parsed.kind !== "code" && parsed.kind !== "token-link" && parsed.kind !== "commands") return;
+            if (isOwnShareInput(parsed)) {
+              rememberClipboardSeen(text);
+              return;
+            }
+            if (isClipboardSeen(text)) return;
+            set2({ clipboard: { input: parsed, text } });
+          } catch {
           }
-          if (isClipboardSeen(text)) return;
-          set2({ clipboard: { input: parsed, text } });
         },
         () => {
           clipboardReading = false;
         }
-      );
+      ).catch(() => {
+        clipboardReading = false;
+      });
     }
     function dismissClipboard() {
       const offer = state2.clipboard;
@@ -16230,7 +16254,7 @@ window.__ModuleLoader__.load({
               /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "dsh-market-next__detail-audit-title", children: overall.title }),
               overall.detail !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "dsh-market-next__detail-audit-sub", children: overall.detail })
             ] }),
-            entry.url !== "" && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            entry.url !== "" && isDshUrl(entry.url) && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
               "a",
               {
                 className: "dsh-market-next__detail-audit-when",
@@ -16304,7 +16328,7 @@ window.__ModuleLoader__.load({
             /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { children: [
               t("dataFromShort"),
               " ",
-              entry.url === "" ? "dsh.so" : /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("a", { href: dshPageHref(entry.url, getLang()), target: "_blank", rel: "noopener noreferrer", children: [
+              entry.url === "" || !isDshUrl(entry.url) ? "dsh.so" : /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("a", { href: dshPageHref(entry.url, getLang()), target: "_blank", rel: "noopener noreferrer", children: [
                 "dsh.so",
                 /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(IconExternal, { size: 11, strokeWidth: 1.8 })
               ] })

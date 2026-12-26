@@ -304,6 +304,9 @@ export async function shareChecks(test: Runner): Promise<void> {
     // Another host is not a share, however much it looks like one.
     assert.equal(parseShareInput('https://evil.example/s/ABCD2345').kind, 'invalid')
     assert.equal(parseShareInput('https://dsh.so.example/s/ABCD2345').kind, 'invalid')
+    assert.equal(parseShareInput('javascript://dsh.so/u/alice?t=abcdefghijklmnop').kind, 'invalid')
+    assert.equal(parseShareInput('http://dsh.so/s/ABCD2345').kind, 'invalid')
+    assert.equal(parseShareInput('https://dsh.so/u/%E0%A4%A?t=abcdefghijklmnop').kind, 'invalid')
     // A link inside a sentence still counts.
     const spoken = parseShareInput('看看这个 https://dsh.so/s/ABCD2345 挺不错的')
     assert.equal(spoken.kind, 'code')

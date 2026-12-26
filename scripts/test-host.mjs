@@ -2121,6 +2121,28 @@ test('a package missing from node_modules is a failed probe', async () => {
   }
 })
 
+test('manifest main and bin paths that escape the package are reported', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-probe-'))
+  try {
+    const pkg = path.join(root, 'node_modules', 'pkg')
+    fs.mkdirSync(pkg, { recursive: true })
+    fs.writeFileSync(path.join(root, 'outside.js'), '')
+    fs.writeFileSync(path.join(pkg, 'package.json'), JSON.stringify({
+      name: 'pkg',
+      version: '1.0.0',
+      main: '../outside.js',
+      bin: { escape: '../../outside.js' },
+    }))
+    const result = await probeInstall('pkg', { profileDir: root })
+    assert.equal(result.installed, true)
+    assert.ok(result.issues.includes('main-escape'))
+    assert.ok(result.issues.includes('bin-escape'))
+    assert.ok(result.missingBins.includes('escape'))
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})
+
 console.log('npm fallback')
 test('a repository that publishes the same version resolves to its npm spec', async () => {
   const answers = {

@@ -24,6 +24,14 @@ const MAX_RANGE_DAYS = 540
 /** Bounded so a batch lookup never floods the registry. */
 const FETCH_TIMEOUT_MS = 6000
 
+/** A long session must not let live lookups grow the caches without limit. */
+const MAX_CACHE_ENTRIES = 256
+const MAX_ALIAS_ENTRIES = 512
+const MAX_PENDING = 64
+
+/** Same shape as the prefetcher's package-name guard: a registry name, never a URL. */
+const PACKAGE_NAME = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/i
+
 /**
  * Read one JSON document with a short timeout, returning null on any failure.
  *
@@ -190,7 +198,7 @@ export class UnindexedStore {
    */
   async resolve(name) {
     const raw = typeof name === 'string' ? name.trim() : ''
-    if (raw === '') return null
+    if (raw === '' || raw.length > 214 || !PACKAGE_NAME.test(raw)) return null
     const key = this.byAlias.get(raw.toLowerCase()) ?? raw.toLowerCase()
     const cached = this.cache.get(key)
     if (cached !== undefined) {
@@ -200,6 +208,7 @@ export class UnindexedStore {
     }
     const inFlight = this.pending.get(key)
     if (inFlight !== undefined) return inFlight
+    if (this.pending.size >= MAX_PENDING) return null
     const task = this.#load(key).finally(() => {
       this.pending.delete(key)
     })
@@ -216,25 +225,59 @@ export class UnindexedStore {
   async #load(name) {
     const metadata = await fetchJson(this.fetchImpl, `${this.registryBase}/${npmSegment(name)}`, FETCH_TIMEOUT_MS)
     if (metadata === null || typeof metadata !== 'object') {
-      this.cache.set(name, { at: this.clock(), entry: null })
+      this.#remember(name, null)
       return null
     }
     const found = await this.#readDetail(name, metadata)
     if (found === null) {
-      this.cache.set(name, { at: this.clock(), entry: null })
+      this.#remember(name, null)
       return null
     }
     const downloads = await this.#downloadsOf(name, metadata)
     const entry = entryFromSources(name, metadata, found.payload, found.alias, downloads)
     if (entry === null) {
-      this.cache.set(name, { at: this.clock(), entry: null })
+      this.#remember(name, null)
       return null
     }
-    this.cache.set(name, { at: this.clock(), entry })
+    this.#remember(name, entry)
     for (const alias of [entry.alias, entry.id, name]) {
-      if (typeof alias === 'string' && alias !== '') this.byAlias.set(alias.toLowerCase(), name)
+      if (typeof alias === 'string' && alias !== '') this.#rememberAlias(alias.toLowerCase(), name)
     }
     return entry
+  }
+
+  /**
+   * Cache one answer, evicting the oldest when the map is full.
+   *
+   * @param key - lower-case package name.
+   * @param entry - resolved entry or null miss.
+   * @returns void
+   */
+  #remember(key, entry) {
+    if (this.cache.has(key)) this.cache.delete(key)
+    this.cache.set(key, { at: this.clock(), entry })
+    while (this.cache.size > MAX_CACHE_ENTRIES) {
+      const oldest = this.cache.keys().next()
+      if (oldest.done === true) break
+      this.cache.delete(oldest.value)
+    }
+  }
+
+  /**
+   * Map one alias to its package, evicting the oldest when full.
+   *
+   * @param alias - lower-case alias.
+   * @param key - lower-case package name.
+   * @returns void
+   */
+  #rememberAlias(alias, key) {
+    if (this.byAlias.has(alias)) this.byAlias.delete(alias)
+    this.byAlias.set(alias, key)
+    while (this.byAlias.size > MAX_ALIAS_ENTRIES) {
+      const oldest = this.byAlias.keys().next()
+      if (oldest.done === true) break
+      this.byAlias.delete(oldest.value)
+    }
   }
 
   /**

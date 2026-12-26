@@ -145,6 +145,7 @@ export async function generateDshCopy(llm, selection, facts, options = {}) {
     maxTokens: MAX_OUTPUT_TOKENS,
     timeoutMs: options.timeoutMs,
     onDelta: options.onDelta,
+    signal: options.signal,
     parse: parseAiCopyText,
   })
   if (outcome.failure !== undefined) return outcome.failure
@@ -187,9 +188,12 @@ export async function generateDshCopyBatch(llm, selection, factsList, options = 
     // The reasoning budget is the floor: a thinking model spends tokens before it writes.
     maxTokens: Math.max(MAX_OUTPUT_TOKENS, 320 + 260 * facts.length),
     timeoutMs: options.timeoutMs ?? BATCH_TIMEOUT_MS,
+    signal: options.signal,
     parse: (text) => {
       const cards = parseAiCopyBatchText(text)
-      return cards.length > 0 ? cards : null
+      const requested = new Set(facts.map((fact) => fact.name))
+      const matched = cards.filter((card) => requested.has(card.name))
+      return matched.length > 0 ? matched : null
     },
   })
   if (outcome.failure !== undefined) return outcome.failure
@@ -227,6 +231,16 @@ async function completeCopy(llm, selection, request) {
   const timeoutMs = Number.isFinite(request.timeoutMs) && request.timeoutMs > 0 ? request.timeoutMs : DEFAULT_TIMEOUT_MS
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
+  const external = request.signal
+  const onAbort = () => controller.abort()
+  let listening = false
+  if (external !== undefined && external !== null) {
+    if (external.aborted === true) controller.abort()
+    else if (typeof external.addEventListener === 'function') {
+      external.addEventListener('abort', onAbort, { once: true })
+      listening = true
+    }
+  }
   const key = routeKey(provider, model)
   timer.unref?.()
   try {
@@ -269,6 +283,7 @@ async function completeCopy(llm, selection, request) {
     return { parsed: null, text: last.text, stopReason: last.stopReason, key }
   } finally {
     clearTimeout(timer)
+    if (listening) external.removeEventListener('abort', onAbort)
   }
 }
 

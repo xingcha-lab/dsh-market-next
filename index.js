@@ -572,12 +572,12 @@ export function apply(ctx, config) {
      */
     dshCopy: {
       route: () => dshCopyRoute(() => ctx.get('llm'), () => ctx.get('agentDefaultModel')),
-      generate: (facts, route, onDelta) => generateDshCopy(ctx.get('llm'), route, facts, { onDelta }),
+      generate: (facts, route, onDelta, options) => generateDshCopy(ctx.get('llm'), route, facts, { ...options, onDelta }),
       /*
        * The deck call: one request for every card in the share, so ten cards cost one
        * round-trip instead of ten. Absent cards come back to the panel to ask one by one.
        */
-      generateBatch: (factsList, route) => generateDshCopyBatch(ctx.get('llm'), route, factsList),
+      generateBatch: (factsList, route, options) => generateDshCopyBatch(ctx.get('llm'), route, factsList, options),
     },
     invalidateIndex: () => {
       index = null

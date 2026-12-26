@@ -127,6 +127,9 @@ function parseShareUrl(value: string): ShareInput | null {
   } catch {
     return null
   }
+  // Only an https link on dsh.so can be opened or resolved; a `javascript:` (or any
+  // other scheme) URL that happens to name a dsh.so host must never leave this parser.
+  if (url.protocol !== 'https:') return null
   if (!/(^|\.)dsh\.so$/i.test(url.hostname)) return null
   const segments = url.pathname.split('/').filter((segment) => segment !== '')
   if (segments[0] === 's' && segments[1] !== undefined) {
@@ -134,10 +137,18 @@ function parseShareUrl(value: string): ShareInput | null {
     return isShareCode(code) ? { kind: 'code', code, url: shareUrlOf(code) } : null
   }
   if (segments[0] === 'u' && segments[1] !== undefined) {
-    const handle = decodeURIComponent(segments[1]).replace(/^@/, '')
+    let handle: string
+    try {
+      handle = decodeURIComponent(segments[1]).replace(/^@/, '')
+    } catch {
+      // A malformed percent escape is an invalid paste, never a thrown URIError.
+      return null
+    }
     const token = url.searchParams.get('t') ?? ''
-    if (handle === '' || !TOKEN_PATTERN.test(token)) return null
-    return { kind: 'token-link', handle, token, url: url.toString() }
+    if (handle === '' || handle.length > 100 || /[\u0000-\u001f\u007f]/.test(handle) || !TOKEN_PATTERN.test(token)) return null
+    // Rebuild on the one canonical origin instead of handing the pasted URL onward.
+    const canonical = new URL(`/u/${encodeURIComponent(handle)}?t=${encodeURIComponent(token)}`, SHARE_ORIGIN)
+    return { kind: 'token-link', handle, token, url: canonical.toString() }
   }
   return null
 }
