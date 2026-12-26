@@ -106,6 +106,13 @@ export interface MarketEntry {
    */
   rankOnly?: boolean
   /**
+   * Where the star and download figures came from when the entry is not a catalogue record.
+   *
+   * Absent for ordinary index entries. `leaderboard` means the ranking feed published them;
+   * `dsh-detail` means stars came from the dsh.so detail document and downloads from npm.
+   */
+  statsSource?: 'leaderboard' | 'dsh-detail'
+  /**
    * The editorial line, on the featured strip only.
    *
    * The strip mirrors dsh.so's "编辑精选" list, whose whole point is the one-line reason

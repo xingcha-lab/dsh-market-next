@@ -1308,6 +1308,18 @@
   align-items: center;
   gap: 3px;
 }
+.dsh-market-next .dsm-share-psource{
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--dshm-accent-soft);
+  color: var(--dshm-accent-text);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+}
 
 .dsh-market-next .dsm-share-ptools{
   display: flex;

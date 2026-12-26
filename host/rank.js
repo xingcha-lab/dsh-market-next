@@ -238,6 +238,7 @@ export function rankEntryAsCatalogueEntry(entry) {
     downloadsWeek: typeof entry.downloads === 'number' ? entry.downloads : null,
     editorial: null,
     rankOnly: true,
+    statsSource: 'leaderboard',
   }
 }
 

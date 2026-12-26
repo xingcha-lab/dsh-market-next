@@ -2016,6 +2016,8 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                   const generating = aiBusyNames.has(name)
                   const refusedTerms = bannedCards.get(name) ?? []
                   const stats = statsOfName(name)
+                  const statsEntry = entryOfName(name)
+                  const statsSource = statsEntry?.statsSource
                   /*
                    * While the model writes, its half-finished text takes the fields: that is
                    * the only way a slow answer reads as progress instead of a frozen spinner.
@@ -2067,6 +2069,14 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                             <IconDownload size={12} strokeWidth={1.5} />
                             {stats.downloads === null ? '—' : compact(stats.downloads)}
                           </span>
+                          {statsSource !== undefined && (
+                            <span
+                              className="dsm-share-psource"
+                              title={t(statsSource === 'leaderboard' ? 'statsSourceLeaderboardHint' : 'statsSourceDetailHint')}
+                            >
+                              {t(statsSource === 'leaderboard' ? 'statsSourceLeaderboard' : 'statsSourceDetail')}
+                            </span>
+                          )}
                         </span>
                         <div className="dsm-share-ptools">
                           <button

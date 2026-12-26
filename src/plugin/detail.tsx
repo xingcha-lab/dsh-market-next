@@ -613,7 +613,7 @@ export function DetailView({
           </div>
         )}
 
-        <div className="dsh-market-next__detail-factrow" role="group" aria-label={t('details')}>
+          <div className="dsh-market-next__detail-factrow" role="group" aria-label={t('details')}>
           <div className="dsh-market-next__detail-fact">
             <span className="dsh-market-next__detail-fact-k">{t('securityLevel')}</span>
             <span className="dsh-market-next__detail-fact-v">
@@ -666,6 +666,11 @@ export function DetailView({
             </button>
           )}
         </div>
+        {entry.statsSource !== undefined && (
+          <p className="dsh-market-next__detail-meta">
+            {t(entry.statsSource === 'leaderboard' ? 'statsSourceLeaderboardHint' : 'statsSourceDetailHint')}
+          </p>
+        )}
 
         <div className={`dsh-market-next__detail-audit is-${overall.tone}`}>
           <span className="dsh-market-next__detail-audit-grade" aria-hidden="true">

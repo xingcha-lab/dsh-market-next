@@ -315,6 +315,16 @@ async function handleGet(route, url, response, deps) {
       sendJson(response, 200, { ok: true, data: ranked })
       return
     }
+    /*
+     * The catalogue and the board both answer by published listings; a package below the
+     * feed's threshold has neither. Its dsh.so detail still carries the star count, and npm
+     * still knows its downloads, so an unknown id gets one last source before it 404s.
+     */
+    const unindexed = typeof deps.unindexed?.resolve === 'function' ? await deps.unindexed.resolve(id) : null
+    if (unindexed !== null) {
+      sendJson(response, 200, { ok: true, data: unindexed })
+      return
+    }
     if (!ready) {
       sendJson(response, 404, { ok: false, code: 'not-cached', error: 'the index is not cached yet' })
       return
@@ -332,14 +342,16 @@ async function handleGet(route, url, response, deps) {
      * manifest is the only honest source for "what did this profile install?".
      */
     const dependencies = await deps.dependencies()
-    const entries = []
-    if (deps.feed.entries !== undefined && deps.feed.entries !== null && deps.feed.entries.length > 0) {
-      const index = deps.ensureIndex()
-      for (const dependency of dependencies) {
-        const entry = index.byPackage.get(dependency.name)
-        if (entry !== undefined) entries.push(entry)
-      }
-    }
+    const index =
+      deps.feed.entries !== undefined && deps.feed.entries !== null && deps.feed.entries.length > 0
+        ? deps.ensureIndex()
+        : null
+    const resolved = await mapConcurrent(dependencies, 4, async (dependency) => {
+      const name = String(dependency?.name ?? '')
+      const entry = index?.byPackage?.get(name.toLowerCase())
+      return entry ?? fallbackEntryOf(deps, name)
+    })
+    const entries = resolved.filter((entry) => entry !== null && entry !== undefined)
     sendJson(response, 200, { ok: true, data: { dependencies, entries } })
     return
   }
@@ -438,15 +450,15 @@ async function handleGet(route, url, response, deps) {
       return
     }
     const index = deps.ensureIndex()
-    const entries = []
-    for (const id of ids) {
-      const entry = index.byId.get(id)
-      if (entry !== undefined) entries.push(entry)
-    }
-    for (const name of names) {
-      const entry = index.byPackage.get(name.toLowerCase())
-      if (entry !== undefined) entries.push(entry)
-    }
+    const asks = [
+      ...ids.map((key) => ({ key, byId: true })),
+      ...names.map((key) => ({ key, byId: false })),
+    ]
+    const resolved = await mapConcurrent(asks, 4, async (ask) => {
+      const entry = ask.byId ? index.byId.get(ask.key) : index.byPackage?.get(ask.key.toLowerCase())
+      return entry ?? fallbackEntryOf(deps, ask.key)
+    })
+    const entries = resolved.filter((entry) => entry !== null && entry !== undefined)
     sendJson(response, 200, { ok: true, data: { entries } })
     return
   }
@@ -975,7 +987,7 @@ function catalogueEntryOf(index, key) {
   const exact = index.byId.get(key)
   if (exact !== undefined) return exact
   const folded = key.trim().toLowerCase()
-  return index.byPackage.get(folded) ?? index.byAlias?.get(folded) ?? null
+  return index.byPackage?.get(folded) ?? index.byAlias?.get(folded) ?? null
 }
 
 /**
@@ -1000,4 +1012,46 @@ async function rankEntryOf(deps, name) {
     if (error instanceof RankError) return null
     throw error
   }
+}
+
+/**
+ * Resolve one key the catalogue did not carry: board first, then live sources.
+ *
+ * @param deps - host dependencies.
+ * @param key - id, alias or npm package name.
+ * @returns the entry, or null when no source knows it.
+ */
+async function fallbackEntryOf(deps, key) {
+  const ranked = await rankEntryOf(deps, key)
+  if (ranked !== null) return ranked
+  if (typeof deps.unindexed?.resolve !== 'function') return null
+  try {
+    return (await deps.unindexed.resolve(key)) ?? null
+  } catch {
+    // A live stats source is a fallback: a failing lookup leaves the caller with no entry.
+    return null
+  }
+}
+
+/**
+ * Run an async worker over items with a fixed concurrency, preserving input order.
+ *
+ * @param items - items to map.
+ * @param limit - maximum calls in flight.
+ * @param worker - async mapper.
+ * @returns results in input order.
+ */
+async function mapConcurrent(items, limit, worker) {
+  const results = new Array(items.length)
+  let next = 0
+  const run = async () => {
+    for (;;) {
+      const index = next
+      if (index >= items.length) return
+      next += 1
+      results[index] = await worker(items[index], index)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => run()))
+  return results
 }
