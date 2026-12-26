@@ -2,7 +2,7 @@
 
 > 状态：文案稿，不含实现。承接 `docs/landing-page-plan.md` 的 C → B → A 顺序，先定文字。
 > 2026-11-26：01–06 章节、Quick start、FAQ、CTA 与页脚已按本文实现于 `landing/index.html`（中英双语，数据驱动）。
-> 已定：英文默认 `https://www.dsh.so/market/plugin/`，中文镜像 `https://www.dsh.so/zh/market/plugin/`；品牌写法 `DSH.so 插件市场` / `DSH.so Plugin Market`；版本 `v0.1.0`。
+> 已定：英文默认 `https://www.dsh.so/market/plugin/`，中文镜像 `https://www.dsh.so/zh/market/plugin/`；品牌写法 `DSH.so 插件市场` / `DSH.so Plugin Marketplace`；版本 `v0.1.0`。
 > **身份红线（2026-11-26 修正）**：它是 **DSH 插件**，不是应用。禁止「app / 应用 / 独立客户端 / 下载安装包」；正确说法是「一行 `dsh plugin add`，侧栏底部多一个入口」。路径已定为 `/market/plugin/`（原 `/market/app/` 作废）。
 > 下图与正文中英并列，**英文是默认语言**（根路径），中文只出现在 `/zh/`。
 > 数字口径：截至 2026-12-02（本机缓存索引 32,347 条，`generatedAt` = 2026-12-02T00:01Z，刷新于 04:49Z）。收录 **32,347**；**默认视图 20,847 条**（= L5 运行实测 + 插件，宿主首屏的实际请求口径）；再叠加低风险是 **20,075 条**（编辑精选/推荐的三道门）。`kind` 字段实际只有 `ecosystem-app / ecosystem-plugin / none`，页面统一说「插件」（`kind` 里没有 plugin 这个值，别把内部过滤条件写上去）。旧稿的 22,492 是 11-25 的「L5 总数」，31,764 / 20,384 / 19,612 分别是 11-30 快照的收录、默认视图、低风险推荐，均已过期。**2,391「动态审计记录」在索引里无法复现（`security` 只有 status/riskLevel），暂不上首屏。** 所有数字在页面上必须带 as-of，不得写成「实时」；可用 `node docs/verify-numbers.mjs` 复现。
@@ -24,7 +24,7 @@
 
 | 位置 | 中文 | English |
 | --- | --- | --- |
-| 品牌 | DSH.so · 插件市场 | DSH.so Plugin Market |
+| 品牌 | DSH.so · 插件市场 | DSH.so Plugin Marketplace |
 | 导航① | 它是什么 | What it is |
 | 导航② | 装前预检 | Preflight |
 | 导航③ | 装后探针 | Probe |
@@ -37,7 +37,7 @@
 
 **SEO / OG**
 
-- EN（默认）title：`DSH.so Plugin Market — install only the plugins that run`
+- EN（默认）title：`DSH.so Plugin Marketplace — install only the plugins that run`
 - 中文 title（`/zh/`）：`DSH.so 插件市场 — 3 万多个插件，只装跑得起来的`
 - 中文 description：`默认只展示 L5 运行实测的 DSH 插件；安装前预检兼容性，安装后探针确认，安装、更新、启停都在一个面板里。`
 - EN description：`Only L5 run-tested DSH plugins by default. Compatibility is checked before install and verified after, with install, update and enable in one panel.`

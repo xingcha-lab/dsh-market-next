@@ -85,7 +85,7 @@ dsh.so/
 - 可以讲：默认只展示 L5、预检、bundle 硬阻断、装后探针、安装队列、双语摘要、本地缓存、四套徽标。
 - **不建**插件详情、不复制插件描述、不做第二套榜单。需要举例时，链到既有 `/artifact/<alias>/`。
 - 「浏览全部插件」的按钮指向既有的 `/dsh-plugins/` 或 `/categories/`，不自建目录。
-- 页内标题、H1 只出现一次，且带产品身份（`Plugin Market`），避免和 `/market/` 的 `Plugin market index` 撞词。
+- 页内标题、H1 只出现一次，且带产品身份（`Plugin Marketplace`），避免和 `/market/` 的 `Plugin market index` 撞词。
 
 ---
 

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="icon.svg" alt="DSH.so Plugin Market" width="96">
+  <img src="icon.svg" alt="DSH.so Plugin Marketplace" width="96">
 </p>
 
-<h1 align="center">DSH.so Plugin Market</h1>
+<h1 align="center">DSH.so Plugin Marketplace</h1>
 
 <p align="center">
   <a href="README.md">简体中文</a> · English · <a href="README.ja.md">日本語</a>
@@ -16,7 +16,7 @@
   <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-537%20passed-2a46c4"></a>
 </p>
 
-> **DSH Plugin Market**: the dsh.so trusted layer installs, runs and audits every plugin for you — only the safe ones make it on. GitHub and npm rankings then show you what everyone is actually using: not a list that will take anything, but a curated market you feel confident installing from.
+> **DSH Plugin Marketplace**: the dsh.so trusted layer installs, runs and audits every plugin for you — only the safe ones make it on. GitHub and npm rankings then show you what everyone is actually using: not a list that will take anything, but a curated market you feel confident installing from.
 
 <p align="center">
   ⭐ Leave a Star — it makes the author's day · <a href="https://github.com/xingcha-lab/dsh-market-next">Sure, here's a Star</a>
@@ -33,7 +33,7 @@
 - You switched computers and have to reinstall the whole setup you carefully tuned, one plugin at a time
 - You want to send your set of plugins to a colleague, and screenshots or a bare list of names easily miss versions
 
-DSH.so Plugin Market is built to solve exactly this: **one more entry in the left sidebar turns the 38,000-entry index — 33,000 of them plugins — into a list of plugins that someone has actually run through**. Every entry carries a security audit, a risk level and per-DSH-version verification records; compatibility is pre-checked before installation, and after installing the panel confirms whether it really took effect, while failures are rolled back by the official manager.
+DSH.so Plugin Marketplace is built to solve exactly this: **one more entry in the left sidebar turns the 38,000-entry index — 33,000 of them plugins — into a list of plugins that someone has actually run through**. Every entry carries a security audit, a risk level and per-DSH-version verification records; compatibility is pre-checked before installation, and after installing the panel confirms whether it really took effect, while failures are rolled back by the official manager.
 
 <p align="center">
   <img src="assets/panel.png" alt="Plugin market panel" width="100%">
@@ -102,7 +102,7 @@ The panel does not replace the official Discover and does not write profiles its
 
 ## 🚀 Getting started
 
-**Where is the entry?** After installing, **Plugin Market** appears at the bottom of the left sidebar (above Settings / the user name); when collapsed to icon rails only the icon shows. It does not take over the top panel list and coexists with the built-in Plugins / Discover.
+**Where is the entry?** After installing, **DSH.so Plugin Marketplace** appears at the bottom of the left sidebar (above Settings / the user name); when collapsed to icon rails only the icon shows. It does not take over the top panel list and coexists with the built-in Plugins / Discover.
 
 **Do I need to restart after installing?** No, unless the manager says so. Profiles on DSH ≥ 0.2.3 include hot reload (`dsh-hmr`) by default: installing from the app's Plugins → Add plugin or from this panel returns `applied` and takes effect **immediately**. Only `restart-required` needs a restart, and the reason is shown (`no-hmr` / `package-moved` / `host-module` / `unmanaged-plugin` / `module-comparison`). At worst the web UI needs one page refresh (F5), not a process restart. Running `dsh plugin add` in a terminal is another process editing the profile file directly, which the running host may not see — that path still benefits from a restart.
 
@@ -205,7 +205,7 @@ These are hard constraints against false claims and misoperations, not decoratio
 
 | Symptom | Cause and fix |
 | --- | --- |
-| No Plugin Market in the sidebar | Refresh the page first (F5). If it is still missing, check that you installed into the `web` profile (`dsh plugin --profile web add …`; on desktop install inside the app). A terminal install needs a restart of `dsh web` so the host reads the profile. If the result was `restart-required`, follow its `restartReason` |
+| No DSH.so Plugin Marketplace in the sidebar | Refresh the page first (F5). If it is still missing, check that you installed into the `web` profile (`dsh plugin --profile web add …`; on desktop install inside the app). A terminal install needs a restart of `dsh web` so the host reads the profile. If the result was `restart-required`, follow its `restartReason` |
 | First launch is slow / blank | The host is downloading the full index (about 21.8 MB). Open `/dsh-market-next/api/status` to see cache status and whether a download is running; afterwards only deltas are fetched |
 | Install button is grey | The pre-check blocked it: the candidate does not declare `dsh.bundle`, which the current DSH rejects as `not-bundle` and rolls back. If the project provides another install method, follow its instructions |
 | `dsh web` won't start after installing | DSH starts all-or-nothing: one failed plugin stops the whole process. Run `dsh plugin --profile web remove dsh-market-next` in a terminal, then remove the most recently installed package to get back to a bootable state and investigate one by one |
