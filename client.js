@@ -11595,8 +11595,16 @@ window.__ModuleLoader__.load({
     }
     function shareReasonOf(entry) {
       const summary = entry?.summary?.text;
-      const source = typeof summary === "string" && summary.trim() !== "" ? summary : entry?.description;
+      const editorial = entry?.editorial?.reason;
+      const source = typeof summary === "string" && summary.trim() !== "" ? summary : typeof editorial === "string" && editorial.trim() !== "" ? editorial : entry?.description;
       return capCopyText(cleanDescription(source), MAX_SHARE_REASON);
+    }
+    function fillShareReason(draft, reason) {
+      const filled = capCopyText(reason, MAX_SHARE_REASON);
+      if (filled === "") return null;
+      if (draft === void 0) return { hook: "", reason: filled, source: "template" };
+      if (draft.reason !== "" || draft.source === "manual") return null;
+      return { ...draft, reason: filled };
     }
     function frozenMetaOfEntry(entry) {
       if (entry === null || entry === void 0) return {};
@@ -14115,6 +14123,7 @@ window.__ModuleLoader__.load({
       catalogue.sort((left, right) => Number(right.enabled) - Number(left.enabled));
       const enabledNames = catalogue.filter((entry) => entry.enabled).map((entry) => entry.name);
       const initial = picked ?? enabledNames.slice(0, MAX_SHARE_ITEMS);
+      const initialKey = initial.join("\n");
       const enabledOverCap = enabledNames.length > MAX_SHARE_ITEMS;
       const overPickLimit = initial.length > MAX_SHARE_ITEMS;
       const chosen = new Set(initial);
@@ -14175,6 +14184,28 @@ window.__ModuleLoader__.load({
       const reasonOfName = (name) => {
         return shareReasonOf(entryOfName(name));
       };
+      (0, import_react20.useEffect)(() => {
+        const fills = /* @__PURE__ */ new Map();
+        for (const name of initial) {
+          const filled = fillShareReason(copy[name], reasonOfName(name));
+          if (filled !== null) fills.set(name, filled);
+        }
+        if (fills.size === 0) return;
+        setCopy((previous) => {
+          let changed = false;
+          const next = { ...previous };
+          for (const [name, draft] of fills) {
+            const applied2 = fillShareReason(previous[name], draft.reason);
+            if (applied2 === null) continue;
+            next[name] = applied2;
+            changed = true;
+          }
+          return changed ? next : previous;
+        });
+        for (const [name, draft] of fills) {
+          if (copy[name]?.source === "ai") rememberShareCopy(name, draft);
+        }
+      }, [facts, initialKey]);
       const statsOfName = (name) => {
         const entry = entryOfName(name);
         return {
@@ -14554,14 +14585,14 @@ window.__ModuleLoader__.load({
           const entry = catalogue2 !== void 0 ? frozenMetaOfEntry(catalogue2) : frozenMetaOf(frozenByName.get(name.toLowerCase()));
           const owner = owners[name];
           if (owner !== void 0) entry.avatarOwner = owner;
-          const draft = copy[name];
+          const draft = fillShareReason(copy[name], reasonOfName(name)) ?? copy[name];
           if (draft !== void 0) {
             const hook = capCopyText(draft.hook, MAX_SHARE_HOOK);
             const reason = capCopyText(draft.reason, MAX_SHARE_REASON);
             if (hook !== "" || reason !== "") {
               entry.hook = hook;
               entry.reason = reason;
-              entry.copySource = draft.source === "ai" ? "ai" : "manual";
+              entry.copySource = draft.source;
             }
           }
           if (Object.keys(entry).length > 0) meta[name] = entry;

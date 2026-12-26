@@ -38,6 +38,7 @@ import {
   capCopyText,
   copyLengthOf,
   factsFromEntry,
+  fillShareReason,
   frozenMetaOfEntry,
   shareReasonOf,
   storedCopyOf,
@@ -1056,6 +1057,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   // A card holds at most MAX_SHARE_ITEMS items: opening the dialog with more enabled plugins
   // than the cap must not pre-select past the limit (the old share may still exceed it).
   const initial = picked ?? enabledNames.slice(0, MAX_SHARE_ITEMS)
+  const initialKey = initial.join('\n')
   const enabledOverCap = enabledNames.length > MAX_SHARE_ITEMS
   const overPickLimit = initial.length > MAX_SHARE_ITEMS
   const chosen = new Set(initial)
@@ -1125,10 +1127,41 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     }
   }
 
-  /** Recommendation for one card: the market's AI summary, or the author's description. */
+  /** Recommendation for one card: the market's AI summary, editorial reason, or description. */
   const reasonOfName = (name: string): string => {
     return shareReasonOf(entryOfName(name))
   }
+
+  /*
+   * An existing recommendation is the card's reason without asking the model for it.
+   * Seeding only runs when the catalogue facts or the picked set change: rerunning after the
+   * user clears a card would put the text they just cleared back into the field.
+   */
+  useEffect(() => {
+    const fills = new Map<string, ShareCopyDraft>()
+    for (const name of initial) {
+      const filled = fillShareReason(copy[name], reasonOfName(name))
+      if (filled !== null) fills.set(name, filled)
+    }
+    if (fills.size === 0) return
+    setCopy((previous) => {
+      let changed = false
+      const next = { ...previous }
+      for (const [name, draft] of fills) {
+        const applied = fillShareReason(previous[name], draft.reason)
+        if (applied === null) continue
+        next[name] = applied
+        changed = true
+      }
+      return changed ? next : previous
+    })
+    for (const [name, draft] of fills) {
+      // Backfilling an AI draft must also correct the remembered copy; a seeded draft is not stored yet.
+      if (copy[name]?.source === 'ai') rememberShareCopy(name, draft)
+    }
+    // Deliberately read `copy` from this render only; depending on it would re-seed cleared cards.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [facts, initialKey])
 
   /** Stars and lifetime downloads for one card, read from the catalogue entry. */
   const statsOfName = (name: string): { stars: number; downloads: number | null } => {
@@ -1629,14 +1662,15 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
         : frozenMetaOf(frozenByName.get(name.toLowerCase()))
       const owner = owners[name]
       if (owner !== undefined) entry.avatarOwner = owner
-      const draft = copy[name]
+      // Facts that landed during the wait may not have reached the seeding effect yet.
+      const draft = fillShareReason(copy[name], reasonOfName(name)) ?? copy[name]
       if (draft !== undefined) {
         const hook = capCopyText(draft.hook, MAX_SHARE_HOOK)
         const reason = capCopyText(draft.reason, MAX_SHARE_REASON)
         if (hook !== '' || reason !== '') {
           entry.hook = hook
           entry.reason = reason
-          entry.copySource = draft.source === 'ai' ? 'ai' : 'manual'
+          entry.copySource = draft.source
         }
       }
       if (Object.keys(entry).length > 0) meta[name] = entry

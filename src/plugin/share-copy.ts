@@ -132,19 +132,49 @@ function cleanDescription(value: unknown): string {
 }
 
 /**
- * The recommendation a card shows: the market's AI summary, or the author's description.
+ * The recommendation a card shows: the market's AI summary, the editor's own pick
+ * reason, or the author's description.
  *
  * The summary is already the marketplace's own AI-written line, so the copy assistant only
  * writes the hook and reuses this text instead of paying the model to write a second one.
- * It is cleaned and capped to the same bound the share snapshot enforces.
+ * A hand-written editorial reason is the next choice, and the author's description is the
+ * last resort. Each source is cleaned and capped to the same bound the share snapshot
+ * enforces.
  *
  * @param entry - the catalogue entry, when it could be read.
  * @returns the recommendation text, or an empty string when the catalogue has neither.
  */
 export function shareReasonOf(entry: MarketEntry | null | undefined): string {
   const summary = entry?.summary?.text
-  const source = typeof summary === 'string' && summary.trim() !== '' ? summary : entry?.description
+  const editorial = entry?.editorial?.reason
+  const source = typeof summary === 'string' && summary.trim() !== ''
+    ? summary
+    : typeof editorial === 'string' && editorial.trim() !== ''
+      ? editorial
+      : entry?.description
   return capCopyText(cleanDescription(source), MAX_SHARE_REASON)
+}
+
+/**
+ * Fill a missing recommendation into a draft without overwriting a written one.
+ *
+ * A draft that has a hook but no reason is the common case when AI copy finished before
+ * the catalogue facts arrived. An empty draft starts at the existing recommendation, and a
+ * manual draft keeps its empty field because clearing the reason was the user's choice.
+ *
+ * @param draft - the draft already in the editor, if any.
+ * @param reason - the recommendation from the catalogue.
+ * @returns the filled draft, or null when nothing should change.
+ */
+export function fillShareReason(
+  draft: ShareCopyDraft | undefined,
+  reason: string,
+): ShareCopyDraft | null {
+  const filled = capCopyText(reason, MAX_SHARE_REASON)
+  if (filled === '') return null
+  if (draft === undefined) return { hook: '', reason: filled, source: 'template' }
+  if (draft.reason !== '' || draft.source === 'manual') return null
+  return { ...draft, reason: filled }
 }
 
 /**

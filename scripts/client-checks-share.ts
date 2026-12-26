@@ -18,6 +18,7 @@ import type { ShareCopyFacts } from '../src/plugin/share-copy'
 import {
   CURATED_HOOKS,
   DOMAIN_HOOKS as EDITOR_HOOKS,
+  fillShareReason,
   frozenMetaOfEntry,
   shareReasonOf,
   templateCopyOf,
@@ -901,15 +902,23 @@ export async function shareChecks(test: Runner): Promise<void> {
     assert.deepEqual(splitHookClauses('   '), [])
   })
 
-  await test('the recommendation is the market summary, with the description as fallback', async () => {
+  await test('the recommendation prefers the summary, then the editorial reason, then the description', async () => {
     const withSummary = {
       description: '作者写的说明',
       summary: { text: '  ## **市场 AI 简介**\n 第二行 ', kind: 'ai', fresh: true },
+      editorial: { rank: 1, reason: '编辑写的推荐' },
     } as unknown as MarketEntry
     assert.equal(shareReasonOf(withSummary), '市场 AI 简介 第二行')
+    const withEditorial = {
+      description: '作者写的说明',
+      summary: { text: '   ', kind: 'ai', fresh: true },
+      editorial: { rank: 1, reason: '  **编辑写的推荐**\n 第二行 ' },
+    } as unknown as MarketEntry
+    assert.equal(shareReasonOf(withEditorial), '编辑写的推荐 第二行')
     const withoutSummary = {
       description: '# 作者说明\n*第二行*',
       summary: { text: '   ', kind: 'ai', fresh: true },
+      editorial: { rank: 1, reason: '  ' },
     } as unknown as MarketEntry
     assert.equal(shareReasonOf(withoutSummary), '作者说明 第二行')
     assert.equal(shareReasonOf(null), '')
@@ -917,6 +926,31 @@ export async function shareChecks(test: Runner): Promise<void> {
     // The snapshot cap still applies to the reused text.
     const long = { description: '一'.repeat(MAX_SHARE_REASON + 40) } as unknown as MarketEntry
     assert.equal(Array.from(shareReasonOf(long)).length, MAX_SHARE_REASON)
+  })
+  await test('an existing recommendation seeds empty drafts and never overwrites written copy', async () => {
+    assert.deepEqual(fillShareReason(undefined, ' 市场推荐 '), {
+      hook: '',
+      reason: '市场推荐',
+      source: 'template',
+    })
+    assert.equal(fillShareReason(undefined, '   '), null)
+    assert.deepEqual(fillShareReason({ hook: '先装再看', reason: '', source: 'ai' }, '作者说明'), {
+      hook: '先装再看',
+      reason: '作者说明',
+      source: 'ai',
+    })
+    assert.deepEqual(fillShareReason({ hook: '', reason: '', source: 'template' }, '编辑推荐'), {
+      hook: '',
+      reason: '编辑推荐',
+      source: 'template',
+    })
+    // A cleared reason is the user's decision, and written copy is never replaced.
+    assert.equal(fillShareReason({ hook: '先装再看', reason: '', source: 'manual' }, '作者说明'), null)
+    assert.equal(fillShareReason({ hook: '先装再看', reason: '已有理由', source: 'ai' }, '作者说明'), null)
+    assert.equal(
+      Array.from(fillShareReason(undefined, '一'.repeat(MAX_SHARE_REASON + 20))?.reason ?? '').length,
+      MAX_SHARE_REASON,
+    )
   })
   await test('a share freezes the catalogue description, stars, downloads and domain', async () => {
     const entry = {
