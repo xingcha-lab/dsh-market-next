@@ -238,6 +238,7 @@ export async function hostCloudChecks(test) {
     ['HTTP://LOCALHOST:3000/api/v1/', 'http://localhost:3000/api/v1'],
     ['http://127.0.0.1:3000', 'http://127.0.0.1:3000'],
     ['http://[::1]:3000/api/v1', 'http://[::1]:3000/api/v1'],
+    ['http://dev.example.com/api/v1', 'insecure'],
     ['http://a b/', 'whitespace'],
     ['/api/v1', 'relative'],
     ['//host/api', 'relative'],
@@ -531,7 +532,7 @@ export async function hostCloudChecks(test) {
     }
   })
 
-  test('a direct refresh aims at the prefix it is handed and keeps the source', async () => {
+  test('a direct refresh refuses an origin that differs from the session', async () => {
     const dir = scratch()
     try {
       writeAuth(session(), { dir })
@@ -544,11 +545,51 @@ export async function hostCloudChecks(test) {
         })
       }
       const outcome = await refreshSession({ dir, fetchImpl, cloudBase: 'http://127.0.0.1:3000/api/v1/' })
-      assert.equal(outcome.ok, true)
-      assert.deepEqual(calls, ['http://127.0.0.1:3000/api/v1/auth/refresh'])
-      assert.equal(readAuth(dir).cloudBase, DEFAULT_CLOUD_BASE_URL, 'a refresh never moves the session to another environment')
+      assert.equal(outcome.ok, false)
+      assert.equal(outcome.code, 'base-url-mismatch')
+      assert.deepEqual(calls, [], 'the refresh token never reaches another origin')
+      assert.equal(readAuth(dir).accessToken, 'access-1', 'the stored session is untouched')
+      assert.equal(readAuth(dir).refreshToken, 'refresh-1')
     } finally {
       rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test('a direct refresh uses the stored custom prefix and keeps its source', async () => {
+    const dir = scratch()
+    try {
+      writeAuth(session({ cloudBase: 'http://127.0.0.1:3000/api/v1/' }), { dir })
+      const calls = []
+      const fetchImpl = async (url) => {
+        calls.push(url)
+        return new Response(JSON.stringify({ accessToken: 'access-2', expiresIn: 60 }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      }
+      const outcome = await refreshSession({ dir, fetchImpl })
+      assert.equal(outcome.ok, true)
+      assert.deepEqual(calls, ['http://127.0.0.1:3000/api/v1/auth/refresh'])
+      assert.equal(readAuth(dir).cloudBase, 'http://127.0.0.1:3000/api/v1', 'a refresh never moves the session to another environment')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test('a direct refresh refuses a stored clear-text or corrupt origin without fetching', async () => {
+    for (const cloudBase of ['http://dev.example.com/api/v1', 'ftp://h/api/v1']) {
+      const dir = scratch()
+      try {
+        writeFileSync(authFile(dir), JSON.stringify(session({ cloudBase })))
+        const calls = []
+        const outcome = await refreshSession({ dir, fetchImpl: async (url) => { calls.push(url); throw new Error('should not fetch') } })
+        assert.equal(outcome.ok, false)
+        assert.equal(outcome.code, 'invalid-base-url')
+        assert.deepEqual(calls, [])
+        assert.equal(readAuth(dir).refreshToken, 'refresh-1')
+      } finally {
+        rmSync(dir, { recursive: true, force: true })
+      }
     }
   })
 
@@ -607,6 +648,14 @@ export async function hostCloudChecks(test) {
       assert.equal(bad.status, 400)
       assert.equal(bad.body.code, 'invalid-base-url')
       assert.equal(readAuth(dir), null, 'a refused prefix writes nothing')
+      const insecure = await call({ method: 'PUT', route: '/session', dir, body: session({ cloudBase: 'http://dev.example.com/api/v1' }) })
+      assert.equal(insecure.status, 400)
+      assert.equal(insecure.body.code, 'invalid-base-url')
+      assert.equal(readAuth(dir), null, 'a clear-text non-loopback prefix writes nothing')
+      const direct = writeAuth(session({ cloudBase: 'http://dev.example.com/api/v1' }), { dir })
+      assert.equal(direct.ok, false)
+      assert.equal(direct.code, 'invalid-base-url')
+      assert.equal(readAuth(dir), null, 'the store helper refuses it as well')
       const ok = await call({
         method: 'PUT',
         route: '/session',
@@ -622,10 +671,10 @@ export async function hostCloudChecks(test) {
     }
   })
 
-  test('the refresh route uses the prefix the panel passes', async () => {
+  test('the refresh route uses the prefix the panel passes when it matches the session', async () => {
     const dir = scratch()
     try {
-      writeAuth(session(), { dir })
+      writeAuth(session({ cloudBase: 'http://127.0.0.1:3000/api/v1/' }), { dir })
       const calls = []
       const deps = {
         fetchImpl: async (url) => {
@@ -647,6 +696,34 @@ export async function hostCloudChecks(test) {
       assert.equal(answer.status, 200)
       assert.equal(answer.body.data.accessToken, 'access-2')
       assert.deepEqual(calls, ['http://127.0.0.1:3000/api/v1/auth/refresh'])
+      assert.equal(readAuth(dir).cloudBase, 'http://127.0.0.1:3000/api/v1')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test('the refresh route refuses a baseUrl that differs from the session origin', async () => {
+    const dir = scratch()
+    try {
+      writeAuth(session(), { dir })
+      const calls = []
+      const deps = {
+        fetchImpl: async (url) => {
+          calls.push(url)
+          return new Response('{}', { status: 401, headers: { 'content-type': 'application/json' } })
+        },
+      }
+      const answer = await call({
+        method: 'POST',
+        route: '/refresh',
+        dir,
+        body: { baseUrl: 'http://127.0.0.1:3000/api/v1' },
+        deps,
+      })
+      assert.equal(answer.status, 403)
+      assert.equal(answer.body.code, 'base-url-mismatch')
+      assert.deepEqual(calls, [], 'a mismatched target never receives the refresh token')
+      assert.equal(readAuth(dir).refreshToken, 'refresh-1')
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

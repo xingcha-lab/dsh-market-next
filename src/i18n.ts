@@ -1173,6 +1173,7 @@ const DICT: Record<string, Entry> = {
   setCloudBaseReasonRelative: { zh: '请填写以 http:// 或 https:// 开头的完整地址。', en: 'Enter a full address starting with http:// or https://.' },
   setCloudBaseReasonUnparsable: { zh: '无法解析这个地址。', en: 'This address cannot be parsed.' },
   setCloudBaseReasonNotHttp: { zh: '只支持 http 或 https。', en: 'Only http and https are supported.' },
+  setCloudBaseReasonInsecure: { zh: '非本机地址必须使用 https。', en: 'Non-loopback addresses must use https.' },
   setCloudBaseReasonCredentials: { zh: '地址不能包含用户名或密码。', en: 'The address cannot include a username or password.' },
   setCloudBaseReasonQuery: { zh: '地址不能带查询参数或片段。', en: 'The address cannot carry a query string or fragment.' },
   // the account page and its share list

@@ -3056,6 +3056,7 @@ window.__ModuleLoader__.load({
       setCloudBaseReasonRelative: { zh: "请填写以 http:// 或 https:// 开头的完整地址。", en: "Enter a full address starting with http:// or https://." },
       setCloudBaseReasonUnparsable: { zh: "无法解析这个地址。", en: "This address cannot be parsed." },
       setCloudBaseReasonNotHttp: { zh: "只支持 http 或 https。", en: "Only http and https are supported." },
+      setCloudBaseReasonInsecure: { zh: "非本机地址必须使用 https。", en: "Non-loopback addresses must use https." },
       setCloudBaseReasonCredentials: { zh: "地址不能包含用户名或密码。", en: "The address cannot include a username or password." },
       setCloudBaseReasonQuery: { zh: "地址不能带查询参数或片段。", en: "The address cannot carry a query string or fragment." },
       // the account page and its share list
@@ -8810,6 +8811,7 @@ window.__ModuleLoader__.load({
       if (parsed.username !== "" || parsed.password !== "") return { ok: false, reason: "credentials" };
       if (parsed.search !== "") return { ok: false, reason: "query" };
       if (parsed.hash !== "") return { ok: false, reason: "hash" };
+      if (parsed.protocol === "http:" && !isLoopbackHost(parsed.hostname)) return { ok: false, reason: "insecure" };
       const url = (parsed.origin + parsed.pathname).replace(/\/+$/u, "");
       if (url === "") return { ok: false, reason: "unparsable" };
       return { ok: true, url };
@@ -9193,6 +9195,7 @@ window.__ModuleLoader__.load({
       reasonRelative: "setCloudBaseReasonRelative",
       reasonUnparsable: "setCloudBaseReasonUnparsable",
       reasonNotHttp: "setCloudBaseReasonNotHttp",
+      reasonInsecure: "setCloudBaseReasonInsecure",
       reasonCredentials: "setCloudBaseReasonCredentials",
       reasonQuery: "setCloudBaseReasonQuery"
     };
@@ -9201,6 +9204,7 @@ window.__ModuleLoader__.load({
       relative: SET.reasonRelative,
       unparsable: SET.reasonUnparsable,
       "not-http": SET.reasonNotHttp,
+      insecure: SET.reasonInsecure,
       credentials: SET.reasonCredentials,
       query: SET.reasonQuery,
       hash: SET.reasonQuery

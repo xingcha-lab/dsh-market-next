@@ -23,6 +23,7 @@ export type CloudBaseReason =
   | 'relative'
   | 'unparsable'
   | 'not-http'
+  | 'insecure'
   | 'credentials'
   | 'query'
   | 'hash'
@@ -92,6 +93,7 @@ export function normalizeCloudBaseUrl(raw: unknown): CloudBaseResult {
   if (parsed.username !== '' || parsed.password !== '') return { ok: false, reason: 'credentials' }
   if (parsed.search !== '') return { ok: false, reason: 'query' }
   if (parsed.hash !== '') return { ok: false, reason: 'hash' }
+  if (parsed.protocol === 'http:' && !isLoopbackHost(parsed.hostname)) return { ok: false, reason: 'insecure' }
   const url = (parsed.origin + parsed.pathname).replace(/\/+$/u, '')
   if (url === '') return { ok: false, reason: 'unparsable' }
   return { ok: true, url }

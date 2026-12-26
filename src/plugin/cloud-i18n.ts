@@ -346,6 +346,7 @@ export const SET = {
   reasonRelative: 'setCloudBaseReasonRelative',
   reasonUnparsable: 'setCloudBaseReasonUnparsable',
   reasonNotHttp: 'setCloudBaseReasonNotHttp',
+  reasonInsecure: 'setCloudBaseReasonInsecure',
   reasonCredentials: 'setCloudBaseReasonCredentials',
   reasonQuery: 'setCloudBaseReasonQuery',
 } as const
@@ -365,6 +366,7 @@ export const REASON_KEY: Record<string, SetKey> = {
   relative: SET.reasonRelative,
   unparsable: SET.reasonUnparsable,
   'not-http': SET.reasonNotHttp,
+  insecure: SET.reasonInsecure,
   credentials: SET.reasonCredentials,
   query: SET.reasonQuery,
   hash: SET.reasonQuery,

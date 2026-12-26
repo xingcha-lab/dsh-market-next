@@ -27,7 +27,7 @@ import {
   sanitizePluginFacts,
 } from './ai-copy.js'
 import { handleAiCopyStream } from './ai-stream.js'
-import { DEFAULT_CLOUD_BASE_URL, normalizeCloudBaseUrl, resolveCloudBaseUrl } from './cloud-base.js'
+import { DEFAULT_CLOUD_BASE_URL, normalizeCloudBaseUrl } from './cloud-base.js'
 import { STORE_DIR } from './paths.js'
 import { ensureSourceId } from './source-id.js'
 
@@ -301,6 +301,26 @@ export function cloudBaseOf(auth) {
 }
 
 /**
+ * The prefix a stored session was issued for, refusing corrupt or clear-text values.
+ *
+ * A refresh token must only ever be offered back to the environment that minted it.
+ * Falling back to the official default for a corrupt or insecure stored value would
+ * send the token somewhere it was never issued for, so refresh fails closed instead.
+ *
+ * @param {any} auth - the stored session, or null.
+ * @returns {{ok: true, url: string}|{ok: false, code: string, message: string}} the issued prefix.
+ */
+function issuedCloudBaseOf(auth) {
+  const stored = auth !== null && typeof auth === 'object' ? auth.cloudBase : undefined
+  if (typeof stored !== 'string' || stored.trim() === '') return { ok: true, url: DEFAULT_CLOUD_BASE_URL }
+  const outcome = normalizeCloudBaseUrl(stored)
+  if (!outcome.ok) {
+    return { ok: false, code: 'invalid-base-url', message: `the session cloud base URL is not usable: ${outcome.reason}` }
+  }
+  return { ok: true, url: outcome.url }
+}
+
+/**
  * The normalized prefix the panel asked to store, or null when it asked for nothing.
  *
  * @param {unknown} raw - the panel's `cloudBase` field.
@@ -342,7 +362,7 @@ export function sessionSnapshot(dir) {
  *
  * @param {any} body - the panel's payload.
  * @param {{dir?: string, now?: () => string}} options - store directory and clock.
- * @returns {{ok: true, stale?: boolean, tightened?: boolean}} the outcome.
+ * @returns {{ok: true, stale?: boolean, tightened?: boolean}|{ok: false, code: string, error: string}} the outcome.
  */
 export function writeAuth(body, options = {}) {
   const now = options.now ?? (() => new Date().toISOString())
@@ -350,10 +370,17 @@ export function writeAuth(body, options = {}) {
   const existing = readAuth(options.dir)
   /*
    * The source prefix belongs to the session: a write that carries one is normalized and
-   * wins, a write that carries none (or an unusable one) keeps whatever the file already
-   * says, and only a brand-new session with neither falls back to the official default.
+   * wins, a write that carries none keeps whatever the file already says, and only a
+   * brand-new session with neither falls back to the official default. A non-empty
+   * unusable value is refused rather than silently dropped: the caller's tokens belong
+   * to an origin this Host is not willing to trust.
    */
-  const cloudBase = requestedCloudBase(body.cloudBase) ?? cloudBaseOf(existing)
+  const candidate = body.cloudBase
+  const requested = requestedCloudBase(candidate)
+  if (typeof candidate === 'string' && candidate.trim() !== '' && requested === null) {
+    return { ok: false, code: 'invalid-base-url', error: 'cloudBase is not a usable https prefix' }
+  }
+  const cloudBase = requested ?? cloudBaseOf(existing)
   const incoming = {
     version: FILE_VERSION,
     deviceId: typeof body.deviceId === 'string' ? body.deviceId : '',
@@ -434,11 +461,23 @@ async function refreshOnce(options = {}) {
    * script calling this function directly must not be able to aim the refresh token at
    * an arbitrary or malformed URL.
    */
-  const resolved = resolveCloudBaseUrl(options.cloudBase)
-  if (resolved.source === 'invalid') {
-    return { ok: false, code: 'invalid-base-url', message: `the cloud base URL is not usable: ${resolved.reason}` }
+  const issued = issuedCloudBaseOf(auth)
+  if (!issued.ok) return issued
+  const requested = options.cloudBase
+  if (requested !== undefined && requested !== null && !(typeof requested === 'string' && requested.trim() === '')) {
+    const normalized = normalizeCloudBaseUrl(requested)
+    if (!normalized.ok) {
+      return { ok: false, code: 'invalid-base-url', message: `the cloud base URL is not usable: ${normalized.reason}` }
+    }
+    /*
+     * The session's own prefix is the only place its refresh token may go. A caller that
+     * asks for another environment is refused before anything is fetched.
+     */
+    if (normalized.url !== issued.url) {
+      return { ok: false, code: 'base-url-mismatch', message: 'the requested cloud base differs from the session origin' }
+    }
   }
-  const base = resolved.url
+  const base = issued.url
   let response
   try {
     response = await fetchImpl(`${base}/auth/refresh`, {
@@ -747,10 +786,14 @@ export async function handleAccount(request, response, route, deps) {
         const body = await readJsonRequest(request, MAX_ACCOUNT_BODY)
         const candidate = body !== null && typeof body === 'object' ? body.cloudBase : undefined
         if (typeof candidate === 'string' && candidate.trim() !== '' && !normalizeCloudBaseUrl(candidate).ok) {
-          send(response, 400, { ok: false, code: 'invalid-base-url', error: 'cloudBase is not a usable http(s) prefix' })
+          send(response, 400, { ok: false, code: 'invalid-base-url', error: 'cloudBase is not a usable https prefix (http is allowed only for loopback)' })
           return
         }
         const outcome = writeAuth(body, { dir, now: deps.now })
+        if (!outcome.ok) {
+          send(response, 400, { ok: false, code: outcome.code, error: outcome.error })
+          return
+        }
         send(response, 200, { ok: true, data: outcome })
         return
       }
@@ -770,17 +813,25 @@ export async function handleAccount(request, response, route, deps) {
        * that omits baseUrl — an older panel, a script — would send a local session's token
        * to the official API and get it revoked.
        */
-      let cloudBase = deps.cloudBase ?? cloudBaseOf(readAuth(dir))
+      const issued = issuedCloudBaseOf(readAuth(dir))
+      if (!issued.ok) {
+        send(response, 400, { ok: false, code: issued.code, error: issued.message })
+        return
+      }
       if (typeof requested === 'string' && requested.trim() !== '') {
         const normalized = normalizeCloudBaseUrl(requested)
         if (!normalized.ok) {
           /* Nothing is fetched: a bad prefix must not receive the refresh token. */
-          send(response, 400, { ok: false, code: 'invalid-base-url', error: 'baseUrl is not a usable http(s) prefix' })
+          send(response, 400, { ok: false, code: 'invalid-base-url', error: 'baseUrl is not a usable https prefix (http is allowed only for loopback)' })
           return
         }
-        cloudBase = normalized.url
+        if (normalized.url !== issued.url) {
+          /* An origin switch must never carry the stored refresh token to the new host. */
+          send(response, 403, { ok: false, code: 'base-url-mismatch', error: 'baseUrl differs from the session origin' })
+          return
+        }
       }
-      const outcome = await refreshSession({ dir, fetchImpl: deps.fetchImpl, cloudBase, now: deps.now })
+      const outcome = await refreshSession({ dir, fetchImpl: deps.fetchImpl, cloudBase: issued.url, now: deps.now })
       send(response, outcome.ok ? 200 : 401, outcome.ok ? { ok: true, data: outcome } : { ok: false, ...outcome })
       return
     }
@@ -842,7 +893,7 @@ export async function handleAccount(request, response, route, deps) {
       }
       if (method === 'PUT') {
         const body = await readJsonRequest(request, MAX_ACCOUNT_BODY)
-        const now = typeof deps.now === 'string' ? deps.now : new Date().toISOString()
+        const now = (deps.now ?? (() => new Date().toISOString()))()
         const built = buildAiConfig(body, readAiConfig(dir), now)
         if (!built.ok) {
           send(response, 400, { ok: false, code: built.code, error: built.error })
