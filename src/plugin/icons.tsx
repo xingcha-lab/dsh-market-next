@@ -98,7 +98,7 @@ function make(Icon: LucideIcon) {
 
 /**
  * The panel's own mark: the shipped `icon.svg` geometry — a near-black tile holding the two
- * green and blue tiles of the DSH.SO favicon, with the small light tile that makes the pair
+ * green and blue tiles of the DSH.so favicon, with the small light tile that makes the pair
  * read as a shelf rather than two shapes.
  *
  * One component draws it on every surface — the rail, the About tab, the mobile topbar, the

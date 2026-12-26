@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DSH.SO 插件市场 — 3.7 万个插件，只装跑得起来的</title>
+<title>DSH.so 插件市场 — 3.7 万个插件，只装跑得起来的</title>
 <meta name="description" content="A DSH plugin, not another app: it adds a market panel to your sidebar, defaults to L5 run-tested plugins, checks compatibility before install and verifies the install after.">
 <link rel="canonical" id="canonical" href="https://market.dsh.so/zh/">
 <link rel="alternate" hreflang="en" id="hlEn" href="https://market.dsh.so/">
@@ -11,13 +11,13 @@
 <meta name="robots" content="index,follow">
 <meta name="theme-color" content="#f7f3ea">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="DSH.SO">
-<meta property="og:title" id="ogTitle" content="DSH.SO 插件市场 — 3.7 万个插件，只装跑得起来的">
+<meta property="og:site_name" content="DSH.so">
+<meta property="og:title" id="ogTitle" content="DSH.so 插件市场 — 3.7 万个插件，只装跑得起来的">
 <meta property="og:description" id="ogDesc" content="它本身也是一个 DSH 插件：在侧栏加一个市场面板，默认只给 L5 运行实测的插件，装前预检兼容性，装后探针确认。">
 <meta property="og:url" id="ogUrl" content="https://market.dsh.so/zh/">
 <meta property="og:locale" id="ogLocale" content="zh_CN">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json" id="ld">[{"@context":"https://schema.org","@type":"SoftwareApplication","name":"DSH.SO 插件市场","applicationCategory":"DeveloperApplication","operatingSystem":"DeepSeek Harness (dsh)","softwareVersion":"0.1.0","description":"它本身也是一个 DSH 插件：在侧栏加一个市场面板，默认只给 L5 运行实测的插件，装前预检兼容性，装后探针确认。","url":"https://market.dsh.so/zh/","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"DSH.SO","url":"https://www.dsh.so/"}},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"安全结论是怎么来的？","acceptedAnswer":{"@type":"Answer","text":"两层。全库静态扫描（依赖、权限、密钥、供应链）；模型驱动的动态审计只覆盖需要关注的条目，有结论时以它定档。豁免只能人工手写，脚本不能自己豁免。整套是自动化的，不是人工审计。"}},{"@type":"Question","name":"和官方「插件 → 发现」是什么关系？","acceptedAnswer":{"@type":"Answer","text":"并存，不接管。只往自定义插件索引里补两个源——全量市场与六大榜单精选；已配置的源原样保留、顺序不动，两个源都在时一条 Settings 都不写。"}},{"@type":"Question","name":"会不会上传我的插件列表？","acceptedAnswer":{"@type":"Answer","text":"不会。收藏与已安装状态都在本地；每次安装尝试（成功或失败）发一条匿名报告——失败只带截短并脱敏的错误原因，不带版本——设备级 id，可关闭；本机路径、link:、本地 tarball 这类安装根本不上报。"}},{"@type":"Question","name":"数据从哪来，多久更新？","acceptedAnswer":{"@type":"Answer","text":"dsh.so 公开索引，CC-BY-4.0。首次全量，之后按每日 delta 续订；数字都带 as-of，不假装实时。索引一直空，通常是 Host 半没挂载——重启一次 dsh web。"}},{"@type":"Question","name":"为什么有些 L4 / 生态插件不让我装？","acceptedAnswer":{"@type":"Answer","text":"未声明 dsh.bundle 的包挂不上插件能力，官方管理器会以 not-bundle 拒绝并回滚。市场在点击前就拦下，并告诉你去仓库看它自己的安装方式。"}},{"@type":"Question","name":"中文摘要是谁写的？","acceptedAnswer":{"@type":"Answer","text":"是 dsh.so 发布的模型摘要，前面带 AI 标。详情页摘要在上、作者原文在下；冲突时以原文为准，搜索同时匹配两者。"}},{"@type":"Question","name":"支持哪些 DSH 版本？","acceptedAnswer":{"@type":"Answer","text":"预检按你当前运行的 DSH 版本对照要求。版本对不上给警告，仍可继续；只有缺少 dsh.bundle 才是硬阻断。"}}]}]</script>
+<script type="application/ld+json" id="ld">[{"@context":"https://schema.org","@type":"SoftwareApplication","name":"DSH.so 插件市场","applicationCategory":"DeveloperApplication","operatingSystem":"DeepSeek Harness (dsh)","softwareVersion":"0.1.0","description":"它本身也是一个 DSH 插件：在侧栏加一个市场面板，默认只给 L5 运行实测的插件，装前预检兼容性，装后探针确认。","url":"https://market.dsh.so/zh/","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"DSH.so","url":"https://www.dsh.so/"}},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"安全结论是怎么来的？","acceptedAnswer":{"@type":"Answer","text":"两层。全库静态扫描（依赖、权限、密钥、供应链）；模型驱动的动态审计只覆盖需要关注的条目，有结论时以它定档。豁免只能人工手写，脚本不能自己豁免。整套是自动化的，不是人工审计。"}},{"@type":"Question","name":"和官方「插件 → 发现」是什么关系？","acceptedAnswer":{"@type":"Answer","text":"并存，不接管。只往自定义插件索引里补两个源——全量市场与六大榜单精选；已配置的源原样保留、顺序不动，两个源都在时一条 Settings 都不写。"}},{"@type":"Question","name":"会不会上传我的插件列表？","acceptedAnswer":{"@type":"Answer","text":"不会。收藏与已安装状态都在本地；每次安装尝试（成功或失败）发一条匿名报告——失败只带截短并脱敏的错误原因，不带版本——设备级 id，可关闭；本机路径、link:、本地 tarball 这类安装根本不上报。"}},{"@type":"Question","name":"数据从哪来，多久更新？","acceptedAnswer":{"@type":"Answer","text":"dsh.so 公开索引，CC-BY-4.0。首次全量，之后按每日 delta 续订；数字都带 as-of，不假装实时。索引一直空，通常是 Host 半没挂载——重启一次 dsh web。"}},{"@type":"Question","name":"为什么有些 L4 / 生态插件不让我装？","acceptedAnswer":{"@type":"Answer","text":"未声明 dsh.bundle 的包挂不上插件能力，官方管理器会以 not-bundle 拒绝并回滚。市场在点击前就拦下，并告诉你去仓库看它自己的安装方式。"}},{"@type":"Question","name":"中文摘要是谁写的？","acceptedAnswer":{"@type":"Answer","text":"是 dsh.so 发布的模型摘要，前面带 AI 标。详情页摘要在上、作者原文在下；冲突时以原文为准，搜索同时匹配两者。"}},{"@type":"Question","name":"支持哪些 DSH 版本？","acceptedAnswer":{"@type":"Answer","text":"预检按你当前运行的 DSH 版本对照要求。版本对不上给警告，仍可继续；只有缺少 dsh.bundle 才是硬阻断。"}}]}]</script>
 <style>
 :root{
   --paper:#f7f3ea; --paper-2:#fffdf8; --ink:#14161a; --ink-2:#3c3f45; --muted:#6d6b66;
@@ -396,7 +396,7 @@ html[lang="zh-CN"] .sec h2 .em{font-family:inherit;font-style:normal;font-weight
 
 <div class="nav-wrap">
   <nav class="nav">
-    <a class="brand" href="#"><span class="mark">D</span> DSH.SO <small data-i18n="brandTag">插件市场</small></a>
+    <a class="brand" href="#"><span class="mark">D</span> DSH.so <small data-i18n="brandTag">插件市场</small></a>
     <div class="nav-links">
       <a href="#what" data-i18n="nav1">它是什么</a>
       <a href="#artifact" data-i18n="nav2">装前预检</a>
@@ -464,7 +464,7 @@ html[lang="zh-CN"] .sec h2 .em{font-family:inherit;font-style:normal;font-weight
         <aside class="mk-side">
           <div class="mk-brand">
             <span class="mk-mark"><svg width="18" height="18" viewBox="4 6.5 24 22" fill="none"><defs><linearGradient id="mk-mark-green" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16a34a"></stop><stop offset="1" stop-color="#22c55e"></stop></linearGradient></defs><rect x="5.5" y="8" width="12" height="12" rx="3" fill="url(#mk-mark-green)"></rect><rect x="15" y="15" width="12" height="12" rx="3" fill="#22d3ee" fill-opacity=".9"></rect><rect x="9" y="17.5" width="6" height="6" rx="2" fill="#4ade80" fill-opacity=".6"></rect></svg></span>
-            <span><span class="mk-brand-name">DSH.SO</span><span class="mk-brand-sub" data-i18n="mkBrandSub">插件市场</span></span>
+            <span><span class="mk-brand-name">DSH.so</span><span class="mk-brand-sub" data-i18n="mkBrandSub">插件市场</span></span>
             <button class="mk-toggle" aria-label="toggle"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3.2" y="4.2" width="13.6" height="11.6" rx="2.4"></rect><path d="M7.7 4.4v11.2"></path></svg></button>
           </div>
 

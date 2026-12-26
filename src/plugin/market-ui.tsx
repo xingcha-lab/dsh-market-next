@@ -194,7 +194,7 @@ export function MarketRail({
           <IconBrandMark size={30} />
         </span>
         <div className="dsm-brand-text">
-          <div className="dsm-brand-name">DSH.SO</div>
+          <div className="dsm-brand-name">DSH.so</div>
           <div className="dsm-brand-sub">{t('brandSub')}</div>
         </div>
         <button
@@ -553,7 +553,7 @@ export function MarketTopBar({
           <span className="dsm-brand-mark" aria-hidden="true">
             <IconBrandMark size={26} />
           </span>
-          <span>DSH.SO</span>
+          <span>DSH.so</span>
         </button>
 
         <div className={'dsm-search' + (value !== '' ? ' has-value' : '')}>

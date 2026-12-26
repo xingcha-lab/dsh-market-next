@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="icon.svg" alt="DSH.SO Plugin Market" width="96">
+  <img src="icon.svg" alt="DSH.so Plugin Market" width="96">
 </p>
 
-<h1 align="center">DSH.SO Plugin Market</h1>
+<h1 align="center">DSH.so Plugin Market</h1>
 
 <p align="center">
   <a href="README.md">简体中文</a> · English · <a href="README.ja.md">日本語</a>
@@ -33,7 +33,7 @@
 - You switched computers and have to reinstall the whole setup you carefully tuned, one plugin at a time
 - You want to send your set of plugins to a colleague, and screenshots or a bare list of names easily miss versions
 
-DSH.SO Plugin Market is built to solve exactly this: **one more entry in the left sidebar turns the 38,000-entry index — 33,000 of them plugins — into a list of plugins that someone has actually run through**. Every entry carries a security audit, a risk level and per-DSH-version verification records; compatibility is pre-checked before installation, and after installing the panel confirms whether it really took effect, while failures are rolled back by the official manager.
+DSH.so Plugin Market is built to solve exactly this: **one more entry in the left sidebar turns the 38,000-entry index — 33,000 of them plugins — into a list of plugins that someone has actually run through**. Every entry carries a security audit, a risk level and per-DSH-version verification records; compatibility is pre-checked before installation, and after installing the panel confirms whether it really took effect, while failures are rolled back by the official manager.
 
 <p align="center">
   <img src="assets/panel.png" alt="Plugin market panel" width="100%">
@@ -305,7 +305,7 @@ For detailed test plans see [TESTING.md](TESTING.md) and [TESTING-RUN.md](TESTIN
 <!-- sponsors:start -->
 ## 🤝 Sponsors
 
-> Want to appear here? Email [hello@dsh.so](mailto:hello@dsh.so?subject=DSH.SO%20Plugin%20Market%20Sponsorship)
+> Want to appear here? Email [hello@dsh.so](mailto:hello@dsh.so?subject=DSH.so%20Plugin%20Market%20Sponsorship)
 
 <details open>
 <summary>Click to collapse</summary>

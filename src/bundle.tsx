@@ -57,10 +57,10 @@ export const inject = ['slots', 'locale', 'remote']
  * looking for a dictionary that does not exist. Non-English entries carry the
  * English text rather than a guess.
  */
-const EN = { panel: 'DSH.SO Plugin Market' }
+const EN = { panel: 'DSH.so Plugin Market' }
 const DICT: Record<string, Record<string, string>> = {
   en: EN,
-  zh: { panel: 'DSH.SO 插件市场' },
+  zh: { panel: 'DSH.so 插件市场' },
   ja: EN,
   es: EN,
   fr: EN,

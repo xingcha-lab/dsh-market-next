@@ -29,7 +29,7 @@ interface Entry {
 /** Every visible string, keyed by a stable id. */
 const DICT: Record<string, Entry> = {
   // the sidebar entry itself
-  panelLabel: { zh: 'DSH.SO 插件市场', en: 'DSH.SO Plugin Market' },
+  panelLabel: { zh: 'DSH.so 插件市场', en: 'DSH.so Plugin Market' },
   sidebarMarket: { zh: '插件市场', en: 'Plugin market' },
 
   // view switching and ordering
@@ -39,7 +39,7 @@ const DICT: Record<string, Entry> = {
    * The page title. There is no Skill market planned, so the market names itself instead
    * of presenting a tab strip with one entry.
    */
-  marketTitle: { zh: 'DSH.SO 插件市场', en: 'DSH.SO Plugin Market' },
+  marketTitle: { zh: 'DSH.so 插件市场', en: 'DSH.so Plugin Market' },
   /** What the short name leaves out: the two checks every entry passes through. */
   marketSubtitle: { zh: '安全审计与安装验证', en: 'security audits and install verification' },
   feedRecommended: { zh: '发现', en: 'Discover' },
@@ -216,7 +216,7 @@ const DICT: Record<string, Entry> = {
   securityCheck: { zh: '安全检查', en: 'Security' },
   updatedAgo: { zh: '{when}有更新', en: 'Updated {when}' },
   updatedOn: { zh: '更新于 {date}', en: 'Updated {date}' },
-  viewOnDs: { zh: 'DSH.SO 查看插件详情', en: 'View plugin on DSH.SO' },
+  viewOnDs: { zh: 'DSH.so 查看插件详情', en: 'View plugin on DSH.so' },
   scannedAgo: { zh: '{when}扫描', en: 'Scanned {when}' },
   criticalFindings: { zh: '{n} 个严重问题', en: '{n} critical findings' },
   today: { zh: '今天', en: 'today' },
@@ -606,11 +606,11 @@ const DICT: Record<string, Entry> = {
   },
   /**
    * The brand and the installed package are two different names; this line is where the
-   * reader learns that "DSH.SO 插件市场" is the shopfront and dsh-market-next is the parcel.
+   * reader learns that "DSH.so 插件市场" is the shopfront and dsh-market-next is the parcel.
    */
   aboutShipsAs: {
-    zh: '「DSH.SO 插件市场」是这个插件的品牌名；真正装进 DSH 的包是 dsh-market-next，源码在 GitHub 开源。',
-    en: '"DSH.SO Plugin Market" is the brand this plugin ships under; the package that actually lands in DSH is dsh-market-next, with its source open on GitHub.',
+    zh: '「DSH.so 插件市场」是这个插件的品牌名；真正装进 DSH 的包是 dsh-market-next，源码在 GitHub 开源。',
+    en: '"DSH.so Plugin Market" is the brand this plugin ships under; the package that actually lands in DSH is dsh-market-next, with its source open on GitHub.',
   },
   aboutVersion: { zh: '版本', en: 'Version' },
   aboutPackage: { zh: '包名', en: 'Package' },
@@ -629,7 +629,7 @@ const DICT: Record<string, Entry> = {
   aboutFeedbackEmail: { zh: '发邮件给 hello@dsh.so', en: 'Email hello@dsh.so' },
   aboutFeedbackIssue: { zh: '在 GitHub 提交 Issue', en: 'Open a GitHub issue' },
   /** Prefilled mail subject, so a reader's client opens an identifiable thread. */
-  aboutFeedbackMailSubject: { zh: 'DSH.SO 插件市场反馈', en: 'DSH.SO Plugin Market feedback' },
+  aboutFeedbackMailSubject: { zh: 'DSH.so 插件市场反馈', en: 'DSH.so Plugin Market feedback' },
   aboutDataNote: {
     zh: '插件数据来自 dsh.so — DSH Plugin Registry，按 CC BY-NC 4.0 授权（2026-12-06 起），需署名并保留新鲜度标记；商业用途需事先书面许可，组织内部评估免费。索引缓存在本机 profile，不对外提供索引端点。',
     en: 'Plugin data comes from dsh.so — DSH Plugin Registry under CC BY-NC 4.0 (since 2026-12-06): attribution and freshness markers required, commercial use by written permission only, internal evaluation free. The index is cached locally and never re-served.',
