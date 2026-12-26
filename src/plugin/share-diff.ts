@@ -54,7 +54,7 @@ export interface ShareDiffRow {
   target: string
   /** The version installed here, or null when it is not installed at all. */
   local: string | null
-  /** The spec the plugin manager installs: the market's verified spec, or the bare name. */
+  /** The market's verified spec; `''` when no verified release was resolved and the row is not installable. */
   spec: string
   kind: ShareDiffKind
 }
@@ -97,24 +97,25 @@ function sameVersion(local: string, target: string): boolean {
 /**
  * The version the sheet compares against.
  *
- * A resolved market spec is authoritative. Without one, the snapshot's own version is
- * used so the pure diff still works for callers that only have a frozen list.
+ * Only a resolved market spec is authoritative. The snapshot's frozen version is display
+ * copy, never an install target, so without a spec there is no target version and the
+ * row fails closed.
  *
  * @param entry - one snapshot item.
- * @returns the target version, or `''` when neither source names one.
+ * @returns the target version, or `''` when no market spec names one.
  */
 function targetVersionOf(entry: ShareDiffEntry): string {
   const spec = (entry.installSpec ?? '').trim()
-  if (spec !== '') return versionInSpec(spec)?.value ?? ''
-  return entry.version.trim()
+  if (spec === '') return ''
+  return versionInSpec(spec)?.value ?? ''
 }
 
 /**
  * Diff a frozen snapshot against what is installed.
  *
- * The snapshot order is kept so the sheet reads the same as the share page. A plugin
- * whose target version is empty is still `missing`/`same` by presence: the name is the
- * only thing the sheet needs to install the market's verified release.
+ * The snapshot order is kept so the sheet reads the same as the share page. A row
+ * without a market-verified spec stays in the list (so the reader can see it) but has
+ * an empty spec and cannot be installed.
  *
  * @param frozen - the snapshot's items, in snapshot order.
  * @param local - every plugin this machine reports as installed.
@@ -138,7 +139,7 @@ export function diffShare(frozen: readonly ShareDiffEntry[], local: readonly Loc
     if (name === '') continue
     frozenNames.add(name)
     const targetVersion = targetVersionOf(entry)
-    const spec = (entry.installSpec ?? '').trim() || name
+    const spec = (entry.installSpec ?? '').trim()
     const localVersion = installed.get(name)
     const row: ShareDiffRow =
       localVersion === undefined
@@ -187,14 +188,15 @@ export function dshVersionMismatch(frozen: string, local: string): boolean {
  * Turn a row into the spec the plugin manager installs.
  *
  * The share list only supplies the plugin name; the market's verified spec is what gets
- * installed. A row without a resolved spec falls back to the bare name, never to the
- * snapshot's frozen version.
+ * installed. A row without a resolved spec is not installable: falling back to the bare
+ * name would let the package manager pick npm's latest (and skip build-script approval),
+ * and the snapshot's frozen version is display copy only.
  *
  * @param row - one row of the diff.
- * @returns the market's install spec, or just `name`.
+ * @returns the market's install spec, or `''` when the row cannot be installed.
  */
 export function shareInstallSpec(row: Pick<ShareDiffRow, 'name' | 'spec'>): string {
-  return row.spec.trim() === '' ? row.name : row.spec
+  return row.spec.trim()
 }
 
 /**
@@ -210,6 +212,7 @@ export function shareInstallSpec(row: Pick<ShareDiffRow, 'name' | 'spec'>): stri
  * @returns the rows to install, in snapshot order.
  */
 export function shareInstallItems(diff: ShareDiff, mode: 'all' | 'missing'): ShareDiffRow[] {
-  if (mode === 'all') return diff.rows.slice()
-  return diff.rows.filter((row) => row.kind !== 'same')
+  const installable = diff.rows.filter((row) => shareInstallSpec(row) !== '')
+  if (mode === 'all') return installable
+  return installable.filter((row) => row.kind !== 'same')
 }

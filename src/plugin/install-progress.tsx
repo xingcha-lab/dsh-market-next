@@ -65,6 +65,8 @@ export interface InstallProgress {
   registry?: string | null
   /** Whether the finished download has already been offered as the switch dialog. */
   downloadNotified?: boolean
+  /** The package paused for build-script approval before it can be retried. */
+  pendingBuilds?: { name: string; scripts: string[] }
 }
 
 /** Props for the progress sheet. */
@@ -75,6 +77,10 @@ export interface InstallProgressProps {
   onRetry?: () => void
   /** Close the sheet while a running install keeps going in the background. */
   onBackground?: () => void
+  /** Approve the paused package's build scripts and retry it. */
+  onApproveBuilds?: () => void
+  /** Skip the paused package without approving its build scripts. */
+  onSkipBuilds?: () => void
 }
 
 /**
@@ -83,7 +89,15 @@ export interface InstallProgressProps {
  * @param props - the run's state and its actions.
  * @returns the sheet.
  */
-export function InstallProgressSheet({ state, onClose, onCancel, onRetry, onBackground }: InstallProgressProps) {
+export function InstallProgressSheet({
+  state,
+  onClose,
+  onCancel,
+  onRetry,
+  onBackground,
+  onApproveBuilds,
+  onSkipBuilds,
+}: InstallProgressProps) {
   const [detailsOpen, setDetailsOpen] = useState(true)
   const [copied, setCopied] = useState(false)
   const bodyRef = useRef<HTMLPreElement | null>(null)
@@ -235,6 +249,40 @@ export function InstallProgressSheet({ state, onClose, onCancel, onRetry, onBack
             <span className="dsh-market-next__install-progress-spec">{state.spec}</span>
           </p>
         </section>
+
+        {state.pendingBuilds !== undefined && (
+          <section className="dsh-market-next__install-progress-builds" role="alert">
+            <h3>{t('confirmBuildsTitle', { name: state.pendingBuilds.name })}</h3>
+            <p>{t('confirmBuildsBody')}</p>
+            <ul className="dsh-market-next__script-list">
+              {state.pendingBuilds.scripts.map((script) => (
+                <li key={script}>
+                  <code>{script}</code>
+                </li>
+              ))}
+            </ul>
+            <p>{t('confirmBuildsWarn')}</p>
+            <p>{t('confirmBuildsProfile')}</p>
+            <div className="dsh-market-next__install-progress-builds-actions">
+              <button
+                type="button"
+                className="dsh-market-next__button"
+                onClick={onSkipBuilds}
+                disabled={state.cancelling || onSkipBuilds === undefined}
+              >
+                {t('shareBuildSkip')}
+              </button>
+              <button
+                type="button"
+                className="dsh-market-next__button dsh-market-next__button--primary"
+                onClick={onApproveBuilds}
+                disabled={state.cancelling || onApproveBuilds === undefined}
+              >
+                {t('approveAndRetry')}
+              </button>
+            </div>
+          </section>
+        )}
 
         {state.error !== null && (
           <p className="dsh-market-next__install-progress-error">{state.error}</p>

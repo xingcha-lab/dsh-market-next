@@ -8,6 +8,7 @@
 import { t } from '../i18n'
 import type { InstallLogChunk, MarketController } from './controller'
 import { appendChunk } from './install-progress'
+import { answerInstallBuildApproval } from './install-batch'
 import { getInstallRun, installRunsSnapshot, patchInstallRun } from './install-runs'
 import { cancelUpdateDownload } from './update-download'
 
@@ -72,6 +73,16 @@ export async function cancelInstallRun(
   const run = getInstallRun(requestId)
   if (run === undefined || run.phase !== 'running') return null
   if (run.purpose === 'market-update') return cancelUpdateDownload(requestId)
+  if (run.pendingBuilds !== undefined) {
+    answerInstallBuildApproval(requestId, false)
+    patchInstallRun(requestId, {
+      phase: 'cancelled',
+      cancelling: false,
+      pendingBuilds: undefined,
+      error: null,
+    })
+    return null
+  }
   patchInstallRun(requestId, { cancelling: true })
   try {
     const outcome = await controller.cancelInstall(run.requestId)

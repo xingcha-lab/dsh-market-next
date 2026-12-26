@@ -58,6 +58,9 @@ import shareImportCss from '../styles/share-import.css'
 /** How many failure names the result line prints before it summarises the rest. */
 const FAILURE_NAMES = 3
 
+/** How many `/entry` lookups may be in flight while resolving a shared list. */
+const MARKET_SPEC_CONCURRENCY = 5
+
 /** What the sheet is doing. */
 type SheetPhase = 'closed' | 'loading' | 'ready' | 'invalid' | 'error'
 
@@ -244,35 +247,49 @@ async function installedOf(): Promise<ShareDiffEntry[]> {
  * Resolve one plugin name to the install spec the market verified for it.
  *
  * The share list only carries names; the market is the authority on which release has
- * passed installation verification. A name the market does not know falls back to the
- * bare name so the plugin manager can still resolve it, never to the snapshot's pin.
+ * passed installation verification. A name the market does not know (or an answer that
+ * has no spec) resolves to `''`: the caller marks that row uninstallable rather than
+ * letting npm pick a latest version the market never verified.
  *
  * @param name - the package name from the share list.
- * @returns the market's install spec, or the bare name.
+ * @returns the market's install spec, or `''` when the market has no verified one.
  */
 async function marketSpecOf(name: string): Promise<string> {
   try {
     const entry = await apiGet<MarketEntry>('/entry', { id: name })
     const spec = (entry.installSpec ?? '').trim()
-    return spec === '' ? name : spec
+    return spec
   } catch {
-    return name
+    return ''
   }
 }
 
 /**
  * Attach the market's verified install spec to every snapshot item.
  *
+ * Lookups run through a small fixed worker pool so a long shared list cannot fan out
+ * into an unbounded burst of `/entry` requests; results keep share order.
+ *
  * @param items - snapshot items in share order.
  * @returns the same items with `installSpec` filled in.
  */
 async function withMarketSpecs(items: readonly ShareDiffEntry[]): Promise<ShareDiffEntry[]> {
-  return Promise.all(
-    items.map(async (item) => ({
-      ...item,
-      installSpec: await marketSpecOf(item.name),
-    })),
-  )
+  const resolved = new Array<ShareDiffEntry>(items.length)
+  const pending = new Map<string, Promise<string>>()
+  let next = 0
+  const worker = async (): Promise<void> => {
+    while (next < items.length) {
+      const index = next
+      next += 1
+      const item = items[index]
+      const lookup = pending.get(item.name) ?? marketSpecOf(item.name)
+      pending.set(item.name, lookup)
+      resolved[index] = { ...item, installSpec: await lookup }
+    }
+  }
+  const workers = Math.min(MARKET_SPEC_CONCURRENCY, items.length)
+  await Promise.all(Array.from({ length: workers }, () => worker()))
+  return resolved
 }
 
 /**
@@ -553,8 +570,6 @@ export async function installShared(mode: 'all' | 'missing'): Promise<void> {
   closeShareSheet()
   await startInstallBatch(finish.controller, items, {
     title: t('shareInstallBatchTitle', { n: items.length }),
-    // The sheet listed these market specs and the reader pressed install on that list.
-    approveBuilds: true,
     onFinished: () => {
       // The installed list changed while the reader was away from this sheet.
       finish.onInstalled?.()
@@ -807,7 +822,9 @@ function ShareDiffSheet() {
   const busy = current.progress !== null
   const runningName = current.progress === null ? null : current.progress.current
   const counts = diff === null ? { same: 0, missing: 0, different: 0, total: 0 } : diff.counts
-  const gap = counts.missing + counts.different
+  const installableCount = diff === null ? 0 : shareInstallItems(diff, 'all').length
+  const missingCount = diff === null ? 0 : shareInstallItems(diff, 'missing').length
+  const unresolvedCount = diff === null ? 0 : diff.rows.length - installableCount
   const title = current.label === null
     ? t('shareDiffTitlePlain', { n: counts.total })
     : t('shareDiffTitle', { label: current.label })
@@ -859,19 +876,19 @@ function ShareDiffSheet() {
       <div className="dsm-sip-footer-row">
         <span className="dsm-sip-foot-hint"><kbd>Esc</kbd><span>{t('dismiss')}</span></span>
         <div className="dsm-sip-footer-actions">
-          {diff !== null && gap > 0 && (
+          {diff !== null && missingCount > 0 && (
             <button type="button" className="dsm-acc-btn" onClick={() => void installShared('missing')} disabled={busy}>
-              {t('shareInstallMissing', { n: gap })}
+              {t('shareInstallMissing', { n: missingCount })}
             </button>
           )}
-          {diff !== null && counts.total > 0 && (
+          {diff !== null && installableCount > 0 && (
             <button
               type="button"
               className="dsm-acc-btn dsm-acc-btn--primary"
               onClick={() => void installShared('all')}
               disabled={busy}
             >
-              {t('shareInstallAll', { n: counts.total })}
+              {t('shareInstallAll', { n: installableCount })}
             </button>
           )}
         </div>
@@ -900,6 +917,12 @@ function ShareDiffSheet() {
             <span>
               {t('shareDiffDshMismatch', { frozen: current.frozenDsh.trim(), local: current.localDsh.trim() })}
             </span>
+          </div>
+        )}
+        {unresolvedCount > 0 && (
+          <div className="dsm-sip-warn" role="status">
+            <IconWarning size={13} strokeWidth={1.9} aria-hidden="true" />
+            <span>{t('shareDiffUnverified', { n: unresolvedCount })}</span>
           </div>
         )}
         <div className="dsm-sip-summary">
@@ -1667,6 +1690,7 @@ function DiffGroup({ tone, label, rows, versioned, outcomes, current, collapsed 
         {rows.map((row) => {
           const outcome = outcomes[row.name]
           const running = current === row.name
+          const unverified = row.spec.trim() === ''
           const modifier = running ? ' dsm-sip-row--working' : outcome === 'ok' ? ' dsm-sip-row--done' : outcome === 'failed' ? ' dsm-sip-row--failed' : ''
           return (
             <li key={row.name} className={'dsm-sip-row' + modifier}>
@@ -1680,8 +1704,8 @@ function DiffGroup({ tone, label, rows, versioned, outcomes, current, collapsed 
               ) : (
                 <span className="dsm-sip-row-ver">{row.target}</span>
               )}
-              <span className="dsm-sip-row-state">
-                <DiffRowState outcome={outcome} running={running} />
+              <span className={unverified ? 'dsm-sip-row-state dsm-sip-row-state--label' : 'dsm-sip-row-state'}>
+                {unverified ? t('shareDiffUnverifiedTag') : <DiffRowState outcome={outcome} running={running} />}
               </span>
             </li>
           )

@@ -42,6 +42,7 @@ import { blurbOf } from './blurb'
 import { useFeatured } from './featured'
 import { InstallProgressSheet, type InstallProgress } from './install-progress'
 import { cancelInstallRun } from './install-actions'
+import { answerInstallBuildApproval } from './install-batch'
 import {
   forgetInstallRun,
   getInstallRun,
@@ -2571,6 +2572,8 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                 : undefined
           }
           onCancel={() => cancelRun(shownRun.requestId)}
+          onApproveBuilds={() => answerInstallBuildApproval(shownRun.requestId, true)}
+          onSkipBuilds={() => answerInstallBuildApproval(shownRun.requestId, false)}
         />
       )}
 

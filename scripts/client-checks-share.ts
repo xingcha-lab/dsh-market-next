@@ -72,6 +72,11 @@ import {
   rememberClipboardSeen,
 } from '../src/plugin/clipboard-seen'
 import { isOwnShareInput, rememberOwnShare } from '../src/plugin/share-own'
+import { answerInstallBuildApproval, startInstallBatch } from '../src/plugin/install-batch'
+import { forgetInstallRun, getInstallRun, installRunsSnapshot } from '../src/plugin/install-runs'
+import { cancelInstallRun } from '../src/plugin/install-actions'
+import type { MarketController } from '../src/plugin/controller'
+import type { ChangeResult } from '../src/api/installation'
 
 /** The runner's `test` wrapper, awaited so failures are counted before the summary. */
 type Runner = (name: string, body: () => Promise<void>) => Promise<void>
@@ -330,11 +335,11 @@ export async function shareChecks(test: Runner): Promise<void> {
 
   await test('a frozen snapshot diffs into three groups and nothing is uninstalled', async () => {
     const frozen = [
-      { name: 'same', version: '1.0.0' },
-      { name: 'missing', version: '2.0.0' },
-      { name: 'different', version: '3.0.0' },
-      { name: 'bump', version: '1.10.0' },
-      { name: 'unversioned', version: '' },
+      { name: 'same', version: '1.0.0', installSpec: 'same@1.0.0' },
+      { name: 'missing', version: '2.0.0', installSpec: 'missing@2.0.0' },
+      { name: 'different', version: '3.0.0', installSpec: 'different@3.0.0' },
+      { name: 'bump', version: '1.10.0', installSpec: 'bump@1.10.0' },
+      { name: 'unversioned', version: '', installSpec: 'unversioned' },
     ]
     const local = [
       { name: 'same', version: '1.0.0' },
@@ -344,8 +349,6 @@ export async function shareChecks(test: Runner): Promise<void> {
       { name: 'extra', version: '9.9.9' },
     ]
     const diff = diffShare(frozen, local)
-    // A snapshot entry without a target version is matched by presence: the share list
-    // only needs the plugin name, and the market supplies the verified release.
     assert.deepEqual(diff.counts, { same: 2, missing: 1, different: 2, total: 5 })
     assert.deepEqual(
       diff.rows.map((row) => [row.name, row.kind]),
@@ -363,19 +366,19 @@ export async function shareChecks(test: Runner): Promise<void> {
     assert.equal(shareInstallItems(diff, 'all').length, 5)
     assert.deepEqual(shareInstallItems(diff, 'missing').map((row) => row.name), ['missing', 'different', 'bump'])
     assert.equal(shareInstallSpec({ name: 'a', spec: 'a@1.0.0' }), 'a@1.0.0')
-    assert.equal(shareInstallSpec({ name: 'a', spec: '' }), 'a')
+    assert.equal(shareInstallSpec({ name: 'a', spec: '' }), '')
   })
 
   await test('a pre-release or a missing version is never treated as already installed', async () => {
-    const prerelease = diffShare([{ name: 'a', version: '1.0.0' }], [{ name: 'a', version: '1.0.0-beta.2' }])
+    const prerelease = diffShare([{ name: 'a', version: '1.0.0', installSpec: 'a@1.0.0' }], [{ name: 'a', version: '1.0.0-beta.2' }])
     assert.equal(prerelease.counts.different, 1)
-    const unversioned = diffShare([{ name: 'a', version: '' }], [{ name: 'a', version: null }])
+    const unversioned = diffShare([{ name: 'a', version: '', installSpec: 'a' }], [{ name: 'a', version: null }])
     assert.equal(unversioned.counts.same, 1)
     const emptySnapshot = diffShare([], [{ name: 'a', version: '1.0.0' }])
     assert.deepEqual(emptySnapshot.counts, { same: 0, missing: 0, different: 0, total: 0 })
     assert.equal(emptySnapshot.extra.length, 1)
     // A name listed twice (bundle + dependency) is read once.
-    const duplicated = diffShare([{ name: 'a', version: '1.0.0' }], [{ name: 'a', version: '1.0.0' }, { name: 'a', version: '0.1.0' }])
+    const duplicated = diffShare([{ name: 'a', version: '1.0.0', installSpec: 'a@1.0.0' }], [{ name: 'a', version: '1.0.0' }, { name: 'a', version: '0.1.0' }])
     assert.equal(duplicated.counts.same, 1)
   })
 
@@ -408,6 +411,145 @@ export async function shareChecks(test: Runner): Promise<void> {
     assert.equal(diff.same.length, 1)
     assert.equal(diff.same[0].target, '')
     assert.equal(shareInstallSpec(diff.same[0]), 'b')
+  })
+
+  await test('a row with no verified market spec is not installable', async () => {
+    const missing = diffShare([{ name: 'unknown', version: '9.9.9' }], [])
+    assert.equal(missing.rows[0].spec, '')
+    assert.equal(missing.rows[0].target, '')
+    assert.equal(shareInstallSpec(missing.rows[0]), '')
+    assert.equal(shareInstallItems(missing, 'all').length, 0)
+    assert.equal(shareInstallItems(missing, 'missing').length, 0)
+    const installed = diffShare([{ name: 'unknown', version: '9.9.9' }], [{ name: 'unknown', version: '9.9.9' }])
+    assert.equal(installed.same.length, 1)
+    assert.equal(shareInstallItems(installed, 'all').length, 0)
+  })
+
+  await test('a batch pauses for each package build question instead of auto-approving', async () => {
+    const pending = (spec: string): ChangeResult => ({
+      changed: false,
+      application: 'failed',
+      stage: 'install',
+      target: spec,
+      pendingBuilds: ['preinstall', 'postinstall'],
+    })
+    const applied = (spec: string): ChangeResult => ({
+      changed: true,
+      application: 'applied',
+      stage: 'install',
+      target: spec,
+    })
+    const calls: Array<{ spec: string; approvedBuilds?: string[] }> = []
+    const controller: Pick<MarketController, 'install'> = {
+      install: async (spec, options) => {
+        calls.push({ spec, approvedBuilds: options?.approvedBuilds })
+        if (spec === 'pkg-a@1.0.0' && options?.approvedBuilds === undefined) return pending(spec)
+        return applied(spec)
+      },
+    }
+    const title = 'approval-test-approve'
+    const batch = startInstallBatch(
+      controller,
+      [
+        { name: 'pkg-a', spec: 'pkg-a@1.0.0' },
+        { name: 'pkg-b', spec: 'pkg-b@2.0.0' },
+      ],
+      { title },
+    )
+    let run = installRunsSnapshot().find((candidate) => candidate.title === title && candidate.pendingBuilds !== undefined)
+    for (let i = 0; i < 20 && run?.pendingBuilds === undefined; i += 1) {
+      await Promise.resolve()
+      run = installRunsSnapshot().find((candidate) => candidate.title === title && candidate.pendingBuilds !== undefined)
+    }
+    assert.ok(run !== undefined)
+    assert.deepEqual(run.pendingBuilds, { name: 'pkg-a', scripts: ['preinstall', 'postinstall'] })
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0].approvedBuilds, undefined)
+    answerInstallBuildApproval(run.requestId, true)
+    await batch
+    assert.deepEqual(
+      calls.map((call) => [call.spec, call.approvedBuilds]),
+      [
+        ['pkg-a@1.0.0', undefined],
+        ['pkg-a@1.0.0', ['pkg-a']],
+        ['pkg-b@2.0.0', undefined],
+      ],
+    )
+    assert.equal(getInstallRun(run.requestId)?.phase, 'done')
+    forgetInstallRun(run.requestId)
+  })
+
+  await test('skipping one build question leaves the rest of the batch unapproved', async () => {
+    const pending = (spec: string): ChangeResult => ({
+      changed: false,
+      application: 'failed',
+      stage: 'install',
+      target: spec,
+      pendingBuilds: ['install'],
+    })
+    const calls: Array<{ spec: string; approvedBuilds?: string[] }> = []
+    const controller: Pick<MarketController, 'install'> = {
+      install: async (spec, options) => {
+        calls.push({ spec, approvedBuilds: options?.approvedBuilds })
+        if (spec === 'pkg-a@1.0.0') return pending(spec)
+        return { changed: true, application: 'applied', stage: 'install', target: spec }
+      },
+    }
+    const title = 'approval-test-skip'
+    const batch = startInstallBatch(
+      controller,
+      [
+        { name: 'pkg-a', spec: 'pkg-a@1.0.0' },
+        { name: 'pkg-b', spec: 'pkg-b@2.0.0' },
+      ],
+      { title },
+    )
+    let run = installRunsSnapshot().find((candidate) => candidate.title === title && candidate.pendingBuilds !== undefined)
+    for (let i = 0; i < 20 && run?.pendingBuilds === undefined; i += 1) {
+      await Promise.resolve()
+      run = installRunsSnapshot().find((candidate) => candidate.title === title && candidate.pendingBuilds !== undefined)
+    }
+    assert.ok(run !== undefined)
+    answerInstallBuildApproval(run.requestId, false)
+    await batch
+    assert.deepEqual(calls.map((call) => call.spec), ['pkg-a@1.0.0', 'pkg-b@2.0.0'])
+    assert.equal(calls.some((call) => call.approvedBuilds !== undefined), false)
+    const settled = getInstallRun(run.requestId)
+    assert.equal(settled?.phase, 'failed')
+    assert.ok((settled?.error ?? '').includes(t('shareBuildSkipped')))
+    forgetInstallRun(run.requestId)
+  })
+
+  await test('cancelling a paused build question settles the run without a Host cancel', async () => {
+    let hostCancel = 0
+    const controller: Pick<MarketController, 'install' | 'cancelInstall'> = {
+      install: async (spec) => ({
+        changed: false,
+        application: 'failed',
+        stage: 'install',
+        target: spec,
+        pendingBuilds: ['install'],
+      }),
+      cancelInstall: async () => {
+        hostCancel += 1
+        return { status: 'cancelled' as const }
+      },
+    }
+    const title = 'approval-test-cancel'
+    const batch = startInstallBatch(controller, [{ name: 'pkg-a', spec: 'pkg-a@1.0.0' }], { title })
+    let run = installRunsSnapshot().find((candidate) => candidate.title === title && candidate.pendingBuilds !== undefined)
+    for (let i = 0; i < 20 && run?.pendingBuilds === undefined; i += 1) {
+      await Promise.resolve()
+      run = installRunsSnapshot().find((candidate) => candidate.title === title && candidate.pendingBuilds !== undefined)
+    }
+    assert.ok(run !== undefined)
+    assert.equal(await cancelInstallRun(controller, run.requestId), null)
+    await batch
+    assert.equal(hostCancel, 0)
+    const settled = getInstallRun(run.requestId)
+    assert.equal(settled?.phase, 'cancelled')
+    assert.equal(settled?.pendingBuilds, undefined)
+    forgetInstallRun(run.requestId)
   })
 
   await test('the card title falls back from the label to the handle, never to empty', async () => {
