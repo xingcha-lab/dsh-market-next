@@ -19322,27 +19322,30 @@ window.__ModuleLoader__.load({
                         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("h2", { className: "dsm-list-title", children: t("rankBoardShuffle") }),
                         /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "dsm-list-meta", children: shuffleState.entries.length > 0 ? `${t("pluginCount", { n: shuffleState.entries.length })} · ${t("rankShuffleHint")}` : t("rankShuffleHint") })
                       ] }),
-                      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "dsm-view-head-actions", children: /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(
-                        "button",
-                        {
-                          type: "button",
-                          className: "dsm-btn dsm-btn--black dsm-shuffle-btn",
-                          disabled: shuffleState.loading,
-                          title: t("rankShuffleKeyHint"),
-                          onClick: shuffleState.redraw,
-                          children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
-                              IconDices,
-                              {
-                                className: shuffleState.loading ? "dsh-market-next__spin" : void 0,
-                                size: 15,
-                                strokeWidth: 1.6
-                              }
-                            ),
-                            t("rankShuffleButton")
-                          ]
-                        }
-                      ) })
+                      /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "dsm-view-head-actions", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(RankViewSwitch, { layout: rankLayout, onChange: chooseRankLayout }),
+                        /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(
+                          "button",
+                          {
+                            type: "button",
+                            className: "dsm-btn dsm-btn--black dsm-shuffle-btn",
+                            disabled: shuffleState.loading,
+                            title: t("rankShuffleKeyHint"),
+                            onClick: shuffleState.redraw,
+                            children: [
+                              /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+                                IconDices,
+                                {
+                                  className: shuffleState.loading ? "dsh-market-next__spin" : void 0,
+                                  size: 15,
+                                  strokeWidth: 1.6
+                                }
+                              ),
+                              t("rankShuffleButton")
+                            ]
+                          }
+                        )
+                      ] })
                     ] }),
                     /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
                       RankView,
@@ -19350,7 +19353,7 @@ window.__ModuleLoader__.load({
                         variant: "shuffle",
                         entries: shuffleState.entries,
                         labels: {},
-                        layout: "grid",
+                        layout: rankLayout,
                         loading: shuffleState.loading,
                         error: shuffleState.error,
                         hasMore: false,

@@ -2277,6 +2277,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                         </p>
                       </div>
                       <div className="dsm-view-head-actions">
+                        <RankViewSwitch layout={rankLayout} onChange={chooseRankLayout} />
                         <button
                           type="button"
                           className="dsm-btn dsm-btn--black dsm-shuffle-btn"
@@ -2297,7 +2298,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                       variant="shuffle"
                       entries={shuffleState.entries}
                       labels={{}}
-                      layout="grid"
+                      layout={rankLayout}
                       loading={shuffleState.loading}
                       error={shuffleState.error}
                       hasMore={false}

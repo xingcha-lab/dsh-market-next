@@ -65,6 +65,16 @@ if (!/RANK_LAYOUT_KEY/.test(panel) || !/<RankViewSwitch layout=\{rankLayout\}/.t
 if (!/layout=\{rankLayout\}/.test(panel.slice(panel.indexOf('<RankView')))) {
   problems.push('RankView no longer receives the chosen layout')
 }
+const shuffleTab = panel.slice(panel.indexOf('{showShuffleTab && ('), panel.indexOf('{!showFeed && ('))
+if (!shuffleTab.includes('<RankViewSwitch layout={rankLayout}')) {
+  problems.push('the shuffle tab has no list/card layout switch')
+}
+if (!/variant="shuffle"[\s\S]{0,500}?layout=\{rankLayout\}/.test(shuffleTab)) {
+  problems.push('the shuffle view no longer follows the chosen list/card layout')
+}
+if (shuffleTab.includes('layout="grid"')) {
+  problems.push('the shuffle view is hard-coded to the card layout again')
+}
 
 if (problems.length > 0) {
   console.log('')
