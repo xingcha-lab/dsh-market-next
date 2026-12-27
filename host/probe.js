@@ -28,6 +28,18 @@ async function exists(file) {
 }
 
 /**
+ * Resolve a manifest-declared path inside the package directory.
+ *
+ * @param packageDir - resolved package directory.
+ * @param value - manifest path.
+ * @returns the resolved path, or null when it escapes the package.
+ */
+function insidePackage(packageDir, value) {
+  const file = path.resolve(packageDir, value)
+  return file === packageDir || file.startsWith(packageDir + path.sep) ? file : null
+}
+
+/**
  * Read the profile's direct dependency names.
  *
  * @param profileDir - active profile directory.
@@ -103,21 +115,34 @@ export async function probeInstall(name, options = {}) {
 
   let mainPresent = null
   if (typeof manifest.main === 'string' && manifest.main !== '') {
-    mainPresent = await exists(path.resolve(packageDir, manifest.main))
-    if (!mainPresent) issues.push('main-missing')
+    const mainFile = insidePackage(packageDir, manifest.main)
+    if (mainFile === null) {
+      mainPresent = false
+      issues.push('main-escape')
+    } else {
+      mainPresent = await exists(mainFile)
+      if (!mainPresent) issues.push('main-missing')
+    }
   }
 
   const missingBins = []
   if (typeof manifest.bin === 'string') {
-    const file = path.resolve(packageDir, manifest.bin)
-    if (!(await exists(file))) {
+    const file = insidePackage(packageDir, manifest.bin)
+    if (file === null) {
+      missingBins.push(manifest.bin)
+      issues.push('bin-escape')
+    } else if (!(await exists(file))) {
       missingBins.push(manifest.bin)
       issues.push('bin-missing')
     }
   } else if (manifest.bin !== null && typeof manifest.bin === 'object') {
     for (const [key, value] of Object.entries(manifest.bin)) {
       if (typeof value !== 'string') continue
-      if (!(await exists(path.resolve(packageDir, value)))) {
+      const file = insidePackage(packageDir, value)
+      if (file === null) {
+        missingBins.push(key)
+        issues.push('bin-escape')
+      } else if (!(await exists(file))) {
         missingBins.push(key)
         issues.push('bin-missing')
       }

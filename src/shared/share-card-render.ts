@@ -17,6 +17,7 @@
 
 import { CARD } from './share-card-tokens'
 import type { CardFont, CardQrBox } from './share-card-tokens'
+import { pinMarketCommand, pinMarketFirst, withMarketCommand } from './install-command'
 import { encodeQr, QR_QUIET_ZONE } from './qrcode'
 
 export const CARD_SIZE = { width: CARD.width, height: CARD.height }
@@ -223,7 +224,7 @@ const BORDER = 3
 
 /** The inventory cover prints at most this many rows; the editor caps a share the same way. */
 const LIST_ROWS = 10
-const LIST_ROW_H = 90
+const LIST_ROW_H = 82
 const LIST_ROW_H_MAX = 132
 const LIST_ROW_GAP = 12
 const LIST_TOP = 356
@@ -231,7 +232,9 @@ const LIST_TOP = 356
  * The last row has to clear the code slot: with a QR code it is a 132px tile sitting on the
  * bottom edge, and a ten-row list that ran to the footer used to have the tile land on row ten.
  */
-const LIST_BOTTOM = 1256
+const LIST_BOTTOM = 1204
+/* The footer holds the full link and the code (or a 132px QR tile), on every page. */
+const CODE_SLOT_H = 132
 
 const F_NO: CardFont = { size: 31, weight: 800, family: SANS, lineHeight: 31, letterSpacing: 4.4 }
 const F_STICKER: CardFont = { size: 45, weight: 700, family: HAND, lineHeight: 45 }
@@ -257,6 +260,7 @@ const F_STEP_NO: CardFont = { size: 30, weight: 900, family: SANS, lineHeight: 3
 const F_STEP: CardFont = { size: 38, weight: 800, family: SANS, lineHeight: 38 }
 const F_STEP_NOTE: CardFont = { size: 29, weight: 600, family: SANS, lineHeight: 34, letterSpacing: 0.4 }
 const F_CMD: CardFont = { size: 26, weight: 600, family: MONO, lineHeight: 36 }
+const F_LINK: CardFont = { size: 30, weight: 700, family: MONO, lineHeight: 32 }
 const F_CODE: CardFont = { size: 38, weight: 800, family: MONO, lineHeight: 38, letterSpacing: 3 }
 const F_SLOT_LABEL: CardFont = { size: 24, weight: 700, family: SANS, lineHeight: 24, letterSpacing: 2.6 }
 
@@ -327,7 +331,7 @@ function asCount(value: unknown): number {
 export function cardViewOf(input: CardViewInput): CardView {
   const label = asText(input.label)
   const handle = normalizeHandle(asText(input.handle))
-  const items = Array.isArray(input.items)
+  const items = pinMarketFirst(Array.isArray(input.items)
     ? input.items.map((item) => ({
         name: String(item.name),
         version: String(item.version),
@@ -340,7 +344,7 @@ export function cardViewOf(input: CardViewInput): CardView {
         reason: asText(item.reason),
         source: asText(item.source),
       }))
-    : []
+    : [])
   const written = Array.from(asText(input.manifesto).replace(/\r\n?/g, '\n')).slice(0, 48).join('')
 
   return {
@@ -355,7 +359,7 @@ export function cardViewOf(input: CardViewInput): CardView {
     code: asText(input.code).length > 0 ? asText(input.code) : null,
     manifesto: written.length > 0 ? written : FALLBACK_MANIFESTO,
     manifestoAuto: written.length === 0,
-    installCommand: asText(input.installCommand),
+    installCommand: pinMarketCommand(asText(input.installCommand)),
     abilities: abilitiesOf(items),
   }
 }
@@ -781,7 +785,7 @@ function drawListPage(
     ctx,
     fitText(ctx, '共 ' + String(count) + ' 个插件' + frozen + shown, CARD.width - PAD * 2 - 260, 26),
     PAD,
-    CARD.height - 92,
+    CARD.height - 222,
     F_SMALL,
     theme.ink,
     0.66,
@@ -944,7 +948,7 @@ function drawEndingPage(
   ctx.restore()
 
   const steps: { title: string; notes: string[]; paste?: boolean }[] = [
-    { title: '复制链接或短码', notes: [shortLinkOf(view)] },
+    { title: '复制链接或短码', notes: [fullLinkOf(view)] },
     {
       title: '进入【插件市场】或从【发现页】导入',
       notes: [
@@ -983,30 +987,25 @@ function drawEndingPage(
    * the share page otherwise — the link for it is three steps up.
    */
   const command = typeof view.installCommand === 'string' ? view.installCommand : ''
-  const commandLines = command
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line !== '')
-  if (commandLines.length > 0) {
-    const shown = commandLines.length <= 2 ? commandLines : []
-    fillRoundedRect(ctx, PAD, 1010, CARD.width - PAD * 2, 158, 26, 'rgba(255, 255, 255, 0.10)')
-    drawText(
-      ctx,
-      shown.length > 0 ? '或在终端粘这一行' : '共 ' + commandLines.length + ' 条安装命令',
-      PAD + 28,
-      1032,
-      F_SLOT_LABEL,
-      theme.ink,
-      0.66,
-    )
-    const lines = shown.length > 0
-      ? shown
-      : ['在分享页点「一键装回」，一次装齐']
-    let y = 1072
-    for (const line of lines) {
-      drawText(ctx, fitText(ctx, line, CARD.width - PAD * 2 - 56, 68), PAD + 28, y, F_CMD, theme.ink, 0.94)
-      y += F_CMD.lineHeight
-    }
+  /* The closing page always prints the marketplace command first, so a bare deck can still catch a share. */
+  const commandLines = withMarketCommand(command)
+  const shown = commandLines.length <= 2
+    ? commandLines
+    : [commandLines[0], '在分享页点「一键装回」，一次装齐']
+  fillRoundedRect(ctx, PAD, 1010, CARD.width - PAD * 2, 158, 26, 'rgba(255, 255, 255, 0.10)')
+  drawText(
+    ctx,
+    commandLines.length <= 2 ? '或在终端粘这一行' : '共 ' + commandLines.length + ' 条安装命令',
+    PAD + 28,
+    1032,
+    F_SLOT_LABEL,
+    theme.ink,
+    0.66,
+  )
+  let y = 1072
+  for (const line of shown) {
+    drawText(ctx, fitText(ctx, line, CARD.width - PAD * 2 - 56, 68), PAD + 28, y, F_CMD, theme.ink, 0.94)
+    y += F_CMD.lineHeight
   }
 
   drawCodeSlot(ctx, view, withQr, CARD.width - PAD, CARD.height - 40, theme.ink, theme.ink)
@@ -1069,8 +1068,8 @@ function drawNote(
   const noteTop = COVER_H + 33
   drawNoteHead(ctx, noteTop)
 
-  // The code block is taller than the old link line: a label sits above it.
-  const footHeight = withQr && view.code !== null && view.url.length > 0 ? 132 : 96
+  // Every card footer repeats the full link and the share code, with or without a QR tile.
+  const footHeight = CODE_SLOT_H
   const footTop = CARD.height - 36 - footHeight
   const reasonTop = noteTop + 42 + 18
   const reasonWidth = CARD.width - PAD * 2
@@ -1293,12 +1292,11 @@ function drawMotif(
 }
 
 /**
- * The block every page ends with: a QR code when the reader asked for one, the printed share
- * code otherwise.
+ * The block every page ends with: the complete link, the share code, and a QR code when the
+ * reader asked for one.
  *
- * A pasted block has no code, so it prints its link instead — the block is never an empty
- * promise, and a printed code is what survives a screenshot even when a camera cannot focus
- * on the modules.
+ * The code alone does not survive being forwarded as an image, so the full URL is always
+ * printed. A pasted block has no code and shows the link by itself.
  */
 function drawCodeSlot(
   ctx: CanvasRenderingContext2D,
@@ -1309,30 +1307,49 @@ function drawCodeSlot(
   ink: string,
   label: string,
 ): void {
-  if (withQr && view.code !== null && view.url.length > 0) {
-    const tile = 132
+  const fullLink = fullLinkOf(view)
+  let textRight = right
+  if (withQr) {
+    const tile = CODE_SLOT_H
     const box: CardQrBox = { left: right - tile, top: bottom - tile, tile, code: tile - 16, radius: 18 }
-    drawQr(ctx, view.url, box)
-    return
+    drawQr(ctx, fullLink, box)
+    textRight = right - tile - 24
   }
 
-  const value = view.code !== null ? view.code : shortLinkOf(view)
-  const caption = view.code !== null ? '分享码' : '分享链接'
-  setFont(ctx, F_CODE)
-  const width = ctx.measureText(value).width
-  drawText(ctx, caption, right, bottom - 92, F_SLOT_LABEL, label, 0.82, 'right')
-  drawText(ctx, value, right, bottom - 50, F_CODE, ink, 1, 'right')
+  // The link is the point of this block, so never ellipsize it: shrink the type until
+  // the whole URL fits inside the slot.
+  let linkFont = F_LINK
+  let linkSize = F_LINK.size
+  setFont(ctx, linkFont)
+  while (linkSize > 16 && ctx.measureText(fullLink).width > textRight - PAD) {
+    linkSize -= 1
+    linkFont = { ...F_LINK, size: linkSize }
+    setFont(ctx, linkFont)
+  }
+  const linkWidth = ctx.measureText(fullLink).width
+  drawText(ctx, '分享链接', textRight, bottom - 130, F_SLOT_LABEL, label, 0.82, 'right')
+  drawText(ctx, fullLink, textRight, bottom - 100, linkFont, ink, 1, 'right')
+  let underlineWidth = linkWidth
+  if (view.code !== null) {
+    setFont(ctx, F_CODE)
+    const codeWidth = ctx.measureText(view.code).width
+    drawText(ctx, view.code, textRight, bottom - 60, F_CODE, ink, 1, 'right')
+    setFont(ctx, F_SLOT_LABEL)
+    const codeLabelWidth = ctx.measureText('分享码').width
+    drawText(ctx, '分享码', textRight - codeWidth - 18, bottom - 54, F_SLOT_LABEL, label, 0.82, 'right')
+    underlineWidth = Math.max(underlineWidth, codeWidth + 18 + codeLabelWidth)
+  }
   ctx.save()
   ctx.globalAlpha = 0.5
   ctx.fillStyle = label
-  ctx.fillRect(right - width, bottom - 10, width, BORDER)
+  ctx.fillRect(textRight - underlineWidth, bottom - 12, underlineWidth, BORDER)
   ctx.restore()
 }
 
-function shortLinkOf(view: CardView): string {
-  if (view.code !== null) return 'dsh.so/s/' + view.code
-  const url = view.url.replace(/^https?:\/\//, '').replace(/\/+$/, '')
-  return url.length > 0 ? url : 'dsh.so'
+function fullLinkOf(view: CardView): string {
+  if (view.url.length > 0) return view.url
+  if (view.code !== null) return 'https://dsh.so/s/' + view.code
+  return 'https://dsh.so'
 }
 
 function pad2(value: number): string {

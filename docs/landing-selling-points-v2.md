@@ -1,4 +1,4 @@
-# DSH.SO 插件市场 · 卖点与落地页口径 v2
+# DSH.so 插件市场 · 卖点与落地页口径 v2
 
 > v2 合并：`docs/landing-selling-points.md`（v1，233 行）+ 本机索引独立复核（12-02）。
 > 所有数字可用 `node docs/verify-numbers.mjs` 复现，**as-of 2026-12-02 04:49Z**（`generatedAt` 2026-12-02T00:01Z）。

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="icon.svg" alt="DSH.SO 插件市场" width="96">
+  <img src="icon.svg" alt="DSH.so 插件市场" width="96">
 </p>
 
-<h1 align="center">DSH.SO 插件市场</h1>
+<h1 align="center">DSH.so 插件市场</h1>
 
 <p align="center">
   简体中文 · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a>
@@ -33,7 +33,7 @@
 - 换了台电脑，上次辛苦调好的插件环境要照着清单一个个重装
 - 想把自己的一套插件发给同事，截图、列名字都容易漏版本
 
-DSH.SO 插件市场就是想接着做这件事：**左侧栏多一个入口，把三万八千多条索引、三万三千多个插件收成一份「真的有人跑通过才推荐」的清单**。每个条目都带安全审计、风险等级和逐 DSH 版本的验证记录；装之前做兼容性预检，装完再确认一次它到底生效没有，失败由官方管理器自动回滚。
+DSH.so 插件市场就是想接着做这件事：**左侧栏多一个入口，把三万八千多条索引、三万三千多个插件收成一份「真的有人跑通过才推荐」的清单**。每个条目都带安全审计、风险等级和逐 DSH 版本的验证记录；装之前做兼容性预检，装完再确认一次它到底生效没有，失败由官方管理器自动回滚。
 
 <p align="center">
   <img src="assets/panel.png" alt="插件市场面板" width="100%">
@@ -305,7 +305,7 @@ dsh plugin --profile web add link:<本仓库的绝对路径>
 <!-- sponsors:start -->
 ## 🤝 赞助商
 
-> 想出现在这里？请联系 [hello@dsh.so](mailto:hello@dsh.so?subject=DSH.SO%20插件市场%20赞助)
+> 想出现在这里？请联系 [hello@dsh.so](mailto:hello@dsh.so?subject=DSH.so%20插件市场%20赞助)
 
 <details open>
 <summary>点击收起</summary>

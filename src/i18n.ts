@@ -29,8 +29,8 @@ interface Entry {
 /** Every visible string, keyed by a stable id. */
 const DICT: Record<string, Entry> = {
   // the sidebar entry itself
-  panelLabel: { zh: 'DSH.SO 插件市场', en: 'DSH.SO Plugin Market' },
-  sidebarMarket: { zh: '插件市场', en: 'Plugin market' },
+  panelLabel: { zh: 'DSH.so 插件市场', en: 'DSH.so Plugin Marketplace' },
+  sidebarMarket: { zh: 'DSH.so 插件市场', en: 'DSH.so Plugin Marketplace' },
 
   // view switching and ordering
   market: { zh: '插件市场', en: 'Plugin market' },
@@ -39,7 +39,7 @@ const DICT: Record<string, Entry> = {
    * The page title. There is no Skill market planned, so the market names itself instead
    * of presenting a tab strip with one entry.
    */
-  marketTitle: { zh: 'DSH.SO 插件市场', en: 'DSH.SO Plugin Market' },
+  marketTitle: { zh: 'DSH.so 插件市场', en: 'DSH.so Plugin Marketplace' },
   /** What the short name leaves out: the two checks every entry passes through. */
   marketSubtitle: { zh: '安全审计与安装验证', en: 'security audits and install verification' },
   feedRecommended: { zh: '发现', en: 'Discover' },
@@ -216,7 +216,7 @@ const DICT: Record<string, Entry> = {
   securityCheck: { zh: '安全检查', en: 'Security' },
   updatedAgo: { zh: '{when}有更新', en: 'Updated {when}' },
   updatedOn: { zh: '更新于 {date}', en: 'Updated {date}' },
-  viewOnDs: { zh: 'DSH.SO 查看插件详情', en: 'View plugin on DSH.SO' },
+  viewOnDs: { zh: 'DSH.so 查看插件详情', en: 'View plugin on DSH.so' },
   scannedAgo: { zh: '{when}扫描', en: 'Scanned {when}' },
   criticalFindings: { zh: '{n} 个严重问题', en: '{n} critical findings' },
   today: { zh: '今天', en: 'today' },
@@ -273,6 +273,11 @@ const DICT: Record<string, Entry> = {
   shareDiffFailures: { zh: '失败：{names}；另有 {rest} 个。', en: 'Failed: {names}; {rest} more.' },
   shareInstallAll: { zh: '全部装成这一套（{n}）', en: 'Install all {n}' },
   shareInstallMissing: { zh: '只补缺的（{n}）', en: 'Install the missing {n}' },
+  shareDiffUnverified: {
+    zh: '{n} 个插件未在市场找到已验证版本，本次不会安装或更新。',
+    en: '{n} plugins have no verified market release; they will not be installed or updated.',
+  },
+  shareDiffUnverifiedTag: { zh: '未验证', en: 'Unverified' },
   shareCardTitle: { zh: '分享卡片', en: 'Share card' },
   shareCardOpen: { zh: '打开分享卡', en: 'Open the share card' },
   shareCardBusy: { zh: '正在生成卡片…', en: 'Drawing the card…' },
@@ -293,6 +298,38 @@ const DICT: Record<string, Entry> = {
   },
   rankFeedHint: { zh: '精选榜单 · 仅低风险', en: 'Curated boards · low risk only' },
   rankBoard: { zh: '榜单分类', en: 'Leaderboard' },
+  rankView: { zh: '榜单视图', en: 'Leaderboard view' },
+  rankViewList: { zh: '列表', en: 'List' },
+  rankViewCards: { zh: '卡片', en: 'Cards' },
+  rankViewListHint: { zh: '以列表显示榜单', en: 'Show the board as a list' },
+  rankViewCardsHint: { zh: '以卡片显示榜单', en: 'Show the board as cards' },
+  rankSurgeStarGain: { zh: '周增 +{n}', en: '+{n}/wk' },
+  rankSurgeDownloads: { zh: '周下载 {n}', en: '{n}/wk' },
+  // The Discover card's board tabs. The product names them explicitly rather than
+  // reusing the feed's titles, so the strip reads the same on every feed revision.
+  rankBoardStars: { zh: 'Star星标总榜', en: 'Star all-time' },
+  rankBoardNpmTotal: { zh: 'npm下载总榜', en: 'npm downloads' },
+  rankBoardStarGain: { zh: 'Star飙升周榜', en: 'Star weekly' },
+  rankBoardNpmWeek: { zh: 'Npm飙升周榜', en: 'npm weekly' },
+  rankBoardActive: { zh: '活跃榜', en: 'Active' },
+  rankBoardNewArrivals: { zh: '新上架', en: 'New arrivals' },
+  rankBoardRecommend: { zh: '智能推荐', en: 'Recommended' },
+  rankBoardShuffle: { zh: '摇一摇', en: 'Shake' },
+  rankRecommendRefresh: { zh: '换一批', en: 'New batch' },
+  rankRecommendHint: { zh: '根据你的收藏与安装推荐 · 仅低风险', en: 'Based on your saved and installed plugins · low risk only' },
+  rankRecommendColdStart: { zh: '还没有足够的偏好数据，先从口碑精选开始', en: 'Not enough favourites yet — starting with top-rated picks' },
+  rankRecommendEmpty: { zh: '暂时没有新的推荐，换一批试试', en: 'No new recommendations right now — try another batch' },
+  rankShuffleButton: { zh: '摇一摇', en: 'Shake' },
+  rankShuffleHint: { zh: '随机抽取 · 仅低风险', en: 'Random draw · low risk only' },
+  rankShuffleKeyHint: { zh: '按 R 重新摇一摇', en: 'Press R to shake again' },
+  rankShuffleEmpty: { zh: '当前没有符合条件的插件，稍后再试', en: 'No eligible plugins right now — try again later' },
+  rankReasonFavorite: { zh: '你收藏了「{name}」', en: 'You saved “{name}”' },
+  rankReasonAuthor: { zh: '同作者：{name}', en: 'By {name}' },
+  rankReasonDomain: { zh: '与你常看的「{name}」相近', en: 'Similar to “{name}” you follow' },
+  rankReasonTopic: { zh: '与你收藏的「{name}」主题相近', en: 'Same topic as “{name}” you saved' },
+  rankReasonTopicInstalled: { zh: '与你已安装的「{name}」主题相近', en: 'Same topic as “{name}” you installed' },
+  rankReasonQuality: { zh: '口碑精选 · 低风险', en: 'Top-rated · low risk' },
+  rankReasonQualityLevel: { zh: 'L{n} 安装通过 · 低风险', en: 'L{n} verified · low risk' },
   addPlugin: { zh: '添加插件', en: 'Add plugin' },
   addFromMarket: { zh: '从插件市场添加', en: 'Add from the plugin market' },
   addFromMarketHint: {
@@ -411,6 +448,7 @@ const DICT: Record<string, Entry> = {
   // cards
   noDescription: { zh: '暂无描述', en: 'No description provided.' },
   starsLabel: { zh: '{n} 星标', en: '{n} stars' },
+  starGainLabel: { zh: '近 7 天星标增量 +{n}', en: '{n} stars gained in the last 7 days' },
   /** The leaderboard's `downloads` field is weekly; the cumulative figure arrives as a bucket label. */
   totalDownloadsLabel: { zh: 'npm 累计下载 {n} 次', en: '{n} npm downloads in total' },
   /** Tooltip for the npm-total board, whose value is a published bucket, not a number. */
@@ -573,11 +611,11 @@ const DICT: Record<string, Entry> = {
   },
   /**
    * The brand and the installed package are two different names; this line is where the
-   * reader learns that "DSH.SO 插件市场" is the shopfront and dsh-market-next is the parcel.
+   * reader learns that "DSH.so 插件市场" is the shopfront and dsh-market-next is the parcel.
    */
   aboutShipsAs: {
-    zh: '「DSH.SO 插件市场」是这个插件的品牌名；真正装进 DSH 的包是 dsh-market-next，源码在 GitHub 开源。',
-    en: '"DSH.SO Plugin Market" is the brand this plugin ships under; the package that actually lands in DSH is dsh-market-next, with its source open on GitHub.',
+    zh: '「DSH.so 插件市场」是这个插件的品牌名；真正装进 DSH 的包是 dsh-market-next，源码在 GitHub 开源。',
+    en: '"DSH.so Plugin Marketplace" is the brand this plugin ships under; the package that actually lands in DSH is dsh-market-next, with its source open on GitHub.',
   },
   aboutVersion: { zh: '版本', en: 'Version' },
   aboutPackage: { zh: '包名', en: 'Package' },
@@ -596,7 +634,7 @@ const DICT: Record<string, Entry> = {
   aboutFeedbackEmail: { zh: '发邮件给 hello@dsh.so', en: 'Email hello@dsh.so' },
   aboutFeedbackIssue: { zh: '在 GitHub 提交 Issue', en: 'Open a GitHub issue' },
   /** Prefilled mail subject, so a reader's client opens an identifiable thread. */
-  aboutFeedbackMailSubject: { zh: 'DSH.SO 插件市场反馈', en: 'DSH.SO Plugin Market feedback' },
+  aboutFeedbackMailSubject: { zh: 'DSH.so 插件市场反馈', en: 'DSH.so Plugin Marketplace feedback' },
   aboutDataNote: {
     zh: '插件数据来自 dsh.so — DSH Plugin Registry，按 CC BY-NC 4.0 授权（2026-12-06 起），需署名并保留新鲜度标记；商业用途需事先书面许可，组织内部评估免费。索引缓存在本机 profile，不对外提供索引端点。',
     en: 'Plugin data comes from dsh.so — DSH Plugin Registry under CC BY-NC 4.0 (since 2026-12-06): attribution and freshness markers required, commercial use by written permission only, internal evaluation free. The index is cached locally and never re-served.',
@@ -800,6 +838,16 @@ const DICT: Record<string, Entry> = {
   levelUnrated: { zh: '未评级', en: 'Unrated' },
   /** The rung cell for a leaderboard-only entry: the index never rated it. */
   levelNotInIndex: { zh: '索引未收录', en: 'Not in the index' },
+  statsSourceLeaderboard: { zh: '排行榜数据', en: 'Leaderboard data' },
+  statsSourceDetail: { zh: '详情 + npm', en: 'Detail + npm' },
+  statsSourceLeaderboardHint: {
+    zh: '星数与下载数来自排行榜数据，未收录于市场目录',
+    en: 'Stars and downloads come from the leaderboard, not the market catalogue',
+  },
+  statsSourceDetailHint: {
+    zh: '星数来自 dsh.so 插件详情，下载数来自 npm，未收录于市场目录',
+    en: 'Stars come from the dsh.so plugin detail and downloads from npm; not listed in the market catalogue',
+  },
 
   // confirmation dialogs
   confirmInstallTitle: { zh: '安装 {name}？', en: 'Install {name}?' },
@@ -1125,6 +1173,7 @@ const DICT: Record<string, Entry> = {
   setCloudBaseReasonRelative: { zh: '请填写以 http:// 或 https:// 开头的完整地址。', en: 'Enter a full address starting with http:// or https://.' },
   setCloudBaseReasonUnparsable: { zh: '无法解析这个地址。', en: 'This address cannot be parsed.' },
   setCloudBaseReasonNotHttp: { zh: '只支持 http 或 https。', en: 'Only http and https are supported.' },
+  setCloudBaseReasonInsecure: { zh: '非本机地址必须使用 https。', en: 'Non-loopback addresses must use https.' },
   setCloudBaseReasonCredentials: { zh: '地址不能包含用户名或密码。', en: 'The address cannot include a username or password.' },
   setCloudBaseReasonQuery: { zh: '地址不能带查询参数或片段。', en: 'The address cannot carry a query string or fragment.' },
   // the account page and its share list
@@ -1183,6 +1232,12 @@ const DICT: Record<string, Entry> = {
   shareInstallDone: { zh: '已安装 {ok} 个，{failed} 个失败', en: 'Installed {ok}, {failed} failed' },
   shareInstallProgress: { zh: '{i} / {n}', en: '{i} / {n}' },
   shareInstallBatchTitle: { zh: '安装分享清单（{n} 个插件）', en: 'Install the shared list ({n} plugins)' },
+  shareBuildSkip: { zh: '跳过此包', en: 'Skip this package' },
+  shareBuildSkipped: { zh: '未批准构建脚本，已跳过', en: 'Build scripts not approved; skipped' },
+  shareBuildApprovalStuck: {
+    zh: '批准后仍要求构建脚本，已跳过',
+    en: 'Still requests build scripts after approval; skipped',
+  },
   runBatchProgress: { zh: '进行中 {i}/{n}', en: 'Running {i}/{n}' },
   accTitle: { zh: '我的账号', en: 'My account' },
   accSubtitle: { zh: '登录后同步插件、设备与分享链接。', en: 'Sign in to sync plugins, devices and share links.' },

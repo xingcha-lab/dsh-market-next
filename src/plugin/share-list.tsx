@@ -38,6 +38,8 @@ import {
   capCopyText,
   copyLengthOf,
   factsFromEntry,
+  fillShareReason,
+  frozenMetaOfEntry,
   shareReasonOf,
   storedCopyOf,
   templateCopyOf,
@@ -882,6 +884,8 @@ type CopyNotice =
  * placeholders and the model prompt, neither of which the reader needs on the first frame.
  */
 const FACTS_DELAY_MS = 350
+/** How long a submit waits for catalogue facts to land before freezing without them. */
+const SUBMIT_FACTS_WAIT_MS = 4000
 
 /**
  * Choosing what a link holds.
@@ -1053,6 +1057,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   // A card holds at most MAX_SHARE_ITEMS items: opening the dialog with more enabled plugins
   // than the cap must not pre-select past the limit (the old share may still exceed it).
   const initial = picked ?? enabledNames.slice(0, MAX_SHARE_ITEMS)
+  const initialKey = initial.join('\n')
   const enabledOverCap = enabledNames.length > MAX_SHARE_ITEMS
   const overPickLimit = initial.length > MAX_SHARE_ITEMS
   const chosen = new Set(initial)
@@ -1085,12 +1090,27 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
   const aiEngine = dshReady ? 'dsh' : customReady ? 'custom' : null
   const aiReady = aiEngine === 'custom' || (aiEngine === 'dsh' && aiConsent)
 
+  const entryOfName = (name: string): MarketEntry | undefined => {
+    const key = name.toLowerCase()
+    return factsLive.current[key] ?? facts[key]
+  }
+
+  /** Metadata already frozen on this share, kept when the catalogue has no answer. */
+  const frozenMetaOf = (item: ShareItem | undefined): ShareItemMeta => {
+    if (item === undefined) return {}
+    const meta: ShareItemMeta = {}
+    if (typeof item.description === 'string') meta.description = item.description
+    if (typeof item.stars === 'number') meta.stars = item.stars
+    if (typeof item.downloads === 'number') meta.downloads = item.downloads
+    if (typeof item.domain === 'string') meta.domain = item.domain
+    return meta
+  }
+
   /** Bounded facts for one plugin, falling back to its name when the catalogue entry is absent. */
   const factsOfName = (name: string): ShareCopyFacts => {
-    const key = name.toLowerCase()
     // The ref holds the same map as the state, but is already filled when a generation
     // starts before the render that carries it.
-    const entry = factsLive.current[key] ?? facts[key]
+    const entry = entryOfName(name)
     if (entry !== undefined) return factsFromEntry(entry)
     return {
       name,
@@ -1107,17 +1127,45 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     }
   }
 
-  /** Recommendation for one card: the market's AI summary, or the author's description. */
+  /** Recommendation for one card: the market's AI summary, editorial reason, or description. */
   const reasonOfName = (name: string): string => {
-    const key = name.toLowerCase()
-    const entry = factsLive.current[key] ?? facts[key]
-    return shareReasonOf(entry)
+    return shareReasonOf(entryOfName(name))
   }
+
+  /*
+   * An existing recommendation is the card's reason without asking the model for it.
+   * Seeding only runs when the catalogue facts or the picked set change: rerunning after the
+   * user clears a card would put the text they just cleared back into the field.
+   */
+  useEffect(() => {
+    const fills = new Map<string, ShareCopyDraft>()
+    for (const name of initial) {
+      const filled = fillShareReason(copy[name], reasonOfName(name))
+      if (filled !== null) fills.set(name, filled)
+    }
+    if (fills.size === 0) return
+    setCopy((previous) => {
+      let changed = false
+      const next = { ...previous }
+      for (const [name, draft] of fills) {
+        const applied = fillShareReason(previous[name], draft.reason)
+        if (applied === null) continue
+        next[name] = applied
+        changed = true
+      }
+      return changed ? next : previous
+    })
+    for (const [name, draft] of fills) {
+      // Backfilling an AI draft must also correct the remembered copy; a seeded draft is not stored yet.
+      if (copy[name]?.source === 'ai') rememberShareCopy(name, draft)
+    }
+    // Deliberately read `copy` from this render only; depending on it would re-seed cleared cards.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [facts, initialKey])
 
   /** Stars and lifetime downloads for one card, read from the catalogue entry. */
   const statsOfName = (name: string): { stars: number; downloads: number | null } => {
-    const key = name.toLowerCase()
-    const entry = factsLive.current[key] ?? facts[key]
+    const entry = entryOfName(name)
     return {
       stars: typeof entry?.stars === 'number' && Number.isFinite(entry.stars) ? entry.stars : 0,
       downloads: typeof entry?.downloadsTotal === 'number' && Number.isFinite(entry.downloadsTotal)
@@ -1219,11 +1267,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     // The remembered draft follows the field, so the next share opens with this text.
     rememberShareCopy(name, next.hook === '' && next.reason === '' ? null : next)
     setCopy((previous) => {
-      if (next.hook === '' && next.reason === '') {
-        const without = { ...previous }
-        delete without[name]
-        return without
-      }
+      // Keep an explicit empty manual draft so a late catalogue read cannot refill a cleared field.
       return { ...previous, [name]: next }
     })
     setAiNote(null)
@@ -1233,9 +1277,7 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     // Clearing a card is a decision; the next dialog must not bring the text back.
     rememberShareCopy(name, null)
     setCopy((previous) => {
-      const next = { ...previous }
-      delete next[name]
-      return next
+      return { ...previous, [name]: { hook: '', reason: '', source: 'manual' } }
     })
     forgetFailure(name)
     setAiNote(null)
@@ -1595,19 +1637,34 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
     } catch {
       owners = {}
     }
+    // Counters and the domain are frozen from the catalogue, so wait for the background
+    // read that started when the dialog opened; a slow catalogue still lets the share go out.
+    const frozen = mode === 'update' && row !== null ? frozenItemsOf(row.code) : undefined
+    await Promise.race([
+      ensureFacts(frozen),
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, SUBMIT_FACTS_WAIT_MS)
+      }),
+    ])
+    const frozenByName = new Map<string, ShareItem>()
+    for (const item of frozen ?? []) frozenByName.set(item.name.toLowerCase(), item)
     const meta: ShareMetaMap = {}
     for (const name of initial) {
-      const entry: ShareItemMeta = {}
+      const catalogue = entryOfName(name)
+      const entry: ShareItemMeta = catalogue !== undefined
+        ? frozenMetaOfEntry(catalogue)
+        : frozenMetaOf(frozenByName.get(name.toLowerCase()))
       const owner = owners[name]
       if (owner !== undefined) entry.avatarOwner = owner
-      const draft = copy[name]
+      // Facts that landed during the wait may not have reached the seeding effect yet.
+      const draft = fillShareReason(copy[name], reasonOfName(name)) ?? copy[name]
       if (draft !== undefined) {
         const hook = capCopyText(draft.hook, MAX_SHARE_HOOK)
         const reason = capCopyText(draft.reason, MAX_SHARE_REASON)
         if (hook !== '' || reason !== '') {
           entry.hook = hook
           entry.reason = reason
-          entry.copySource = draft.source === 'ai' ? 'ai' : 'manual'
+          entry.copySource = draft.source
         }
       }
       if (Object.keys(entry).length > 0) meta[name] = entry
@@ -1959,6 +2016,8 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                   const generating = aiBusyNames.has(name)
                   const refusedTerms = bannedCards.get(name) ?? []
                   const stats = statsOfName(name)
+                  const statsEntry = entryOfName(name)
+                  const statsSource = statsEntry?.statsSource
                   /*
                    * While the model writes, its half-finished text takes the fields: that is
                    * the only way a slow answer reads as progress instead of a frozen spinner.
@@ -2010,6 +2069,14 @@ function ShareSelectDialog({ mode, row, onCreated }: ShareSelectDialogProps) {
                             <IconDownload size={12} strokeWidth={1.5} />
                             {stats.downloads === null ? '—' : compact(stats.downloads)}
                           </span>
+                          {statsSource !== undefined && (
+                            <span
+                              className="dsm-share-psource"
+                              title={t(statsSource === 'leaderboard' ? 'statsSourceLeaderboardHint' : 'statsSourceDetailHint')}
+                            >
+                              {t(statsSource === 'leaderboard' ? 'statsSourceLeaderboard' : 'statsSourceDetail')}
+                            </span>
+                          )}
                         </span>
                         <div className="dsm-share-ptools">
                           <button

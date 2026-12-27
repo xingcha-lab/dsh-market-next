@@ -8,7 +8,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { IconChevronDown, IconClipboardPaste, IconFilter, IconRefresh } from './icons'
+import { IconChevronDown, IconClipboardPaste, IconDices, IconFilter, IconRefresh } from './icons'
 import { getThemeMode, nextThemeMode, setThemeMode, subscribeThemeMode } from './theme'
 
 import { apiGet, apiPerf } from '../api/client'
@@ -29,7 +29,7 @@ import { activeFilterCount, DEFAULT_KINDS, effectiveSort, isWorkbench, levelsDef
 import { isSelfBundle, type MarketController, type PluginInventoryEntry } from './controller'
 import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh, useEntries, useInstalledOwners, useListing, useRefresh, useStatus, useUpdatedAt } from './data'
 import { useFavorites } from './favorites'
-import { domainLabelResolver } from './domain-labels'
+import { domainLabelResolver, type DomainLabeler } from './domain-labels'
 import { bootReleaseVersion } from './runtime'
 import { useInfiniteScroll } from './infinite'
 import { ConfirmDialog, describeResult, type ConfirmRequest } from './dialogs'
@@ -42,6 +42,7 @@ import { blurbOf } from './blurb'
 import { useFeatured } from './featured'
 import { InstallProgressSheet, type InstallProgress } from './install-progress'
 import { cancelInstallRun } from './install-actions'
+import { answerInstallBuildApproval } from './install-batch'
 import {
   forgetInstallRun,
   getInstallRun,
@@ -99,8 +100,10 @@ import {
   type NavKey,
 } from './market-ui'
 import { packageNameOfEntry } from './package-name'
-import { orderBoards, useRank, type RankEntry } from './rank-data'
-import { RankView } from './rank-view'
+import { useRank, type RankEntry } from './rank-data'
+import { useRecommendFeed, useShuffleFeed, type DiscoverEntry } from './discover-data'
+import { DiscoverTabs } from './discover-tabs'
+import { RankView, RankViewSwitch, type RankLayout } from './rank-view'
 import { FilterPanel } from './toolbar'
 import { useUpdates } from './updates'
 import { readHash, setPanelActive, subscribeHash, writeHash } from './hash'
@@ -252,6 +255,9 @@ interface Toast {
 /** Where the rail's open/closed choice is remembered. */
 const RAIL_KEY = 'dsh-market-next:rail:v1'
 
+/** Where the leaderboard's list/card choice is remembered. */
+const RANK_LAYOUT_KEY = 'dsh-market-next:rank-layout:v1'
+
 /**
  * Read the remembered rail state.
  *
@@ -262,6 +268,61 @@ function readRailOpen(): boolean {
     return window.localStorage.getItem(RAIL_KEY) !== 'closed'
   } catch {
     return true
+  }
+}
+
+/**
+ * Read the remembered leaderboard layout.
+ *
+ * @returns list or card layout; blocked storage falls back to the existing list.
+ */
+function readRankLayout(): RankLayout | null {
+  try {
+    const saved = window.localStorage.getItem(RANK_LAYOUT_KEY)
+    return saved === 'grid' || saved === 'list' ? saved : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Explain why a recommended row was chosen.
+ *
+ * The Host attaches the matched signal; the panel turns it into one short line that
+ * takes the place of the rank number on both layouts.
+ *
+ * @param entry - the recommended entry.
+ * @param labelFor - resolves a catalogue domain id to its display label.
+ * @returns the human-readable reason, or an empty string when none was attached.
+ */
+function recommendationReason(entry: RankEntry, labelFor: DomainLabeler): string {
+  const reason = (entry as DiscoverEntry).recommendation
+  if (reason === undefined) return ''
+  switch (reason.kind) {
+    case 'favorite-author':
+    case 'installed-author': {
+      if (reason.kind === 'favorite-author' && reason.title) {
+        return t('rankReasonFavorite', { name: reason.title })
+      }
+      const author = reason.author ?? entry.author
+      return author ? t('rankReasonAuthor', { name: author }) : t('rankReasonQuality')
+    }
+    case 'favorite-domain':
+    case 'installed-domain': {
+      const domain = reason.domain ? labelFor(reason.domain) : ''
+      return domain ? t('rankReasonDomain', { name: domain }) : t('rankReasonQuality')
+    }
+    case 'favorite-topic':
+    case 'installed-topic': {
+      const topic = reason.topic ?? reason.title ?? ''
+      if (topic === '') return t('rankReasonQuality')
+      return t(reason.kind === 'installed-topic' ? 'rankReasonTopicInstalled' : 'rankReasonTopic', { name: topic })
+    }
+    case 'quality':
+    default:
+      return (entry.level ?? 0) >= 4
+        ? t('rankReasonQualityLevel', { n: entry.level ?? 0 })
+        : t('rankReasonQuality')
   }
 }
 
@@ -1403,17 +1464,78 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   // The leaderboard is a second feed, so its board selection is local to this view
   // rather than part of the catalogue query.
   const [rankBoard, setRankBoard] = useState('all')
-  // Loaded with the panel, not on demand: the boards are part of the destination row, so
-  // they must be known before anyone can ask for one.
-  const rankState = useRank(rankBoard, true)
+  const [rankLayout, setRankLayout] = useState<RankLayout>(() => readRankLayout() ?? 'list')
+  const rankLayoutTouched = useRef(false)
+  const chooseRankLayout = useCallback((layout: RankLayout) => {
+    rankLayoutTouched.current = true
+    setRankLayout(layout)
+  }, [])
+  // Only a deliberate toggle is remembered, so the recommendation tab's automatic card
+  // layout never overwrites the reader's list preference for the leaderboards.
+  useEffect(() => {
+    if (!rankLayoutTouched.current) return
+    try {
+      window.localStorage.setItem(RANK_LAYOUT_KEY, rankLayout)
+    } catch {
+      /* a blocked storage must not break the leaderboard */
+    }
+  }, [rankLayout])
+  // A search or a narrowing filter turns Discover into a result list: the boards step
+  // aside, and clearing the filter starts again on the plugin catalogue.
+  const marketFilterActive = query.q !== '' || activeFilterCount(query) > 0
+  const showBoardTabs = query.view === 'market' && !marketFilterActive
+  const showRecommendTab = showBoardTabs && rankBoard === 'recommend'
+  const showShuffleTab = showBoardTabs && rankBoard === 'shuffle'
+  const showRankTab = showBoardTabs && rankBoard !== 'all' && !showRecommendTab && !showShuffleTab
+  const showFeed = showRankTab || showRecommendTab || showShuffleTab
+  useEffect(() => {
+    if (query.view === 'market' && marketFilterActive) setRankBoard('all')
+  }, [query.view, marketFilterActive])
+  useEffect(() => {
+    if (rankBoard === 'recommend' && readRankLayout() === null && !rankLayoutTouched.current) {
+      setRankLayout('grid')
+    }
+  }, [rankBoard])
+  // The leaderboard is a second feed; do not pay for it until its tab is on screen.
+  /* The low-risk gate is read from the catalogue index; when the index is first downloaded or
+   * refreshed, the leaderboard must ask again instead of keeping an empty first answer. */
+  const rankState = useRank(rankBoard, showRankTab, status?.savedAt ?? 0)
+  const recommendState = useRecommendFeed({
+    enabled: showRecommendTab,
+    favorites: favorites.ids,
+    installed: installedNames,
+    catalogueStamp: status?.savedAt ?? 0,
+  })
+  const shuffleState = useShuffleFeed({
+    enabled: showShuffleTab,
+    installed: installedNames,
+    catalogueStamp: status?.savedAt ?? 0,
+  })
+  const shuffleRedrawRef = useRef(shuffleState.redraw)
+  useEffect(() => {
+    shuffleRedrawRef.current = shuffleState.redraw
+  }, [shuffleState.redraw])
+  useEffect(() => {
+    if (!showShuffleTab) return undefined
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'r' || event.repeat) return
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      const tag = target?.tagName ?? ''
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return
+      if (target?.closest('[role="dialog"]')) return
+      shuffleRedrawRef.current()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [showShuffleTab])
   // The featured strip follows the selected category in the catalogue and stays
-  // visible in the leaderboard view too: it is a recommendation, not a section of one
-  // particular feed.
+  // visible above the board tabs on every board: it is a recommendation, not a
+  // section of one particular feed.
   // The prototype shows the featured pair only on the untouched Discover feed: a
   // category or a search makes the page a result list, not a storefront.
   const showFeatured =
     query.view === 'market' &&
-    !query.rank &&
     query.q === '' &&
     query.domains.length === 0 &&
     featuredState.entries.length > 0
@@ -1533,11 +1655,9 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
           ? 'updates'
           : query.view === 'favorites'
             ? 'favorites'
-            : query.rank
-              ? 'rank'
-              : isWorkbench(query)
-                ? 'workbench'
-                : 'discover'
+            : isWorkbench(query)
+              ? 'workbench'
+              : 'discover'
   const installedCount = bundles.filter((bundle) => bundle.installed).length + plainCatalogue.length
   const installedOverrides = bundles.reduce((total, bundle) => total + bundle.overrides.length, 0)
   const generatedAt = status?.generatedAt ?? null
@@ -1597,10 +1717,6 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
       }))
       setSearchDraft('')
       setFiltersOpen(false)
-      return
-    }
-    if (key === 'rank') {
-      setQuery((current) => ({ ...current, view: 'market', rank: true, author: '', offset: 0 }))
       return
     }
     setQuery((current) => ({ ...current, view: key, rank: false, author: '', offset: 0 }))
@@ -1968,72 +2084,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
 
             {query.view === 'account' && <AccountPage controller={controller} favorites={favorites} />}
 
-            {query.view === 'market' && query.rank && (
-              <>
-                <div className="dsm-view-head">
-                  <div>
-                    <h2 className="dsm-list-title">{t('navRank')}</h2>
-                    <p className="dsm-list-meta">
-                      {t('pluginCount', { n: rankState.total })} ·{' '}
-                      {rankBoard === 'npm-total' ? t('npmBoardHint') : t('rankFeedHint')}
-                    </p>
-                  </div>
-                  <div className="dsm-view-head-actions">
-                    <button
-                      type="button"
-                      className="dsm-iconbtn"
-                      disabled={rankState.loading}
-                      title={rankState.loading ? t('refreshing') : t('refreshList')}
-                      aria-label={t('refreshList')}
-                      onClick={rankState.retry}
-                    >
-                      <IconRefresh size={16} strokeWidth={1.6} />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="dsh-market-next__pills" role="tablist" aria-label={t('rankBoard')}>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={rankBoard === 'all'}
-                    className={'dsh-market-next__pill' + (rankBoard === 'all' ? ' dsh-market-next__pill--active' : '')}
-                    onClick={() => setRankBoard('all')}
-                  >
-                    {t('all')}
-                  </button>
-                  {orderBoards(rankState.boards).map((board) => (
-                    <button
-                      key={board.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={rankBoard === board.id}
-                      className={
-                        'dsh-market-next__pill' + (rankBoard === board.id ? ' dsh-market-next__pill--active' : '')
-                      }
-                      title={board.title}
-                      onClick={() => setRankBoard(board.id)}
-                    >
-                      {board.title === '' ? board.id : board.title}
-                    </button>
-                  ))}
-                </div>
-
-                <RankView
-                  entries={rankState.entries}
-                  labels={rankState.labels}
-                  loading={rankState.loading}
-                  error={rankState.error}
-                  hasMore={rankState.hasMore}
-                  onLoadMore={rankState.loadMore}
-                  onOpen={(rankEntry) => openEntryById(rankEntry.id)}
-                  onInstall={(rankEntry) => installRank(rankEntry)}
-                  onRetry={rankState.retry}
-                />
-              </>
-            )}
-
-            {query.view === 'market' && !query.rank && (
+            {query.view === 'market' && (
               <>
                 {!showFeatured && featuredState.loading && query.q === '' && query.domains.length === 0 && (
                   <div className="dsm-hero-grid" aria-hidden="true">
@@ -2120,7 +2171,150 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                   </>
                 )}
 
-                <ListHeader title={sectionTitle} meta={sectionMeta} flush={!showFeatured}>
+                {showBoardTabs && (
+                  <DiscoverTabs board={rankBoard} onBoard={setRankBoard} boards={rankState.boards} />
+                )}
+
+                {showRankTab && (
+                  <>
+                    <div className="dsm-view-head">
+                      <div>
+                        <h2 className="dsm-list-title">{t('feedLeaderboard')}</h2>
+                        <p className="dsm-list-meta">
+                          {t('pluginCount', { n: rankState.total })} ·{' '}
+                          {rankBoard === 'npm-total' ? t('npmBoardHint') : t('rankFeedHint')}
+                        </p>
+                      </div>
+                      <div className="dsm-view-head-actions">
+                        <RankViewSwitch layout={rankLayout} onChange={chooseRankLayout} />
+                        <button
+                          type="button"
+                          className="dsm-iconbtn"
+                          disabled={rankState.loading}
+                          title={rankState.loading ? t('refreshing') : t('refreshList')}
+                          aria-label={t('refreshList')}
+                          onClick={rankState.retry}
+                        >
+                          <IconRefresh
+                            className={rankState.loading ? 'dsh-market-next__spin' : undefined}
+                            size={16}
+                            strokeWidth={1.6}
+                          />
+                        </button>
+                      </div>
+                    </div>
+
+                    <RankView
+                      entries={rankState.entries}
+                      labels={rankState.labels}
+                      layout={rankLayout}
+                      loading={rankState.loading}
+                      error={rankState.error}
+                      hasMore={rankState.hasMore}
+                      onLoadMore={rankState.loadMore}
+                      onOpen={(rankEntry) => openEntryById(rankEntry.id)}
+                      onInstall={(rankEntry) => installRank(rankEntry)}
+                      onRetry={rankState.retry}
+                    />
+                  </>
+                )}
+
+                {showRecommendTab && (
+                  <>
+                    <div className="dsm-view-head">
+                      <div>
+                        <h2 className="dsm-list-title">{t('rankBoardRecommend')}</h2>
+                        <p className="dsm-list-meta">
+                          {recommendState.coldStart
+                            ? t('rankRecommendColdStart')
+                            : t('rankRecommendHint')}
+                        </p>
+                      </div>
+                      <div className="dsm-view-head-actions">
+                        <RankViewSwitch layout={rankLayout} onChange={chooseRankLayout} />
+                        <button
+                          type="button"
+                          className="dsm-btn dsm-btn--black dsm-recommend-refresh"
+                          disabled={recommendState.loading}
+                          onClick={recommendState.refresh}
+                        >
+                          <IconRefresh
+                            className={recommendState.loading ? 'dsh-market-next__spin' : undefined}
+                            size={15}
+                            strokeWidth={1.6}
+                          />
+                          {t('rankRecommendRefresh')}
+                        </button>
+                      </div>
+                    </div>
+                    <RankView
+                      entries={recommendState.entries}
+                      labels={{}}
+                      layout={rankLayout}
+                      loading={recommendState.loading}
+                      error={recommendState.error}
+                      hasMore={false}
+                      onLoadMore={() => {}}
+                      onOpen={(rankEntry) => openEntryById(rankEntry.id)}
+                      onInstall={(rankEntry) => installRank(rankEntry)}
+                      onRetry={recommendState.retry}
+                      reasonFor={(entry) => recommendationReason(entry, labelFor)}
+                      hideRank
+                      emptyText={t('rankRecommendEmpty')}
+                    />
+                  </>
+                )}
+
+                {showShuffleTab && (
+                  <>
+                    <div className="dsm-view-head">
+                      <div>
+                        <h2 className="dsm-list-title">{t('rankBoardShuffle')}</h2>
+                        <p className="dsm-list-meta">
+                          {shuffleState.entries.length > 0
+                            ? `${t('pluginCount', { n: shuffleState.entries.length })} · ${t('rankShuffleHint')}`
+                            : t('rankShuffleHint')}
+                        </p>
+                      </div>
+                      <div className="dsm-view-head-actions">
+                        <RankViewSwitch layout={rankLayout} onChange={chooseRankLayout} />
+                        <button
+                          type="button"
+                          className="dsm-btn dsm-btn--black dsm-shuffle-btn"
+                          disabled={shuffleState.loading}
+                          title={t('rankShuffleKeyHint')}
+                          onClick={shuffleState.redraw}
+                        >
+                          <IconDices
+                            className={shuffleState.loading ? 'dsh-market-next__spin' : undefined}
+                            size={15}
+                            strokeWidth={1.6}
+                          />
+                          {t('rankShuffleButton')}
+                        </button>
+                      </div>
+                    </div>
+                    <RankView
+                      variant="shuffle"
+                      entries={shuffleState.entries}
+                      labels={{}}
+                      layout={rankLayout}
+                      loading={shuffleState.loading}
+                      error={shuffleState.error}
+                      hasMore={false}
+                      onLoadMore={() => {}}
+                      onOpen={(rankEntry) => openEntryById(rankEntry.id)}
+                      onInstall={(rankEntry) => installRank(rankEntry)}
+                      onRetry={shuffleState.redraw}
+                      hideRank
+                      emptyText={t('rankShuffleEmpty')}
+                    />
+                  </>
+                )}
+
+                {!showFeed && (
+                  <>
+                <ListHeader title={sectionTitle} meta={sectionMeta} flush={!showFeatured || showBoardTabs}>
                   {activeDomain !== null && (
                     <button type="button" className="dsm-link" onClick={() => change({ domains: [], offset: 0 })}>
                       {t('clearFilters')}
@@ -2261,6 +2455,8 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                     {t('retry')}
                   </button>
                 )}
+                  </>
+                )}
               </>
             )}
 
@@ -2377,6 +2573,8 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                 : undefined
           }
           onCancel={() => cancelRun(shownRun.requestId)}
+          onApproveBuilds={() => answerInstallBuildApproval(shownRun.requestId, true)}
+          onSkipBuilds={() => answerInstallBuildApproval(shownRun.requestId, false)}
         />
       )}
 

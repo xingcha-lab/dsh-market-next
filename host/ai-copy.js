@@ -7,6 +7,10 @@
  * the panel validates and falls back to deterministic template copy on any failure.
  */
 
+import { lookup as dnsLookup } from 'node:dns/promises'
+import { isIP } from 'node:net'
+import { request as httpsRequest } from 'node:https'
+
 /** File name of the opt-in AI copy configuration inside the account store. */
 export const AI_FILE_NAME = 'ai-copy.json'
 
@@ -25,10 +29,11 @@ export const AI_MAX_HOOK = 18
 /** How many plugins one batch prompt may carry: the share deck's own page limit. */
 export const AI_MAX_BATCH = 10
 
-/** Only http(s) endpoints without embedded credentials are accepted. */
+/** Only public https endpoints without embedded credentials are accepted. */
 const ENDPOINT_LIMIT = 2048
 const MODEL_LIMIT = 120
 const KEY_LIMIT = 4096
+const RESPONSE_LIMIT = 1024 * 1024
 
 function textOf(value, limit = Infinity) {
   const text = typeof value === 'string' ? value.trim() : ''
@@ -39,9 +44,65 @@ function codePointLength(text) {
   return Array.from(text).length
 }
 
+function isPublicIpv4(value) {
+  const parts = value.split('.').map(Number)
+  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return false
+  const [a, b, c] = parts
+  if (a === 0 || a === 10 || a === 127) return false
+  if (a === 100 && b >= 64 && b <= 127) return false
+  if (a === 169 && b === 254) return false
+  if (a === 172 && b >= 16 && b <= 31) return false
+  if (a === 192 && b === 168) return false
+  if (a === 192 && b === 0 && (c === 0 || c === 2)) return false
+  if (a === 192 && b === 88 && c === 99) return false
+  if (a === 198 && (b === 18 || b === 19)) return false
+  if (a === 198 && b === 51 && c === 100) return false
+  if (a === 203 && b === 0 && c === 113) return false
+  if (a >= 224) return false
+  return true
+}
+
 /**
- * Validate an http(s) endpoint. Redirects are refused at request time so the key
- * cannot be forwarded to another host by an upstream 302.
+ * Whether an IP address belongs to the public internet.
+ *
+ * Loopback, private, link-local, CGNAT, multicast, documentation and reserved
+ * ranges are all refused so a configured endpoint cannot be aimed at local
+ * services or cloud metadata.
+ *
+ * @param {unknown} raw - IPv4 or IPv6 address, with or without brackets.
+ * @returns {boolean} true when it is a public unicast address.
+ */
+export function isPublicAddress(raw) {
+  const value = String(raw ?? '').trim().replace(/^\[|\]$/gu, '').toLowerCase()
+  const version = isIP(value)
+  if (version === 4) return isPublicIpv4(value)
+  if (version !== 6) return false
+  if (value.startsWith('::ffff:')) {
+    const tail = value.slice(7)
+    if (isIP(tail) === 4) return isPublicIpv4(tail)
+    const parts = tail.split(':')
+    if (parts.length === 2 && parts.every((part) => /^[0-9a-f]{1,4}$/u.test(part))) {
+      const high = parseInt(parts[0], 16)
+      const low = parseInt(parts[1], 16)
+      return isPublicIpv4(`${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`)
+    }
+    return false
+  }
+  /* Everything in ::/8 is unspecified, loopback or mapped, never public unicast. */
+  if (value.startsWith('::')) return false
+  const first = parseInt(value.split(':')[0], 16)
+  if (!Number.isFinite(first)) return false
+  if ((first & 0xfe00) === 0xfc00) return false
+  if ((first & 0xffc0) === 0xfe80) return false
+  if ((first & 0xff00) === 0xff00) return false
+  if (first === 0x2001 && value.split(':')[1] === '0db8') return false
+  return true
+}
+
+/**
+ * Validate an https endpoint on the public internet. Redirects are refused at
+ * request time and the hostname is checked again at connect time so the key
+ * cannot be forwarded to a local service or another host.
  *
  * @param {unknown} raw - the user supplied URL.
  * @returns {{ok: true, url: string}|{ok: false, error: string}} the normalized URL.
@@ -55,11 +116,18 @@ export function normalizeAiEndpoint(raw) {
   } catch {
     return { ok: false, error: 'endpoint is not a valid URL' }
   }
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-    return { ok: false, error: 'endpoint must start with http:// or https://' }
+  if (parsed.protocol !== 'https:') {
+    return { ok: false, error: 'endpoint must start with https://' }
   }
   if (parsed.username !== '' || parsed.password !== '') {
     return { ok: false, error: 'endpoint must not embed credentials' }
+  }
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/gu, '').replace(/\.$/u, '')
+  if (host === '' || host.includes('%') || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) {
+    return { ok: false, error: 'endpoint must not target a local or internal host' }
+  }
+  if (isIP(host) !== 0 && !isPublicAddress(host)) {
+    return { ok: false, error: 'endpoint must not target a private, loopback, link-local or multicast address' }
   }
   parsed.hash = ''
   return { ok: true, url: parsed.toString() }
@@ -85,6 +153,12 @@ export function buildAiConfig(body, existing, now) {
   const suppliedKey = typeof body.apiKey === 'string' ? body.apiKey.trim() : ''
   if (suppliedKey.length > KEY_LIMIT) return { ok: false, code: 'invalid-key', error: 'API key is too long' }
   const previousKey = existing !== null && typeof existing === 'object' && typeof existing.apiKey === 'string' ? existing.apiKey : ''
+  const previousEndpoint = existing !== null && typeof existing === 'object' ? normalizeAiEndpoint(existing.endpoint) : { ok: false }
+  const endpointChanged = !previousEndpoint.ok || previousEndpoint.url !== endpoint.url
+  /* A stored key belongs to the endpoint it was entered for, never to a replacement. */
+  if (endpointChanged && suppliedKey === '') {
+    return { ok: false, code: 'key-required', error: 'API key must be re-entered when the endpoint changes' }
+  }
   const apiKey = suppliedKey !== '' ? suppliedKey : previousKey
   if (apiKey === '') return { ok: false, code: 'key-required', error: 'API key is required' }
   return {
@@ -94,7 +168,7 @@ export function buildAiConfig(body, existing, now) {
       endpoint: endpoint.url,
       model,
       apiKey,
-      consentAt: typeof existing?.consentAt === 'string' && suppliedKey === '' ? existing.consentAt : now,
+      consentAt: typeof existing?.consentAt === 'string' && suppliedKey === '' && !endpointChanged ? existing.consentAt : now,
       updatedAt: now,
     },
   }
@@ -500,10 +574,11 @@ export function parseAiCopyBatchText(text) {
     const cards = []
     for (const entry of list) {
       if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) continue
-      const name = textOf(entry.name).replace(/\s+/g, ' ').trim()
+      const name = textOf(entry.name, 120).replace(/\s+/g, ' ').trim()
       const copy = normalizeAiCopy(entry.hook)
       if (name === '' || copy === null) continue
       cards.push({ name, hook: copy.hook })
+      if (cards.length >= AI_MAX_BATCH) break
     }
     if (cards.length > 0) return cards
   }
@@ -517,6 +592,152 @@ function redact(message, secret) {
   return Array.from(text).slice(0, 240).join('')
 }
 
+function responseTooLargeError() {
+  const error = new Error('AI response is too large')
+  error.code = 'AI_RESPONSE_TOO_LARGE'
+  return error
+}
+
+async function readResponseText(response) {
+  if (response?.body && typeof response.body.getReader === 'function') {
+    const reader = response.body.getReader()
+    const chunks = []
+    let total = 0
+    try {
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        if (value === undefined || value === null) continue
+        const chunk = Buffer.from(value)
+        total += chunk.byteLength
+        if (total > RESPONSE_LIMIT) {
+          try { await reader.cancel() } catch {}
+          throw responseTooLargeError()
+        }
+        chunks.push(chunk)
+      }
+    } finally {
+      try { reader.releaseLock?.() } catch {}
+    }
+    return Buffer.concat(chunks).toString('utf8')
+  }
+  const text = typeof response?.text === 'function' ? await response.text() : ''
+  if (Buffer.byteLength(text, 'utf8') > RESPONSE_LIMIT) throw responseTooLargeError()
+  return text
+}
+
+/**
+ * Resolve an endpoint host once and keep only public addresses for the connection.
+ *
+ * The verified addresses are handed to the socket's lookup callback below, so the
+ * hostname cannot resolve again to a private address between the check and the connect.
+ *
+ * @param {string} url - normalized endpoint URL.
+ * @param {any} lookupImpl - injectable DNS lookup for tests.
+ * @returns {Promise<{ok: true, addresses: {address: string, family: number}[]}|{ok: false, status: number, code: string, error: string}>} outcome.
+ */
+async function resolveEndpointAddresses(url, lookupImpl) {
+  const host = new URL(url).hostname.toLowerCase().replace(/^\[|\]$/gu, '').replace(/\.$/u, '')
+  const literal = isIP(host)
+  if (literal !== 0) {
+    if (!isPublicAddress(host)) {
+      return { ok: false, status: 400, code: 'invalid-endpoint', error: 'AI 接口必须指向公网地址' }
+    }
+    return { ok: true, addresses: [{ address: host, family: literal }] }
+  }
+  let rows
+  try {
+    const lookup = typeof lookupImpl === 'function' ? lookupImpl : dnsLookup
+    rows = await lookup(host, { all: true, verbatim: true })
+  } catch {
+    return { ok: false, status: 502, code: 'ai-endpoint-unresolvable', error: 'AI 接口域名无法解析' }
+  }
+  const entries = (Array.isArray(rows) ? rows : [rows]).map((row) => {
+    const address = typeof row === 'string' ? row : row?.address
+    const family = row !== null && typeof row === 'object' && typeof row.family === 'number' ? row.family : isIP(address)
+    return { address, family }
+  })
+  if (entries.length === 0 || entries.some((entry) => typeof entry.address !== 'string' || (entry.family !== 4 && entry.family !== 6))) {
+    return { ok: false, status: 502, code: 'ai-endpoint-unresolvable', error: 'AI 接口域名无法解析' }
+  }
+  if (entries.some((entry) => !isPublicAddress(entry.address))) {
+    return { ok: false, status: 400, code: 'invalid-endpoint', error: 'AI 接口解析到不允许的地址' }
+  }
+  return { ok: true, addresses: entries }
+}
+
+/**
+ * Send a JSON POST through node:https with a pinned address list.
+ *
+ * Redirects are never followed, TLS still verifies the hostname in the URL, and a
+ * response larger than RESPONSE_LIMIT is aborted instead of buffered.
+ *
+ * @param {string} url - normalized https endpoint.
+ * @param {Record<string, string>} headers - request headers.
+ * @param {string} body - request JSON.
+ * @param {{address: string, family: number}[]} addresses - verified public addresses.
+ * @param {AbortSignal} signal - request deadline signal.
+ * @returns {Promise<{status: number, text: string}>} status and bounded body.
+ */
+function postHttpsJson(url, headers, body, addresses, signal) {
+  return new Promise((resolve, reject) => {
+    let settled = false
+    let request
+    const settle = (error, value) => {
+      if (settled) return
+      settled = true
+      if (error) reject(error)
+      else resolve(value)
+    }
+    try {
+      request = httpsRequest(url, {
+        method: 'POST',
+        headers: { ...headers, 'content-length': String(Buffer.byteLength(body, 'utf8')) },
+        signal,
+        autoSelectFamily: false,
+        lookup: (_hostname, lookupOptions, callback) => {
+          const family = lookupOptions?.family
+          const usable = addresses.filter((entry) => (family !== 4 && family !== 6) || entry.family === family)
+          if (usable.length === 0) {
+            const error = new Error('no usable endpoint address')
+            error.code = 'ENOTFOUND'
+            callback(error)
+            return
+          }
+          if (lookupOptions?.all) callback(null, usable)
+          else callback(null, usable[0].address, usable[0].family)
+        },
+      }, (response) => {
+        const chunks = []
+        let total = 0
+        response.on('data', (chunk) => {
+          if (settled) return
+          const data = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+          total += data.byteLength
+          if (total > RESPONSE_LIMIT) {
+            settle(responseTooLargeError())
+            request.destroy()
+            response.destroy()
+            return
+          }
+          chunks.push(data)
+        })
+        response.on('end', () => settle(null, {
+          status: typeof response.statusCode === 'number' ? response.statusCode : 0,
+          text: Buffer.concat(chunks).toString('utf8'),
+        }))
+        response.on('error', (error) => settle(error))
+        response.on('aborted', () => settle(new Error('AI response was aborted')))
+      })
+    } catch (error) {
+      settle(error)
+      return
+    }
+    request.on('error', (error) => settle(error))
+    request.end(body)
+  })
+}
+
 /**
  * POST one chat completion and hand back the model's text.
  *
@@ -525,37 +746,60 @@ function redact(message, secret) {
  *
  * @param {any} config - stored config (endpoint, model, key).
  * @param {{messages: any[], temperature: number, maxTokens: number, timeoutMs?: number}} call - request shape.
- * @param {{fetchImpl?: any, timeoutMs?: number}} [options] - injectable network/timeout.
+ * @param {{fetchImpl?: any, lookupImpl?: any, timeoutMs?: number}} [options] - injectable network/DNS/timeout.
  * @returns {Promise<{ok: true, content: string}|{ok: false, status: number, code: string, error: string}>} text, or the refusal to report.
  */
 async function chatJson(config, call, options = {}) {
-  const fetchImpl = options.fetchImpl ?? globalThis.fetch
+  const fetchImpl = options.fetchImpl
   const asked = call.timeoutMs ?? options.timeoutMs
   const timeoutMs = Number.isFinite(asked) && asked > 0 ? asked : 20000
-  if (typeof fetchImpl !== 'function') return { ok: false, status: 502, code: 'ai-upstream-failed', error: 'fetch is not available' }
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   timer.unref?.()
+  const external = options.signal
+  const onAbort = () => controller.abort()
+  let listening = false
+  if (external !== undefined && external !== null) {
+    if (external.aborted === true) controller.abort()
+    else if (typeof external.addEventListener === 'function') {
+      external.addEventListener('abort', onAbort, { once: true })
+      listening = true
+    }
+  }
   try {
-    const response = await fetchImpl(config.endpoint, {
-      method: 'POST',
-      redirect: 'error',
-      signal: controller.signal,
-      headers: {
-        'content-type': 'application/json',
-        accept: 'application/json',
-        authorization: `Bearer ${config.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: config.model,
-        messages: call.messages,
-        temperature: call.temperature,
-        max_tokens: call.maxTokens,
-        stream: false,
-      }),
+    const endpoint = normalizeAiEndpoint(config?.endpoint)
+    if (!endpoint.ok) return { ok: false, status: 400, code: 'invalid-endpoint', error: endpoint.error }
+    const resolved = await resolveEndpointAddresses(endpoint.url, options.lookupImpl)
+    if (!resolved.ok) return resolved
+    const headers = {
+      'content-type': 'application/json',
+      accept: 'application/json',
+      authorization: `Bearer ${config.apiKey}`,
+    }
+    const body = JSON.stringify({
+      model: config.model,
+      messages: call.messages,
+      temperature: call.temperature,
+      max_tokens: call.maxTokens,
+      stream: false,
     })
-    const status = typeof response.status === 'number' ? response.status : 0
-    const text = typeof response.text === 'function' ? await response.text() : ''
+    let status = 0
+    let text = ''
+    if (typeof fetchImpl === 'function') {
+      const response = await fetchImpl(endpoint.url, {
+        method: 'POST',
+        redirect: 'error',
+        signal: controller.signal,
+        headers,
+        body,
+      })
+      status = typeof response.status === 'number' ? response.status : 0
+      text = await readResponseText(response)
+    } else {
+      const reply = await postHttpsJson(endpoint.url, headers, body, resolved.addresses, controller.signal)
+      status = reply.status
+      text = reply.text
+    }
     if (status < 200 || status >= 300) {
       let detail = ''
       try {
@@ -581,10 +825,14 @@ async function chatJson(config, call, options = {}) {
     if (controller.signal.aborted) {
       return { ok: false, status: 504, code: 'ai-timeout', error: `AI 请求超时（${Math.round(timeoutMs / 1000)} 秒）` }
     }
+    if (error && typeof error === 'object' && error.code === 'AI_RESPONSE_TOO_LARGE') {
+      return { ok: false, status: 502, code: 'ai-response-too-large', error: 'AI 接口响应过大' }
+    }
     const message = redact(error instanceof Error ? error.message : String(error), config.apiKey)
     return { ok: false, status: 502, code: 'ai-upstream-failed', error: `AI 接口不可用${message === '' ? '' : ` · ${message}`}` }
   } finally {
     clearTimeout(timer)
+    if (listening) external.removeEventListener('abort', onAbort)
   }
 }
 
@@ -643,6 +891,7 @@ export async function generateAiCopyBatch(config, factsList, options = {}) {
   }, options)
   if (!reply.ok) return reply
   const cards = parseAiCopyBatchText(reply.content)
+    .filter((card) => facts.some((fact) => fact.name === card.name))
   if (cards.length === 0) {
     return { ok: false, status: 502, code: 'ai-response-invalid', error: 'AI 返回的文案格式无法解析' + (snippetOf(reply.content) === '' ? '' : ' · ' + snippetOf(reply.content)) }
   }

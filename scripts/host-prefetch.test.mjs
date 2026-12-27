@@ -69,6 +69,7 @@ export async function hostPrefetchChecks(test) {
       assert.throws(() => prefetcher.start({ name: 'pkg', version: '' }), /version is not valid/)
       assert.throws(() => prefetcher.start({ name: 'pkg', version: '1.0.0', registry: 'ftp://x' }), /registry must be a URL/)
       assert.throws(() => prefetcher.start({ name: 'pkg', version: '1.0.0', registry: 7 }), /registry must be a URL/)
+      assert.throws(() => prefetcher.start({ name: '-lead', version: '1.0.0' }), /package name is not valid/)
       assert.equal(spawns.length, 0, 'nothing is started for a refused request')
     } finally {
       prefetcher.dispose()
@@ -98,10 +99,12 @@ export async function hostPrefetchChecks(test) {
       assert.equal(job.registry, 'https://registry.npmjs.org/')
       assert.equal(job.phase, 'running')
       assert.equal(spawns.length, 1)
-      const expectedArgs = ['store', 'add', '@scope/market-next@1.2.3', '--registry', 'https://registry.npmjs.org/']
+      const expectedArgs = ['store', 'add', '@scope/market-next@1.2.3']
       assert.deepEqual(spawns[0].invocation, pnpmInvocation(packageManager, expectedArgs))
       assert.equal(spawns[0].options.cwd, '/profile')
       assert.equal(spawns[0].options.env.DSH_PREFETCH_EXTRA, '1')
+      assert.equal(spawns[0].options.env.pnpm_config_registry, 'https://registry.npmjs.org/')
+      assert.equal(spawns[0].options.env.npm_config_registry, 'https://registry.npmjs.org/')
       assert.equal(spawns[0].options.windowsHide, true)
       assert.deepEqual(spawns[0].options.stdio, ['ignore', 'pipe', 'pipe'])
       children[0].stdout.emit('data', 'resolving\n')
@@ -140,6 +143,27 @@ export async function hostPrefetchChecks(test) {
       assert.equal(prefetcher.status(first.id).phase, 'cancelled')
       children[1].emit('close', 0, null)
       assert.equal(prefetcher.status(other.id).phase, 'done')
+    } finally {
+      prefetcher.dispose()
+    }
+  })
+
+  test('a crafted registry reaches the child environment, never the command line', () => {
+    const { prefetcher, spawns } = make()
+    try {
+      const job = prefetcher.start({
+        name: 'market-next',
+        version: '1.2.3',
+        registry: 'https://x/%CMDCMDLINE:~-1%&echo INJECTED_MARKER&/',
+      })
+      assert.equal(job.registry, 'https://x/%CMDCMDLINE:~-1%&echo%20INJECTED_MARKER&/')
+      assert.equal(spawns.length, 1)
+      const { invocation, options } = spawns[0]
+      assert.equal(options.env.pnpm_config_registry, job.registry)
+      assert.equal(options.env.npm_config_registry, job.registry)
+      const spawnText = JSON.stringify(invocation)
+      assert.equal(spawnText.includes('CMDCMDLINE'), false, 'the registry URL is not part of the spawn target')
+      assert.equal(spawnText.includes('INJECTED_MARKER'), false, 'no cmd metacharacters ride on the command line')
     } finally {
       prefetcher.dispose()
     }
@@ -259,7 +283,10 @@ export async function hostPrefetchChecks(test) {
     request.method = method
     request.url = API_PREFIX + route
     request.headers = { host: '127.0.0.1:3080', 'content-type': 'application/json' }
-    if (origin !== undefined) request.headers.origin = origin
+    if (origin === null) {
+      /* Explicitly no Origin header. */
+    } else if (origin !== undefined) request.headers.origin = origin
+    else if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') request.headers.origin = 'http://127.0.0.1:3080'
     if (payload !== null) request.headers['content-length'] = String(payload.length)
     const captured = { body: null }
     const response = {
@@ -393,5 +420,35 @@ export async function hostPrefetchChecks(test) {
     } finally {
       prefetcher.dispose()
     }
+  })
+
+  test('writes without an Origin are refused and private probe targets never leave the Host', async () => {
+    const noOrigin = await callRoute({
+      method: 'POST',
+      route: '/prefetch',
+      body: { name: 'market-next', version: '1.2.3' },
+      origin: null,
+      deps: { prefetch: { start() { throw new Error('must not be called') } } },
+    })
+    assert.equal(noOrigin.status, 403)
+    assert.equal(noOrigin.body.code, 'origin-not-allowed')
+    const probeLoopback = await callRoute({
+      method: 'GET',
+      route: '/probe?url=' + encodeURIComponent('http://127.0.0.1:3080/secret'),
+      deps: {},
+    })
+    assert.equal(probeLoopback.status, 400)
+    assert.equal(probeLoopback.body.code, 'invalid-query')
+    const credentialRegistry = await callRoute({
+      method: 'GET',
+      route: '/install-target?spec=pkg&registry=' + encodeURIComponent('https://user:pass@registry.npmjs.org'),
+      deps: {
+        installTarget() {
+          throw new Error('must not be called')
+        },
+      },
+    })
+    assert.equal(credentialRegistry.status, 400)
+    assert.equal(credentialRegistry.body.code, 'invalid-query')
   })
 }

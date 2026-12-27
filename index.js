@@ -27,13 +27,14 @@ import { ensureDiscoverIndexes } from './host/discover.js'
 import { FeedStore, ensureStoreDir } from './host/feed.js'
 import { EditorialStore } from './host/editorial.js'
 import { installedOwners } from './host/installed.js'
-import { buildIndex, facets, featured, isLeaderboardEligible, npmBoard, packageNameOf, query } from './host/query.js'
+import { buildIndex, facets, featured, isLeaderboardEligible, npmBoard, packageNameOf, query, recommend, shuffle } from './host/query.js'
 import { dshCopyRoute, generateDshCopy, generateDshCopyBatch } from './host/dsh-copy.js'
 import { installTarget, resolveNpmFallback } from './host/npm.js'
 import { preflight } from './host/preflight.js'
 import { createPrefetcher } from './host/prefetch.js'
 import { probeInstall } from './host/probe.js'
 import { RankStore, findRankEntry, rankPage } from './host/rank.js'
+import { UnindexedStore } from './host/unindexed.js'
 import { InstallReporter } from './host/report.js'
 import { migrateLegacyStoreSync, STORE_DIR } from './host/paths.js'
 import { SOURCE_ID_NAME } from './host/source-id.js'
@@ -121,6 +122,7 @@ export function apply(ctx, config) {
   const feed = new FeedStore({ logger })
   const details = new DetailStore({ logger })
   const rank = new RankStore({ logger })
+  const unindexed = new UnindexedStore({ details })
   /*
    * The editorial picks the strip mirrors, read from the published feed. The read is
    * cached on disk, so a panel opened twice in a day costs one request, and a failed
@@ -538,6 +540,10 @@ export function apply(ctx, config) {
       const document = rank.document
       return npmBoard(ensureIndex(), { ...options, totals: feedTotals(document), eligible: rankEligibleNames() })
     },
+    discover: async (options) => {
+      const index = ensureIndex()
+      return options.mode === 'shuffle' ? shuffle(index, options) : recommend(index, options)
+    },
     installTarget,
     prefetch: createPrefetcher({
       profileDir: profileContext?.dir ?? null,
@@ -553,6 +559,7 @@ export function apply(ctx, config) {
     featured,
     editorial,
     rank,
+    unindexed,
     rankPage,
     findRankEntry,
     ensureIndex,
@@ -565,12 +572,12 @@ export function apply(ctx, config) {
      */
     dshCopy: {
       route: () => dshCopyRoute(() => ctx.get('llm'), () => ctx.get('agentDefaultModel')),
-      generate: (facts, route, onDelta) => generateDshCopy(ctx.get('llm'), route, facts, { onDelta }),
+      generate: (facts, route, onDelta, options) => generateDshCopy(ctx.get('llm'), route, facts, { ...options, onDelta }),
       /*
        * The deck call: one request for every card in the share, so ten cards cost one
        * round-trip instead of ten. Absent cards come back to the panel to ask one by one.
        */
-      generateBatch: (factsList, route) => generateDshCopyBatch(ctx.get('llm'), route, factsList),
+      generateBatch: (factsList, route, options) => generateDshCopyBatch(ctx.get('llm'), route, factsList, options),
     },
     invalidateIndex: () => {
       index = null

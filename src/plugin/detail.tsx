@@ -44,7 +44,7 @@ import {
 import { AiSummaryTag, PluginAvatar, ToggleSwitch } from './badges'
 import { installedVersionOf, resolvePluginVersion, versionInSpec } from './plugin-version'
 import { blurbOf, sentencesOf } from './blurb'
-import { dshPageHref, withDshUtm } from './links'
+import { dshPageHref, isDshUrl, withDshUtm } from './links'
 import {
   IconCheck,
   IconChevronDown,
@@ -613,7 +613,7 @@ export function DetailView({
           </div>
         )}
 
-        <div className="dsh-market-next__detail-factrow" role="group" aria-label={t('details')}>
+          <div className="dsh-market-next__detail-factrow" role="group" aria-label={t('details')}>
           <div className="dsh-market-next__detail-fact">
             <span className="dsh-market-next__detail-fact-k">{t('securityLevel')}</span>
             <span className="dsh-market-next__detail-fact-v">
@@ -666,6 +666,11 @@ export function DetailView({
             </button>
           )}
         </div>
+        {entry.statsSource !== undefined && (
+          <p className="dsh-market-next__detail-meta">
+            {t(entry.statsSource === 'leaderboard' ? 'statsSourceLeaderboardHint' : 'statsSourceDetailHint')}
+          </p>
+        )}
 
         <div className={`dsh-market-next__detail-audit is-${overall.tone}`}>
           <span className="dsh-market-next__detail-audit-grade" aria-hidden="true">
@@ -692,7 +697,7 @@ export function DetailView({
             )}
           </div>
           {/* A leaderboard-only entry has no dsh.so page to open, so the way out is absent. */}
-          {entry.url !== '' && (
+          {entry.url !== '' && isDshUrl(entry.url) && (
             <a
               className="dsh-market-next__detail-audit-when"
               href={dshPageHref(entry.url, getLang())}
@@ -784,7 +789,7 @@ export function DetailView({
           <span className="dsh-market-next__detail-src-sep" aria-hidden="true" />
           <span>
             {t('dataFromShort')}{' '}
-            {entry.url === '' ? (
+            {entry.url === '' || !isDshUrl(entry.url) ? (
               'dsh.so'
             ) : (
               <a href={dshPageHref(entry.url, getLang())} target="_blank" rel="noopener noreferrer">

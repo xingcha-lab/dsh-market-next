@@ -28,7 +28,6 @@ import {
   IconArrowRight,
   IconArrowUp,
   IconBrandMark,
-  IconChart,
   IconExternal,
   IconCheck,
   IconChevronDown,
@@ -55,8 +54,8 @@ import type { ThemeMode } from './theme'
 import { themeModeKey } from './theme'
 import type { UpdateCheck } from './updates'
 
-/** The six destinations the rail offers; 工作台 sits between 发现 and 榜单. */
-export type NavKey = 'discover' | 'workbench' | 'rank' | 'installed' | 'updates' | 'favorites' | 'account'
+/** The six destinations the rail offers; 工作台 sits right after 发现. */
+export type NavKey = 'discover' | 'workbench' | 'installed' | 'updates' | 'favorites' | 'account'
 
 /** One marketplace order choice. */
 export interface SortChoice {
@@ -182,7 +181,6 @@ export function MarketRail({
   const destinations: Array<{ key: NavKey; label: string; icon: React.ReactNode; count?: number | null }> = [
     { key: 'discover', label: t('navDiscover'), icon: <IconCompass size={18} strokeWidth={1.5} /> },
     { key: 'workbench', label: t('navWorkbench'), icon: <IconWorkbench size={18} strokeWidth={1.5} />, count: workbenchCount },
-    { key: 'rank', label: t('navRank'), icon: <IconChart size={18} strokeWidth={1.5} /> },
     { key: 'installed', label: t('navInstalled'), icon: <IconGrid size={18} strokeWidth={1.5} />, count: installedCount },
     { key: 'updates', label: t('navUpdates'), icon: <IconRefresh size={18} strokeWidth={1.5} />, count: updateCount },
     { key: 'favorites', label: t('navFavorites'), icon: <IconHeart className="dsm-nav-heart" size={18} strokeWidth={1.5} />, count: favoriteCount },
@@ -196,7 +194,7 @@ export function MarketRail({
           <IconBrandMark size={30} />
         </span>
         <div className="dsm-brand-text">
-          <div className="dsm-brand-name">DSH.SO</div>
+          <div className="dsm-brand-name">DSH.so</div>
           <div className="dsm-brand-sub">{t('brandSub')}</div>
         </div>
         <button
@@ -374,7 +372,6 @@ export function MarketMobileNav({
   const items: Array<{ key: NavKey; label: string }> = [
     { key: 'discover', label: t('navDiscover') },
     { key: 'workbench', label: t('navWorkbench') },
-    { key: 'rank', label: t('navRank') },
     { key: 'installed', label: t('navInstalled') },
     { key: 'updates', label: t('navUpdates') },
     { key: 'favorites', label: t('navFavorites') },
@@ -556,7 +553,7 @@ export function MarketTopBar({
           <span className="dsm-brand-mark" aria-hidden="true">
             <IconBrandMark size={26} />
           </span>
-          <span>DSH.SO</span>
+          <span>DSH.so</span>
         </button>
 
         <div className={'dsm-search' + (value !== '' ? ' has-value' : '')}>

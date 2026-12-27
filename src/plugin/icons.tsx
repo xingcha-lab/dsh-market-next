@@ -10,6 +10,7 @@
 
 import type { LucideIcon } from 'lucide-react'
 import {
+  Activity,
   ArrowRight,
   ArrowUp,
   ArrowUpRight,
@@ -22,9 +23,11 @@ import {
   Clock3,
   Compass,
   Copy,
+  Dices,
   Download,
   ExternalLink,
   Filter,
+  Flame,
   Heart,
   Info,
   Languages,
@@ -32,6 +35,7 @@ import {
   LayoutDashboard,
   LayoutGrid,
   LifeBuoy,
+  List,
   LoaderCircle,
   Mail,
   MessageSquarePlus,
@@ -50,7 +54,9 @@ import {
   Star,
   Store,
   Sun,
+  TrendingUp,
   TriangleAlert,
+  Trophy,
   User,
   X,
 } from 'lucide-react'
@@ -92,7 +98,7 @@ function make(Icon: LucideIcon) {
 
 /**
  * The panel's own mark: the shipped `icon.svg` geometry — a near-black tile holding the two
- * green and blue tiles of the DSH.SO favicon, with the small light tile that makes the pair
+ * green and blue tiles of the DSH.so favicon, with the small light tile that makes the pair
  * read as a shelf rather than two shapes.
  *
  * One component draws it on every surface — the rail, the About tab, the mobile topbar, the
@@ -200,10 +206,22 @@ export const IconWarning = make(TriangleAlert)
 export const IconCompass = make(Compass)
 /** Dashboard panels: the Workbench destination. */
 export const IconWorkbench = make(LayoutDashboard)
+/** Trophy: the all-time leaderboard. */
+export const IconTrophy = make(Trophy)
+/** Flame: a fast-rising weekly board. */
+export const IconFlame = make(Flame)
+/** Upward trend: a weekly growth board. */
+export const IconTrendingUp = make(TrendingUp)
+/** Activity pulse: the active leaderboard. */
+export const IconActivity = make(Activity)
+/** Dice: the random shuffle draw. */
+export const IconDices = make(Dices)
 /** Bars: the curated leaderboard. */
 export const IconChart = make(BarChart3)
 /** Four tiles: the installed bundles. */
 export const IconGrid = make(LayoutGrid)
+/** Rows: the leaderboard's list layout. */
+export const IconList = make(List)
 /** Arrow pointing right: "open details", "next". */
 export const IconArrowRight = make(ArrowRight)
 /** Clock: an update waiting to be installed. */

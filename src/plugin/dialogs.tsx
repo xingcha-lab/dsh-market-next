@@ -14,7 +14,7 @@ import { NPMMIRROR_REGISTRY } from '../../constants.js'
 import type { ChangeResult } from '../api/installation'
 import type { PreflightResult } from '../api/types'
 import { healthLabel, riskLabel, t } from '../i18n'
-import { withDshUtm } from './links'
+import { isHttpUrl, withDshUtm } from './links'
 import { restartReasonText } from './restart'
 
 /** What the user is being asked to confirm. */
@@ -505,7 +505,7 @@ function dialogBody(
           {request.health !== 'ok' ? ` · ${t('confirmHealthLine', { health: healthLabel(request.health) })}` : ''}。{' '}
           {t('confirmTrust')}
         </p>
-        {request.source !== null && (
+        {request.source !== null && isHttpUrl(request.source) && (
           <p className="dsh-market-next__muted">
             {t('sourceRepo')}：{' '}
             <a href={withDshUtm(request.source)} target="_blank" rel="noopener noreferrer">

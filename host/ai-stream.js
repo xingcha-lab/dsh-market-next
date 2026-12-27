@@ -58,6 +58,10 @@ export async function handleAiCopyStream(request, response, body, deps) {
     return
   }
   const stream = openEventStream(response)
+  const controller = new AbortController()
+  response.on?.('close', () => {
+    if (response.writableFinished !== true) controller.abort()
+  })
   const shouldSend = makeThrottle(40)
   const emit = (text) => {
     const partial = partialAiCopy(text)
@@ -66,8 +70,12 @@ export async function handleAiCopyStream(request, response, body, deps) {
     stream.send({ type: 'partial', hook: partial.hook })
   }
   const outcome = dshModel
-    ? await deps.dshCopy.generate(facts, route, emit)
-    : await generateAiCopy(stored, facts, { fetchImpl: deps.fetchImpl })
+    ? await deps.dshCopy.generate(facts, route, emit, { signal: controller.signal })
+    : await generateAiCopy(stored, facts, { fetchImpl: deps.fetchImpl, signal: controller.signal })
+  if (controller.signal.aborted) {
+    stream.end()
+    return
+  }
   if (!outcome.ok) {
     stream.send({ type: 'error', status: outcome.status, code: outcome.code, error: outcome.error })
     stream.end()

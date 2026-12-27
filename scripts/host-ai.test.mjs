@@ -18,6 +18,11 @@ import {
   AI_COPY_REVISION,
   AI_MAX_HOOK,
   AI_SYSTEM_PROMPT,
+  buildAiConfig,
+  generateAiCopy,
+  isPublicAddress,
+  normalizeAiEndpoint,
+  parseAiCopyBatchText,
   parseAiCopyText,
   partialAiCopy,
   sanitizePluginFacts,
@@ -542,6 +547,45 @@ export async function hostAiChecks(test) {
     assert.deepEqual(result.cards.map((card) => card.name), ['dsh-notes'])
   })
 
+  test('a deck answer cannot smuggle cards for names that were not asked for', async () => {
+    const llm = scriptedLlm([[
+      '{"cards":[{"name":"dsh-notes","hook":"侧栏写笔记"},',
+      '{"name":"evil-other","hook":"无关卡片"}]}',
+      DONE,
+    ]])
+    const result = await generateDshCopyBatch(llm, selection, [FACTS])
+    assert.equal(result.ok, true)
+    assert.deepEqual(result.cards.map((card) => card.name), ['dsh-notes'])
+  })
+
+  test('a deck answer keeps at most ten cards even when the model returns more', () => {
+    const cards = Array.from({ length: 18 }, (_, index) => ({ name: 'pkg-' + String(index), hook: '一句钩子，' + String(index) }))
+    const parsed = parseAiCopyBatchText(JSON.stringify({ cards }))
+    assert.equal(parsed.length, 10)
+  })
+
+  test('an aborted caller signal stops an AI request instead of waiting for the timeout', async () => {
+    const controller = new AbortController()
+    controller.abort()
+    const seen = []
+    const result = await generateAiCopy({
+      endpoint: 'https://ai.example.com/v1',
+      model: 'm',
+      apiKey: 'sk-test',
+    }, FACTS, {
+      signal: controller.signal,
+      lookupImpl: async () => [{ address: '93.184.216.34', family: 4 }],
+      fetchImpl: async (url, init) => {
+        seen.push({ url, aborted: init.signal.aborted === true })
+        throw new Error('aborted')
+      },
+    })
+    assert.equal(result.ok, false)
+    assert.equal(result.code, 'ai-timeout')
+    assert.equal(seen.length, 1)
+    assert.equal(seen[0].aborted, true)
+  })
+
   test('a deck answer that cannot be parsed is retried once and then reported', async () => {
     const llm = scriptedLlm([['这里没有卡片', DONE]])
     const result = await generateDshCopyBatch(llm, selection, [FACTS])
@@ -567,5 +611,112 @@ export async function hostAiChecks(test) {
     const asked = JSON.parse(llm.bodies[0].messages[0].content[0].text)
     assert.equal(asked.length, 2)
     assert.deepEqual(asked.map((facts) => facts.name), ['dsh-notes', 'dsh-sidebar'])
+  })
+
+  console.log('ai custom endpoint safety')
+
+  test('custom AI endpoints must be public https origins', () => {
+    assert.equal(normalizeAiEndpoint('https://ai.example.com/v1').ok, true)
+    for (const url of [
+      'http://ai.example.com/v1',
+      'https://localhost/v1',
+      'https://127.0.0.1/v1',
+      'https://10.0.0.5/v1',
+      'https://169.254.169.254/latest/meta-data',
+      'https://192.168.1.20/v1',
+      'https://[::1]/v1',
+      'https://[fe80::1]/v1',
+      'https://[::ffff:127.0.0.1]/v1',
+      'https://user:pass@ai.example.com/v1',
+    ]) {
+      assert.equal(normalizeAiEndpoint(url).ok, false, url)
+    }
+    assert.equal(isPublicAddress('93.184.216.34'), true)
+    assert.equal(isPublicAddress('2606:4700::1111'), true)
+    assert.equal(isPublicAddress('127.0.0.1'), false)
+    assert.equal(isPublicAddress('::ffff:7f00:1'), false)
+  })
+
+  test('changing the AI endpoint requires the key to be entered again', () => {
+    const existing = {
+      endpoint: 'https://ai.example.com/v1',
+      model: 'm',
+      apiKey: 'sk-old',
+      consentAt: 't0',
+      updatedAt: 't0',
+    }
+    const changed = buildAiConfig({
+      endpoint: 'https://other.example.com/v1',
+      model: 'm',
+      consent: true,
+    }, existing, 't1')
+    assert.equal(changed.ok, false)
+    assert.equal(changed.code, 'key-required')
+    const same = buildAiConfig({
+      endpoint: 'https://ai.example.com/v1',
+      model: 'm',
+      consent: true,
+    }, existing, 't1')
+    assert.equal(same.ok, true)
+    assert.equal(same.config.apiKey, 'sk-old')
+    assert.equal(same.config.consentAt, 't0')
+    const rekeyed = buildAiConfig({
+      endpoint: 'https://other.example.com/v1',
+      model: 'm',
+      apiKey: 'sk-new',
+      consent: true,
+    }, existing, 't1')
+    assert.equal(rekeyed.ok, true)
+    assert.equal(rekeyed.config.apiKey, 'sk-new')
+    assert.equal(rekeyed.config.consentAt, 't1')
+  })
+
+  test('a hostname resolving to a private address is refused before sending the key', async () => {
+    let fetched = false
+    const result = await generateAiCopy({
+      endpoint: 'https://ai.example.com/v1',
+      model: 'm',
+      apiKey: 'sk-secret',
+    }, FACTS, {
+      lookupImpl: async () => [{ address: '10.0.0.5', family: 4 }],
+      fetchImpl: async () => {
+        fetched = true
+        throw new Error('fetch must not run')
+      },
+    })
+    assert.equal(result.ok, false)
+    assert.equal(result.code, 'invalid-endpoint')
+    assert.equal(fetched, false)
+  })
+
+  test('an oversized AI response is refused instead of buffered', async () => {
+    const result = await generateAiCopy({
+      endpoint: 'https://ai.example.com/v1',
+      model: 'm',
+      apiKey: 'sk-secret',
+    }, FACTS, {
+      lookupImpl: async () => [{ address: '93.184.216.34', family: 4 }],
+      fetchImpl: async () => ({
+        status: 200,
+        text: async () => 'x'.repeat(1024 * 1024 + 1),
+      }),
+    })
+    assert.equal(result.ok, false)
+    assert.equal(result.code, 'ai-response-too-large')
+  })
+
+  test('a public endpoint still generates copy through the injected transport', async () => {
+    const result = await generateAiCopy({
+      endpoint: 'https://ai.example.com/v1',
+      model: 'm',
+      apiKey: 'sk-secret',
+    }, FACTS, {
+      lookupImpl: async () => [{ address: '93.184.216.34', family: 4 }],
+      fetchImpl: async () => new Response(JSON.stringify({
+        choices: [{ message: { content: '{"hook":"侧栏写笔记"}' } }],
+      }), { status: 200 }),
+    })
+    assert.equal(result.ok, true)
+    assert.equal(result.hook, '侧栏写笔记')
   })
 }

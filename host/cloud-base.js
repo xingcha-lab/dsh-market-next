@@ -21,6 +21,7 @@ export const CLOUD_BASE_REASONS = Object.freeze([
   'relative',
   'unparsable',
   'not-http',
+  'insecure',
   'credentials',
   'query',
   'hash',
@@ -54,6 +55,11 @@ export function normalizeCloudBaseUrl(raw) {
   if (parsed.username !== '' || parsed.password !== '') return { ok: false, reason: 'credentials' }
   if (parsed.search !== '') return { ok: false, reason: 'query' }
   if (parsed.hash !== '') return { ok: false, reason: 'hash' }
+  /*
+   * Session tokens and refresh tokens must not travel in clear text. Plain http stays
+   * available only for a loopback development server; every other host needs https.
+   */
+  if (parsed.protocol === 'http:' && !isLoopbackHost(parsed.hostname)) return { ok: false, reason: 'insecure' }
   const pathname = parsed.pathname.replace(/\/+$/u, '')
   return { ok: true, url: `${parsed.origin}${pathname}` }
 }

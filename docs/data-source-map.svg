@@ -8,7 +8,7 @@
 <rect width="1800" height="1963" fill="#f4f6f9"/>
 <text x="608" y="168" text-anchor="middle" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="17" fill="#c3ccd8">→</text>
 <text x="1192" y="168" text-anchor="middle" font-family="'Segoe UI','Microsoft YaHei',sans-serif" font-size="17" fill="#c3ccd8">→</text>
-<text x="56" y="38" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.8" font-weight="700" letter-spacing="2.4" fill="#7c8797">DSH.SO · 插件市场 · 数据源出处</text>
+<text x="56" y="38" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10.8" font-weight="700" letter-spacing="2.4" fill="#7c8797">DSH.so · 插件市场 · 数据源出处</text>
 <text x="56" y="86" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="30" font-weight="700" fill="#0f172a">插件市场的数据从哪里来</text>
 <text x="56" y="115" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="13" fill="#5c6877">面板上的每个数字、徽标与文案，都能沿这条链追到上游：dsh.so 的 feed → Host 抓取与缓存 → 浏览器渲染；安装结果再回流给 dsh.so。</text>
 <text x="1744" y="30" text-anchor="end" font-family="'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB',system-ui,sans-serif" font-size="10" letter-spacing="1.6" fill="#8b95a3">图例</text>

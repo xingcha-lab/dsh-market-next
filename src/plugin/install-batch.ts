@@ -24,12 +24,39 @@ export interface BatchInstallOptions {
   title: string
   /** Called once the batch settles, whether it finished, failed, or was cancelled. */
   onFinished?: () => void
-  /**
-   * Build scripts each row may run. The share sheet lists exact frozen versions and the
-   * reader confirmed the list, so the batch is the consent; absent keeps the per-package
-   * question the single-install path asks.
-   */
-  approveBuilds?: boolean
+}
+
+/** Resolves one package's pending build-script question. */
+type BuildApproval = (approved: boolean) => void
+
+/** The build-script questions currently waiting for the reader, by run id. */
+const buildApprovals = new Map<string, BuildApproval>()
+
+/**
+ * Answer the pending build-script question for one batch row.
+ *
+ * A batch never approves scripts on its own: each package that asks pauses the batch
+ * until the reader approves or skips it, exactly like a single install.
+ *
+ * @param requestId - the batch run asking.
+ * @param approved - true to retry this row with its scripts approved; false to skip it.
+ * @returns nothing; an unknown or already answered run is ignored.
+ */
+export function answerInstallBuildApproval(requestId: string, approved: boolean): void {
+  const resolve = buildApprovals.get(requestId)
+  if (resolve === undefined) return
+  buildApprovals.delete(requestId)
+  resolve(approved)
+}
+
+/**
+ * @param requestId - the batch run that is about to ask.
+ * @returns a promise that settles with the reader's answer.
+ */
+function waitForBuildApproval(requestId: string): Promise<boolean> {
+  return new Promise<boolean>((resolve) => {
+    buildApprovals.set(requestId, resolve)
+  })
 }
 
 /**
@@ -101,19 +128,43 @@ export async function startInstallBatch(
       batch: { total, index: index + 1, current: item.name, ok, failed: failures.length },
     })
     let failure: string | null = null
+    let approvalRounds = 0
     try {
-      const result =
-        options.approveBuilds === true
-          ? await controller.install(item.spec, { requestId, approvedBuilds: [item.name] })
-          : await controller.install(item.spec, { requestId })
-      if (result.application === 'cancelled') {
-        cancelled = true
-        break
+      let result = await controller.install(item.spec, { requestId })
+      while (true) {
+        if (result.application === 'cancelled') {
+          cancelled = true
+          break
+        }
+        const pending = result.pendingBuilds ?? []
+        if (result.application !== 'failed' || pending.length === 0) {
+          failure = failureOf(result)
+          break
+        }
+        approvalRounds += 1
+        if (approvalRounds > 1) {
+          failure = t('shareBuildApprovalStuck')
+          break
+        }
+        patchInstallRun(requestId, { pendingBuilds: { name: item.name, scripts: [...pending] } })
+        const approved = await waitForBuildApproval(requestId)
+        patchInstallRun(requestId, { pendingBuilds: undefined })
+        const afterApproval = getInstallRun(requestId)
+        if (afterApproval === undefined) return
+        if (afterApproval.phase === 'cancelled') {
+          cancelled = true
+          break
+        }
+        if (!approved) {
+          failure = t('shareBuildSkipped')
+          break
+        }
+        result = await controller.install(item.spec, { requestId, approvedBuilds: [item.name] })
       }
-      failure = failureOf(result)
     } catch (error: unknown) {
       failure = error instanceof Error ? error.message : String(error)
     }
+    if (cancelled) break
     if (failure === null) ok += 1
     else failures.push({ name: item.name, reason: failure })
     patchInstallRun(requestId, {
@@ -140,6 +191,7 @@ export async function startInstallBatch(
   patchInstallRun(requestId, {
     phase,
     cancelling: false,
+    pendingBuilds: undefined,
     error,
     description,
     batch: {

@@ -25,7 +25,9 @@ const JOB_RETENTION = 24
 /** How long to wait for a killed child to report its exit before forcing the outcome. */
 const KILL_GRACE_MS = 5_000
 
-const NAME_PATTERN = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/i
+// A scoped or bare npm name. A leading hyphen is excluded so the resulting
+// `name@version` argument can never be read as an option by pnpm's argv parser.
+const NAME_PATTERN = /^(?:@[a-z0-9~][a-z0-9-._~]*\/)?[a-z0-9~][a-z0-9-._~]*$/i
 const VERSION_PATTERN = /^[0-9A-Za-z.+_-]+$/
 
 /** A refused or failed prefetch request, carrying the Host code. */
@@ -57,8 +59,14 @@ function messageOf(value) {
  */
 function quoteCmdArg(value) {
   if (value === '') return '""'
-  if (!/[\s"&|<>^()%!]/.test(value)) return value
-  return `"${value.replace(/"/g, '\\"')}"`
+  // cmd.exe expands %VAR% even inside double quotes, and a literal double quote
+  // cannot be escaped reliably inside a quoted argument. Reject those instead of
+  // pretending a quoting scheme handles them.
+  if (/["%!\r\n\0]/.test(value)) {
+    throw new Error('a command-line argument contains characters cmd.exe cannot quote safely')
+  }
+  if (!/[\s&|<>^()]/.test(value)) return value
+  return `"${value}"`
 }
 
 /**
@@ -306,9 +314,21 @@ export function createPrefetcher(options = {}) {
     }
 
     const args = ['store', 'add', spec]
-    if (registry !== null) args.push('--registry', registry)
-    const invocation = pnpmInvocation(packageManager, args)
+    let invocation
+    try {
+      invocation = pnpmInvocation(packageManager, args)
+    } catch (error) {
+      throw new PrefetchError('prefetch-start-failed', messageOf(error))
+    }
     const env = { ...process.env, ...(packageManager?.env ?? {}) }
+    if (registry !== null) {
+      // Passing the registry as --registry on a Windows .cmd shim put an
+      // attacker-controlled URL on the cmd.exe command line. pnpm reads its
+      // config from the environment, so the URL never becomes command text.
+      env.pnpm_config_registry = registry
+      env.PNPM_CONFIG_REGISTRY = registry
+      env.npm_config_registry = registry
+    }
     let child
     try {
       child = spawnProcess(invocation, {

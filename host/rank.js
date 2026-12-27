@@ -119,6 +119,12 @@ export function normalizeRankEntry(entry) {
     category,
     labels,
     stars: typeof sortKeys.stars === 'number' ? sortKeys.stars : 0,
+    /*
+     * Weekly star gain. The feed only publishes it for the star-gain board and a few
+     * rows elsewhere; keeping it lets that board show the gain it is ranked by instead
+     * of the lifetime star total.
+     */
+    starGain: typeof sortKeys['star-gain'] === 'number' ? sortKeys['star-gain'] : null,
     downloads: typeof sortKeys.downloads === 'number' ? sortKeys.downloads : null,
     /*
      * Lifetime npm downloads. The feed began publishing this as its own sort key; an entry
@@ -232,6 +238,7 @@ export function rankEntryAsCatalogueEntry(entry) {
     downloadsWeek: typeof entry.downloads === 'number' ? entry.downloads : null,
     editorial: null,
     rankOnly: true,
+    statsSource: 'leaderboard',
   }
 }
 
@@ -416,7 +423,17 @@ export class RankStore {
    */
   async ensure() {
     await this.load()
-    const fresh = this.document !== null && Date.now() - this.savedAt < TTL_MS
+    /*
+     * Older caches predate the weekly star gain and cannot show the figure the star-gain
+     * board is ranked by. Reload them once; the property presence is enough because every
+     * freshly normalized row carries the field, even when the feed has no gain for it.
+     */
+    const needsStarGain = this.document !== null &&
+      this.document.entries.some(
+        (entry) => entry?.category === 'star-gain' &&
+          !Object.prototype.hasOwnProperty.call(entry, 'starGain'),
+      )
+    const fresh = this.document !== null && Date.now() - this.savedAt < TTL_MS && !needsStarGain
     if (fresh) return this.document
     try {
       await this.refresh()

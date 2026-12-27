@@ -692,6 +692,13 @@
   color: var(--dshm-text-3);
 }
 
+.dsm-sip-row-state--label {
+  width: auto;
+  color: var(--dshm-warn);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
 .dsm-sip-row--working {
   background: var(--dshm-accent-soft);
 }

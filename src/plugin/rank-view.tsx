@@ -14,7 +14,7 @@ import { useEffect, useState } from 'react'
 import { compact, getLang, levelLabel, riskLabel, t } from '../i18n'
 import { AiSummaryTag, PluginAvatar } from './badges'
 import { blurbOf } from './blurb'
-import { IconCheck, IconPackage } from './icons'
+import { IconCheck, IconDownload, IconExternal, IconGrid, IconList, IconPackage, IconPlus, IconStar } from './icons'
 import { useInfiniteScroll } from './infinite'
 import { orderRankEntries, type RankEntry } from './rank-data'
 
@@ -87,6 +87,8 @@ export interface RankViewProps {
   entries: RankEntry[]
   /** Label id to its localized title, published with the feed. */
   labels: Record<string, { title?: Record<string, string> | string }>
+  /** Rendering mode; rows by default, cards when the reader picks them. */
+  layout?: RankLayout
   loading: boolean
   error: string | null
   hasMore: boolean
@@ -95,6 +97,51 @@ export interface RankViewProps {
   onInstall: (entry: RankEntry) => void
   onRetry: () => void
   onLoadMore: () => void
+  /** An explanation shown where the rank would sit, used by the recommendation tab. */
+  reasonFor?: (entry: RankEntry) => string | null
+  /** Hide rank numbers entirely, as on the recommendation and shuffle tabs. */
+  hideRank?: boolean
+  /** Copy for the empty state when the caller has a more specific message. */
+  emptyText?: string
+  /** Shuffle draws animate their cards while a fresh draw is on its way. */
+  variant?: 'rank' | 'shuffle'
+}
+
+/** How the leaderboard is laid out; the toggle lives in the view header. */
+export type RankLayout = 'list' | 'grid'
+
+/**
+ * The list/card switch shown beside the leaderboard's refresh button.
+ *
+ * @param props - the active layout and its setter.
+ * @returns the segmented control.
+ */
+export function RankViewSwitch({ layout, onChange }: { layout: RankLayout; onChange: (layout: RankLayout) => void }) {
+  const options: { value: RankLayout; label: string; hint: string; icon: typeof IconList }[] = [
+    { value: 'list', label: t('rankViewList'), hint: t('rankViewListHint'), icon: IconList },
+    { value: 'grid', label: t('rankViewCards'), hint: t('rankViewCardsHint'), icon: IconGrid },
+  ]
+  return (
+    <div className="dsm-view-switch" role="group" aria-label={t('rankView')}>
+      {options.map((option) => {
+        const Icon = option.icon
+        const active = layout === option.value
+        return (
+          <button
+            key={option.value}
+            type="button"
+            className={`dsm-view-switch__btn${active ? ' is-active' : ''}`}
+            aria-pressed={active}
+            title={option.hint}
+            onClick={() => onChange(option.value)}
+          >
+            <Icon size={14} strokeWidth={1.7} />
+            <span>{option.label}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
 }
 
 /**
@@ -106,6 +153,7 @@ export interface RankViewProps {
 export function RankView({
   entries,
   labels,
+  layout = 'list',
   loading,
   error,
   hasMore,
@@ -113,6 +161,10 @@ export function RankView({
   onInstall,
   onRetry,
   onLoadMore,
+  reasonFor,
+  hideRank = false,
+  emptyText,
+  variant = 'rank',
 }: RankViewProps) {
   // A failed page load must not be retried by the observer: the notice above offers
   // the retry, and asking again on every render would flood the Host.
@@ -136,8 +188,13 @@ export function RankView({
    */
   const showLoading = useDelayedFlag(loading, LOADING_LINE_DELAY_MS)
 
+  const rootClass =
+    'dsh-market-next__rank' +
+    (variant === 'shuffle' ? ' dsm-shuffle' : '') +
+    (variant === 'shuffle' && loading ? ' is-shuffling' : '')
+
   return (
-    <div className="dsh-market-next__rank">
+    <div className={rootClass}>
       {/*
        * The board pills and the count line live in the shared toolbar above: both feeds
        * render the same two rows there, so this view only owns the ranked list.
@@ -154,19 +211,42 @@ export function RankView({
 
       {showLoading && entries.length === 0 && <p className="dsh-market-next__muted">{t('loading')}</p>}
 
-      {!loading && entries.length === 0 && error === null && <p className="dsh-market-next__muted">{t('rankEmpty')}</p>}
+      {!loading && entries.length === 0 && error === null && (
+        <p className="dsh-market-next__muted">{emptyText ?? t('rankEmpty')}</p>
+      )}
 
-      <ol className="dsh-market-next__rank-list">
-        {ordered.map((entry) => (
-          <RankRow
-            key={`${entry.category}:${entry.id}`}
-            entry={entry}
-            labels={labels}
-            onOpen={() => onOpen(entry)}
-            onInstall={() => onInstall(entry)}
-          />
-        ))}
-      </ol>
+      {layout === 'grid' ? (
+        ordered.length > 0 && (
+          <ol className="dsm-grid dsm-rank-grid">
+            {ordered.map((entry) => (
+              <li key={`${entry.category}:${entry.id}`} className="dsm-rank-grid__item">
+                <RankCard
+                  entry={entry}
+                  labels={labels}
+                  reason={reasonFor?.(entry) ?? null}
+                  hideRank={hideRank}
+                  onOpen={() => onOpen(entry)}
+                  onInstall={() => onInstall(entry)}
+                />
+              </li>
+            ))}
+          </ol>
+        )
+      ) : (
+        <ol className="dsh-market-next__rank-list">
+          {ordered.map((entry) => (
+            <RankRow
+              key={`${entry.category}:${entry.id}`}
+              entry={entry}
+              labels={labels}
+              reason={reasonFor?.(entry) ?? null}
+              hideRank={hideRank}
+              onOpen={() => onOpen(entry)}
+              onInstall={() => onInstall(entry)}
+            />
+          ))}
+        </ol>
+      )}
 
       {hasMore && (
         <div ref={sentinel} className="dsh-market-next__sentinel" aria-hidden="true">
@@ -198,22 +278,17 @@ export function ownerOfRank(entry: Pick<RankEntry, 'repository' | 'source' | 'au
 }
 
 /**
- * One ranked row.
+ * The figures both leaderboard layouts print, derived in one place so a row and a card
+ * can never disagree about a plugin's rank or download count.
  *
- * @param props - the entry, the label dictionary, and the open handler.
- * @returns the row.
+ * @param entry - the leaderboard entry.
+ * @param labels - the feed's label dictionary.
+ * @returns the display title, rank, lifetime total, cumulative bucket, and copy.
  */
-function RankRow({
-  entry,
-  labels,
-  onOpen,
-  onInstall,
-}: {
-  entry: RankEntry
-  labels: Record<string, { title?: Record<string, string> | string }>
-  onOpen: () => void
-  onInstall: () => void
-}) {
+function describeRank(
+  entry: RankEntry,
+  labels: Record<string, { title?: Record<string, string> | string }>,
+) {
   // A third of the feed ships no localized title, so the repository name is the only
   // label available; showing an empty row would look broken.
   const title = entry.title !== '' ? entry.title : entry.name
@@ -227,50 +302,101 @@ function RankRow({
     ? entry.downloadsTotal
     : null
   const cumulative = exactTotal === null ? cumulativeBucket(entry, labels) : null
+  // The star-gain board ranks by last week's gain, not the lifetime star total.
+  const starGain = entry.category === 'star-gain' && typeof entry.starGain === 'number' ? entry.starGain : null
+  // The npm-week board ranks by weekly downloads; label that figure explicitly.
+  const weeklyBoard = entry.category === 'npm-week'
   // Only the npm board's rows come from the catalogue and carry a summary; curated rows
   // keep the feed's own localized description.
   const blurb = blurbOf(entry)
+  return { title, shown, exactTotal, cumulative, blurb, starGain, weeklyBoard }
+}
+
+/**
+ * The verification and risk badges a leaderboard entry carries.
+ *
+ * Same two verdicts a catalogue card carries, so an entry can be judged on the board.
+ * They use the market's wash badge rather than the older outline, so the leaderboard
+ * reads as part of the same surface.
+ *
+ * @param props - the leaderboard entry.
+ * @returns the badges, or null when the feed has neither verdict.
+ */
+function RankBadges({ entry }: { entry: RankEntry }) {
+  return (
+    <>
+      {typeof entry.level === 'number' && entry.level > 0 && (
+        /ecosystem/i.test(entry.levelLabel ?? '') ? (
+          <span className="dsm-badge dsm-badge--eco" title={t('ecosystemPluginHint')}>
+            <IconPackage size={10} strokeWidth={1.8} />
+            {`L${entry.level} · ${levelLabel(entry.level, entry.levelLabel ?? '')}`}
+          </span>
+        ) : (
+          <span className={`dsm-badge${entry.level >= 4 ? ' dsm-badge--ok' : ''}`}>
+            <IconCheck size={11} strokeWidth={2.4} />
+            {`L${entry.level} ${levelLabel(entry.level, entry.levelLabel ?? '')}`}
+          </span>
+        )
+      )}
+      {typeof entry.riskLevel === 'string' && entry.riskLevel !== '' && entry.riskLevel !== 'unknown' && (
+        <span
+          className={
+            'dsm-badge' +
+            (entry.riskLevel === 'medium'
+              ? ' dsm-badge--warn'
+              : entry.riskLevel === 'high' || entry.riskLevel === 'critical'
+                ? ' dsm-badge--danger'
+                : '')
+          }
+        >
+          <span className="dsm-dot" />
+          {riskLabel(entry.riskLevel)}
+        </span>
+      )}
+    </>
+  )
+}
+
+/**
+ * One ranked row.
+ *
+ * @param props - the entry, the label dictionary, and the open handler.
+ * @returns the row.
+ */
+function RankRow({
+  entry,
+  labels,
+  reason,
+  hideRank,
+  onOpen,
+  onInstall,
+}: {
+  entry: RankEntry
+  labels: Record<string, { title?: Record<string, string> | string }>
+  reason: string | null
+  hideRank: boolean
+  onOpen: () => void
+  onInstall: () => void
+}) {
+  const { title, shown, exactTotal, cumulative, blurb, starGain, weeklyBoard } = describeRank(entry, labels)
 
   return (
     <li className="dsh-market-next__rank-row">
       <button type="button" className="dsh-market-next__rank-main" onClick={onOpen}>
-        <span className={`dsh-market-next__rank-index${shown <= 3 ? ' dsh-market-next__rank-index--top' : ''}`}>
-          {shown > 0 ? shown : '—'}
-        </span>
+        {!hideRank && (
+          <span className={`dsh-market-next__rank-index${shown <= 3 ? ' dsh-market-next__rank-index--top' : ''}`}>
+            {shown > 0 ? shown : '—'}
+          </span>
+        )}
         <PluginAvatar id={entry.id} name={title} alias={entry.name} owner={ownerOfRank(entry)} size={34} />
         <span className="dsh-market-next__rank-body">
           <span className="dsh-market-next__rank-title-row">
             <span className="dsh-market-next__card-title">{title}</span>
             {entry.author !== '' && <span className="dsh-market-next__muted">{entry.author}</span>}
-            {/* Same two verdicts a catalogue card carries, so a row can be judged here.
-                They use the market's wash badge rather than the older outline, so the
-                leaderboard reads as part of the same surface. */}
-            {typeof entry.level === 'number' && entry.level > 0 && (
-              /ecosystem/i.test(entry.levelLabel ?? '') ? (
-                <span className="dsm-badge dsm-badge--eco" title={t('ecosystemPluginHint')}>
-                  <IconPackage size={10} strokeWidth={1.8} />
-                  {`L${entry.level} · ${levelLabel(entry.level, entry.levelLabel ?? '')}`}
-                </span>
-              ) : (
-                <span className={`dsm-badge${entry.level >= 4 ? ' dsm-badge--ok' : ''}`}>
-                  <IconCheck size={11} strokeWidth={2.4} />
-                  {`L${entry.level} ${levelLabel(entry.level, entry.levelLabel ?? '')}`}
-                </span>
-              )
-            )}
-            {typeof entry.riskLevel === 'string' && entry.riskLevel !== '' && entry.riskLevel !== 'unknown' && (
-              <span
-                className={
-                  'dsm-badge' +
-                  (entry.riskLevel === 'medium'
-                    ? ' dsm-badge--warn'
-                    : entry.riskLevel === 'high' || entry.riskLevel === 'critical'
-                      ? ' dsm-badge--danger'
-                      : '')
-                }
-              >
-                <span className="dsm-dot" />
-                {riskLabel(entry.riskLevel)}
+            <RankBadges entry={entry} />
+            {reason !== null && (
+              <span className="dsh-market-next__rank-reason" title={reason}>
+                {reason}
               </span>
             )}
           </span>
@@ -280,10 +406,16 @@ function RankRow({
           </span>
         </span>
         <span className="dsh-market-next__rank-stats">
-          {entry.stars > 0 && (
-            <span className="dsh-market-next__stat" title={t('starsLabel', { n: entry.stars })}>
-              ★ {compact(entry.stars)}
+          {starGain !== null ? (
+            <span className="dsh-market-next__stat dsm-rank-surge" title={t('starGainLabel', { n: starGain })}>
+              ★ {t('rankSurgeStarGain', { n: compact(starGain) })}
             </span>
+          ) : (
+            entry.stars > 0 && (
+              <span className="dsh-market-next__stat" title={t('starsLabel', { n: entry.stars })}>
+                ★ {compact(entry.stars)}
+              </span>
+            )
           )}
           {exactTotal !== null ? (
             <span className="dsh-market-next__stat" title={t('totalDownloadsLabel', { n: exactTotal })}>
@@ -295,8 +427,11 @@ function RankRow({
             </span>
           ) : (
             entry.downloads !== null && (
-              <span className="dsh-market-next__stat" title={t('downloadsLabel', { n: entry.downloads })}>
-                ↓ {compact(entry.downloads)}
+              <span
+                className={'dsh-market-next__stat' + (weeklyBoard ? ' dsm-rank-surge' : '')}
+                title={t('downloadsLabel', { n: entry.downloads })}
+              >
+                ↓ {weeklyBoard ? t('rankSurgeDownloads', { n: compact(entry.downloads) }) : compact(entry.downloads)}
               </span>
             )
           )}
@@ -314,5 +449,145 @@ function RankRow({
         </button>
       )}
     </li>
+  )
+}
+
+/**
+ * One ranked card.
+ *
+ * Same fields as the row, arranged as a catalogue card: the rank sits on its own top
+ * line so it stays legible without squeezing the title column at narrow widths, and the
+ * install action keeps its own button rather than making the whole card an install target.
+ *
+ * @param props - the entry, the label dictionary, and the open/install handlers.
+ * @returns the card.
+ */
+function RankCard({
+  entry,
+  labels,
+  reason,
+  hideRank,
+  onOpen,
+  onInstall,
+}: {
+  entry: RankEntry
+  labels: Record<string, { title?: Record<string, string> | string }>
+  reason: string | null
+  hideRank: boolean
+  onOpen: () => void
+  onInstall: () => void
+}) {
+  const { title, shown, exactTotal, cumulative, blurb, starGain, weeklyBoard } = describeRank(entry, labels)
+
+  return (
+    <article
+      className="dsm-card dsm-rank-card"
+      role="button"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return
+        if (event.key !== 'Enter' && event.key !== ' ') return
+        event.preventDefault()
+        onOpen()
+      }}
+    >
+      {(reason !== null || !hideRank) && (
+        <div className="dsm-rank-card__top">
+          {reason !== null ? (
+            <span className="dsm-rank-card__reason" title={reason}>
+              {reason}
+            </span>
+          ) : (
+            <span className={`dsh-market-next__rank-index dsm-rank-card__rank${shown <= 3 ? ' dsh-market-next__rank-index--top' : ''}`}>
+              {shown > 0 ? `#${shown}` : '—'}
+            </span>
+          )}
+        </div>
+      )}
+      <div className="dsm-card-head">
+        <PluginAvatar id={entry.id} name={title} alias={entry.name} owner={ownerOfRank(entry)} size={42} />
+        <div className="dsm-card-id">
+          <div className="dsm-card-title-row">
+            <h3 className="dsm-card-name" title={title}>{title}</h3>
+          </div>
+          <div className="dsm-card-sub">
+            <span className="dsm-card-sub-text" title={entry.author}>{entry.author}</span>
+            {entry.version !== null && entry.version !== '' && (
+              <span className="dsm-card-ver">{entry.version}</span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <p className="dsm-card-desc">
+        {blurb.ai && <AiSummaryTag />}
+        {blurb.text === '' ? t('noDescription') : blurb.text}
+      </p>
+
+      <div className="dsm-card-stats">
+        {starGain !== null ? (
+          <span className="dsm-stat dsm-rank-surge" title={t('starGainLabel', { n: starGain })}>
+            <IconStar size={12} strokeWidth={1.3} />
+            {t('rankSurgeStarGain', { n: compact(starGain) })}
+          </span>
+        ) : (
+          entry.stars > 0 && (
+            <span className="dsm-stat" title={t('starsLabel', { n: entry.stars })}>
+              <IconStar size={12} strokeWidth={1.3} />
+              {compact(entry.stars)}
+            </span>
+          )
+        )}
+        {exactTotal !== null ? (
+          <span className="dsm-stat" title={t('totalDownloadsLabel', { n: exactTotal })}>
+            <IconDownload size={12} strokeWidth={1.5} />
+            {compact(exactTotal)}
+          </span>
+        ) : cumulative !== null ? (
+          <span className="dsm-stat" title={t('cumulativeLabel')}>
+            <IconDownload size={12} strokeWidth={1.5} />
+            {cumulative}
+          </span>
+        ) : (
+          entry.downloads !== null && (
+            <span
+              className={'dsm-stat' + (weeklyBoard ? ' dsm-rank-surge' : '')}
+              title={t('downloadsLabel', { n: entry.downloads })}
+            >
+              <IconDownload size={12} strokeWidth={1.5} />
+              {weeklyBoard ? t('rankSurgeDownloads', { n: compact(entry.downloads) }) : compact(entry.downloads)}
+            </span>
+          )
+        )}
+      </div>
+
+      <div className="dsm-card-badges">
+        <RankBadges entry={entry} />
+      </div>
+
+      <div className="dsm-card-foot">
+        {entry.installSpec != null ? (
+          <button
+            type="button"
+            className="dsm-btn dsm-btn--black"
+            title={t('installAction', { name: title })}
+            onClick={(event) => {
+              event.stopPropagation()
+              onInstall()
+            }}
+          >
+            <IconPlus size={13} strokeWidth={2.2} />
+            {t('install')}
+          </button>
+        ) : (
+          <span className="dsm-muted">{t('notInstallable')}</span>
+        )}
+        <span className="dsm-detail">
+          {t('details')}
+          <IconExternal size={11} strokeWidth={1.6} />
+        </span>
+      </div>
+    </article>
   )
 }

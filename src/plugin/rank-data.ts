@@ -26,6 +26,8 @@ export interface RankEntry {
   category: string
   labels: string[]
   stars: number
+  /** Stars gained in the last seven days, when the feed publishes the weekly gain. */
+  starGain?: number | null
   downloads: number | null
   /** Lifetime npm downloads from the catalogue; null when it has none for this package. */
   downloadsTotal?: number | null
@@ -156,9 +158,11 @@ export function orderRankEntries<T extends { rank: number; boardRank?: number; n
  * Read the leaderboard, filtered to one board.
  *
  * @param board - the board id, or `'all'`.
+ * @param enabled - whether the card is on screen.
+ * @param catalogueStamp - changes when the catalogue index changes, so the low-risk gate is re-applied.
  * @returns the accumulated entries, the boards, and the paging controls.
  */
-export function useRank(board: string, enabled = true): {
+export function useRank(board: string, enabled = true, catalogueStamp = 0): {
   entries: RankEntry[]
   boards: RankBoard[]
   /** Label id to its localized title. */
@@ -213,7 +217,7 @@ export function useRank(board: string, enabled = true): {
         if (cancelled) return
         setEntries(data.entries)
         setBoards((current) => boardsAfter(current, data))
-      setLabels(data.labels ?? {})
+        setLabels(data.labels ?? {})
         setTotal(data.total)
         setNextOffset(data.nextOffset)
         setError(null)
@@ -229,7 +233,7 @@ export function useRank(board: string, enabled = true): {
       cancelled = true
       controller.abort()
     }
-  }, [board, nonce, enabled])
+  }, [board, nonce, enabled, catalogueStamp])
 
   const loadMore = useCallback(() => {
     if (nextOffset === null || lock.current) return

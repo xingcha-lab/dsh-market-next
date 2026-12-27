@@ -271,6 +271,22 @@ export function normalize(entry) {
   const verification = entry.verification && typeof entry.verification === 'object' ? entry.verification : {}
   const security = entry.security && typeof entry.security === 'object' ? entry.security : {}
   const health = entry.repoHealth && typeof entry.repoHealth === 'object' ? entry.repoHealth : null
+  /** Keep only absolute http(s) links handed to the panel as outbound hrefs. */
+  const httpUrl = (value) => {
+    if (typeof value !== 'string' || value === '') return ''
+    try {
+      const parsed = new URL(value)
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : ''
+    } catch {
+      return ''
+    }
+  }
+  /** dsh.so page links must stay on dsh.so and never become another origin. */
+  const dshUrl = (value) => {
+    const safe = httpUrl(value)
+    if (safe === '') return ''
+    return /(^|\.)dsh\.so$/i.test(new URL(safe).hostname) ? safe : ''
+  }
   /** GitHub owner, when the entry names a repository; feeds the avatar and the author. */
   const owner = avatarOwner(
     typeof entry.source === 'string' ? entry.source : null,
@@ -294,9 +310,9 @@ export function normalize(entry) {
     installProfile: installMatch ? installMatch[1] : null,
     installSpec: installMatch ? installMatch[2] : null,
     kind: typeof entry.kind === 'string' ? entry.kind : 'plugin',
-    source: typeof entry.source === 'string' ? entry.source : null,
+    source: httpUrl(entry.source) || null,
     download: typeof entry.download === 'string' ? entry.download : null,
-    url: typeof entry.url === 'string' ? entry.url : '',
+    url: dshUrl(entry.url),
     level,
     levelRank: LEVEL_RANK[level] ?? 0,
     levelLabel: typeof verification.label === 'string' ? verification.label : '',
@@ -313,7 +329,7 @@ export function normalize(entry) {
     riskLevel,
     riskRank: RISK_RANK[riskLevel] ?? RISK_RANK.unknown,
     healthStatus,
-    renamedTo: health && typeof health.renamedTo === 'string' ? health.renamedTo : null,
+    renamedTo: health ? httpUrl(health.renamedTo) || null : null,
     /* The name a moved project now uses; equal to `name` for a healthy entry. */
     displayName: displayName(name, health),
     /*
@@ -507,7 +523,8 @@ function sortedVisible(index, order, kinds = [], levels = [], markets = false) {
   // Sorted so `plugin,ecosystem-plugin` and `ecosystem-plugin,plugin` share one entry.
   const kindKey = kinds.length === 0 ? '*' : [...kinds].sort().join(',')
   const levelKey = levels.length === 0 ? '*' : [...levels].sort((a, b) => a - b).join(',')
-  const key = `${order}|${kindKey}|${levelKey}|${markets ? 'markets' : ''}`
+  // JSON keeps the fields separated even if a caller passes a value containing `|`.
+  const key = JSON.stringify([order, kindKey, levelKey, markets === true])
   const cached = index.orderCache.get(key)
   if (cached !== undefined) return cached
 
@@ -1125,5 +1142,341 @@ export function npmBoard(index, options = {}) {
     offset,
     limit,
     nextOffset: offset + page.length < all.length ? offset + page.length : null,
+  }
+}
+/** Largest page the Discover recommendations and shuffle endpoints will return. */
+const DISCOVER_LIMIT_MAX = 48
+/** How many ids a caller may ask to leave out of a recommendation or shuffle. */
+const DISCOVER_EXCLUDE_MAX = 300
+/** How many favourite or installed entries feed the personal signals. */
+const DISCOVER_SIGNAL_MAX = 200
+
+/**
+ * Keep a bounded list of non-empty strings, without duplicates.
+ *
+ * @param {unknown} value - a caller-supplied option.
+ * @param {number} max - the most entries to keep.
+ * @returns {string[]} trimmed, unique strings.
+ */
+function discoverList(value, max) {
+  if (!Array.isArray(value)) return []
+  const out = []
+  for (const item of value) {
+    if (typeof item !== 'string') continue
+    const trimmed = item.trim()
+    if (trimmed === '' || out.includes(trimmed)) continue
+    out.push(trimmed)
+    if (out.length >= max) break
+  }
+  return out
+}
+
+/**
+ * The lower-cased identifiers one record can be installed or bookmarked under.
+ *
+ * @param {any} entry - a normalized catalogue record.
+ * @returns {string[]} the keys.
+ */
+function discoverKeys(entry) {
+  const keys = []
+  for (const candidate of [entry.id, entry.name, entry.alias, entry.packageName]) {
+    if (typeof candidate === 'string' && candidate !== '') keys.push(candidate.toLowerCase())
+  }
+  return keys
+}
+
+/**
+ * Whether an entry belongs in the recommendation or shuffle candidate pool.
+ *
+ * @param {any} entry - a normalized catalogue record.
+ * @returns {boolean} whether it may be recommended.
+ */
+function discoverable(entry) {
+  return (
+    isLeaderboardEligible(entry) &&
+    entry.kind === 'plugin' &&
+    typeof entry.installSpec === 'string' &&
+    entry.installSpec !== ''
+  )
+}
+
+/**
+ * The title a card would show for a record.
+ *
+ * @param {any} entry - a normalized catalogue record.
+ * @returns {string} the display title.
+ */
+function discoverTitle(entry) {
+  return entry.displayName === '' ? entry.name : entry.displayName
+}
+
+/**
+ * Whether an entry has copy a shuffle card can show.
+ *
+ * @param {any} entry - a normalized catalogue record.
+ * @returns {boolean} whether it has a description or summary.
+ */
+function discoverHasCopy(entry) {
+  if (typeof entry.description === 'string' && entry.description.trim() !== '') return true
+  return (
+    entry.summary !== null &&
+    typeof entry.summary === 'object' &&
+    typeof entry.summary.text === 'string' &&
+    entry.summary.text.trim() !== ''
+  )
+}
+
+/**
+ * Project a catalogue record into the leaderboard row shape the panel already renders.
+ *
+ * @param {any} entry - a normalized catalogue record.
+ * @param {'recommend'|'shuffle'} category - the discovery surface.
+ * @param {number} position - 1-based display position.
+ * @returns {any} the row.
+ */
+function discoverEntry(entry, category, position) {
+  return {
+    id: entry.id,
+    name: entry.packageName || entry.name,
+    title: discoverTitle(entry),
+    description: entry.description,
+    summary: entry.summary ?? null,
+    author: entry.author ?? '',
+    repository: entry.source,
+    category,
+    labels: [],
+    stars: entry.stars,
+    downloads: entry.downloadsWeek,
+    downloadsTotal: entry.downloadsTotal,
+    rank: position,
+    boardRank: position,
+    version: null,
+    installSource: entry.installSpec,
+    engines: null,
+    publishedAt: null,
+    level: entry.level ?? null,
+    levelLabel: entry.levelLabel ?? '',
+    riskLevel: entry.riskLevel ?? null,
+    securityStatus: entry.securityStatus ?? null,
+    healthStatus: entry.healthStatus ?? null,
+    installSpec: entry.installSpec ?? null,
+    source: entry.source ?? null,
+  }
+}
+
+/**
+ * A small deterministic random generator for seeded shuffles.
+ *
+ * @param {number} seed - caller seed.
+ * @returns {() => number} values in [0, 1).
+ */
+function seededRandom(seed) {
+  let state = Number.isFinite(seed) ? Math.trunc(seed) >>> 0 : 0
+  return () => {
+    state = (state + 0x6d2b79f5) | 0
+    let t = Math.imul(state ^ (state >>> 15), 1 | state)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/**
+ * A stable FNV-1a hash, used to spread ties across seeds.
+ *
+ * @param {string} text - the key to hash.
+ * @returns {number} an unsigned 32-bit hash.
+ */
+function discoverHash(text) {
+  let hash = 2166136261
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  return hash >>> 0
+}
+
+/**
+ * The signals a reader's favourites and installed plugins give the recommender.
+ *
+ * @param {any[]} favoriteRecords - catalogue records behind the favourite ids.
+ * @param {any[]} installedRecords - catalogue records behind installed package names.
+ * @returns {{ authors: Map<string, any>, domains: Map<string, any>, topics: Map<string, any>, coldStart: boolean }} the signals.
+ */
+function recommendSignals(favoriteRecords, installedRecords) {
+  const authors = new Map()
+  const domains = new Map()
+  const topics = new Map()
+  const add = (map, key, signal) => {
+    if (typeof key !== 'string' || key.trim() === '') return
+    const folded = key.trim().toLowerCase()
+    if (!map.has(folded)) map.set(folded, signal)
+  }
+  const feed = (records, origin) => {
+    for (const entry of records) {
+      const title = discoverTitle(entry)
+      if (typeof entry.author === 'string' && entry.author !== '') {
+        add(authors, entry.author, { kind: `${origin}-author`, author: entry.author, title })
+      }
+      if (typeof entry.domain === 'string' && entry.domain !== '') {
+        add(domains, entry.domain, { kind: `${origin}-domain`, domain: entry.domain, title })
+      }
+      for (const topic of entry.topics ?? []) {
+        add(topics, topic, { kind: `${origin}-topic`, topic, title })
+      }
+    }
+  }
+  feed(favoriteRecords, 'favorite')
+  feed(installedRecords, 'installed')
+  return {
+    authors,
+    domains,
+    topics,
+    coldStart: favoriteRecords.length === 0 && installedRecords.length === 0,
+  }
+}
+
+/**
+ * The best explanatory signal one candidate matches, if any.
+ *
+ * @param {any} entry - a normalized catalogue record.
+ * @param {ReturnType<typeof recommendSignals>} signals - the reader's signals.
+ * @returns {{ reason: any, boost: number } | null} the match.
+ */
+function recommendMatch(entry, signals) {
+  const author = typeof entry.author === 'string' ? entry.author.toLowerCase() : ''
+  if (author !== '' && signals.authors.has(author)) {
+    const signal = signals.authors.get(author)
+    return { reason: signal, boost: signal.kind === 'favorite-author' ? 0.55 : 0.35 }
+  }
+  const domain = typeof entry.domain === 'string' ? entry.domain.toLowerCase() : ''
+  if (domain !== '' && signals.domains.has(domain)) {
+    const signal = signals.domains.get(domain)
+    return { reason: signal, boost: signal.kind === 'favorite-domain' ? 0.3 : 0.18 }
+  }
+  for (const topic of entry.topics ?? []) {
+    if (typeof topic !== 'string') continue
+    const signal = signals.topics.get(topic.toLowerCase())
+    if (signal !== undefined) {
+      return { reason: signal, boost: signal.kind === 'favorite-topic' ? 0.22 : 0.12 }
+    }
+  }
+  return null
+}
+
+/**
+ * Personal recommendations from the catalogue, with an explanation on every row.
+ *
+ * Candidates are low-risk, installable, visible plugins; the reader's own favourites
+ * and installed packages are left out. A candidate that shares an author, domain, or
+ * topic with a favourite or installed plugin carries that reason and gets a boost;
+ * everything else is ordered by the catalogue quality score and explained as a
+ * top-rated pick.
+ *
+ * @param {any} index - built index.
+ * @param {{ favorites?: string[], installed?: string[], exclude?: string[], seed?: number, limit?: number }} options - the reader's signals and paging.
+ * @returns {{ entries: any[], total: number, coldStart: boolean, remaining: number }} the page.
+ */
+export function recommend(index, options = {}) {
+  const favorites = discoverList(options.favorites, DISCOVER_SIGNAL_MAX)
+  const installed = discoverList(options.installed, DISCOVER_SIGNAL_MAX)
+  const exclude = new Set(discoverList(options.exclude, DISCOVER_EXCLUDE_MAX))
+  const limit = Math.max(1, Math.min(Math.trunc(Number(options.limit) || 24), DISCOVER_LIMIT_MAX))
+  const seed = Number.isFinite(Number(options.seed)) ? Math.trunc(Number(options.seed)) : 0
+  const favoriteSet = new Set(favorites)
+  const installedKeys = new Set(installed.map((name) => name.toLowerCase()))
+  const favoriteRecords = []
+  for (const id of favorites) {
+    const record = index.byId?.get(id)
+    if (record !== undefined) favoriteRecords.push(record)
+  }
+  const installedRecords = []
+  for (const entry of index.entries ?? []) {
+    if (discoverKeys(entry).some((key) => installedKeys.has(key))) installedRecords.push(entry)
+  }
+  const signals = recommendSignals(favoriteRecords, installedRecords)
+  const pool = []
+  for (const entry of index.browsable ?? index.visible ?? index.entries ?? []) {
+    if (!discoverable(entry)) continue
+    if (favoriteSet.has(entry.id)) continue
+    if (discoverKeys(entry).some((key) => installedKeys.has(key))) continue
+    if (exclude.has(entry.id)) continue
+    const match = recommendMatch(entry, signals)
+    const jitter = (discoverHash(`${seed}:${entry.id}`) / 4294967296) * 0.06
+    const quality = typeof entry.qualityScore === 'number' ? entry.qualityScore : 0
+    pool.push({
+      entry,
+      reason: match === null ? { kind: 'quality' } : match.reason,
+      score: quality + (match === null ? 0 : match.boost) + jitter,
+    })
+  }
+  pool.sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name))
+  const chosen = pool.slice(0, limit)
+  return {
+    entries: chosen.map((item, position) => ({
+      ...discoverEntry(item.entry, 'recommend', position + 1),
+      recommendation: item.reason,
+    })),
+    total: pool.length,
+    coldStart: signals.coldStart,
+    remaining: Math.max(0, pool.length - chosen.length),
+  }
+}
+
+/**
+ * A seeded draw of the catalogue's low-risk, installable plugins.
+ *
+ * Installed plugins are excluded first, then used only to fill the page when the
+ * fresh pool is too small; the caller's recent ids are handled the same way, so a
+ * redraw avoids repeating a result while a small catalogue still gets a full page.
+ *
+ * @param {any} index - built index.
+ * @param {{ installed?: string[], exclude?: string[], seed?: number, limit?: number }} options - installed names, recent ids, and the draw seed.
+ * @returns {{ entries: any[], total: number, remaining: number }} the draw.
+ */
+export function shuffle(index, options = {}) {
+  const installed = discoverList(options.installed, DISCOVER_SIGNAL_MAX)
+  const exclude = new Set(discoverList(options.exclude, DISCOVER_EXCLUDE_MAX))
+  const limit = Math.max(1, Math.min(Math.trunc(Number(options.limit) || 24), DISCOVER_LIMIT_MAX))
+  const seed = Number.isFinite(Number(options.seed)) ? Math.trunc(Number(options.seed)) : 0
+  const installedKeys = new Set(installed.map((name) => name.toLowerCase()))
+  const base = []
+  for (const entry of index.browsable ?? index.visible ?? index.entries ?? []) {
+    if (!discoverable(entry) || !discoverHasCopy(entry)) continue
+    base.push(entry)
+  }
+  const isInstalled = (entry) => discoverKeys(entry).some((key) => installedKeys.has(key))
+  const rng = seededRandom(seed)
+  const shuffled = (list) => {
+    const copy = [...list]
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rng() * (i + 1))
+      const swap = copy[i]
+      copy[i] = copy[j]
+      copy[j] = swap
+    }
+    return copy
+  }
+  const fresh = base.filter((entry) => !exclude.has(entry.id))
+  const tiers = [
+    fresh.filter((entry) => !isInstalled(entry)),
+    fresh.filter(isInstalled),
+    base.filter((entry) => !isInstalled(entry)),
+    base.filter(isInstalled),
+  ]
+  const picked = []
+  const seen = new Set()
+  for (const tier of tiers) {
+    for (const entry of shuffled(tier)) {
+      if (seen.has(entry.id)) continue
+      seen.add(entry.id)
+      picked.push(entry)
+      if (picked.length >= limit) break
+    }
+    if (picked.length >= limit) break
+  }
+  return {
+    entries: picked.map((entry, position) => discoverEntry(entry, 'shuffle', position + 1)),
+    total: base.length,
+    remaining: Math.max(0, base.length - picked.length),
   }
 }

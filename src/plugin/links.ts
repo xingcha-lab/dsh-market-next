@@ -27,6 +27,7 @@ const LEGACY_BY_LICENCE_NAME = 'CC BY 4.0'
  * @returns the attributed link.
  */
 export function withDshUtm(href: string): string {
+  if (!isHttpUrl(href)) return ''
   try {
     const url = new URL(href)
     if (!/(^|\.)dsh\.so$/i.test(url.hostname)) return href
@@ -61,6 +62,7 @@ const ZH_PREFIX = /^\/zh(?=\/|$)/i
  * @returns the link in that language's tree.
  */
 export function localizedDshUrl(href: string, lang: string): string {
+  if (!isHttpUrl(href)) return ''
   try {
     const url = new URL(href)
     if (!/(^|\.)dsh\.so$/i.test(url.hostname)) return href
@@ -91,6 +93,32 @@ export function localizedDshUrl(href: string, lang: string): string {
  */
 export function dshPageHref(href: string, lang: string): string {
   return withDshUtm(localizedDshUrl(href, lang))
+}
+
+/**
+ * Whether a link is an absolute http(s) URL.
+ *
+ * Outbound links are the one place a feed value reaches an `href`; refusing every other
+ * scheme here keeps a malformed or hostile value from becoming `javascript:`.
+ */
+export function isHttpUrl(href: string): boolean {
+  try {
+    const url = new URL(href)
+    return url.protocol === 'http:' || url.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+/** Whether a link points at dsh.so or one of its subdomains over http(s). */
+export function isDshUrl(href: string): boolean {
+  try {
+    const url = new URL(href)
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return false
+    return /(^|\.)dsh\.so$/i.test(url.hostname)
+  } catch {
+    return false
+  }
 }
 
 /**

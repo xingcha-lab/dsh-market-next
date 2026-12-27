@@ -18,6 +18,8 @@ import type { ShareCopyFacts } from '../src/plugin/share-copy'
 import {
   CURATED_HOOKS,
   DOMAIN_HOOKS as EDITOR_HOOKS,
+  fillShareReason,
+  frozenMetaOfEntry,
   shareReasonOf,
   templateCopyOf,
 } from '../src/plugin/share-copy'
@@ -25,6 +27,7 @@ import type { MarketEntry } from '../src/api/types'
 import {
   MAX_SHARE_ITEMS,
   MAX_SHARE_LINKS,
+  MAX_SHARE_DESCRIPTION,
   MAX_SHARE_HOOK,
   MAX_SHARE_MANIFESTO,
   MAX_SHARE_REASON,
@@ -69,6 +72,11 @@ import {
   rememberClipboardSeen,
 } from '../src/plugin/clipboard-seen'
 import { isOwnShareInput, rememberOwnShare } from '../src/plugin/share-own'
+import { answerInstallBuildApproval, startInstallBatch } from '../src/plugin/install-batch'
+import { forgetInstallRun, getInstallRun, installRunsSnapshot } from '../src/plugin/install-runs'
+import { cancelInstallRun } from '../src/plugin/install-actions'
+import type { MarketController } from '../src/plugin/controller'
+import type { ChangeResult } from '../src/api/installation'
 
 /** The runner's `test` wrapper, awaited so failures are counted before the summary. */
 type Runner = (name: string, body: () => Promise<void>) => Promise<void>
@@ -182,6 +190,7 @@ function paintWith(
   page: CardPage,
   view: CardView,
   images?: CardImages,
+  withQr = false,
 ): { images: DrawnImage[]; fills: string[]; texts: string[] } {
   const drawn: DrawnImage[] = []
   const fills: string[] = []
@@ -208,7 +217,7 @@ function paintWith(
       return true
     },
   }) as unknown as CanvasRenderingContext2D
-  drawShareCardPage(ctx, view, page, { withQr: false, images })
+  drawShareCardPage(ctx, view, page, { withQr, images })
   return { images: drawn, fills, texts }
 }
 
@@ -295,6 +304,9 @@ export async function shareChecks(test: Runner): Promise<void> {
     // Another host is not a share, however much it looks like one.
     assert.equal(parseShareInput('https://evil.example/s/ABCD2345').kind, 'invalid')
     assert.equal(parseShareInput('https://dsh.so.example/s/ABCD2345').kind, 'invalid')
+    assert.equal(parseShareInput('javascript://dsh.so/u/alice?t=abcdefghijklmnop').kind, 'invalid')
+    assert.equal(parseShareInput('http://dsh.so/s/ABCD2345').kind, 'invalid')
+    assert.equal(parseShareInput('https://dsh.so/u/%E0%A4%A?t=abcdefghijklmnop').kind, 'invalid')
     // A link inside a sentence still counts.
     const spoken = parseShareInput('看看这个 https://dsh.so/s/ABCD2345 挺不错的')
     assert.equal(spoken.kind, 'code')
@@ -326,11 +338,11 @@ export async function shareChecks(test: Runner): Promise<void> {
 
   await test('a frozen snapshot diffs into three groups and nothing is uninstalled', async () => {
     const frozen = [
-      { name: 'same', version: '1.0.0' },
-      { name: 'missing', version: '2.0.0' },
-      { name: 'different', version: '3.0.0' },
-      { name: 'bump', version: '1.10.0' },
-      { name: 'unversioned', version: '' },
+      { name: 'same', version: '1.0.0', installSpec: 'same@1.0.0' },
+      { name: 'missing', version: '2.0.0', installSpec: 'missing@2.0.0' },
+      { name: 'different', version: '3.0.0', installSpec: 'different@3.0.0' },
+      { name: 'bump', version: '1.10.0', installSpec: 'bump@1.10.0' },
+      { name: 'unversioned', version: '', installSpec: 'unversioned' },
     ]
     const local = [
       { name: 'same', version: '1.0.0' },
@@ -340,8 +352,6 @@ export async function shareChecks(test: Runner): Promise<void> {
       { name: 'extra', version: '9.9.9' },
     ]
     const diff = diffShare(frozen, local)
-    // A snapshot entry without a target version is matched by presence: the share list
-    // only needs the plugin name, and the market supplies the verified release.
     assert.deepEqual(diff.counts, { same: 2, missing: 1, different: 2, total: 5 })
     assert.deepEqual(
       diff.rows.map((row) => [row.name, row.kind]),
@@ -359,19 +369,19 @@ export async function shareChecks(test: Runner): Promise<void> {
     assert.equal(shareInstallItems(diff, 'all').length, 5)
     assert.deepEqual(shareInstallItems(diff, 'missing').map((row) => row.name), ['missing', 'different', 'bump'])
     assert.equal(shareInstallSpec({ name: 'a', spec: 'a@1.0.0' }), 'a@1.0.0')
-    assert.equal(shareInstallSpec({ name: 'a', spec: '' }), 'a')
+    assert.equal(shareInstallSpec({ name: 'a', spec: '' }), '')
   })
 
   await test('a pre-release or a missing version is never treated as already installed', async () => {
-    const prerelease = diffShare([{ name: 'a', version: '1.0.0' }], [{ name: 'a', version: '1.0.0-beta.2' }])
+    const prerelease = diffShare([{ name: 'a', version: '1.0.0', installSpec: 'a@1.0.0' }], [{ name: 'a', version: '1.0.0-beta.2' }])
     assert.equal(prerelease.counts.different, 1)
-    const unversioned = diffShare([{ name: 'a', version: '' }], [{ name: 'a', version: null }])
+    const unversioned = diffShare([{ name: 'a', version: '', installSpec: 'a' }], [{ name: 'a', version: null }])
     assert.equal(unversioned.counts.same, 1)
     const emptySnapshot = diffShare([], [{ name: 'a', version: '1.0.0' }])
     assert.deepEqual(emptySnapshot.counts, { same: 0, missing: 0, different: 0, total: 0 })
     assert.equal(emptySnapshot.extra.length, 1)
     // A name listed twice (bundle + dependency) is read once.
-    const duplicated = diffShare([{ name: 'a', version: '1.0.0' }], [{ name: 'a', version: '1.0.0' }, { name: 'a', version: '0.1.0' }])
+    const duplicated = diffShare([{ name: 'a', version: '1.0.0', installSpec: 'a@1.0.0' }], [{ name: 'a', version: '1.0.0' }, { name: 'a', version: '0.1.0' }])
     assert.equal(duplicated.counts.same, 1)
   })
 
@@ -404,6 +414,145 @@ export async function shareChecks(test: Runner): Promise<void> {
     assert.equal(diff.same.length, 1)
     assert.equal(diff.same[0].target, '')
     assert.equal(shareInstallSpec(diff.same[0]), 'b')
+  })
+
+  await test('a row with no verified market spec is not installable', async () => {
+    const missing = diffShare([{ name: 'unknown', version: '9.9.9' }], [])
+    assert.equal(missing.rows[0].spec, '')
+    assert.equal(missing.rows[0].target, '')
+    assert.equal(shareInstallSpec(missing.rows[0]), '')
+    assert.equal(shareInstallItems(missing, 'all').length, 0)
+    assert.equal(shareInstallItems(missing, 'missing').length, 0)
+    const installed = diffShare([{ name: 'unknown', version: '9.9.9' }], [{ name: 'unknown', version: '9.9.9' }])
+    assert.equal(installed.same.length, 1)
+    assert.equal(shareInstallItems(installed, 'all').length, 0)
+  })
+
+  await test('a batch pauses for each package build question instead of auto-approving', async () => {
+    const pending = (spec: string): ChangeResult => ({
+      changed: false,
+      application: 'failed',
+      stage: 'install',
+      target: spec,
+      pendingBuilds: ['preinstall', 'postinstall'],
+    })
+    const applied = (spec: string): ChangeResult => ({
+      changed: true,
+      application: 'applied',
+      stage: 'install',
+      target: spec,
+    })
+    const calls: Array<{ spec: string; approvedBuilds?: string[] }> = []
+    const controller: Pick<MarketController, 'install'> = {
+      install: async (spec, options) => {
+        calls.push({ spec, approvedBuilds: options?.approvedBuilds })
+        if (spec === 'pkg-a@1.0.0' && options?.approvedBuilds === undefined) return pending(spec)
+        return applied(spec)
+      },
+    }
+    const title = 'approval-test-approve'
+    const batch = startInstallBatch(
+      controller,
+      [
+        { name: 'pkg-a', spec: 'pkg-a@1.0.0' },
+        { name: 'pkg-b', spec: 'pkg-b@2.0.0' },
+      ],
+      { title },
+    )
+    let run = installRunsSnapshot().find((candidate) => candidate.title === title && candidate.pendingBuilds !== undefined)
+    for (let i = 0; i < 20 && run?.pendingBuilds === undefined; i += 1) {
+      await Promise.resolve()
+      run = installRunsSnapshot().find((candidate) => candidate.title === title && candidate.pendingBuilds !== undefined)
+    }
+    assert.ok(run !== undefined)
+    assert.deepEqual(run.pendingBuilds, { name: 'pkg-a', scripts: ['preinstall', 'postinstall'] })
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0].approvedBuilds, undefined)
+    answerInstallBuildApproval(run.requestId, true)
+    await batch
+    assert.deepEqual(
+      calls.map((call) => [call.spec, call.approvedBuilds]),
+      [
+        ['pkg-a@1.0.0', undefined],
+        ['pkg-a@1.0.0', ['pkg-a']],
+        ['pkg-b@2.0.0', undefined],
+      ],
+    )
+    assert.equal(getInstallRun(run.requestId)?.phase, 'done')
+    forgetInstallRun(run.requestId)
+  })
+
+  await test('skipping one build question leaves the rest of the batch unapproved', async () => {
+    const pending = (spec: string): ChangeResult => ({
+      changed: false,
+      application: 'failed',
+      stage: 'install',
+      target: spec,
+      pendingBuilds: ['install'],
+    })
+    const calls: Array<{ spec: string; approvedBuilds?: string[] }> = []
+    const controller: Pick<MarketController, 'install'> = {
+      install: async (spec, options) => {
+        calls.push({ spec, approvedBuilds: options?.approvedBuilds })
+        if (spec === 'pkg-a@1.0.0') return pending(spec)
+        return { changed: true, application: 'applied', stage: 'install', target: spec }
+      },
+    }
+    const title = 'approval-test-skip'
+    const batch = startInstallBatch(
+      controller,
+      [
+        { name: 'pkg-a', spec: 'pkg-a@1.0.0' },
+        { name: 'pkg-b', spec: 'pkg-b@2.0.0' },
+      ],
+      { title },
+    )
+    let run = installRunsSnapshot().find((candidate) => candidate.title === title && candidate.pendingBuilds !== undefined)
+    for (let i = 0; i < 20 && run?.pendingBuilds === undefined; i += 1) {
+      await Promise.resolve()
+      run = installRunsSnapshot().find((candidate) => candidate.title === title && candidate.pendingBuilds !== undefined)
+    }
+    assert.ok(run !== undefined)
+    answerInstallBuildApproval(run.requestId, false)
+    await batch
+    assert.deepEqual(calls.map((call) => call.spec), ['pkg-a@1.0.0', 'pkg-b@2.0.0'])
+    assert.equal(calls.some((call) => call.approvedBuilds !== undefined), false)
+    const settled = getInstallRun(run.requestId)
+    assert.equal(settled?.phase, 'failed')
+    assert.ok((settled?.error ?? '').includes(t('shareBuildSkipped')))
+    forgetInstallRun(run.requestId)
+  })
+
+  await test('cancelling a paused build question settles the run without a Host cancel', async () => {
+    let hostCancel = 0
+    const controller: Pick<MarketController, 'install' | 'cancelInstall'> = {
+      install: async (spec) => ({
+        changed: false,
+        application: 'failed',
+        stage: 'install',
+        target: spec,
+        pendingBuilds: ['install'],
+      }),
+      cancelInstall: async () => {
+        hostCancel += 1
+        return { status: 'cancelled' as const }
+      },
+    }
+    const title = 'approval-test-cancel'
+    const batch = startInstallBatch(controller, [{ name: 'pkg-a', spec: 'pkg-a@1.0.0' }], { title })
+    let run = installRunsSnapshot().find((candidate) => candidate.title === title && candidate.pendingBuilds !== undefined)
+    for (let i = 0; i < 20 && run?.pendingBuilds === undefined; i += 1) {
+      await Promise.resolve()
+      run = installRunsSnapshot().find((candidate) => candidate.title === title && candidate.pendingBuilds !== undefined)
+    }
+    assert.ok(run !== undefined)
+    assert.equal(await cancelInstallRun(controller, run.requestId), null)
+    await batch
+    assert.equal(hostCancel, 0)
+    const settled = getInstallRun(run.requestId)
+    assert.equal(settled?.phase, 'cancelled')
+    assert.equal(settled?.pendingBuilds, undefined)
+    forgetInstallRun(run.requestId)
   })
 
   await test('the card title falls back from the label to the handle, never to empty', async () => {
@@ -898,15 +1047,23 @@ export async function shareChecks(test: Runner): Promise<void> {
     assert.deepEqual(splitHookClauses('   '), [])
   })
 
-  await test('the recommendation is the market summary, with the description as fallback', async () => {
+  await test('the recommendation prefers the summary, then the editorial reason, then the description', async () => {
     const withSummary = {
       description: '作者写的说明',
       summary: { text: '  ## **市场 AI 简介**\n 第二行 ', kind: 'ai', fresh: true },
+      editorial: { rank: 1, reason: '编辑写的推荐' },
     } as unknown as MarketEntry
     assert.equal(shareReasonOf(withSummary), '市场 AI 简介 第二行')
+    const withEditorial = {
+      description: '作者写的说明',
+      summary: { text: '   ', kind: 'ai', fresh: true },
+      editorial: { rank: 1, reason: '  **编辑写的推荐**\n 第二行 ' },
+    } as unknown as MarketEntry
+    assert.equal(shareReasonOf(withEditorial), '编辑写的推荐 第二行')
     const withoutSummary = {
       description: '# 作者说明\n*第二行*',
       summary: { text: '   ', kind: 'ai', fresh: true },
+      editorial: { rank: 1, reason: '  ' },
     } as unknown as MarketEntry
     assert.equal(shareReasonOf(withoutSummary), '作者说明 第二行')
     assert.equal(shareReasonOf(null), '')
@@ -914,6 +1071,55 @@ export async function shareChecks(test: Runner): Promise<void> {
     // The snapshot cap still applies to the reused text.
     const long = { description: '一'.repeat(MAX_SHARE_REASON + 40) } as unknown as MarketEntry
     assert.equal(Array.from(shareReasonOf(long)).length, MAX_SHARE_REASON)
+  })
+  await test('an existing recommendation seeds empty drafts and never overwrites written copy', async () => {
+    assert.deepEqual(fillShareReason(undefined, ' 市场推荐 '), {
+      hook: '',
+      reason: '市场推荐',
+      source: 'template',
+    })
+    assert.equal(fillShareReason(undefined, '   '), null)
+    assert.deepEqual(fillShareReason({ hook: '先装再看', reason: '', source: 'ai' }, '作者说明'), {
+      hook: '先装再看',
+      reason: '作者说明',
+      source: 'ai',
+    })
+    assert.deepEqual(fillShareReason({ hook: '', reason: '', source: 'template' }, '编辑推荐'), {
+      hook: '',
+      reason: '编辑推荐',
+      source: 'template',
+    })
+    // A cleared reason is the user's decision, and written copy is never replaced.
+    assert.equal(fillShareReason({ hook: '先装再看', reason: '', source: 'manual' }, '作者说明'), null)
+    assert.equal(fillShareReason({ hook: '先装再看', reason: '已有理由', source: 'ai' }, '作者说明'), null)
+    assert.equal(
+      Array.from(fillShareReason(undefined, '一'.repeat(MAX_SHARE_REASON + 20))?.reason ?? '').length,
+      MAX_SHARE_REASON,
+    )
+  })
+  await test('a share freezes the catalogue description, stars, downloads and domain', async () => {
+    const entry = {
+      description: '  # 作者说明\n*第二行*  ',
+      stars: 1234.9,
+      downloadsTotal: 56789.9,
+      domain: 'DEV',
+    } as unknown as MarketEntry
+    assert.deepEqual(frozenMetaOfEntry(entry), {
+      description: '作者说明 第二行',
+      stars: 1234,
+      downloads: 56789,
+      domain: 'dev',
+    })
+    // A missing counter stays absent instead of being frozen as 0, and an unknown domain drops.
+    assert.deepEqual(
+      frozenMetaOfEntry({ stars: 0, domain: 'not a domain!' } as unknown as MarketEntry),
+      {},
+    )
+    assert.deepEqual(frozenMetaOfEntry(null), {})
+    assert.deepEqual(frozenMetaOfEntry(undefined), {})
+    // The frozen description obeys the snapshot cap.
+    const long = { description: '一'.repeat(MAX_SHARE_DESCRIPTION + 40) } as unknown as MarketEntry
+    assert.equal(Array.from(frozenMetaOfEntry(long).description ?? '').length, MAX_SHARE_DESCRIPTION)
   })
   await test('a share is a deck: an inventory cover, one page per plugin, and an ending', async () => {
     assert.equal(MAX_SHARE_ITEMS, 10)
@@ -946,6 +1152,56 @@ export async function shareChecks(test: Runner): Promise<void> {
     // The ending prints the command it was handed, and has nothing to print without one.
     assert.equal(view.installCommand, command)
     assert.equal(cardViewOf(input).installCommand, '')
+  })
+
+  await test('dsh-market-next is pinned first in the deck and its install command', async () => {
+    const items = [
+      { name: 'alpha', version: '1.0.0', domain: 'dev' },
+      { name: 'dsh-market-next', version: '0.2.3', domain: 'dev' },
+      { name: 'beta', version: '2.0.0', domain: 'dev' },
+    ]
+    const view = cardViewOf({
+      label: '我的工作台',
+      handle: 'alice',
+      frozenAt: '2026-12-13T09:30:00.000Z',
+      dshVersion: '0.3.0',
+      itemCount: items.length,
+      items,
+      url: 'https://dsh.so/s/ABCD2345',
+      code: 'ABCD2345',
+      installCommand: 'dsh plugin add alpha@1.0.0\ndsh plugin add dsh-market-next@0.2.3\ndsh plugin add beta@2.0.0',
+    })
+    assert.equal(view.items[0].name, 'dsh-market-next', 'the marketplace is pinned first')
+    assert.deepEqual(view.items.slice(1).map((item) => item.name), ['alpha', 'beta'], 'the rest keeps its order')
+    const pages = cardPagesOf(view)
+    assert.deepEqual(pages[0].rows.map((row) => row.name), ['dsh-market-next', 'alpha', 'beta'])
+    assert.equal(
+      view.installCommand.split('\n')[0],
+      'dsh plugin add dsh-market-next@0.2.3',
+      'the marketplace install line is pinned first too',
+    )
+  })
+
+  await test('every deck page prints the full link, with or without a QR code', async () => {
+    const items = [{ name: 'alpha', version: '1.0.0', domain: 'dev' }]
+    const view = cardViewOf({
+      label: '我的工作台',
+      handle: 'alice',
+      frozenAt: '2026-12-13T09:30:00.000Z',
+      dshVersion: '0.3.0',
+      itemCount: items.length,
+      items,
+      url: 'https://dsh.so/s/ABCD2345',
+      code: 'ABCD2345',
+      installCommand: 'dsh plugin add alpha@1.0.0',
+    })
+    for (const page of cardPagesOf(view)) {
+      for (const withQr of [false, true]) {
+        const painted = paintWith(page, view, undefined, withQr)
+        assert.ok(painted.texts.includes('https://dsh.so/s/ABCD2345'), `${page.kind} prints the full link (qr=${withQr})`)
+        assert.ok(painted.texts.includes('ABCD2345'), `${page.kind} keeps the share code (qr=${withQr})`)
+      }
+    }
   })
 
   await test('the deck copy is one request, and a Host without the route says so', async () => {
@@ -1077,7 +1333,15 @@ export async function shareChecks(test: Runner): Promise<void> {
       // The closing page signs as the share host and names the plugin market as the destination.
       assert.ok(painted.texts.includes('DSH.so'), 'the brand prints on the closing page')
       assert.ok(painted.texts.includes('插件市场'), 'the Chinese brand prints on the closing page')
-      assert.ok(!painted.texts.includes('dsh-market-next'), 'the old plugin-market path is gone')
+      assert.ok(
+        painted.texts.includes('dsh plugin --profile web add dsh-market-next'),
+        'the closing page always prints the marketplace install command',
+      )
+      assert.ok(
+        painted.texts.includes('dsh plugin add s0@1.0.0'),
+        'the closing page still prints the share install lines',
+      )
+      assert.ok(painted.texts.includes('https://dsh.so/s/ABCD2345'), 'step 1 prints the full link')
       assert.ok(painted.texts.includes('复制链接或短码'), 'step 1 names copying the link or code')
       assert.ok(
         painted.texts.includes('进入【插件市场】或从【发现页】导入'),

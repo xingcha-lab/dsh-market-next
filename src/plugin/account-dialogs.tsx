@@ -13,7 +13,7 @@ import { t } from '../i18n'
 import { ACC } from './cloud-i18n'
 import type { DeviceInfo } from '../api/cloud-types.js'
 import type { DiffResult } from './sync-diff.js'
-import { IconClose, IconCopy, IconWarning } from './icons'
+import { IconClose, IconCopy, IconExternalLink, IconWarning } from './icons'
 
 /**
  * One modal frame.
@@ -222,6 +222,16 @@ export function ShareCreatedDialog({
         <>
           <button type="button" className="dsm-acc-btn" onClick={onClose}>
             {t(ACC.closeDialog)}
+          </button>
+          <button
+            type="button"
+            className="dsm-acc-btn"
+            onClick={() => {
+              window.open(url, '_blank', 'noopener,noreferrer')
+            }}
+          >
+            <IconExternalLink size={14} strokeWidth={1.6} />
+            {t(ACC.shareOpen)}
           </button>
           <button
             type="button"

@@ -21,12 +21,17 @@ const root = path.resolve(here, '..')
 
 const data = readFileSync(path.join(root, 'src', 'plugin', 'rank-data.ts'), 'utf8')
 const view = readFileSync(path.join(root, 'src', 'plugin', 'rank-view.tsx'), 'utf8')
+const panel = readFileSync(path.join(root, 'src', 'plugin', 'panel.tsx'), 'utf8')
 
 const problems = []
 
 // 1. The board effect must not empty the list before the replacement arrives.
-const boardEffect = data.slice(data.indexOf('useEffect(() => {'), data.indexOf('}, [board, nonce])'))
-if (/setEntries\(\[\]\)/.test(boardEffect)) {
+// Match the whole effect through its dependency array so added dependencies do not
+// silently turn the slice below into an empty (passing) check.
+const boardEffect = /useEffect\(\(\) => \{[\s\S]*?\n  \}, \[board,[^\]]*\]\)/.exec(data)?.[0] ?? ''
+if (boardEffect === '') {
+  problems.push('the board effect (ending in [board, ...]) was not found; update this guard with rank-data.ts')
+} else if (/setEntries\(\[\]\)/.test(boardEffect)) {
   problems.push('the board effect clears the rows, which makes a fast switch flash an empty list')
 }
 
@@ -47,10 +52,34 @@ if (delay === null) {
   problems.push(`the loading delay is ${delay[1]}ms, too short to hide a local read`)
 }
 
+// 4. The leaderboard view must offer both list and card layouts from its header.
+if (!/export function RankViewSwitch\(/.test(view)) {
+  problems.push('RankViewSwitch is missing, so the leaderboard layout cannot be switched')
+}
+if (!/dsm-rank-grid/.test(view) || !/function RankCard\(/.test(view)) {
+  problems.push('the leaderboard card layout (RankCard / dsm-rank-grid) is missing')
+}
+if (!/RANK_LAYOUT_KEY/.test(panel) || !/<RankViewSwitch layout=\{rankLayout\}/.test(panel)) {
+  problems.push('the panel no longer wires the persisted leaderboard layout switch')
+}
+if (!/layout=\{rankLayout\}/.test(panel.slice(panel.indexOf('<RankView')))) {
+  problems.push('RankView no longer receives the chosen layout')
+}
+const shuffleTab = panel.slice(panel.indexOf('{showShuffleTab && ('), panel.indexOf('{!showFeed && ('))
+if (!shuffleTab.includes('<RankViewSwitch layout={rankLayout}')) {
+  problems.push('the shuffle tab has no list/card layout switch')
+}
+if (!/variant="shuffle"[\s\S]{0,500}?layout=\{rankLayout\}/.test(shuffleTab)) {
+  problems.push('the shuffle view no longer follows the chosen list/card layout')
+}
+if (shuffleTab.includes('layout="grid"')) {
+  problems.push('the shuffle view is hard-coded to the card layout again')
+}
+
 if (problems.length > 0) {
   console.log('')
   for (const problem of problems) console.log(`FAIL ${problem}`)
   process.exit(1)
 }
 
-console.log(`board switches keep the old rows and delay the loading line by ${delay[1]}ms`)
+console.log(`board switches keep the old rows, delay the loading line by ${delay[1]}ms, and keep the list/card layout switch wired`)

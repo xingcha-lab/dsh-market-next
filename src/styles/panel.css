@@ -2300,6 +2300,48 @@
   color: var(--dshm-danger);
 }
 
+.dsh-market-next__install-progress-builds {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--dshm-warn), transparent 55%);
+  border-radius: 10px;
+  background: var(--dshm-warn-soft);
+  text-align: left;
+}
+
+.dsh-market-next__install-progress-builds h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 650;
+  word-break: break-word;
+}
+
+.dsh-market-next__install-progress-builds p {
+  margin: 0 0 6px;
+  color: var(--dshm-text);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.dsh-market-next__install-progress-builds .dsh-market-next__script-list {
+  margin: 0 0 8px;
+  color: var(--dshm-text);
+  font-size: 12px;
+}
+
+.dsh-market-next__install-progress-builds code {
+  font-family: var(--dshm-mono);
+  word-break: break-all;
+}
+
+.dsh-market-next__install-progress-builds-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 8px;
+}
+
 .dsh-market-next__install-progress-bar {
   display: flex;
   align-items: center;

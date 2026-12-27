@@ -1,4 +1,4 @@
-# DSH.SO 插件市场 · 测试执行记录
+# DSH.so 插件市场 · 测试执行记录
 
 执行日期：2026-11-20  
 执行环境：Windows 11 / DSH 0.2.2-rc.5 / web profile / Chrome headless + preview fixture  

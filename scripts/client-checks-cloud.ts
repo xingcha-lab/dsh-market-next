@@ -566,6 +566,19 @@ export async function cloudChecks(test: Runner): Promise<void> {
     }
   })
 
+  await test('dsh-market-next is pinned first in a shared install block', async () => {
+    const block = installCommandOf([
+      entry('alpha', '1.0.0'),
+      entry('dsh-market-next', '0.2.3'),
+      entry('beta', '2.0.0'),
+    ])
+    assert.equal(
+      block,
+      'dsh plugin add dsh-market-next@0.2.3\ndsh plugin add alpha@1.0.0\ndsh plugin add beta@2.0.0',
+      'the marketplace leads and the rest keep their order',
+    )
+  })
+
   await test('an empty install list prints nothing at all', async () => {
     const block = installCommandOf([])
     assert.equal(block, '', 'no half-formed verb for an empty environment')

@@ -311,7 +311,7 @@ export function SettingsSheet({
                   <IconBrandMark size={46} />
                 </span>
                 <div>
-                  <strong>DSH.SO</strong>
+                  <strong>DSH.so</strong>
                   <span>{t('brandSub')}</span>
                 </div>
               </div>
