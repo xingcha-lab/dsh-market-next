@@ -52,6 +52,30 @@ export const DEFAULT_CLOUD_BASE = DEFAULT_CLOUD_BASE_URL
 const MAX_ACCOUNT_BODY = 256 * 1024
 const MAX_BUNDLE_TOGGLES = 200
 
+/** The largest JSON body a Desktop cloud-proxy request may carry (a manifest plus wrapping). */
+const MAX_CLOUD_BODY = 2 * 1024 * 1024
+/** The largest upstream request body the proxy may send. */
+const MAX_CLOUD_REQUEST_TEXT = 1024 * 1024
+const CLOUD_METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'])
+const CLOUD_REQUEST_HEADERS = new Set(['accept', 'content-type', 'authorization', 'if-match'])
+const CLOUD_RESPONSE_HEADERS = ['content-type', 'retry-after']
+
+/**
+ * The cloud routes the panel's CloudClient uses. The proxy is not a general HTTP
+ * relay; a path outside this list is refused before any network call.
+ *
+ * @param {string} path - cloud-relative path, possibly with a query string.
+ * @returns {boolean} whether the path is one of the account/cloud API routes.
+ */
+function isCloudApiPath(path) {
+  const name = path.split('?')[0]
+  if (name.startsWith('/auth/')) return true
+  for (const prefix of ['/me', '/devices', '/manifests', '/shares', '/account']) {
+    if (name === prefix || name.startsWith(prefix + '/')) return true
+  }
+  return false
+}
+
 /**
  * Validate a batch-toggle body.
  *
@@ -750,6 +774,77 @@ async function readBodyIfPresent(request, limit) {
 }
 
 /**
+ * Validate one cloud-proxy request from the Desktop renderer.
+ *
+ * The Desktop page origin is `dsh-app://app`, which the cloud API does not allow
+ * through CORS. Forwarding through its own Host keeps the same authentication and
+ * base-URL rules as the direct path: only a usable cloud prefix and a relative path
+ * below it, a whitelisted method, and four whitelisted request headers.
+ *
+ * @param {any} body - parsed JSON body.
+ * @returns {{ok: true, url: string, method: string, headers: Record<string, string>, payload: string | undefined} | {ok: false, error: string}}
+ */
+function cloudRequestOf(body) {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    return { ok: false, error: 'the cloud request must be an object' }
+  }
+  const base = normalizeCloudBaseUrl(body.baseUrl)
+  if (!base.ok) return { ok: false, error: 'baseUrl is not a usable cloud prefix' }
+  const path = typeof body.path === 'string' ? body.path : ''
+  const backslash = String.fromCharCode(92)
+  if (path === '' || !path.startsWith('/') || path.startsWith('//') || path.includes(backslash) || path.includes('#')) {
+    return { ok: false, error: 'path is not a relative cloud path' }
+  }
+  if (!isCloudApiPath(path)) return { ok: false, error: 'path is not a cloud API route' }
+  const method = typeof body.method === 'string' ? body.method.toUpperCase() : 'GET'
+  if (!CLOUD_METHODS.has(method)) return { ok: false, error: 'the cloud request method is not supported' }
+  let target
+  try {
+    target = new URL(base.url + path)
+  } catch {
+    return { ok: false, error: 'the cloud request URL is invalid' }
+  }
+  const origin = new URL(base.url)
+  const basePath = origin.pathname.replace(/\/+$/u, '')
+  if (target.origin !== origin.origin || (target.pathname !== basePath && !target.pathname.startsWith(basePath + '/'))) {
+    return { ok: false, error: 'the cloud request escapes its base URL' }
+  }
+  const headers = {}
+  if (body.headers !== null && typeof body.headers === 'object' && !Array.isArray(body.headers)) {
+    for (const [name, value] of Object.entries(body.headers)) {
+      const key = name.toLowerCase()
+      if (!CLOUD_REQUEST_HEADERS.has(key)) continue
+      if (typeof value !== 'string' || value === '' || /[\r\n]/u.test(value)) continue
+      headers[key] = value
+    }
+  }
+  let payload
+  if (body.body !== undefined && body.body !== null) {
+    if (typeof body.body !== 'string' || body.body.length > MAX_CLOUD_REQUEST_TEXT) {
+      return { ok: false, error: 'the cloud request body is too large or not text' }
+    }
+    payload = body.body
+  }
+  return { ok: true, url: target.toString(), method, headers, payload }
+}
+
+/**
+ * Turn a transport failure into one short diagnostic, keeping the `cause` code.
+ *
+ * @param {unknown} error - thrown value.
+ * @returns {string} short reason.
+ */
+function cloudErrorMessage(error) {
+  if (!(error instanceof Error)) return String(error)
+  const cause = error.cause
+  if (cause instanceof Error) {
+    const code = typeof cause.code === 'string' && cause.code !== '' ? cause.code + ': ' : ''
+    return error.message + ' (' + code + cause.message + ')'
+  }
+  return error.message
+}
+
+/**
  * Answer one `/account` route.
  *
  * Inserted at the top of `handle()` as an exact method+path table, so every existing
@@ -1045,6 +1140,49 @@ export async function handleAccount(request, response, route, deps) {
         storedConfig: readAiConfig(dir),
         sendJson: send,
       })
+      return
+    }
+    /*
+     * The Desktop renderer cannot call the cloud API directly: its `dsh-app://app`
+     * origin is not one the cloud CORS allows. This proxy performs the request from
+     * the Host's Node process instead, keeping the panel's base URL, bearer token,
+     * and retry-after semantics unchanged. It is available to any authenticated
+     * same-origin caller, not just Desktop, so a future client can reuse it.
+     */
+    if (path_ === '/cloud-request' && method === 'POST') {
+      const body = await readJsonRequest(request, MAX_CLOUD_BODY)
+      const input = cloudRequestOf(body)
+      if (!input.ok) {
+        send(response, 400, { ok: false, code: 'invalid-cloud-request', error: input.error })
+        return
+      }
+      const fetchImpl = deps.fetchImpl ?? fetch
+      let upstream
+      try {
+        upstream = await fetchImpl(input.url, {
+          method: input.method,
+          headers: input.headers,
+          body: input.payload,
+          redirect: 'error',
+          signal: AbortSignal.timeout(60_000),
+        })
+      } catch (error) {
+        send(response, 502, { ok: false, code: 'unreachable', error: `request failed: ${cloudErrorMessage(error)}` })
+        return
+      }
+      let text
+      try {
+        text = await upstream.text()
+      } catch (error) {
+        send(response, 502, { ok: false, code: 'unreachable', error: `response failed: ${cloudErrorMessage(error)}` })
+        return
+      }
+      const headers = {}
+      for (const name of CLOUD_RESPONSE_HEADERS) {
+        const value = upstream.headers.get(name)
+        if (typeof value === 'string' && value !== '') headers[name] = value
+      }
+      send(response, 200, { ok: true, data: { status: upstream.status, headers, body: text } })
       return
     }
     send(response, 404, { ok: false, code: 'not-found', error: `unknown account route ${method} ${path_}` })

@@ -406,6 +406,51 @@ export async function cloudChecks(test: Runner): Promise<void> {
     assert.equal(fake.calls[1]?.body?.lang, 'en', 'the panel language travels on every start, not just Chinese')
   })
 
+  await test('a Desktop page sends its cloud request through the Host proxy', async () => {
+    const hadWindow = 'window' in globalThis
+    const hadDocument = 'document' in globalThis
+    const originalWindow = (globalThis as any).window
+    const originalDocument = (globalThis as any).document
+    const originalFetch = globalThis.fetch
+    const hostCalls: Array<{ url: string; body: Record<string, unknown> }> = []
+    try {
+      ;(globalThis as any).window = { location: { protocol: 'dsh-app:' } }
+      ;(globalThis as any).document = { baseURI: 'dsh-app://app/' }
+      globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+        const url = String(input)
+        hostCalls.push({ url, body: JSON.parse(String(init?.body ?? '{}')) })
+        return new Response(JSON.stringify({
+          ok: true,
+          data: {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ attemptId: 'at1', attemptSecret: 's3cret', authorizeUrl: 'https://github.com/login', expiresAt: '2026-12-12T01:00:00.000Z' }),
+          },
+        }), { status: 200, headers: { 'content-type': 'application/json' } })
+      }) as typeof fetch
+      const direct = fakeFetch(() => { throw new Error('direct cloud fetch must not run in Desktop') })
+      const client = new CloudClient({ fetchImpl: direct.fetchImpl })
+      const start = await client.startGithubLogin({ name: 'laptop', publicComputer: false })
+      assert.equal(start.attemptId, 'at1')
+      assert.equal(direct.calls.length, 0, 'the Desktop page never calls the cloud directly')
+      assert.equal(hostCalls.length, 1)
+      assert.equal(hostCalls[0]?.url, 'dsh-app://app/dsh-market-next/api/account/cloud-request?lang=zh')
+      assert.deepEqual(hostCalls[0]?.body, {
+        baseUrl: 'https://www.dsh.so/api/v1',
+        path: '/auth/github/start',
+        method: 'POST',
+        headers: { accept: 'application/json', 'content-type': 'application/json' },
+        body: JSON.stringify({ device: { name: 'laptop', publicComputer: false } }),
+      })
+    } finally {
+      if (hadWindow) (globalThis as any).window = originalWindow
+      else Reflect.deleteProperty(globalThis, 'window')
+      if (hadDocument) (globalThis as any).document = originalDocument
+      else Reflect.deleteProperty(globalThis, 'document')
+      globalThis.fetch = originalFetch
+    }
+  })
+
   await test('a poll sends the attempt secret as the bearer', async () => {
     const fake = fakeFetch(() => ({ body: { status: 'pending' } }))
     const client = new CloudClient({ fetchImpl: fake.fetchImpl })

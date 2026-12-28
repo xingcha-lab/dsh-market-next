@@ -143,6 +143,41 @@ async function call<T>(route: string, init: RequestInit = {}): Promise<T> {
   return body.data as T
 }
 
+/** One cloud API request the Desktop panel hands to its Host to perform. */
+export interface CloudRequestInput {
+  /** The normalized cloud API prefix, such as `https://www.dsh.so/api/v1`. */
+  baseUrl: string
+  /** Path below the prefix, including its query string. */
+  path: string
+  method: string
+  /** Only accept, content-type, authorization and if-match are forwarded. */
+  headers: Record<string, string>
+  /** Serialized JSON body, or null for a bodyless request. */
+  body: string | null
+}
+
+/** The upstream answer as the Host saw it. */
+export interface CloudRequestAnswer {
+  status: number
+  headers: Record<string, string>
+  body: string
+}
+
+/**
+ * Perform one cloud request from the Host's Node process.
+ *
+ * The Desktop renderer has origin `dsh-app://app`, which the cloud API does not
+ * list in its CORS policy. The Host's own loopback connection has no such limit,
+ * so the panel asks it to make the same request and returns the upstream status
+ * and body unchanged. Only the query is proxied; tokens still travel per request.
+ *
+ * @param input - base prefix, path, method, headers and serialized body.
+ * @returns the upstream status, selected headers and text body.
+ */
+export function cloudRequestViaHost(input: CloudRequestInput): Promise<CloudRequestAnswer> {
+  return call<CloudRequestAnswer>('/cloud-request', { method: 'POST', body: JSON.stringify(input) })
+}
+
 /**
  * Read the stored session.
  *

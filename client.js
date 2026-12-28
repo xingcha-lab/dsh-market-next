@@ -9500,6 +9500,9 @@ window.__ModuleLoader__.load({
       }
       return body.data;
     }
+    function cloudRequestViaHost(input) {
+      return call("/cloud-request", { method: "POST", body: JSON.stringify(input) });
+    }
     function readHostSession() {
       return call("/session");
     }
@@ -9644,6 +9647,17 @@ window.__ModuleLoader__.load({
 
     // src/api/cloud.ts
     var CLOUD_BASE_URL = "https://www.dsh.so/api/v1";
+    function desktopRenderer() {
+      return typeof window !== "undefined" && window.location.protocol === "dsh-app:";
+    }
+    function responseOfHostProxy(answer) {
+      const headers = new Headers();
+      for (const [name, value] of Object.entries(answer.headers)) headers.set(name, value);
+      if (answer.status === 204 || answer.status === 304) {
+        return new Response(null, { status: answer.status, headers });
+      }
+      return new Response(answer.body, { status: answer.status, headers });
+    }
     var CloudError = class extends Error {
       code;
       status;
@@ -9763,13 +9777,25 @@ window.__ModuleLoader__.load({
         if (init.ifMatch !== void 0) headers["if-match"] = init.ifMatch;
         let response;
         try {
-          response = await this.fetchImpl(`${this.baseUrl}${path}`, {
-            method: init.method ?? "GET",
-            headers,
-            body: init.json === void 0 ? void 0 : JSON.stringify(init.json),
-            credentials: "omit",
-            cache: "no-store"
-          });
+          if (desktopRenderer()) {
+            response = responseOfHostProxy(
+              await cloudRequestViaHost({
+                baseUrl: this.baseUrl,
+                path,
+                method: init.method ?? "GET",
+                headers,
+                body: init.json === void 0 ? null : JSON.stringify(init.json)
+              })
+            );
+          } else {
+            response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+              method: init.method ?? "GET",
+              headers,
+              body: init.json === void 0 ? void 0 : JSON.stringify(init.json),
+              credentials: "omit",
+              cache: "no-store"
+            });
+          }
         } catch (error) {
           throw new CloudError("network", error instanceof Error ? error.message : "network unavailable");
         }

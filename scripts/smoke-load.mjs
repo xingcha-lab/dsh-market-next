@@ -20,6 +20,7 @@ import vm from 'node:vm'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, '..')
 const bundle = path.join(root, 'client.js')
+const packageJson = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'))
 const verbose = process.argv.includes('--verbose')
 
 if (!existsSync(bundle)) {
@@ -28,6 +29,15 @@ if (!existsSync(bundle)) {
 }
 
 const code = readFileSync(bundle, 'utf8')
+
+/* The About tab prints the version esbuild inlined from package.json; a stale bundle
+ * after a version bump would show the previous number. Keep the two in lockstep. */
+const embeddedVersion = /var package_default = \{[\s\S]*?\bversion: "([^"]+)"/u.exec(code)?.[1]
+assert.equal(
+  embeddedVersion,
+  packageJson.version,
+  'client.js embeds package.json version; run npm run build after a version bump',
+)
 
 /**
  * A DOM stub with just enough surface for style injection and hash navigation.

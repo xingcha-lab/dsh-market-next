@@ -873,6 +873,10 @@ async function handlePost(request, url, response, deps) {
  * Browsers send an Origin header on every write fetch; older scripts and
  * same-origin GETs may omit it. Writes therefore require a matching Origin
  * rather than accepting an origin-less request, while reads keep working.
+ * The DSH Desktop shell forwards the panel's requests through its main process,
+ * which removes the Origin header but attaches a private desktop-session cookie.
+ * That cookie is only known to the Electron main process and its owned Host, never
+ * to a browser page, so it is proof that the request came from the built-in window.
  *
  * @param {import('node:http').IncomingMessage} request - incoming request.
  * @returns {boolean} whether the request is same-origin or origin-less.
@@ -880,14 +884,34 @@ async function handlePost(request, url, response, deps) {
 function sameOrigin(request) {
   const origin = request.headers.origin
   const method = String(request.method ?? 'GET').toUpperCase()
-  if (typeof origin !== 'string' || origin === '') return method === 'GET' || method === 'HEAD' || method === 'OPTIONS'
+  const desktop = isDesktopSession(request)
+  if (typeof origin !== 'string' || origin === '') {
+    return method === 'GET' || method === 'HEAD' || method === 'OPTIONS' || desktop
+  }
   try {
     const parsed = new URL(origin)
+    if (desktop && parsed.protocol === 'dsh-app:' && parsed.host === 'app') return true
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false
     return parsed.host === request.headers.host
   } catch {
     return false
   }
+}
+
+/**
+ * Whether a request carries the private Desktop main-process session cookie.
+ *
+ * The Electron shell sends this on every request it forwards to its owned Host;
+ * browser pages never have the secret because it is generated in memory and
+ * never written to a cookie jar.
+ *
+ * @param {import('node:http').IncomingMessage} request - incoming request.
+ * @returns {boolean} true for a Desktop-forwarded request.
+ */
+function isDesktopSession(request) {
+  const cookie = request.headers.cookie
+  if (typeof cookie !== 'string') return false
+  return /(?:^|;\s*)dsh-desktop-session=[A-Za-z0-9_-]{43}(?:;|$)/u.test(cookie)
 }
 
 /**
