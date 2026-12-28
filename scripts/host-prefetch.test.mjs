@@ -277,12 +277,13 @@ export async function hostPrefetchChecks(test) {
     }
   })
 
-  const callRoute = async ({ method, route, body, deps = {}, origin }) => {
+  const callRoute = async ({ method, route, body, deps = {}, origin, cookie }) => {
     const payload = body === undefined ? null : Buffer.from(JSON.stringify(body))
     const request = Readable.from(payload === null ? [] : [payload])
     request.method = method
     request.url = API_PREFIX + route
     request.headers = { host: '127.0.0.1:3080', 'content-type': 'application/json' }
+    if (cookie !== undefined) request.headers.cookie = cookie
     if (origin === null) {
       /* Explicitly no Origin header. */
     } else if (origin !== undefined) request.headers.origin = origin
@@ -432,6 +433,38 @@ export async function hostPrefetchChecks(test) {
     })
     assert.equal(noOrigin.status, 403)
     assert.equal(noOrigin.body.code, 'origin-not-allowed')
+    /* Desktop's main process strips Origin but sends its private session cookie. */
+    const desktopCookie = 'dsh-desktop-session=' + 'A'.repeat(43)
+    const desktopWrite = await callRoute({
+      method: 'POST',
+      route: '/prefetch',
+      body: { name: 'market-next', version: '1.2.3' },
+      origin: null,
+      cookie: desktopCookie,
+      deps: { prefetch: { start() { return { id: 'prefetch-1', phase: 'running' } } } },
+    })
+    assert.equal(desktopWrite.status, 200)
+    assert.equal(desktopWrite.body.ok, true)
+    const desktopOriginWrite = await callRoute({
+      method: 'POST',
+      route: '/prefetch/cancel',
+      body: { id: 'prefetch-1' },
+      origin: 'dsh-app://app',
+      cookie: desktopCookie,
+      deps: { prefetch: { cancel() { return { id: 'prefetch-1', phase: 'cancelling' } } } },
+    })
+    assert.equal(desktopOriginWrite.status, 200)
+    assert.equal(desktopOriginWrite.body.ok, true)
+    const wrongCookie = await callRoute({
+      method: 'POST',
+      route: '/prefetch/cancel',
+      body: { id: 'prefetch-1' },
+      origin: null,
+      cookie: 'dsh-desktop-session=short',
+      deps: { prefetch: { cancel() { throw new Error('must not be called') } } },
+    })
+    assert.equal(wrongCookie.status, 403)
+    assert.equal(wrongCookie.body.code, 'origin-not-allowed')
     const probeLoopback = await callRoute({
       method: 'GET',
       route: '/probe?url=' + encodeURIComponent('http://127.0.0.1:3080/secret'),

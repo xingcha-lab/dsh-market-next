@@ -534,6 +534,53 @@ test('switching language re-reads that language from disk instead of the network
   }
 })
 
+test('a transient network failure is retried once and the final error keeps the cause', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'dsh-market-lang-'))
+  try {
+    let calls = 0
+    const store = new FeedStore({
+      lang: 'zh',
+      indexPathFor: (url) => path.join(dir, 'index-' + shortHash(url) + '.json'),
+      identityPathFor: (url) => path.join(dir, 'identity-' + shortHash(url) + '.json'),
+      fetch: async (url, init) => {
+        calls += 1
+        assert.equal(init.signal instanceof AbortSignal, true, 'every feed request carries a timeout signal')
+        if (calls === 1) {
+          throw new TypeError('fetch failed', {
+            cause: Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }),
+          })
+        }
+        return new Response(JSON.stringify(languageDocument('Author text', { text: '摘要', kind: 'ai', fresh: true })), {
+          status: 200,
+          headers: { etag: '"v1"' },
+        })
+      },
+    })
+    const outcome = await store.refresh({ force: true })
+    assert.equal(outcome.mode, 'full')
+    assert.equal(store.entries[0].summary.text, '摘要')
+    assert.equal(calls, 2)
+
+    const alwaysFails = new FeedStore({
+      lang: 'zh',
+      indexPathFor: (url) => path.join(dir, 'failing-index-' + shortHash(url) + '.json'),
+      identityPathFor: (url) => path.join(dir, 'failing-identity-' + shortHash(url) + '.json'),
+      fetch: async () => {
+        throw new TypeError('fetch failed', {
+          cause: Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }),
+        })
+      },
+    })
+    await assert.rejects(
+      () => alwaysFails.refresh({ force: true }),
+      /request failed: fetch failed \(ECONNRESET: read ECONNRESET\)/u,
+    )
+    assert.equal(alwaysFails.status().error, 'request failed: fetch failed (ECONNRESET: read ECONNRESET)')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('a search finds an entry by a word only its summary carries', () => {
   const built = buildIndex([languageDocument('作者原文', { text: 'uniqueword42 的摘要' }).plugins[0]])
   const page = query(built, new URLSearchParams({ q: 'uniqueword42', limit: '5' }))

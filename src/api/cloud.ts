@@ -28,10 +28,38 @@ import {
   normalizeShareResolution,
   normalizeShareRow,
 } from './cloud-types.js'
-import { refreshHostSession } from './local-account.js'
+import { cloudRequestViaHost, refreshHostSession, type CloudRequestAnswer } from './local-account.js'
 import { normalizeCloudBaseUrl, readStoredCloudBase, resolveCloudBaseUrl } from './cloud-base.js'
 
 export const CLOUD_BASE_URL = 'https://www.dsh.so/api/v1'
+
+/**
+ * Whether this panel is running inside the DSH Desktop window.
+ *
+ * Desktop serves the panel from the `dsh-app://app` scheme. The cloud API's CORS
+ * policy only names loopback HTTP origins, so a direct browser call from there is
+ * refused before it reaches the server; those calls go through the Host instead.
+ *
+ * @returns true when the page origin is the Desktop application scheme.
+ */
+function desktopRenderer(): boolean {
+  return typeof window !== 'undefined' && window.location.protocol === 'dsh-app:'
+}
+
+/**
+ * Rebuild a fetch Response from the Host proxy's answer.
+ *
+ * @param answer - upstream status, selected headers, and text body.
+ * @returns a Response with the same observable surface as the direct call.
+ */
+function responseOfHostProxy(answer: CloudRequestAnswer): Response {
+  const headers = new Headers()
+  for (const [name, value] of Object.entries(answer.headers)) headers.set(name, value)
+  if (answer.status === 204 || answer.status === 304) {
+    return new Response(null, { status: answer.status, headers })
+  }
+  return new Response(answer.body, { status: answer.status, headers })
+}
 
 /** One failure, carrying only what the UI may show (AC-8: no token in any message). */
 export class CloudError extends Error {
@@ -225,13 +253,25 @@ export class CloudClient {
     if (init.ifMatch !== undefined) headers['if-match'] = init.ifMatch
     let response: Response
     try {
-      response = await this.fetchImpl(`${this.baseUrl}${path}`, {
-        method: init.method ?? 'GET',
-        headers,
-        body: init.json === undefined ? undefined : JSON.stringify(init.json),
-        credentials: 'omit',
-        cache: 'no-store',
-      })
+      if (desktopRenderer()) {
+        response = responseOfHostProxy(
+          await cloudRequestViaHost({
+            baseUrl: this.baseUrl,
+            path,
+            method: init.method ?? 'GET',
+            headers,
+            body: init.json === undefined ? null : JSON.stringify(init.json),
+          }),
+        )
+      } else {
+        response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+          method: init.method ?? 'GET',
+          headers,
+          body: init.json === undefined ? undefined : JSON.stringify(init.json),
+          credentials: 'omit',
+          cache: 'no-store',
+        })
+      }
     } catch (error) {
       throw new CloudError('network', error instanceof Error ? error.message : 'network unavailable')
     }

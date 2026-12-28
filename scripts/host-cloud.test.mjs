@@ -774,4 +774,92 @@ export async function hostCloudChecks(test) {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+
+  test('the cloud-request route proxies a validated desktop request to the cloud', async () => {
+    const dir = scratch()
+    try {
+      const seen = []
+      const deps = {
+        fetchImpl: async (url, init) => {
+          seen.push({ url, method: init.method, headers: init.headers, body: init.body, redirect: init.redirect, hasSignal: init.signal instanceof AbortSignal })
+          return new Response('{"ok":true}', {
+            status: 201,
+            headers: { 'content-type': 'application/json', 'retry-after': '7', 'set-cookie': 'private=1' },
+          })
+        },
+      }
+      const answer = await call({
+        method: 'POST',
+        route: '/cloud-request',
+        dir,
+        deps,
+        body: {
+          baseUrl: 'https://www.dsh.so/api/v1',
+          path: '/auth/github/start',
+          method: 'post',
+          headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: 'Bearer token-1', 'If-Match': '"e1"', Cookie: 'not-forwarded', 'X-Other': 'no' },
+          body: '{"device":{"name":"pc"}}',
+        },
+      })
+      assert.equal(answer.status, 200)
+      assert.deepEqual(answer.body.data, {
+        status: 201,
+        headers: { 'content-type': 'application/json', 'retry-after': '7' },
+        body: '{"ok":true}',
+      })
+      assert.equal(seen.length, 1)
+      assert.equal(seen[0].url, 'https://www.dsh.so/api/v1/auth/github/start')
+      assert.equal(seen[0].method, 'POST')
+      assert.equal(seen[0].redirect, 'error')
+      assert.equal(seen[0].hasSignal, true)
+      assert.deepEqual(seen[0].headers, {
+        accept: 'application/json',
+        'content-type': 'application/json',
+        authorization: 'Bearer token-1',
+        'if-match': '"e1"',
+      })
+      assert.equal(seen[0].body, '{"device":{"name":"pc"}}')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test('the cloud-request route refuses an escaping target and reports transport failure', async () => {
+    const dir = scratch()
+    try {
+      const calls = []
+      const deps = {
+        fetchImpl: async (url) => {
+          calls.push(url)
+          throw new TypeError('fetch failed', { cause: Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }) })
+        },
+      }
+      for (const body of [
+        { baseUrl: 'https://www.dsh.so/api/v1', path: '/../other', method: 'GET', headers: {}, body: null },
+        { baseUrl: 'https://www.dsh.so/api/v1', path: '//evil.example/x', method: 'GET', headers: {}, body: null },
+        { baseUrl: 'ftp://www.dsh.so/api/v1', path: '/me', method: 'GET', headers: {}, body: null },
+        { baseUrl: 'https://www.dsh.so/api/v1', path: '/me', method: 'TRACE', headers: {}, body: null },
+        { baseUrl: 'https://www.dsh.so/api/v1', path: '/me', method: 'POST', headers: {}, body: 123 },
+        { baseUrl: 'https://www.dsh.so/api/v1', path: '/secret', method: 'GET', headers: {}, body: null },
+      ]) {
+        const bad = await call({ method: 'POST', route: '/cloud-request', dir, deps, body })
+        assert.equal(bad.status, 400)
+        assert.equal(bad.body.code, 'invalid-cloud-request')
+      }
+      assert.deepEqual(calls, [], 'an invalid target never reaches fetch')
+      const failed = await call({
+        method: 'POST',
+        route: '/cloud-request',
+        dir,
+        deps,
+        body: { baseUrl: 'https://www.dsh.so/api/v1', path: '/me', method: 'GET', headers: {}, body: null },
+      })
+      assert.equal(failed.status, 502)
+      assert.equal(failed.body.code, 'unreachable')
+      assert.equal(failed.body.error, 'request failed: fetch failed (ECONNREFUSED: connect ECONNREFUSED)')
+      assert.deepEqual(calls, ['https://www.dsh.so/api/v1/me'])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 }

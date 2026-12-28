@@ -29,6 +29,12 @@ import {
 } from '../constants.js'
 import { STORE_DIR, identityPathFor, indexPathFor } from './paths.js'
 
+/** One feed request gets a bounded wait and one retry for a transient network reset. */
+const FEED_REQUEST_TIMEOUT_MS = 120_000
+const FEED_REQUEST_ATTEMPTS = 2
+/** Pause before the single retry, so a momentary reset does not double the burst. */
+const FEED_RETRY_DELAY_MS = 400
+
 /** Error carrying a stable machine-readable code for the API layer. */
 export class FeedError extends Error {
   /**
@@ -94,10 +100,25 @@ async function fetchFeed(url, code, conditional = {}, fetchImpl = null) {
 
   const transport = typeof fetchImpl === 'function' ? fetchImpl : fetch
   let response
-  try {
-    response = await transport(url, { headers, redirect: 'follow' })
-  } catch (error) {
-    throw new FeedError(code, `request failed: ${describe(error)}`)
+  let failure
+  for (let attempt = 0; attempt < FEED_REQUEST_ATTEMPTS; attempt += 1) {
+    try {
+      response = await transport(url, {
+        headers,
+        redirect: 'follow',
+        signal: AbortSignal.timeout(FEED_REQUEST_TIMEOUT_MS),
+      })
+      failure = undefined
+      break
+    } catch (error) {
+      failure = error
+      if (attempt + 1 < FEED_REQUEST_ATTEMPTS) {
+        await new Promise((resolve) => setTimeout(resolve, FEED_RETRY_DELAY_MS))
+      }
+    }
+  }
+  if (failure !== undefined) {
+    throw new FeedError(code, `request failed: ${describe(failure)}`)
   }
 
   if (response.status === 304) {
@@ -110,7 +131,12 @@ async function fetchFeed(url, code, conditional = {}, fetchImpl = null) {
   if (Number.isFinite(length) && length > MAX_FEED_BYTES) {
     throw new FeedError('feed-too-large', `${length} bytes exceeds the ${MAX_FEED_BYTES} byte limit`)
   }
-  const buffer = Buffer.from(await response.arrayBuffer())
+  let buffer
+  try {
+    buffer = Buffer.from(await response.arrayBuffer())
+  } catch (error) {
+    throw new FeedError(code, `response failed: ${describe(error)}`)
+  }
   if (buffer.length > MAX_FEED_BYTES) {
     throw new FeedError('feed-too-large', `${buffer.length} bytes exceeds the ${MAX_FEED_BYTES} byte limit`)
   }
@@ -131,8 +157,13 @@ async function fetchFeed(url, code, conditional = {}, fetchImpl = null) {
  * @returns {string} short reason.
  */
 function describe(error) {
-  if (error instanceof Error) return error.message
-  return String(error)
+  if (!(error instanceof Error)) return String(error)
+  const cause = error.cause
+  if (cause instanceof Error) {
+    const code = typeof cause.code === 'string' && cause.code !== '' ? cause.code + ': ' : ''
+    return `${error.message} (${code}${cause.message})`
+  }
+  return error.message
 }
 
 /**
