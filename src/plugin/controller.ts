@@ -15,6 +15,7 @@ import type {
   ChangeResult,
   PluginUpdateResult,
   PluginVersionList,
+  VersionExemptions,
 } from '../api/installation'
 
 /**
@@ -27,7 +28,26 @@ import type {
  */
 export type RemoteResult<T> =
   | { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly error: { readonly code?: string; readonly message?: string } }
+  | {
+      readonly ok: false
+      readonly error: { readonly code?: string; readonly message?: string; readonly incompatible?: unknown }
+    }
+
+/**
+ * A refused manager call, keeping the machine code so the panel can recognise
+ * `incompatible-version` instead of matching on human-readable wording.
+ */
+export class PluginManagerError extends Error {
+  readonly code: string | undefined
+  readonly incompatible: unknown
+
+  constructor(message: string, code: string | undefined, incompatible: unknown) {
+    super(message)
+    this.name = 'PluginManagerError'
+    this.code = code
+    this.incompatible = incompatible
+  }
+}
 
 /** One chunk of an installation run's output, as the Host streams it. */
 export interface InstallLogChunk {
@@ -89,6 +109,15 @@ export interface PluginManagerRemote {
     version: string,
     options?: { registry?: string | null; spec?: string; requestId?: string },
   ): Promise<RemoteResult<PluginUpdateResult>>
+  /** Exact plugin-version compatibility exemptions saved in this profile. */
+  listVersionExemptions?(): Promise<RemoteResult<VersionExemptions>>
+  /** Grant or revoke one exact package@version / runtime version exemption. */
+  setVersionExemption?(
+    packageVersion: string,
+    runtimeVersion: string,
+    enabled: boolean,
+    acceptRisk: boolean,
+  ): Promise<RemoteResult<ChangeResult>>
   /** Subscribe to a Host event; the remote service provides this, the stubs may not. */
   $on?(event: string, listener: (...args: any[]) => void): () => void
 }
@@ -107,7 +136,11 @@ export function unwrap<T>(result: RemoteResult<T>): T {
   if (result.ok) return result.value
   const code = result.error?.code
   const message = result.error?.message
-  throw new Error(message ?? code ?? 'the plugin manager refused the request')
+  throw new PluginManagerError(
+    message ?? code ?? 'the plugin manager refused the request',
+    code,
+    result.error?.incompatible,
+  )
 }
 
 /** The package name of this plugin; it refuses to uninstall or disable itself. */
@@ -162,6 +195,17 @@ export interface MarketController {
   listVersions(name: string): Promise<PluginVersionList>
   /** Replace an installed bundle with a published version. */
   updateBundle(name: string, version: string): Promise<PluginUpdateResult>
+  /** Whether this Host can read and write exact plugin-version exemptions. */
+  supportsVersionExemption(): boolean
+  /** Exact exemptions saved in this profile. */
+  listVersionExemptions(): Promise<VersionExemptions>
+  /** Grant or revoke one exemption; grants require the caller's explicit user acknowledgement. */
+  setVersionExemption(
+    packageVersion: string,
+    runtimeVersion: string,
+    enabled: boolean,
+    acceptRisk: boolean,
+  ): Promise<ChangeResult>
 }
 
 /**
@@ -328,6 +372,32 @@ export function createController(ctx: unknown): MarketController {
         throw new Error('this build cannot update bundles')
       }
       return unwrap(await update.call(remote, name, version, {}))
+    },
+    supportsVersionExemption: () => {
+      const remote = resolve()
+      return (
+        remote !== undefined &&
+        typeof remote.setVersionExemption === 'function' &&
+        typeof remote.listVersionExemptions === 'function'
+      )
+    },
+    listVersionExemptions: async () => {
+      const remote = required()
+      if (typeof remote.listVersionExemptions !== 'function') {
+        throw new Error('this build cannot list version exemptions')
+      }
+      return unwrap(await remote.listVersionExemptions())
+    },
+    setVersionExemption: async (packageVersion, runtimeVersion, enabled, acceptRisk) => {
+      const remote = required()
+      if (typeof remote.setVersionExemption !== 'function') {
+        throw new Error('this build cannot set version exemptions')
+      }
+      /*
+       * Pass all four declared arguments: the remote dispatcher checks the call
+       * against the declared total arity, not against optional parameters.
+       */
+      return unwrap(await remote.setVersionExemption(packageVersion, runtimeVersion, enabled, acceptRisk))
     },
   }
 }

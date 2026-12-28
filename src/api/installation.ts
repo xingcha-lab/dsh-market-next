@@ -83,11 +83,18 @@ export interface ChangeResult {
   stage: 'install' | 'enable' | 'remove'
   target: string
   enabled?: boolean
-  error?: { code?: string; diagnostic?: string }
+  error?: { code?: string; diagnostic?: string; incompatible?: unknown }
   warnings?: string[]
   pendingBuilds?: string[]
   bundle?: string
   version?: string
+}
+
+/** Exact plugin-version exemptions saved in a profile. */
+export interface VersionExemptions {
+  /** package@version -> runtime versions it may run on. */
+  exemptions: Record<string, string[]>
+  warnings?: string[]
 }
 
 /**

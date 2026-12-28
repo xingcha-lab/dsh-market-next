@@ -23,8 +23,14 @@ import {
   toSearchParams,
 } from '../src/api/query-state'
 import { findBundleForSpec, installStateOf, isLinked, linkedTarget, type BundleInfo } from '../src/api/installation'
-import { ConfirmDialog, describeResult, isInstallableSpec } from '../src/plugin/dialogs'
-import { createController, unwrap } from '../src/plugin/controller'
+import {
+  ConfirmDialog,
+  VersionChoiceDialog,
+  describeResult,
+  isInstallableSpec,
+  offersLatestVersion,
+} from '../src/plugin/dialogs'
+import { PluginManagerError, createController, unwrap } from '../src/plugin/controller'
 import { detailUpdatedAt, formatTestedAt, levelCell, levelCellHint, overallVerdict, pluginVersionOf, securityVerdict, verificationOutcome, verificationResultText, versionOf } from '../src/plugin/detail'
 import { InstallProgressSheet, appendChunk } from '../src/plugin/install-progress'
 import { columnsFor } from '../src/plugin/measured'
@@ -1373,6 +1379,78 @@ test('install passes the declared argument count, even alone', async () => {
   // A request id reaches the Host so its log chunks can be attributed to this run.
   await controller.install('pkg@1.0.0', { requestId: 'r-1' })
   assert.deepEqual(calls[2][1], { requestId: 'r-1' })
+})
+
+test('a manager refusal keeps its code and incompatible detail', () => {
+  assert.throws(
+    () =>
+      unwrap({
+        ok: false,
+        error: {
+          code: 'incompatible-version',
+          message: 'pkg@1.0.0 does not support this DSH',
+          incompatible: { packageVersion: 'pkg@1.0.0' },
+        },
+      }),
+    (error: unknown) => {
+      assert.ok(error instanceof PluginManagerError)
+      assert.equal(error.code, 'incompatible-version')
+      assert.deepEqual(error.incompatible, { packageVersion: 'pkg@1.0.0' })
+      assert.match(error.message, /does not support this DSH/)
+      return true
+    },
+  )
+})
+
+test('version exemption support is detected and calls pass the declared argument counts', async () => {
+  const calls: Array<{ method: string; args: unknown[] }> = []
+  const remote = {
+    listBundles: async () => ({ ok: true, value: [] }),
+    listVersionExemptions: async (...args: unknown[]) => {
+      calls.push({ method: 'list', args })
+      return { ok: true, value: { exemptions: { 'pkg@2.0.0': ['0.4.0-rc.1'] } } }
+    },
+    setVersionExemption: async (...args: unknown[]) => {
+      calls.push({ method: 'set', args })
+      return { ok: true, value: { changed: true } }
+    },
+  }
+  const controller = createController({ remote: { pluginManager: remote } })
+  assert.equal(controller.supportsVersionExemption(), true)
+
+  const list = await controller.listVersionExemptions()
+  assert.deepEqual(list.exemptions, { 'pkg@2.0.0': ['0.4.0-rc.1'] })
+  assert.deepEqual(calls[0], { method: 'list', args: [] })
+
+  await controller.setVersionExemption('pkg@2.0.0', '0.4.0-rc.1', true, true)
+  assert.deepEqual(calls[1], { method: 'set', args: ['pkg@2.0.0', '0.4.0-rc.1', true, true] })
+
+  const withoutExemptions = createController({
+    remote: { pluginManager: { listBundles: remote.listBundles } },
+  })
+  assert.equal(withoutExemptions.supportsVersionExemption(), false)
+})
+
+test('a refused version exemption throws with the manager code intact', async () => {
+  const controller = createController({
+    remote: {
+      pluginManager: {
+        listBundles: async () => ({ ok: true, value: [] }),
+        listVersionExemptions: async () => ({ ok: true, value: { exemptions: {} } }),
+        setVersionExemption: async () => ({
+          ok: false,
+          error: { code: 'read-only', message: 'this profile is managed' },
+        }),
+      },
+    },
+  })
+  await assert.rejects(
+    controller.setVersionExemption('pkg@2.0.0', '0.4.0-rc.1', true, true),
+    (error: unknown) =>
+      error instanceof PluginManagerError &&
+      error.code === 'read-only' &&
+      /this profile is managed/.test(error.message),
+  )
 })
 
 console.log('listing request key')
@@ -2881,6 +2959,208 @@ test('a finished download re-opens the install prompt for the same version only'
   assert.equal(stagedUpdateOffer(staged, 'dsh-market-next', '0.2.5'), null)
   assert.equal(stagedUpdateOffer(staged, '@scope/dsh-market-next', '0.2.4'), null)
   assert.equal(stagedUpdateOffer(null, 'dsh-market-next', '0.2.4'), null)
+})
+
+const versionVerdict = (state: 'met' | 'unmet', range: string) => ({
+  state,
+  rule: 'engines-first',
+  range,
+  requirements: { 'engines.dsh': range },
+  reason: null,
+})
+
+const latestCandidate = (overrides: Record<string, unknown> = {}) => ({
+  source: 'npm' as const,
+  spec: 'demo@2.0.0',
+  name: 'demo',
+  version: '2.0.0',
+  compatibility: versionVerdict('met', '^0.4.0'),
+  bundle: true,
+  bundlePatch: 'dsh.patch.yml',
+  bundleRequired: true,
+  bundleBlocked: false,
+  blocked: false,
+  currentDsh: '0.4.0-rc.1',
+  ...overrides,
+})
+
+const primaryButton = (html: string): string => {
+  const match = html.match(/<button[^>]*dsh-market-next__button--primary[^>]*>/)
+  assert.ok(match !== null, 'the dialog has a primary install button')
+  return match[0]
+}
+
+test('preflight only offers a version choice for incompatible npm specs', () => {
+  const base = {
+    spec: 'demo@1.0.0',
+    compatibility: versionVerdict('unmet', '^0.3.0'),
+    candidateEligible: true,
+  } as unknown as Parameters<typeof offersLatestVersion>[0]
+  assert.equal(offersLatestVersion(base), true)
+  assert.equal(offersLatestVersion({ ...base, candidateEligible: false }), false)
+  assert.equal(offersLatestVersion({ ...base, compatibility: versionVerdict('met', '^0.4.0') }), false)
+  // Older Hosts omit candidateEligible: an npm spec still qualifies, a GitHub spec does not.
+  const legacy = { ...base, candidateEligible: undefined }
+  assert.equal(offersLatestVersion(legacy), true)
+  assert.equal(offersLatestVersion({ ...legacy, spec: 'github:owner/repo' }), false)
+})
+
+test('the version choice offers a compatible latest release without any risk checkbox', () => {
+  const previous = getLang()
+  setLang('en')
+  try {
+    const html = renderToStaticMarkup(
+      createElement(VersionChoiceDialog, {
+        title: 'Demo',
+        requestedSpec: 'demo@1.0.0',
+        currentDsh: '0.4.0-rc.1',
+        compatibility: versionVerdict('unmet', '^0.3.0'),
+        candidate: latestCandidate(),
+        exemptionSupported: false,
+        busy: false,
+        onCancel: () => {},
+        onConfirm: () => {},
+      }),
+    )
+    assert.ok(html.includes(t('versionChoiceLatestCompatible', { version: '2.0.0' })))
+    assert.ok(html.includes(t('versionChoiceInstallLatest', { version: '2.0.0' })))
+    assert.equal(html.includes('type="checkbox"'), false)
+    assert.equal(primaryButton(html).includes('disabled'), false)
+  } finally {
+    setLang(previous)
+  }
+})
+
+test('an unmet latest release needs both the risk checkbox and Host exemption support', () => {
+  const previous = getLang()
+  setLang('en')
+  try {
+    const unmet = latestCandidate({ compatibility: versionVerdict('unmet', '^0.3.0') })
+    const base = {
+      title: 'Demo',
+      requestedSpec: 'demo@1.0.0',
+      currentDsh: '0.4.0-rc.1',
+      compatibility: versionVerdict('unmet', '^0.3.0'),
+      candidate: unmet,
+      busy: false,
+      onCancel: () => {},
+      onConfirm: () => {},
+    }
+    const unsupported = renderToStaticMarkup(
+      createElement(VersionChoiceDialog, { ...base, exemptionSupported: false }),
+    )
+    assert.ok(unsupported.includes(t('versionChoiceLatestUnmet', { version: '2.0.0' })))
+    assert.ok(unsupported.includes(t('versionChoiceExemptionUnsupported')))
+    assert.ok(unsupported.includes(t('riskAcknowledgement')))
+    const unsupportedBox = unsupported.match(/<input[^>]*>/)
+    assert.ok(unsupportedBox !== null && unsupportedBox[0].includes('disabled'))
+    assert.ok(primaryButton(unsupported).includes('disabled'))
+
+    const supported = renderToStaticMarkup(
+      createElement(VersionChoiceDialog, { ...base, exemptionSupported: true }),
+    )
+    assert.ok(
+      supported.includes(
+        t('versionChoiceExemption', { package: 'demo@2.0.0', version: '0.4.0-rc.1' }),
+      ),
+    )
+    const supportedBox = supported.match(/<input[^>]*>/)
+    assert.ok(supportedBox !== null && !supportedBox[0].includes('disabled'))
+    assert.ok(!supportedBox[0].includes('checked'), 'acceptance starts unchecked')
+    assert.ok(primaryButton(supported).includes('disabled'), 'acceptance is required before install')
+  } finally {
+    setLang(previous)
+  }
+})
+
+test('a blocked latest release and an unreadable latest both leave install disabled', () => {
+  const previous = getLang()
+  setLang('en')
+  try {
+    const base = {
+      title: 'Demo',
+      requestedSpec: 'demo@1.0.0',
+      currentDsh: '0.4.0-rc.1',
+      compatibility: versionVerdict('unmet', '^0.3.0'),
+      exemptionSupported: true,
+      busy: false,
+      onCancel: () => {},
+      onConfirm: () => {},
+    }
+    const blocked = renderToStaticMarkup(
+      createElement(VersionChoiceDialog, {
+        ...base,
+        candidate: latestCandidate({ blocked: true, bundleBlocked: true, bundle: false, bundlePatch: null }),
+      }),
+    )
+    assert.ok(blocked.includes(t('versionChoiceLatestBlocked', { version: '2.0.0' })))
+    assert.equal(blocked.includes('type="checkbox"'), false)
+    assert.ok(primaryButton(blocked).includes('disabled'))
+
+    const missing = renderToStaticMarkup(
+      createElement(VersionChoiceDialog, { ...base, candidate: null }),
+    )
+    assert.ok(missing.includes('no alternate install is available right now'))
+    assert.ok(missing.includes(t('install')))
+    assert.ok(primaryButton(missing).includes('disabled'))
+    assert.equal(missing.includes('type="checkbox"'), false)
+  } finally {
+    setLang(previous)
+  }
+})
+
+test('a manager refusal dialog renders the version choice with risk acknowledgement', () => {
+  const previous = getLang()
+  setLang('en')
+  try {
+    const unmet = latestCandidate({ compatibility: versionVerdict('unmet', '^0.3.0') })
+    const html = renderToStaticMarkup(
+      createElement(ConfirmDialog, {
+        request: {
+          kind: 'incompatible',
+          title: 'Demo',
+          spec: 'demo@1.0.0',
+          currentDsh: '0.4.0-rc.1',
+          compatibility: versionVerdict('unmet', '^0.3.0'),
+          candidate: unmet,
+        },
+        versionExemptionSupported: true,
+        onCancel: () => {},
+        onConfirm: () => {},
+        busy: false,
+      }),
+    )
+    assert.ok(html.includes(t('versionChoiceRequested', {
+      spec: 'demo@1.0.0',
+      version: '0.4.0-rc.1',
+      requirements: 'engines.dsh ^0.3.0',
+    })))
+    assert.ok(html.includes(t('riskAcknowledgement')))
+    const box = html.match(/<input[^>]*>/)
+    assert.ok(box !== null && !box[0].includes('disabled'))
+    assert.ok(primaryButton(html).includes('disabled'))
+
+    const missing = renderToStaticMarkup(
+      createElement(ConfirmDialog, {
+        request: {
+          kind: 'incompatible',
+          title: 'Demo',
+          spec: 'demo@1.0.0',
+          currentDsh: '0.4.0-rc.1',
+          compatibility: versionVerdict('unmet', '^0.3.0'),
+          candidate: null,
+        },
+        versionExemptionSupported: true,
+        onCancel: () => {},
+        onConfirm: () => {},
+        busy: false,
+      }),
+    )
+    assert.ok(missing.includes('no alternate install is available right now'))
+    assert.ok(primaryButton(missing).includes('disabled'))
+  } finally {
+    setLang(previous)
+  }
 })
 
 test('the downloaded-update prompt asks to install now', () => {

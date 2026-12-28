@@ -33,6 +33,20 @@ const ENGINES_FIRST_SINCE = '0.2.1-alpha.4'
 export const BUNDLE_REQUIRED_FROM = '0.2.0-rc.2'
 const WORKSPACE_RANGES = new Set(['workspace:^', 'workspace:~', 'workspace:*'])
 
+/** Registry base used when the Host has no configured registry. */
+const DEFAULT_REGISTRY = 'https://registry.npmjs.org'
+
+/**
+ * Normalize a configured registry for package metadata URLs.
+ *
+ * @param registry - registry base URL or null.
+ * @returns the base without trailing slashes.
+ */
+function registryBase(registry) {
+  const value = typeof registry === 'string' && registry !== '' ? registry : DEFAULT_REGISTRY
+  return value.replace(/\/+$/, '')
+}
+
 /** github:owner/repo#ref */
 const GITHUB_RE = /^github:([^/#\s]+)\/([^#\s]+)(?:#(.+))?$/i
 
@@ -162,7 +176,7 @@ async function npmManifest(spec, base, fetchOne) {
   if (spec === null) return null
   const parsed = parseNpmSpec(spec)
   if (parsed === null) return null
-  const meta = await fetchOne(base.replace(/\/+$/, '') + '/' + encodeURIComponent(parsed.name))
+  const meta = await fetchOne(registryBase(base) + '/' + encodeURIComponent(parsed.name))
   if (meta === null || typeof meta !== 'object' || typeof meta.versions !== 'object') return null
   const version = parsed.version ?? meta['dist-tags']?.latest ?? null
   if (typeof version !== 'string' || version === '') return null
@@ -173,6 +187,127 @@ async function npmManifest(spec, base, fetchOne) {
     name: typeof manifest.name === 'string' ? manifest.name : parsed.name,
     version,
     manifest,
+  }
+}
+
+/**
+ * Build the latest-version candidate from an npm packument.
+ *
+ * The candidate is installable exactly by `name@version`, so the version the
+ * user sees in the dialog is the one the manager receives. It still has to
+ * declare a bundle patch: compatibility can be waived, a missing bundle cannot.
+ *
+ * @param meta - npm packument.
+ * @param fallbackName - package name from the requested spec.
+ * @param runtime - running DSH runtime facts.
+ * @returns the candidate, or null when the latest manifest is unusable.
+ */
+function latestCandidateFromMeta(meta, fallbackName, runtime) {
+  if (meta === null || typeof meta !== 'object' || meta.versions === null || typeof meta.versions !== 'object') return null
+  const version = meta['dist-tags']?.latest
+  if (typeof version !== 'string' || version === '') return null
+  const manifest = Object.hasOwn(meta.versions, version) ? meta.versions[version] : null
+  if (manifest === null || typeof manifest !== 'object' || Array.isArray(manifest)) return null
+  /*
+   * Always install the package that was asked for. A packument's manifest.name is
+   * registry data; trusting it could turn an unverified latest-version choice into an
+   * install of a different package than the one shown in the market.
+   */
+  const name = fallbackName
+  const compatibility = evaluateCompatibility(manifest, runtime.version, runtime.semver)
+  const bundlePatch = bundlePatchOf(manifest)
+  const bundle = bundlePatch !== null
+  const bundleRequired = bundleRequiredFrom(runtime.version, runtime.semver)
+  const bundleBlocked = bundleRequired === true && bundle === false
+  return {
+    source: 'npm',
+    spec: name + '@' + version,
+    name,
+    version,
+    compatibility,
+    bundle,
+    bundlePatch,
+    bundleRequired,
+    /** A latest release without a bundle patch is still refused; compatibility is not the only rule. */
+    bundleBlocked,
+    blocked: bundleBlocked,
+    currentDsh: runtime.version,
+  }
+}
+
+/**
+ * Resolve npm's dist-tag `latest` for a package and judge it against this DSH.
+ *
+ * Non-npm specs (GitHub, tarball URLs, paths) return null: phase one only covers
+ * registry packages, where an exact name@version is unambiguous.
+ *
+ * @param spec - the requested install spec.
+ * @param options - registry, runtime and injectable fetcher.
+ * @returns the latest candidate, or null.
+ */
+export async function latestNpmCandidate(spec, options = {}) {
+  const parsed = parseNpmSpec(spec)
+  if (parsed === null) return null
+  const runtime = options.runtime ?? dshRuntime()
+  const fetchOne = options.fetchJson ?? defaultFetchJson
+  let meta
+  try {
+    meta = await fetchOne(registryBase(options.registry ?? null) + '/' + encodeURIComponent(parsed.name))
+  } catch {
+    return null
+  }
+  return latestCandidateFromMeta(meta, parsed.name, runtime)
+}
+
+/**
+ * Fresh compatibility plus latest candidate for a failed install.
+ *
+ * The plugin manager can refuse a spec that our cached preflight once called compatible.
+ * This bypasses the preflight cache and reads one packument to answer both facts, so a
+ * refusal can still be turned into the latest-version choice without trusting stale data.
+ *
+ * @param spec - the install spec the manager refused.
+ * @param options - registry, runtime and injectable fetcher.
+ * @returns current DSH version, requested compatibility, latest candidate and a reason when absent.
+ */
+export async function installCandidateInfo(spec, options = {}) {
+  const runtime = options.runtime ?? dshRuntime()
+  const parsed = parseNpmSpec(spec)
+  if (parsed === null) {
+    return {
+      currentDsh: runtime.version,
+      compatibility: evaluateCompatibility(null, runtime.version, runtime.semver),
+      candidate: null,
+      reason: 'not-npm',
+    }
+  }
+  const fetchOne = options.fetchJson ?? defaultFetchJson
+  let meta = null
+  try {
+    meta = await fetchOne(registryBase(options.registry ?? null) + '/' + encodeURIComponent(parsed.name))
+  } catch {
+    meta = null
+  }
+  if (meta === null || typeof meta !== 'object' || meta.versions === null || typeof meta.versions !== 'object') {
+    return {
+      currentDsh: runtime.version,
+      compatibility: evaluateCompatibility(null, runtime.version, runtime.semver),
+      candidate: null,
+      reason: 'registry-unavailable',
+    }
+  }
+  const requestedVersion = parsed.version ?? meta['dist-tags']?.latest ?? null
+  const requestedManifest =
+    typeof requestedVersion === 'string' && Object.hasOwn(meta.versions, requestedVersion)
+      ? meta.versions[requestedVersion]
+      : null
+  const compatibility = evaluateCompatibility(requestedManifest, runtime.version, runtime.semver)
+  const candidate = latestCandidateFromMeta(meta, parsed.name, runtime)
+  return {
+    currentDsh: runtime.version,
+    compatibility,
+    candidate,
+    reason: candidate === null ? 'no-latest' : null,
   }
 }
 
@@ -348,7 +483,7 @@ async function githubManifest(owner, repo, ref, fetchFile) {
  * @returns the manifest candidate.
  */
 async function resolveManifest(spec, registry, fetchOne, fetchFile) {
-  const base = registry === null || registry === '' ? 'https://registry.npmjs.org' : registry
+  const base = registryBase(registry)
   const github = GITHUB_RE.exec(spec)
   if (github !== null) {
     const read = await githubManifest(github[1], github[2], github[3] ?? null, fetchFile)
@@ -461,6 +596,19 @@ export async function preflight(spec, options = {}) {
   const nested = manifest.nested
   const bundleRequired = bundleRequiredFrom(runtime.version, runtime.semver)
   const packageBlocked = packageState === 'missing' && nested === null
+  /*
+   * A pinned npm spec whose manifest rejects this DSH gets one alternative: the
+   * registry's current `latest`. Pinned market specs are the common case (dsh.so
+   * records the version it verified), and the version that worked on an older DSH
+   * is exactly the one the current manager refuses. Only npm specs have this
+   * unambiguous alternate; GitHub installs stay unchanged for now.
+   */
+  const npmCandidateEligible =
+    compatibility.state === 'unmet' && parseNpmSpec(String(spec ?? '')) !== null
+  const candidate =
+    npmCandidateEligible
+      ? await latestNpmCandidate(String(spec ?? ''), { registry, runtime, fetchJson: fetchOne })
+      : null
   const value = {
     spec: String(spec ?? ''),
     source: manifest.source,
@@ -488,6 +636,15 @@ export async function preflight(spec, options = {}) {
     scripts,
     currentDsh: runtime.version,
     compatibility,
+    /** The npm latest release to offer instead, when the requested version is incompatible. */
+    candidate,
+    /**
+     * Whether the latest-release choice applies to this spec at all. True for an
+     * incompatible npm spec even when npm could not be read (candidate stays null),
+     * so the dialog can explain why there is nothing to install; GitHub specs are
+     * still left with the ordinary confirmation flow.
+     */
+    candidateEligible: npmCandidateEligible,
   }
   if (cache.size >= CACHE_LIMIT) {
     const oldest = cache.keys().next().value

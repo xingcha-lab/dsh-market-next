@@ -219,6 +219,28 @@ async function handleGet(route, url, response, deps) {
     return
   }
 
+  if (route === '/install-candidate') {
+    /*
+     * Fresh fallback query after the plugin manager refuses a spec as incompatible.
+     * The preflight answer may be cached from before the refusal, so this reads the
+     * registry again and returns both the requested compatibility and npm's latest.
+     */
+    const spec = url.searchParams.get('spec') ?? ''
+    if (spec.trim() === '') {
+      sendJson(response, 400, { ok: false, code: 'invalid-query', error: 'spec is required' })
+      return
+    }
+    const registry = url.searchParams.get('registry')
+    const checkedRegistry = checkedServiceUrl(registry, 'registry', false)
+    if (!checkedRegistry.ok) {
+      sendJson(response, 400, { ok: false, code: 'invalid-query', error: checkedRegistry.error })
+      return
+    }
+    const data = await deps.installCandidate(spec, { registry: checkedRegistry.value })
+    sendJson(response, 200, { ok: true, data })
+    return
+  }
+
   if (route === '/probe') {
     /*
      * Check whether a configured registry or proxy answers at all.

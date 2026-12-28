@@ -12,7 +12,7 @@ import { useEffect, useState } from 'react'
 import { apiGet, isAbort } from '../api/client'
 import { NPMMIRROR_REGISTRY } from '../../constants.js'
 import type { ChangeResult } from '../api/installation'
-import type { PreflightResult } from '../api/types'
+import type { CompatibilityVerdict, InstallCandidate, PreflightResult } from '../api/types'
 import { healthLabel, riskLabel, t } from '../i18n'
 import { isHttpUrl, withDshUtm } from './links'
 import { restartReasonText } from './restart'
@@ -34,6 +34,16 @@ export type ConfirmRequest =
   | { kind: 'update'; title: string; from: string; to: string; registry: string | null }
   | { kind: 'update-ready'; title: string; version: string; registry: string | null }
   | { kind: 'add'; title: string }
+  | {
+      kind: 'incompatible'
+      title: string
+      /** The spec the manager refused or preflight found incompatible. */
+      spec: string
+      currentDsh: string | null
+      compatibility: CompatibilityVerdict
+      /** npm's latest release, or null when it could not be resolved. */
+      candidate: InstallCandidate | null
+    }
 
 /**
  * Whether a typed spec is something the package manager could accept.
@@ -67,7 +77,12 @@ export interface ConfirmProps {
    * Confirms the dialog. `spec` carries the typed install target for an `add`
    * request and is undefined for every other kind.
    */
-  onConfirm: (acceptedRisk: boolean, spec?: string, packageName?: string | null) => void
+  onConfirm: (
+    acceptedRisk: boolean,
+    spec?: string,
+    packageName?: string | null,
+    candidate?: InstallCandidate | null,
+  ) => void
   busy: boolean
   /**
    * Install preferences for the dialog.
@@ -85,6 +100,177 @@ export interface ConfirmProps {
     /** The registry the Host resolves, shown by the add form. */
     hostRegistry?: string | null
   }
+  /** Whether this Host exposes exact-version compatibility exemptions. */
+  versionExemptionSupported?: boolean
+}
+
+/** Props for the popup that offers npm's latest version instead of a refused one. */
+export interface VersionChoiceProps {
+  title: string
+  requestedSpec: string
+  currentDsh: string | null
+  compatibility: CompatibilityVerdict
+  candidate: InstallCandidate | null
+  exemptionSupported: boolean
+  busy: boolean
+  onCancel: () => void
+  /** Explicit confirmation only: risk acknowledgement is enforced by the disabled button. */
+  onConfirm: (acceptedRisk: boolean, candidate: InstallCandidate) => void
+}
+
+/**
+ * Render requirement ranges for a compatibility verdict.
+ *
+ * @param compatibility - the verdict to explain.
+ * @returns a compact list of requirements, or a reason when none exist.
+ */
+function requirementText(compatibility: CompatibilityVerdict): string {
+  const entries = Object.entries(compatibility.requirements ?? {})
+  if (entries.length > 0) return entries.map(([name, range]) => name + ' ' + range).join(' · ')
+  if (typeof compatibility.range === 'string' && compatibility.range !== '') return compatibility.range
+  return compatibility.reason ?? '—'
+}
+
+/**
+ * Offer npm's latest release when the market-verified version does not support this DSH.
+ *
+ * Two different costs are kept distinct: a latest release that declares compatibility is a
+ * plain choice, while one that is itself incompatible needs both the risk checkbox and the
+ * official profile exemption written with acceptRisk=true. That exemption is never granted
+ * from a button press the user did not explicitly make.
+ *
+ * @param props - the refused spec, its verdict and the latest candidate.
+ * @returns the decision dialog.
+ */
+export function VersionChoiceDialog({
+  title,
+  requestedSpec,
+  currentDsh,
+  compatibility,
+  candidate,
+  exemptionSupported,
+  busy,
+  onCancel,
+  onConfirm,
+}: VersionChoiceProps) {
+  const [accepted, setAccepted] = useState(false)
+  const blocked = candidate?.blocked === true
+  const riskNeeded = candidate !== null && !blocked && candidate.compatibility.state !== 'met'
+  const compatible = candidate !== null && !blocked && candidate.compatibility.state === 'met'
+  const canInstall = candidate !== null && !blocked && (!riskNeeded || (accepted && exemptionSupported))
+  const tone = candidate === null || blocked ? 'danger' : compatible ? 'ok' : 'warn'
+  const stateLabel =
+    candidate === null || blocked
+      ? t('preflightCannotCheck')
+      : compatible
+        ? t('preflightPassed')
+        : t('preflightAttention')
+
+  return (
+    <div className="dsh-market-next__overlay" role="presentation" onClick={onCancel}>
+      <div
+        className="dsh-market-next__dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="dsh-market-next-version-choice-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="dsh-market-next__dialog-head">
+          <h3 id="dsh-market-next-version-choice-title">{t('versionChoiceTitle', { name: title })}</h3>
+        </div>
+        <div className="dsh-market-next__dialog-body">
+          <p className="dsh-market-next__muted">
+            {t('versionChoiceRequested', {
+              spec: requestedSpec,
+              version: currentDsh ?? '—',
+              requirements: requirementText(compatibility),
+            })}
+          </p>
+          <div className={`dsh-market-next__preflight is-${tone}`}>
+            <div className="dsh-market-next__preflight-head">
+              <span>{t('versionChoiceLatestTitle')}</span>
+              <span className={`dsh-market-next__preflight-state is-${tone}`}>{stateLabel}</span>
+            </div>
+            {candidate === null ? (
+              <p className="dsh-market-next__preflight-line">{t('versionChoiceLatestMissing')}</p>
+            ) : (
+              <>
+                <p className="dsh-market-next__preflight-line">
+                  {t('versionChoiceLatestPackage')}{' '}
+                  <code>
+                    {candidate.name}@{candidate.version}
+                  </code>
+                </p>
+                {candidate.blocked ? (
+                  <p className="dsh-market-next__preflight-line">
+                    {t('versionChoiceLatestBlocked', { version: candidate.version })}
+                  </p>
+                ) : compatible ? (
+                  <p className="dsh-market-next__preflight-line">
+                    {t('versionChoiceLatestCompatible', { version: candidate.version })}
+                  </p>
+                ) : (
+                  <p className="dsh-market-next__preflight-line">
+                    {t('versionChoiceLatestUnmet', { version: candidate.version })}
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+          {candidate !== null && !blocked && (
+            <p className="dsh-market-next__muted">{t('versionChoiceUnverified')}</p>
+          )}
+          {riskNeeded && exemptionSupported && (
+            <p className="dsh-market-next__muted">
+              {t('versionChoiceExemption', {
+                package: candidate.name + '@' + candidate.version,
+                version: candidate.currentDsh ?? currentDsh ?? '—',
+              })}
+            </p>
+          )}
+          {riskNeeded && !exemptionSupported && (
+            <p className="dsh-market-next__notice dsh-market-next__notice--warn">
+              {t('versionChoiceExemptionUnsupported')}
+            </p>
+          )}
+        </div>
+
+        {riskNeeded && (
+          <label className="dsh-market-next__check">
+            <input
+              type="checkbox"
+              checked={accepted}
+              disabled={!exemptionSupported}
+              onChange={(event) => setAccepted(event.target.checked)}
+            />
+            {t('riskAcknowledgement')}
+          </label>
+        )}
+
+        <div className="dsh-market-next__dialog-actions">
+          <button type="button" className="dsh-market-next__button" onClick={onCancel} disabled={busy}>
+            {t('cancel')}
+          </button>
+          <button
+            type="button"
+            className="dsh-market-next__button dsh-market-next__button--primary"
+            onClick={() => {
+              if (candidate !== null) onConfirm(accepted, candidate)
+            }}
+            disabled={busy || !canInstall}
+          >
+            {busy
+              ? t('working')
+              : candidate === null
+                ? t('install')
+                : riskNeeded
+                  ? t('versionChoiceInstallAnyway', { version: candidate.version })
+                  : t('versionChoiceInstallLatest', { version: candidate.version })}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 /** One npm mirror the confirmation can pick for this install. */
@@ -106,6 +292,23 @@ function isNpmSpec(spec: string): boolean {
   if (/^(github|gitlab|bitbucket):/i.test(value)) return false
   if (/^(https?:\/\/|link:|file:|git\+|git@)/i.test(value)) return false
   return true
+}
+
+/**
+ * Whether preflight should replace the ordinary confirmation with the version choice.
+ *
+ * An incompatible npm spec qualifies even when the latest release could not be read
+ * (candidate null): the dialog then explains that no alternate install is available.
+ * GitHub and URL specs stay on the ordinary confirmation flow.
+ *
+ * @param preflight - the preflight result to inspect.
+ * @returns whether the version choice dialog applies.
+ */
+export function offersLatestVersion(preflight: PreflightResult): boolean {
+  return (
+    preflight.compatibility.state === 'unmet' &&
+    (preflight.candidateEligible ?? isNpmSpec(preflight.spec))
+  )
 }
 
 /**
@@ -319,7 +522,14 @@ function PreflightSummary({
  * @param props - the request, its handlers, and busy state.
  * @returns the dialog.
  */
-export function ConfirmDialog({ request, onCancel, onConfirm, busy, install }: ConfirmProps) {
+export function ConfirmDialog({
+  request,
+  onCancel,
+  onConfirm,
+  busy,
+  install,
+  versionExemptionSupported = false,
+}: ConfirmProps) {
   const [accepted, setAccepted] = useState(false)
   const [spec, setSpec] = useState('')
   const [preflight, setPreflight] = useState<PreflightResult | null>(null)
@@ -368,6 +578,52 @@ export function ConfirmDialog({ request, onCancel, onConfirm, busy, install }: C
       controller.abort()
     }
   }, [installSpec, installRegistry])
+
+  if (request.kind === 'incompatible') {
+    return (
+      <VersionChoiceDialog
+        title={request.title}
+        requestedSpec={request.spec}
+        currentDsh={request.currentDsh}
+        compatibility={request.compatibility}
+        candidate={request.candidate}
+        exemptionSupported={versionExemptionSupported}
+        busy={busy}
+        onCancel={onCancel}
+        onConfirm={(acceptedRisk, candidate) =>
+          onConfirm(acceptedRisk, candidate.spec, null, candidate)
+        }
+      />
+    )
+  }
+
+  /*
+   * Preflight found the requested version incompatible and resolved npm's latest. The
+   * confirmation becomes a version decision instead of a button that the manager is
+   * guaranteed to refuse with `incompatible-version`.
+   */
+  if (
+    request.kind === 'install' &&
+    preflight !== null &&
+    offersLatestVersion(preflight)
+  ) {
+    const candidate = preflight.candidate ?? null
+    return (
+      <VersionChoiceDialog
+        title={request.title}
+        requestedSpec={request.spec}
+        currentDsh={preflight.currentDsh}
+        compatibility={preflight.compatibility}
+        candidate={candidate}
+        exemptionSupported={versionExemptionSupported}
+        busy={busy}
+        onCancel={onCancel}
+        onConfirm={(acceptedRisk, chosen) =>
+          onConfirm(acceptedRisk, chosen.spec, null, chosen)
+        }
+      />
+    )
+  }
 
   return (
     <div className="dsh-market-next__overlay" role="presentation" onClick={onCancel}>
@@ -545,6 +801,9 @@ function dialogBody(
       </>
     )
   }
+
+  // The incompatible request renders VersionChoiceDialog before reaching this body.
+  if (request.kind === 'incompatible') return null
 
   return (
     <>

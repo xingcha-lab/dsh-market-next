@@ -2801,6 +2801,59 @@ window.__ModuleLoader__.load({
         zh: "仍可继续；官方安装器会再次校验，失败会回滚本次 profile 变更。",
         en: "You can continue; the official installer checks again and rolls back a failed profile change."
       },
+      // version compatibility choice for installs refused on an older verified version
+      versionChoiceTitle: {
+        zh: "验证版本与当前 DSH 不兼容",
+        en: "Verified version is incompatible with this DSH"
+      },
+      versionChoiceRequested: {
+        zh: "市场验证记录对应的版本 {spec} 声明不满足当前 DSH {version}：{requirements}",
+        en: "The market-verified version {spec} declares it does not support DSH {version}: {requirements}"
+      },
+      versionChoiceLatestTitle: { zh: "可安装的最新版", en: "Available latest release" },
+      versionChoiceLatestMissing: {
+        zh: "无法获取 npm 上的最新版本信息，当前没有可替代的安装选项。",
+        en: "Could not read npm's latest release; no alternate install is available right now."
+      },
+      versionChoiceLatestPackage: { zh: "版本：", en: "Release: " },
+      versionChoiceLatestBlocked: {
+        zh: "最新版 v{version} 未声明 dsh.bundle，官方管理器仍会拒绝，无法安装。",
+        en: "Latest v{version} declares no dsh.bundle; the official manager still refuses it, so it cannot be installed."
+      },
+      versionChoiceLatestCompatible: {
+        zh: "最新版 v{version} 声明兼容当前 DSH。",
+        en: "Latest v{version} declares support for this DSH."
+      },
+      versionChoiceLatestUnmet: {
+        zh: "最新版 v{version} 同样未声明兼容当前 DSH；继续安装可能导致插件崩溃、无法加载或数据丢失。",
+        en: "Latest v{version} also does not declare support for this DSH; continuing may crash the plugin, prevent it from loading, or lose data."
+      },
+      versionChoiceUnverified: {
+        zh: "最新版来自 npm，未经 dsh.so 验证。",
+        en: "The latest release comes from npm and has not been verified by dsh.so."
+      },
+      versionChoiceExemption: {
+        zh: "继续安装会在当前 profile 为 {package} 与 DSH {version} 写入一条精确版本豁免；安装成功后保留，安装失败会自动撤销。",
+        en: "Continuing writes an exact version exemption for {package} on DSH {version} in this profile; it is kept after a successful install and revoked if the install fails."
+      },
+      versionChoiceExemptionUnsupported: {
+        zh: "当前 DSH 宿主不支持版本豁免，无法继续安装未声明兼容的版本。",
+        en: "This DSH Host does not support version exemptions, so an undeclared-compatible release cannot be installed."
+      },
+      versionChoiceInstallLatest: { zh: "安装最新版 v{version}", en: "Install latest v{version}" },
+      versionChoiceInstallAnyway: { zh: "仍要安装最新版 v{version}", en: "Install latest v{version} anyway" },
+      versionExemptionUnsupported: {
+        zh: "当前 DSH 宿主不支持版本豁免，无法安装未声明兼容的版本。",
+        en: "This DSH Host does not support version exemptions, so an undeclared-compatible version cannot be installed."
+      },
+      versionExemptionFailed: {
+        zh: "写入版本豁免失败：{msg}",
+        en: "Could not write the version exemption: {msg}"
+      },
+      versionExemptionRollbackFailed: {
+        zh: "安装失败后撤销版本豁免失败：{msg}",
+        en: "Could not revoke the version exemption after the failed install: {msg}"
+      },
       confirmRiskLine: { zh: "风险等级：{risk}", en: "Risk level: {risk}" },
       confirmHealthLine: { zh: "仓库状态：{health}", en: "repository {health}" },
       confirmTrust: {
@@ -3605,11 +3658,25 @@ window.__ModuleLoader__.load({
     }
 
     // src/plugin/controller.ts
+    var PluginManagerError = class extends Error {
+      code;
+      incompatible;
+      constructor(message, code, incompatible) {
+        super(message);
+        this.name = "PluginManagerError";
+        this.code = code;
+        this.incompatible = incompatible;
+      }
+    };
     function unwrap(result) {
       if (result.ok) return result.value;
       const code = result.error?.code;
       const message = result.error?.message;
-      throw new Error(message ?? code ?? "the plugin manager refused the request");
+      throw new PluginManagerError(
+        message ?? code ?? "the plugin manager refused the request",
+        code,
+        result.error?.incompatible
+      );
     }
     var SELF_NAME = "dsh-market-next";
     function isSelfBundle(name) {
@@ -3716,6 +3783,24 @@ window.__ModuleLoader__.load({
             throw new Error("this build cannot update bundles");
           }
           return unwrap(await update.call(remote, name, version, {}));
+        },
+        supportsVersionExemption: () => {
+          const remote = resolve();
+          return remote !== void 0 && typeof remote.setVersionExemption === "function" && typeof remote.listVersionExemptions === "function";
+        },
+        listVersionExemptions: async () => {
+          const remote = required();
+          if (typeof remote.listVersionExemptions !== "function") {
+            throw new Error("this build cannot list version exemptions");
+          }
+          return unwrap(await remote.listVersionExemptions());
+        },
+        setVersionExemption: async (packageVersion, runtimeVersion, enabled, acceptRisk) => {
+          const remote = required();
+          if (typeof remote.setVersionExemption !== "function") {
+            throw new Error("this build cannot set version exemptions");
+          }
+          return unwrap(await remote.setVersionExemption(packageVersion, runtimeVersion, enabled, acceptRisk));
         }
       };
     }
@@ -6624,6 +6709,102 @@ window.__ModuleLoader__.load({
       if (/^https?:\/\/[\w.-]+\/[\w./-]+$/.test(value)) return true;
       return false;
     }
+    function requirementText(compatibility) {
+      const entries = Object.entries(compatibility.requirements ?? {});
+      if (entries.length > 0) return entries.map(([name, range]) => name + " " + range).join(" · ");
+      if (typeof compatibility.range === "string" && compatibility.range !== "") return compatibility.range;
+      return compatibility.reason ?? "—";
+    }
+    function VersionChoiceDialog({
+      title,
+      requestedSpec,
+      currentDsh,
+      compatibility,
+      candidate,
+      exemptionSupported,
+      busy,
+      onCancel,
+      onConfirm
+    }) {
+      const [accepted, setAccepted] = (0, import_react10.useState)(false);
+      const blocked = candidate?.blocked === true;
+      const riskNeeded = candidate !== null && !blocked && candidate.compatibility.state !== "met";
+      const compatible = candidate !== null && !blocked && candidate.compatibility.state === "met";
+      const canInstall = candidate !== null && !blocked && (!riskNeeded || accepted && exemptionSupported);
+      const tone = candidate === null || blocked ? "danger" : compatible ? "ok" : "warn";
+      const stateLabel = candidate === null || blocked ? t("preflightCannotCheck") : compatible ? t("preflightPassed") : t("preflightAttention");
+      return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsh-market-next__overlay", role: "presentation", onClick: onCancel, children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+        "div",
+        {
+          className: "dsh-market-next__dialog",
+          role: "dialog",
+          "aria-modal": "true",
+          "aria-labelledby": "dsh-market-next-version-choice-title",
+          onClick: (event) => event.stopPropagation(),
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsh-market-next__dialog-head", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h3", { id: "dsh-market-next-version-choice-title", children: t("versionChoiceTitle", { name: title }) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsh-market-next__dialog-body", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "dsh-market-next__muted", children: t("versionChoiceRequested", {
+                spec: requestedSpec,
+                version: currentDsh ?? "—",
+                requirements: requirementText(compatibility)
+              }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: `dsh-market-next__preflight is-${tone}`, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsh-market-next__preflight-head", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: t("versionChoiceLatestTitle") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: `dsh-market-next__preflight-state is-${tone}`, children: stateLabel })
+                ] }),
+                candidate === null ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "dsh-market-next__preflight-line", children: t("versionChoiceLatestMissing") }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("p", { className: "dsh-market-next__preflight-line", children: [
+                    t("versionChoiceLatestPackage"),
+                    " ",
+                    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("code", { children: [
+                      candidate.name,
+                      "@",
+                      candidate.version
+                    ] })
+                  ] }),
+                  candidate.blocked ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "dsh-market-next__preflight-line", children: t("versionChoiceLatestBlocked", { version: candidate.version }) }) : compatible ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "dsh-market-next__preflight-line", children: t("versionChoiceLatestCompatible", { version: candidate.version }) }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "dsh-market-next__preflight-line", children: t("versionChoiceLatestUnmet", { version: candidate.version }) })
+                ] })
+              ] }),
+              candidate !== null && !blocked && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "dsh-market-next__muted", children: t("versionChoiceUnverified") }),
+              riskNeeded && exemptionSupported && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "dsh-market-next__muted", children: t("versionChoiceExemption", {
+                package: candidate.name + "@" + candidate.version,
+                version: candidate.currentDsh ?? currentDsh ?? "—"
+              }) }),
+              riskNeeded && !exemptionSupported && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "dsh-market-next__notice dsh-market-next__notice--warn", children: t("versionChoiceExemptionUnsupported") })
+            ] }),
+            riskNeeded && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "dsh-market-next__check", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+                "input",
+                {
+                  type: "checkbox",
+                  checked: accepted,
+                  disabled: !exemptionSupported,
+                  onChange: (event) => setAccepted(event.target.checked)
+                }
+              ),
+              t("riskAcknowledgement")
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "dsh-market-next__dialog-actions", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "dsh-market-next__button", onClick: onCancel, disabled: busy, children: t("cancel") }),
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+                "button",
+                {
+                  type: "button",
+                  className: "dsh-market-next__button dsh-market-next__button--primary",
+                  onClick: () => {
+                    if (candidate !== null) onConfirm(accepted, candidate);
+                  },
+                  disabled: busy || !canInstall,
+                  children: busy ? t("working") : candidate === null ? t("install") : riskNeeded ? t("versionChoiceInstallAnyway", { version: candidate.version }) : t("versionChoiceInstallLatest", { version: candidate.version })
+                }
+              )
+            ] })
+          ]
+        }
+      ) });
+    }
     var NPM_MIRRORS = [
       { label: "npmmirror", url: NPMMIRROR_REGISTRY },
       { labelKey: "npmMirrorTencent", url: "https://mirrors.cloud.tencent.com/npm/" },
@@ -6635,6 +6816,9 @@ window.__ModuleLoader__.load({
       if (/^(github|gitlab|bitbucket):/i.test(value)) return false;
       if (/^(https?:\/\/|link:|file:|git\+|git@)/i.test(value)) return false;
       return true;
+    }
+    function offersLatestVersion(preflight) {
+      return preflight.compatibility.state === "unmet" && (preflight.candidateEligible ?? isNpmSpec(preflight.spec));
     }
     function InstallAcceleration({ spec, install }) {
       if (install === void 0) return null;
@@ -6723,7 +6907,14 @@ window.__ModuleLoader__.load({
         ] })
       ] });
     }
-    function ConfirmDialog({ request, onCancel, onConfirm, busy, install }) {
+    function ConfirmDialog({
+      request,
+      onCancel,
+      onConfirm,
+      busy,
+      install,
+      versionExemptionSupported = false
+    }) {
       const [accepted, setAccepted] = (0, import_react10.useState)(false);
       const [spec, setSpec] = (0, import_react10.useState)("");
       const [preflight, setPreflight] = (0, import_react10.useState)(null);
@@ -6764,6 +6955,39 @@ window.__ModuleLoader__.load({
           controller.abort();
         };
       }, [installSpec, installRegistry]);
+      if (request.kind === "incompatible") {
+        return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+          VersionChoiceDialog,
+          {
+            title: request.title,
+            requestedSpec: request.spec,
+            currentDsh: request.currentDsh,
+            compatibility: request.compatibility,
+            candidate: request.candidate,
+            exemptionSupported: versionExemptionSupported,
+            busy,
+            onCancel,
+            onConfirm: (acceptedRisk, candidate) => onConfirm(acceptedRisk, candidate.spec, null, candidate)
+          }
+        );
+      }
+      if (request.kind === "install" && preflight !== null && offersLatestVersion(preflight)) {
+        const candidate = preflight.candidate ?? null;
+        return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+          VersionChoiceDialog,
+          {
+            title: request.title,
+            requestedSpec: request.spec,
+            currentDsh: preflight.currentDsh,
+            compatibility: preflight.compatibility,
+            candidate,
+            exemptionSupported: versionExemptionSupported,
+            busy,
+            onCancel,
+            onConfirm: (acceptedRisk, chosen) => onConfirm(acceptedRisk, chosen.spec, null, chosen)
+          }
+        );
+      }
       return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "dsh-market-next__overlay", role: "presentation", onClick: onCancel, children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
         "div",
         {
@@ -6883,6 +7107,7 @@ window.__ModuleLoader__.load({
           request.linked && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "dsh-market-next__notice dsh-market-next__notice--warn", children: t("confirmLinkWarn", { path: request.target ?? "—" }) })
         ] });
       }
+      if (request.kind === "incompatible") return null;
       return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { children: t("confirmBuildsBody") }),
         /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("ul", { className: "dsh-market-next__script-list", children: request.scripts.map((script) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("code", { children: script }) }, script)) }),
@@ -18386,8 +18611,10 @@ window.__ModuleLoader__.load({
         setConfirm({ kind: "remove", title: bundle.name, linked: isLinked(bundle), target: linkedTarget(bundle) });
       }, []);
       const runInstall = (0, import_react30.useCallback)(
-        async (spec, approvedBuilds, packageName) => {
+        async (spec, approvedBuilds, packageName, options) => {
           const accel = installAccel ?? { registry: settings.registry, proxy: settings.proxy };
+          const allowFallback = options?.allowFallback !== false;
+          let pendingExemption = options?.exemption;
           setWorking(spec);
           const requestId = nextRequestId();
           const subject = subjectRef.current;
@@ -18410,6 +18637,54 @@ window.__ModuleLoader__.load({
           });
           showInstallSheet(requestId);
           let target = spec;
+          const rollbackExemption = async () => {
+            const current3 = pendingExemption;
+            pendingExemption = void 0;
+            if (current3 === void 0 || !current3.created) return;
+            try {
+              const revoked = await controller.setVersionExemption(
+                current3.packageVersion,
+                current3.runtimeVersion,
+                false,
+                false
+              );
+              if (revoked.application === "failed") {
+                setToast({
+                  text: t("versionExemptionRollbackFailed", {
+                    msg: revoked.error?.diagnostic ?? revoked.error?.code ?? "failed"
+                  }),
+                  tone: "danger"
+                });
+              }
+            } catch (error) {
+              setToast({ text: t("versionExemptionRollbackFailed", { msg: reasonOf2(error) }), tone: "danger" });
+            }
+          };
+          const openIncompatibleChoice = async (failedSpec) => {
+            let answer;
+            try {
+              answer = await apiGet("/install-candidate", {
+                spec: failedSpec,
+                registry: registryOption(accel.registry) ?? ""
+              });
+            } catch {
+              return false;
+            }
+            if (answer === null || typeof answer !== "object") return false;
+            if (answer.reason === "not-npm") return false;
+            if (answer.compatibility === null || typeof answer.compatibility !== "object") return false;
+            const candidate = answer.candidate ?? null;
+            const fallbackTitle = titleFromSpec(failedSpec) ?? (subjectRef.current?.title ?? failedSpec);
+            setConfirm({
+              kind: "incompatible",
+              title: fallbackTitle,
+              spec: failedSpec,
+              currentDsh: answer.currentDsh ?? candidate?.currentDsh ?? null,
+              compatibility: answer.compatibility,
+              candidate
+            });
+            return true;
+          };
           try {
             const isGithub = spec.toLowerCase().startsWith("github:");
             if (isGithub && (settings.preferNpm || accel.proxy.trim() !== "")) {
@@ -18448,12 +18723,19 @@ window.__ModuleLoader__.load({
                 kind: "pending-builds",
                 title: spec,
                 scripts,
-                retry: () => void runInstall(spec, scripts, packageName)
+                // Keep the exact-version exemption for the retry: the install has not failed yet.
+                retry: () => void runInstall(spec, scripts, packageName, {
+                  exemption: options?.exemption,
+                  allowFallback
+                })
               });
               return;
             }
-            report2(result, `Install ${spec}`);
             const failed = result.application === "failed";
+            if (failed || result.application === "cancelled") await rollbackExemption();
+            const incompatible = failed && result.error?.code === "incompatible-version";
+            const choiceOpened = incompatible && allowFallback ? await openIncompatibleChoice(target) : false;
+            if (!choiceOpened) report2(result, `Install ${spec}`);
             patchRun(requestId, {
               phase: result.application === "cancelled" ? "cancelled" : failed ? "failed" : "done",
               error: failed ? result.error?.diagnostic ?? result.error?.code ?? null : null,
@@ -18479,6 +18761,10 @@ window.__ModuleLoader__.load({
                 version: result.version ?? null
               });
             }
+            if (choiceOpened) {
+              hideInstallSheet();
+              return;
+            }
             if (!failed && result.application !== "cancelled") {
               const probeName = packageName ?? result.bundle ?? npmPackageNameOf(target);
               if (probeName !== null && probeName !== "") {
@@ -18490,6 +18776,22 @@ window.__ModuleLoader__.load({
             }
           } catch (error) {
             const message = reasonOf2(error);
+            await rollbackExemption();
+            const incompatible = error instanceof Error && error.code === "incompatible-version";
+            if (incompatible && allowFallback) {
+              const choiceOpened = await openIncompatibleChoice(target);
+              if (choiceOpened) {
+                patchRun(requestId, { phase: "failed", error: message, cancelling: false });
+                reportInstall({
+                  spec: target,
+                  name: packageName ?? npmPackageNameOf(target),
+                  ok: false,
+                  error: message
+                });
+                hideInstallSheet();
+                return;
+              }
+            }
             setToast({ text: t("installFailed", { msg: message }), tone: "danger" });
             patchRun(requestId, { phase: "failed", error: message, cancelling: false });
             reportInstall({
@@ -18503,6 +18805,51 @@ window.__ModuleLoader__.load({
           }
         },
         [controller, installAccel, loadBundles, patchRun, report2, settings]
+      );
+      const installCandidate = (0, import_react30.useCallback)(
+        async (candidate, approvedBuilds, packageName) => {
+          if (candidate.blocked) {
+            setToast({ text: t("versionChoiceLatestBlocked", { version: candidate.version }), tone: "danger" });
+            return;
+          }
+          let exemption;
+          if (candidate.compatibility.state !== "met") {
+            if (!controller.supportsVersionExemption()) {
+              setToast({ text: t("versionExemptionUnsupported"), tone: "danger" });
+              return;
+            }
+            const runtimeVersion2 = candidate.currentDsh;
+            if (typeof runtimeVersion2 !== "string" || runtimeVersion2 === "") {
+              setToast({ text: t("versionExemptionFailed", { msg: t("preflightUnknown") }), tone: "danger" });
+              return;
+            }
+            const packageVersion = candidate.name + "@" + candidate.version;
+            try {
+              const existing = await controller.listVersionExemptions();
+              const allowed = existing?.exemptions?.[packageVersion];
+              const already = Array.isArray(allowed) && allowed.includes(runtimeVersion2);
+              let created = false;
+              if (!already) {
+                const granted = await controller.setVersionExemption(
+                  packageVersion,
+                  runtimeVersion2,
+                  true,
+                  true
+                );
+                if (granted.application === "failed" || granted.application === "cancelled") {
+                  throw new Error(granted.error?.diagnostic ?? granted.error?.code ?? granted.application);
+                }
+                created = true;
+              }
+              exemption = { packageVersion, runtimeVersion: runtimeVersion2, created };
+            } catch (error) {
+              setToast({ text: t("versionExemptionFailed", { msg: reasonOf2(error) }), tone: "danger" });
+              return;
+            }
+          }
+          await runInstall(candidate.spec, approvedBuilds, packageName, { exemption, allowFallback: false });
+        },
+        [controller, runInstall]
       );
       const runUpdate = (0, import_react30.useCallback)(
         async (name, version) => {
@@ -18625,14 +18972,25 @@ window.__ModuleLoader__.load({
         [controller, refreshPlugins, report2, setPluginState]
       );
       const confirmNow = (0, import_react30.useCallback)(
-        async (_accepted, spec, packageName) => {
+        async (accepted, spec, packageName, candidate) => {
           const request = confirm;
           if (request === null) return;
+          if (candidate !== void 0 && candidate !== null && candidate.compatibility.state !== "met" && !accepted) {
+            return;
+          }
           setConfirm(null);
           if (request.kind === "add") {
             if (spec !== void 0 && spec !== "") await runInstall(spec);
-          } else if (request.kind === "install") await runInstall(request.spec, void 0, packageName ?? null);
-          else if (request.kind === "remove") await runRemove(request.title);
+          } else if (request.kind === "install") {
+            if (candidate !== void 0 && candidate !== null) {
+              await installCandidate(candidate, void 0, packageName ?? null);
+            } else {
+              await runInstall(request.spec, void 0, packageName ?? null);
+            }
+          } else if (request.kind === "incompatible") {
+            const chosen = candidate ?? request.candidate;
+            if (chosen !== null) await installCandidate(chosen, void 0, null);
+          } else if (request.kind === "remove") await runRemove(request.title);
           else if (request.kind === "update") {
             if (updateNeedsDownload(request.title)) {
               setStagedUpdate(null);
@@ -18645,7 +19003,7 @@ window.__ModuleLoader__.load({
             await runUpdate(request.title, request.version);
           } else request.retry();
         },
-        [confirm, runInstall, runRemove, runUpdate, startUpdateDownload]
+        [confirm, installCandidate, runInstall, runRemove, runUpdate, startUpdateDownload]
       );
       const doRefresh = (0, import_react30.useCallback)(
         async (force, silent = false) => {
@@ -19621,8 +19979,9 @@ window.__ModuleLoader__.load({
                     setSettings(next);
                   }
                 } : void 0,
+                versionExemptionSupported: controller.supportsVersionExemption(),
                 onCancel: () => setConfirm(null),
-                onConfirm: (accepted, spec, packageName) => void confirmNow(accepted, spec, packageName)
+                onConfirm: (accepted, spec, packageName, candidate) => void confirmNow(accepted, spec, packageName, candidate)
               }
             ),
             /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
@@ -19731,7 +20090,10 @@ window.__ModuleLoader__.load({
         listPlugins: () => live.listPlugins(),
         setPluginEnabled: (entryId, enabled) => live.setPluginEnabled(entryId, enabled),
         listVersions: (name) => live.listVersions(name),
-        updateBundle: (name, version) => live.updateBundle(name, version)
+        updateBundle: (name, version) => live.updateBundle(name, version),
+        supportsVersionExemption: () => live.supportsVersionExemption(),
+        listVersionExemptions: () => live.listVersionExemptions(),
+        setVersionExemption: (packageVersion, runtimeVersion, enabled, acceptRisk) => live.setVersionExemption(packageVersion, runtimeVersion, enabled, acceptRisk)
       };
       try {
         const scope = ctx.inject(["remote", "remote.pluginManager"], (scoped) => {

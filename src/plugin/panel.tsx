@@ -19,6 +19,8 @@ import {
   orderDomains,
   type DependenciesData,
   type DomainLabel,
+  type InstallCandidate,
+  type InstallCandidateAnswer,
   type InstallProbe,
   type MarketEntry,
   type PlainDependency,
@@ -954,8 +956,15 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   }, [])
 
   const runInstall = useCallback(
-    async (spec: string, approvedBuilds?: string[], packageName?: string | null) => {
+    async (
+      spec: string,
+      approvedBuilds?: string[],
+      packageName?: string | null,
+      options?: RunInstallOptions,
+    ) => {
       const accel = installAccel ?? { registry: settings.registry, proxy: settings.proxy }
+      const allowFallback = options?.allowFallback !== false
+      let pendingExemption = options?.exemption
       setWorking(spec)
       // Every run starts a fresh log, tagged with its own request id so a previous
       // installation's output cannot leak into this one.
@@ -984,6 +993,74 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
        * report the same spec the manager was handed even when it threw.
        */
       let target = spec
+
+      /**
+       * Revoke an exemption this run created, never one that already existed.
+       *
+       * Clearing the local handle before the request makes a second failure path a no-op,
+       * so a thrown error after an incompatible result cannot revoke twice.
+       */
+      const rollbackExemption = async () => {
+        const current = pendingExemption
+        pendingExemption = undefined
+        if (current === undefined || !current.created) return
+        try {
+          const revoked = await controller.setVersionExemption(
+            current.packageVersion,
+            current.runtimeVersion,
+            false,
+            false,
+          )
+          if (revoked.application === 'failed') {
+            setToast({
+              text: t('versionExemptionRollbackFailed', {
+                msg: revoked.error?.diagnostic ?? revoked.error?.code ?? 'failed',
+              }),
+              tone: 'danger',
+            })
+          }
+        } catch (error: unknown) {
+          setToast({ text: t('versionExemptionRollbackFailed', { msg: reasonOf(error) }), tone: 'danger' })
+        }
+      }
+
+      /**
+       * Turn an `incompatible-version` refusal into the latest-version decision.
+       *
+       * @returns whether a decision dialog was opened.
+       */
+      const openIncompatibleChoice = async (failedSpec: string): Promise<boolean> => {
+        let answer: InstallCandidateAnswer
+        try {
+          answer = await apiGet<InstallCandidateAnswer>('/install-candidate', {
+            spec: failedSpec,
+            registry: registryOption(accel.registry) ?? '',
+          })
+        } catch {
+          return false
+        }
+        if (answer === null || typeof answer !== 'object') return false
+        if (answer.reason === 'not-npm') return false
+        if (answer.compatibility === null || typeof answer.compatibility !== 'object') return false
+        const candidate = answer.candidate ?? null
+        const fallbackTitle = titleFromSpec(failedSpec) ?? (subjectRef.current?.title ?? failedSpec)
+        /*
+         * candidate is null for a missing latest release or an unreachable registry:
+         * the dialog explains that no alternate install exists instead of silently
+         * dropping the user back on an error toast, and the install button stays
+         * disabled. Non-npm specs never reach here (reason 'not-npm' above).
+         */
+        setConfirm({
+          kind: 'incompatible',
+          title: fallbackTitle,
+          spec: failedSpec,
+          currentDsh: answer.currentDsh ?? candidate?.currentDsh ?? null,
+          compatibility: answer.compatibility,
+          candidate,
+        })
+        return true
+      }
+
       try {
         /*
          * A GitHub spec may be installable as its npm package instead.
@@ -1037,12 +1114,25 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
             kind: 'pending-builds',
             title: spec,
             scripts,
-            retry: () => void runInstall(spec, scripts, packageName),
+            // Keep the exact-version exemption for the retry: the install has not failed yet.
+            retry: () =>
+              void runInstall(spec, scripts, packageName, {
+                exemption: options?.exemption,
+                allowFallback,
+              }),
           })
           return
         }
-        report(result, `Install ${spec}`)
         const failed = result.application === 'failed'
+        if (failed || result.application === 'cancelled') await rollbackExemption()
+        /*
+         * The manager refuses a pinned version with `incompatible-version` on DSH 0.4+.
+         * Offer the latest npm release instead of surfacing a dead-end failure, and never
+         * retry this path recursively: the chosen candidate run passes allowFallback=false.
+         */
+        const incompatible = failed && result.error?.code === 'incompatible-version'
+        const choiceOpened = incompatible && allowFallback ? await openIncompatibleChoice(target) : false
+        if (!choiceOpened) report(result, `Install ${spec}`)
         patchRun(requestId, {
           phase: result.application === 'cancelled' ? 'cancelled' : failed ? 'failed' : 'done',
           error: failed ? (result.error?.diagnostic ?? result.error?.code ?? null) : null,
@@ -1080,6 +1170,13 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
           })
         }
 
+        if (choiceOpened) {
+          // The decision dialog replaces the progress sheet; the old attempt stays in the
+          // queue as a failed run so its log can still be inspected.
+          hideInstallSheet()
+          return
+        }
+
         if (!failed && result.application !== 'cancelled') {
           /*
            * Post-install probe. The official manager has already applied the change;
@@ -1100,6 +1197,23 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         }
       } catch (error: unknown) {
         const message = reasonOf(error)
+        await rollbackExemption()
+        const incompatible =
+          error instanceof Error && (error as Error & { code?: unknown }).code === 'incompatible-version'
+        if (incompatible && allowFallback) {
+          const choiceOpened = await openIncompatibleChoice(target)
+          if (choiceOpened) {
+            patchRun(requestId, { phase: 'failed', error: message, cancelling: false })
+            reportInstall({
+              spec: target,
+              name: packageName ?? npmPackageNameOf(target),
+              ok: false,
+              error: message,
+            })
+            hideInstallSheet()
+            return
+          }
+        }
         setToast({ text: t('installFailed', { msg: message }), tone: 'danger' })
         patchRun(requestId, { phase: 'failed', error: message, cancelling: false })
         // A throw is a failed attempt like any other `failed` result, and the registry
@@ -1115,6 +1229,65 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
       }
     },
     [controller, installAccel, loadBundles, patchRun, report, settings],
+  )
+
+  /**
+   * Install npm's latest candidate after the reader explicitly chose it.
+   *
+   * When the latest manifest still does not declare compatibility, grant the official
+   * exact-version exemption first (acceptRisk is only true after the dialog's checked
+   * acknowledgement). A newly created exemption is handed to runInstall so a failed or
+   * cancelled attempt revokes it; an exemption that already existed is left untouched.
+   *
+   * @param candidate - the exact npm release chosen in the dialog.
+   * @param approvedBuilds - lifecycle scripts the reader already approved.
+   * @param packageName - display/package identity for reporting.
+   * @returns nothing.
+   */
+  const installCandidate = useCallback(
+    async (candidate: InstallCandidate, approvedBuilds?: string[], packageName?: string | null) => {
+      if (candidate.blocked) {
+        setToast({ text: t('versionChoiceLatestBlocked', { version: candidate.version }), tone: 'danger' })
+        return
+      }
+      let exemption: InstallExemption | undefined
+      if (candidate.compatibility.state !== 'met') {
+        if (!controller.supportsVersionExemption()) {
+          setToast({ text: t('versionExemptionUnsupported'), tone: 'danger' })
+          return
+        }
+        const runtimeVersion = candidate.currentDsh
+        if (typeof runtimeVersion !== 'string' || runtimeVersion === '') {
+          setToast({ text: t('versionExemptionFailed', { msg: t('preflightUnknown') }), tone: 'danger' })
+          return
+        }
+        const packageVersion = candidate.name + '@' + candidate.version
+        try {
+          const existing = await controller.listVersionExemptions()
+          const allowed = existing?.exemptions?.[packageVersion]
+          const already = Array.isArray(allowed) && allowed.includes(runtimeVersion)
+          let created = false
+          if (!already) {
+            const granted = await controller.setVersionExemption(
+              packageVersion,
+              runtimeVersion,
+              true,
+              true,
+            )
+            if (granted.application === 'failed' || granted.application === 'cancelled') {
+              throw new Error(granted.error?.diagnostic ?? granted.error?.code ?? granted.application)
+            }
+            created = true
+          }
+          exemption = { packageVersion, runtimeVersion, created }
+        } catch (error: unknown) {
+          setToast({ text: t('versionExemptionFailed', { msg: reasonOf(error) }), tone: 'danger' })
+          return
+        }
+      }
+      await runInstall(candidate.spec, approvedBuilds, packageName, { exemption, allowFallback: false })
+    },
+    [controller, runInstall],
   )
 
   /**
@@ -1284,14 +1457,39 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   )
 
   const confirmNow = useCallback(
-    async (_accepted: boolean, spec?: string, packageName?: string | null) => {
+    async (
+      accepted: boolean,
+      spec?: string,
+      packageName?: string | null,
+      candidate?: InstallCandidate | null,
+    ) => {
       const request = confirm
       if (request === null) return
+      /*
+       * Defence in depth for the risk branch: the dialog only enables its button after the
+       * checkbox is checked, and no caller may grant an exemption without that acceptance.
+       */
+      if (
+        candidate !== undefined &&
+        candidate !== null &&
+        candidate.compatibility.state !== 'met' &&
+        !accepted
+      ) {
+        return
+      }
       setConfirm(null)
       if (request.kind === 'add') {
         if (spec !== undefined && spec !== '') await runInstall(spec)
-      } else if (request.kind === 'install') await runInstall(request.spec, undefined, packageName ?? null)
-      else if (request.kind === 'remove') await runRemove(request.title)
+      } else if (request.kind === 'install') {
+        if (candidate !== undefined && candidate !== null) {
+          await installCandidate(candidate, undefined, packageName ?? null)
+        } else {
+          await runInstall(request.spec, undefined, packageName ?? null)
+        }
+      } else if (request.kind === 'incompatible') {
+        const chosen = candidate ?? request.candidate
+        if (chosen !== null) await installCandidate(chosen, undefined, null)
+      } else if (request.kind === 'remove') await runRemove(request.title)
       else if (request.kind === 'update') {
         if (updateNeedsDownload(request.title)) {
           setStagedUpdate(null)
@@ -1304,7 +1502,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         await runUpdate(request.title, request.version)
       } else request.retry()
     },
-    [confirm, runInstall, runRemove, runUpdate, startUpdateDownload],
+    [confirm, installCandidate, runInstall, runRemove, runUpdate, startUpdateDownload],
   )
 
   /**
@@ -2611,8 +2809,11 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                   }
                 : undefined
           }
+          versionExemptionSupported={controller.supportsVersionExemption()}
           onCancel={() => setConfirm(null)}
-          onConfirm={(accepted, spec, packageName) => void confirmNow(accepted, spec, packageName)}
+          onConfirm={(accepted, spec, packageName, candidate) =>
+            void confirmNow(accepted, spec, packageName, candidate)
+          }
         />
       )}
 
@@ -2625,6 +2826,19 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
       />
     </div>
   )
+}
+
+/** An exact-version exemption created or reused for one install run. */
+interface InstallExemption {
+  packageVersion: string
+  runtimeVersion: string
+  created: boolean
+}
+
+/** Extra bookkeeping for one runInstall invocation. */
+interface RunInstallOptions {
+  exemption?: InstallExemption
+  allowFallback?: boolean
 }
 
 /**

@@ -912,6 +912,59 @@ const DICT: Record<string, Entry> = {
     zh: '仍可继续；官方安装器会再次校验，失败会回滚本次 profile 变更。',
     en: 'You can continue; the official installer checks again and rolls back a failed profile change.',
   },
+  // version compatibility choice for installs refused on an older verified version
+  versionChoiceTitle: {
+    zh: '验证版本与当前 DSH 不兼容',
+    en: 'Verified version is incompatible with this DSH',
+  },
+  versionChoiceRequested: {
+    zh: '市场验证记录对应的版本 {spec} 声明不满足当前 DSH {version}：{requirements}',
+    en: 'The market-verified version {spec} declares it does not support DSH {version}: {requirements}',
+  },
+  versionChoiceLatestTitle: { zh: '可安装的最新版', en: 'Available latest release' },
+  versionChoiceLatestMissing: {
+    zh: '无法获取 npm 上的最新版本信息，当前没有可替代的安装选项。',
+    en: 'Could not read npm\'s latest release; no alternate install is available right now.',
+  },
+  versionChoiceLatestPackage: { zh: '版本：', en: 'Release: ' },
+  versionChoiceLatestBlocked: {
+    zh: '最新版 v{version} 未声明 dsh.bundle，官方管理器仍会拒绝，无法安装。',
+    en: 'Latest v{version} declares no dsh.bundle; the official manager still refuses it, so it cannot be installed.',
+  },
+  versionChoiceLatestCompatible: {
+    zh: '最新版 v{version} 声明兼容当前 DSH。',
+    en: 'Latest v{version} declares support for this DSH.',
+  },
+  versionChoiceLatestUnmet: {
+    zh: '最新版 v{version} 同样未声明兼容当前 DSH；继续安装可能导致插件崩溃、无法加载或数据丢失。',
+    en: 'Latest v{version} also does not declare support for this DSH; continuing may crash the plugin, prevent it from loading, or lose data.',
+  },
+  versionChoiceUnverified: {
+    zh: '最新版来自 npm，未经 dsh.so 验证。',
+    en: 'The latest release comes from npm and has not been verified by dsh.so.',
+  },
+  versionChoiceExemption: {
+    zh: '继续安装会在当前 profile 为 {package} 与 DSH {version} 写入一条精确版本豁免；安装成功后保留，安装失败会自动撤销。',
+    en: 'Continuing writes an exact version exemption for {package} on DSH {version} in this profile; it is kept after a successful install and revoked if the install fails.',
+  },
+  versionChoiceExemptionUnsupported: {
+    zh: '当前 DSH 宿主不支持版本豁免，无法继续安装未声明兼容的版本。',
+    en: 'This DSH Host does not support version exemptions, so an undeclared-compatible release cannot be installed.',
+  },
+  versionChoiceInstallLatest: { zh: '安装最新版 v{version}', en: 'Install latest v{version}' },
+  versionChoiceInstallAnyway: { zh: '仍要安装最新版 v{version}', en: 'Install latest v{version} anyway' },
+  versionExemptionUnsupported: {
+    zh: '当前 DSH 宿主不支持版本豁免，无法安装未声明兼容的版本。',
+    en: 'This DSH Host does not support version exemptions, so an undeclared-compatible version cannot be installed.',
+  },
+  versionExemptionFailed: {
+    zh: '写入版本豁免失败：{msg}',
+    en: 'Could not write the version exemption: {msg}',
+  },
+  versionExemptionRollbackFailed: {
+    zh: '安装失败后撤销版本豁免失败：{msg}',
+    en: 'Could not revoke the version exemption after the failed install: {msg}',
+  },
   confirmRiskLine: { zh: '风险等级：{risk}', en: 'Risk level: {risk}' },
   confirmHealthLine: { zh: '仓库状态：{health}', en: 'repository {health}' },
   confirmTrust: {

@@ -219,6 +219,40 @@ export interface FeedLanguage {
   url: string
 }
 
+/** One DSH compatibility verdict for a package manifest. */
+export interface CompatibilityVerdict {
+  state: 'met' | 'unmet' | 'malformed' | 'unknown'
+  rule: string | null
+  range: string | null
+  requirements: Record<string, string>
+  reason: string | null
+}
+
+/** A concrete npm version the market can offer when the requested one is incompatible. */
+export interface InstallCandidate {
+  source: 'npm'
+  /** Exact install spec, name@version, so the manager installs the version shown. */
+  spec: string
+  name: string
+  version: string
+  compatibility: CompatibilityVerdict
+  bundle: boolean | null
+  bundlePatch: string | null
+  bundleRequired: boolean | null
+  bundleBlocked: boolean
+  blocked: boolean
+  currentDsh: string | null
+}
+
+/** Fresh compatibility and latest candidate for a refused install. */
+export interface InstallCandidateAnswer {
+  currentDsh: string | null
+  compatibility: CompatibilityVerdict
+  candidate: InstallCandidate | null
+  /** Why no candidate is available: not-npm, registry-unavailable or no-latest. */
+  reason?: string | null
+}
+
 /** One install preflight answer. */
 export interface PreflightResult {
   spec: string
@@ -245,13 +279,11 @@ export interface PreflightResult {
   /** Install lifecycle scripts that pnpm may ask to approve. */
   scripts: string[]
   currentDsh: string | null
-  compatibility: {
-    state: 'met' | 'unmet' | 'malformed' | 'unknown'
-    rule: string | null
-    range: string | null
-    requirements: Record<string, string>
-    reason: string | null
-  }
+  compatibility: CompatibilityVerdict
+  /** npm's latest release when the requested version is incompatible; absence is not a block. */
+  candidate?: InstallCandidate | null
+  /** Whether the npm latest-release choice applies (an incompatible npm spec); candidate may still be null. */
+  candidateEligible?: boolean
 }
 
 /** Structural post-install probe returned by the Host. */

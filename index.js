@@ -30,7 +30,7 @@ import { installedOwners } from './host/installed.js'
 import { buildIndex, facets, featured, isLeaderboardEligible, npmBoard, packageNameOf, query, recommend, shuffle } from './host/query.js'
 import { dshCopyRoute, generateDshCopy, generateDshCopyBatch } from './host/dsh-copy.js'
 import { installTarget, resolveNpmFallback } from './host/npm.js'
-import { preflight } from './host/preflight.js'
+import { installCandidateInfo, preflight } from './host/preflight.js'
 import { createPrefetcher } from './host/prefetch.js'
 import { probeInstall } from './host/probe.js'
 import { RankStore, findRankEntry, rankPage } from './host/rank.js'
@@ -528,6 +528,7 @@ export function apply(ctx, config) {
     },
     preflight: (spec, options = {}) =>
       preflight(spec, { ...options, profileDir: profileContext?.dir ?? null }),
+    installCandidate: (spec, options = {}) => installCandidateInfo(spec, options),
     probeInstall: (name) => probeInstall(name, { profileDir: profileContext?.dir ?? null }),
     installedOwners: (names) => installedOwners(names, { profileDir: profileContext?.dir ?? null }),
     downloadsTotalFor,

@@ -53,7 +53,15 @@ import {
   shuffle,
 } from '../host/query.js'
 import { installTarget, proxyTarball, resolveNpmFallback } from '../host/npm.js'
-import { BUNDLE_REQUIRED_FROM, bundleRequiredFrom, evaluateCompatibility, parseNpmSpec, preflight } from '../host/preflight.js'
+import {
+  BUNDLE_REQUIRED_FROM,
+  bundleRequiredFrom,
+  evaluateCompatibility,
+  installCandidateInfo,
+  latestNpmCandidate,
+  parseNpmSpec,
+  preflight,
+} from '../host/preflight.js'
 import { migrateLegacyStoreSync, shortHash } from '../host/paths.js'
 import { probeInstall } from '../host/probe.js'
 import { AVATAR_BATCH_LIMIT, installedOwners } from '../host/installed.js'
@@ -1985,6 +1993,274 @@ test('preflight exposes identity, bundle, scripts and compatibility', async () =
   assert.equal(data.blocked, false)
   assert.deepEqual(data.scripts, ['postinstall'])
   assert.equal(data.compatibility.state, 'met')
+})
+
+test('preflight offers npm latest for a pinned version that is unmet on this DSH', async () => {
+  const semver = { gte: () => true, satisfies: (_version, range) => range === '^0.4.0' }
+  const data = await preflight('@scope/preflight-latest-met@1.0.0', {
+    registry: 'https://registry.example.test',
+    profileDir: null,
+    runtime: { version: '0.4.0-rc.1', semver },
+    fetchJson: async (url) => {
+      assert.equal(url, 'https://registry.example.test/%40scope%2Fpreflight-latest-met')
+      return {
+        'dist-tags': { latest: '2.0.0' },
+        versions: {
+          '1.0.0': {
+            name: '@scope/preflight-latest-met',
+            version: '1.0.0',
+            engines: { dsh: '^0.3.0' },
+            dsh: { bundle: { patch: 'dsh.patch.yml' } },
+          },
+          '2.0.0': {
+            name: '@scope/preflight-latest-met',
+            version: '2.0.0',
+            engines: { dsh: '^0.4.0' },
+            dsh: { bundle: { patch: 'dsh.patch.yml' } },
+          },
+        },
+      }
+    },
+  })
+  assert.equal(data.compatibility.state, 'unmet')
+  assert.equal(data.candidateEligible, true)
+  assert.equal(data.candidate.source, 'npm')
+  assert.equal(data.candidate.spec, '@scope/preflight-latest-met@2.0.0')
+  assert.equal(data.candidate.version, '2.0.0')
+  assert.equal(data.candidate.compatibility.state, 'met')
+  assert.equal(data.candidate.bundle, true)
+  assert.equal(data.candidate.blocked, false)
+  assert.equal(data.blocked, false)
+})
+
+test('preflight still reports a latest release that is itself unmet', async () => {
+  const semver = { gte: () => true, satisfies: () => false }
+  const data = await preflight('preflight-latest-unmet@1.0.0', {
+    registry: null,
+    profileDir: null,
+    runtime: { version: '0.4.0-rc.1', semver },
+    fetchJson: async () => ({
+      'dist-tags': { latest: '2.0.0' },
+      versions: {
+        '1.0.0': { name: 'preflight-latest-unmet', version: '1.0.0', engines: { dsh: '^0.3.0' }, dsh: { bundle: { patch: 'dsh.patch.yml' } } },
+        '2.0.0': { name: 'preflight-latest-unmet', version: '2.0.0', engines: { dsh: '^0.4.0' }, dsh: { bundle: { patch: 'dsh.patch.yml' } } },
+      },
+    }),
+  })
+  assert.equal(data.compatibility.state, 'unmet')
+  assert.equal(data.candidateEligible, true)
+  assert.equal(data.candidate.spec, 'preflight-latest-unmet@2.0.0')
+  assert.equal(data.candidate.compatibility.state, 'unmet')
+  assert.equal(data.candidate.blocked, false)
+})
+
+test('an incompatible npm spec with no readable latest still stays eligible to explain why', async () => {
+  const semver = { gte: () => true, satisfies: () => false }
+  const data = await preflight('preflight-no-latest@1.0.0', {
+    registry: null,
+    profileDir: null,
+    runtime: { version: '0.4.0-rc.1', semver },
+    fetchJson: async () => ({
+      'dist-tags': {},
+      versions: {
+        '1.0.0': { name: 'preflight-no-latest', version: '1.0.0', engines: { dsh: '^0.3.0' }, dsh: { bundle: { patch: 'dsh.patch.yml' } } },
+      },
+    }),
+  })
+  assert.equal(data.compatibility.state, 'unmet')
+  assert.equal(data.candidateEligible, true)
+  assert.equal(data.candidate, null)
+})
+
+test('a latest release without dsh.bundle stays blocked even if its engines are met', async () => {
+  const semver = { gte: () => true, satisfies: (_version, range) => range === '^0.4.0' }
+  const data = await preflight('preflight-latest-no-bundle@1.0.0', {
+    registry: null,
+    profileDir: null,
+    runtime: { version: '0.4.0-rc.1', semver },
+    fetchJson: async () => ({
+      'dist-tags': { latest: '2.0.0' },
+      versions: {
+        '1.0.0': { name: 'preflight-latest-no-bundle', version: '1.0.0', engines: { dsh: '^0.3.0' }, dsh: { bundle: { patch: 'dsh.patch.yml' } } },
+        '2.0.0': { name: 'preflight-latest-no-bundle', version: '2.0.0', engines: { dsh: '^0.4.0' } },
+      },
+    }),
+  })
+  assert.equal(data.candidate.compatibility.state, 'met')
+  assert.equal(data.candidate.bundle, false)
+  assert.equal(data.candidate.bundleBlocked, true)
+  assert.equal(data.candidate.blocked, true)
+})
+
+test('a GitHub spec never becomes a latest-release candidate', async () => {
+  const semver = { gte: () => true, satisfies: () => false }
+  const base = 'https://cdn.jsdelivr.net/gh/owner/github-unmet'
+  const data = await preflight('github:owner/github-unmet', {
+    registry: null,
+    profileDir: null,
+    runtime: { version: '0.4.0-rc.1', semver },
+    fetchJson: async () => {
+      throw new Error('the npm latest lookup must not run for a GitHub spec')
+    },
+    fetchFile: async (url) => {
+      assert.equal(url, base + '@latest/package.json')
+      return {
+        status: 200,
+        text: JSON.stringify({
+          name: 'github-unmet',
+          version: '1.0.0',
+          engines: { dsh: '^0.3.0' },
+          dsh: { bundle: { patch: 'dsh.patch.yml' } },
+        }),
+      }
+    },
+  })
+  assert.equal(data.compatibility.state, 'unmet')
+  assert.equal(data.candidateEligible, false)
+  assert.equal(data.candidate, null)
+})
+
+test('installCandidateInfo reports fresh compatibility plus the reasons when absent', async () => {
+  const semver = { gte: () => true, satisfies: (_version, range) => range === '^0.4.0' }
+  const options = {
+    registry: 'https://registry.example.test',
+    runtime: { version: '0.4.0-rc.1', semver },
+  }
+  const pinned = await installCandidateInfo('@scope/candidate-pinned@1.0.0', {
+    ...options,
+    fetchJson: async (url) => {
+      assert.equal(url, 'https://registry.example.test/%40scope%2Fcandidate-pinned')
+      return {
+        'dist-tags': { latest: '2.0.0' },
+        versions: {
+          '1.0.0': { name: '@scope/candidate-pinned', version: '1.0.0', engines: { dsh: '^0.3.0' }, dsh: { bundle: { patch: 'dsh.patch.yml' } } },
+          '2.0.0': { name: '@scope/candidate-pinned', version: '2.0.0', engines: { dsh: '^0.4.0' }, dsh: { bundle: { patch: 'dsh.patch.yml' } } },
+        },
+      }
+    },
+  })
+  assert.equal(pinned.currentDsh, '0.4.0-rc.1')
+  assert.equal(pinned.compatibility.state, 'unmet')
+  assert.equal(pinned.candidate.spec, '@scope/candidate-pinned@2.0.0')
+  assert.equal(pinned.candidate.compatibility.state, 'met')
+  assert.equal(pinned.reason, null)
+
+  const bad = await installCandidateInfo('github:owner/repo', { ...options, fetchJson: async () => null })
+  assert.equal(bad.reason, 'not-npm')
+  assert.equal(bad.candidate, null)
+
+  const offline = await installCandidateInfo('@scope/candidate-offline@1.0.0', {
+    ...options,
+    fetchJson: async () => {
+      throw new Error('offline')
+    },
+  })
+  assert.equal(offline.reason, 'registry-unavailable')
+  assert.equal(offline.candidate, null)
+
+  const noLatest = await installCandidateInfo('@scope/candidate-no-latest@1.0.0', {
+    ...options,
+    fetchJson: async () => ({
+      versions: {
+        '1.0.0': { name: '@scope/candidate-no-latest', version: '1.0.0', engines: { dsh: '^0.3.0' }, dsh: { bundle: { patch: 'dsh.patch.yml' } } },
+      },
+    }),
+  })
+  assert.equal(noLatest.compatibility.state, 'unmet')
+  assert.equal(noLatest.candidate, null)
+  assert.equal(noLatest.reason, 'no-latest')
+})
+
+test('latestNpmCandidate encodes scoped names and ignores non-npm specs', async () => {
+  const semver = { gte: () => true, satisfies: (_version, range) => range === '^0.4.0' }
+  let asked = null
+  const candidate = await latestNpmCandidate('@scope/candidate-encode', {
+    registry: 'https://registry.example.test/',
+    runtime: { version: '0.4.0-rc.1', semver },
+    fetchJson: async (url) => {
+      asked = url
+      return {
+        'dist-tags': { latest: '3.0.0' },
+        versions: {
+          '3.0.0': {
+            name: '@scope/candidate-encode',
+            version: '3.0.0',
+            engines: { dsh: '^0.4.0' },
+            dsh: { bundle: { patch: 'dsh.patch.yml' } },
+          },
+        },
+      }
+    },
+  })
+  assert.equal(asked, 'https://registry.example.test/%40scope%2Fcandidate-encode')
+  assert.equal(candidate.spec, '@scope/candidate-encode@3.0.0')
+  assert.equal(
+    await latestNpmCandidate('github:owner/repo', {
+      runtime: { version: '0.4.0-rc.1', semver },
+      fetchJson: async () => {
+        throw new Error('must not fetch for a non-npm spec')
+      },
+    }),
+    null,
+  )
+})
+
+test('latestNpmCandidate keeps the requested package name when registry metadata disagrees', async () => {
+  const semver = { gte: () => true, satisfies: (_version, range) => range === '^0.4.0' }
+  const candidate = await latestNpmCandidate('@scope/requested-name', {
+    registry: 'https://registry.example.test',
+    runtime: { version: '0.4.0-rc.1', semver },
+    fetchJson: async () => ({
+      'dist-tags': { latest: '4.0.0' },
+      versions: {
+        '4.0.0': {
+          name: '@scope/other-package',
+          version: '4.0.0',
+          engines: { dsh: '^0.4.0' },
+          dsh: { bundle: { patch: 'dsh.patch.yml' } },
+        },
+      },
+    }),
+  })
+  assert.equal(candidate.name, '@scope/requested-name')
+  assert.equal(candidate.spec, '@scope/requested-name@4.0.0')
+})
+
+test('the install-candidate route forwards the spec and registry, and refuses an empty spec', async () => {
+  const asked = []
+  const deps = apiDeps([])
+  deps.installCandidate = async (spec, options) => {
+    asked.push({ spec, options })
+    return {
+      currentDsh: '0.4.0-rc.1',
+      compatibility: { state: 'unmet', requirements: { 'engines.dsh': '^0.3.0' } },
+      candidate: null,
+      reason: 'no-latest',
+    }
+  }
+  const response = fakeResponse()
+  await handle(
+    {
+      method: 'GET',
+      url: API_PREFIX + '/install-candidate?spec=' + encodeURIComponent('@scope/candidate-route@1.0.0') + '&registry=' + encodeURIComponent('https://registry.example.test'),
+      headers: { host: '127.0.0.1:3080' },
+    },
+    response,
+    deps,
+  )
+  assert.equal(response.statusCode, 200)
+  assert.equal(JSON.parse(response.body).ok, true)
+  assert.deepEqual(asked, [{ spec: '@scope/candidate-route@1.0.0', options: { registry: 'https://registry.example.test' } }])
+
+  const empty = fakeResponse()
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/install-candidate?spec=', headers: { host: '127.0.0.1:3080' } },
+    empty,
+    deps,
+  )
+  assert.equal(empty.statusCode, 400)
+  assert.equal(JSON.parse(empty.body).code, 'invalid-query')
+  assert.equal(asked.length, 1)
 })
 
 test('the bundle requirement boundary matches dsh.so and dshvm', () => {

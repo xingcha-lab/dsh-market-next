@@ -172,6 +172,10 @@ export function apply(ctx: ClientContext): void {
     setPluginEnabled: (entryId, enabled) => live.setPluginEnabled(entryId, enabled),
     listVersions: (name) => live.listVersions(name),
     updateBundle: (name, version) => live.updateBundle(name, version),
+    supportsVersionExemption: () => live.supportsVersionExemption(),
+    listVersionExemptions: () => live.listVersionExemptions(),
+    setVersionExemption: (packageVersion, runtimeVersion, enabled, acceptRisk) =>
+      live.setVersionExemption(packageVersion, runtimeVersion, enabled, acceptRisk),
   }
 
   try {
