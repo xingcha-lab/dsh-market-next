@@ -313,7 +313,7 @@ const DICT: Record<string, Entry> = {
   rankBoardNpmWeek: { zh: 'Npm飙升周榜', en: 'npm weekly' },
   rankBoardActive: { zh: '活跃榜', en: 'Active' },
   rankBoardNewArrivals: { zh: '新上架', en: 'New arrivals' },
-  rankBoardRecommend: { zh: '智能推荐', en: 'Recommended' },
+  rankBoardRecommend: { zh: '猜你喜欢', en: 'Recommended' },
   rankBoardShuffle: { zh: '摇一摇', en: 'Shake' },
   rankRecommendRefresh: { zh: '换一批', en: 'New batch' },
   rankRecommendHint: { zh: '根据你的收藏与安装推荐 · 仅低风险', en: 'Based on your saved and installed plugins · low risk only' },
