@@ -1135,6 +1135,18 @@ const DICT: Record<string, Entry> = {
   updatesSubtitle: { zh: '检查已安装插件的新版本', en: 'Newer versions of the installed plugins' },
   checkUpdates: { zh: '检查更新', en: 'Check for updates' },
   checkingUpdates: { zh: '检查中…', en: 'Checking…' },
+  updateAll: { zh: '一键更新', en: 'Update all' },
+  updateAllTitle: { zh: '更新全部 {count} 个插件？', en: 'Update all {count} plugins?' },
+  updateAllBody: {
+    zh: '将依次把这些插件替换为新版本：',
+    en: 'These plugins will be replaced with their newer versions one by one:',
+  },
+  updateAllProgress: { zh: '更新中 {index}/{total}…', en: 'Updating {index}/{total}…' },
+  updateAllDone: { zh: '已更新 {count} 个插件', en: 'Updated {count} plugins' },
+  updateAllPartial: {
+    zh: '已更新 {ok} 个插件，{failed} 个失败',
+    en: 'Updated {ok} plugins; {failed} failed',
+  },
   /*
    * The header reminder, about this plugin's own release.
    *

@@ -17,6 +17,14 @@ import { healthLabel, riskLabel, t } from '../i18n'
 import { isHttpUrl, withDshUtm } from './links'
 import { restartReasonText } from './restart'
 
+/** One plugin in the update-all confirmation. */
+export interface UpdateAllItem {
+  name: string
+  from: string
+  to: string
+  registry: string | null
+}
+
 /** What the user is being asked to confirm. */
 export type ConfirmRequest =
   | {
@@ -31,6 +39,7 @@ export type ConfirmRequest =
     }
   | { kind: 'remove'; title: string; linked: boolean; target: string | null }
   | { kind: 'pending-builds'; title: string; scripts: string[]; retry: () => void }
+  | { kind: 'update-all'; items: UpdateAllItem[] }
   | { kind: 'update'; title: string; from: string; to: string; registry: string | null }
   | { kind: 'update-ready'; title: string; version: string; registry: string | null }
   | { kind: 'add'; title: string }
@@ -702,6 +711,7 @@ function dialogTitle(request: ConfirmRequest): string {
   if (request.kind === 'add') return t('addPluginTitle')
   if (request.kind === 'install') return t('confirmInstallTitle', { name: request.title })
   if (request.kind === 'remove') return t('confirmRemoveTitle', { name: request.title })
+  if (request.kind === 'update-all') return t('updateAllTitle', { count: request.items.length })
   if (request.kind === 'update') return t('confirmUpdateTitle', { name: request.title, version: request.to })
   if (request.kind === 'update-ready') {
     return t('updateReadyTitle', { name: request.title, version: request.version })
@@ -781,6 +791,24 @@ function dialogBody(
     return <p>{t('confirmUpdateBody', { name: request.title, from: request.from, to: request.to })}</p>
   }
 
+  if (request.kind === 'update-all') {
+    return (
+      <>
+        <p>{t('updateAllBody')}</p>
+        <ul className="dsh-market-next__update-list">
+          {request.items.map((item) => (
+            <li key={item.name}>
+              <code>{item.name}</code>
+              <span className="dsh-market-next__muted">
+                v{item.from} → v{item.to}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  }
+
   if (request.kind === 'update-ready') {
     return (
       <p>
@@ -829,6 +857,7 @@ function confirmLabel(request: ConfirmRequest): string {
   if (request.kind === 'add') return t('install')
   if (request.kind === 'install') return t('install')
   if (request.kind === 'remove') return t('uninstall')
+  if (request.kind === 'update-all') return t('updateAll')
   if (request.kind === 'update') return t('update')
   if (request.kind === 'update-ready') return t('installNow')
   return t('approveAndRetry')

@@ -3569,6 +3569,7 @@ test('an update row shows the publisher avatar its package name resolves to', ()
         error: null,
         onCheck: () => {},
         onUpdate: () => {},
+        onUpdateAll: () => {},
         working: null,
       }),
     )
@@ -3582,6 +3583,70 @@ test('an update row shows the publisher avatar its package name resolves to', ()
     html(new Map(), [row('@furongjun1999/dsh-memory')]).includes('https://github.com/furongjun1999.png'),
     'a scoped row shows its scope',
   )
+})
+
+test('the updates header offers one-click updates only when there is something to update', () => {
+  setLang('zh')
+  const items: UpdateCheck[] = [
+    { name: 'dsh-ego-browser', installed: '0.2.0', latest: '0.3.0', registry: null },
+    { name: 'dsh-image-gen', installed: '1.0.0', latest: '1.1.0', registry: null },
+  ]
+  const view = (
+    shown: UpdateCheck[],
+    patch: Record<string, unknown> = {},
+  ): string =>
+    renderToStaticMarkup(
+      createElement(UpdatesView, {
+        items: shown,
+        checking: false,
+        checked: true,
+        error: null,
+        onCheck: () => {},
+        onUpdate: () => {},
+        onUpdateAll: () => {},
+        working: null,
+        ...patch,
+      }),
+    )
+
+  const filled = view(items)
+  assert.ok(filled.includes(t('updateAll')), 'the header has the bulk action beside check')
+  assert.ok(filled.includes(t('checkUpdates')), 'checking for updates remains a separate action')
+  assert.ok(!view([]).includes(t('updateAll')), 'an empty update list does not advertise a no-op')
+
+  const running = view(items, { bulkProgress: { index: 1, total: 2 }, working: 'dsh-ego-browser' })
+  assert.ok(running.includes(t('updateAllProgress', { index: 1, total: 2 })), 'the header says which item is running')
+  assert.ok(running.includes('disabled'), 'actions stay disabled while the queue runs')
+})
+
+test('the bulk update prompt lists every plugin and its version change', () => {
+  const previous = getLang()
+  try {
+    setLang('en')
+    const html = renderToStaticMarkup(
+      createElement(ConfirmDialog, {
+        request: {
+          kind: 'update-all',
+          items: [
+            { name: 'dsh-ego-browser', from: '0.2.0', to: '0.3.0', registry: null },
+            { name: 'dsh-image-gen', from: '1.0.0', to: '1.1.0', registry: null },
+          ],
+        },
+        busy: false,
+        onCancel: () => {},
+        onConfirm: () => {},
+      }),
+    )
+    assert.ok(html.includes(t('updateAllTitle', { count: 2 })))
+    assert.ok(html.includes(t('updateAllBody')))
+    assert.ok(html.includes('dsh-ego-browser'))
+    assert.ok(html.includes('v0.2.0 → v0.3.0'))
+    assert.ok(html.includes('dsh-image-gen'))
+    assert.ok(html.includes('v1.0.0 → v1.1.0'))
+    assert.ok(html.includes(t('updateAll')))
+  } finally {
+    setLang(previous)
+  }
 })
 
 test('the reminder reaches the real header, at the far left of the action cluster', () => {

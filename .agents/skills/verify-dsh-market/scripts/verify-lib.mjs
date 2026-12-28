@@ -14,9 +14,18 @@ export const fixturesDir = path.join(rootDir, 'fixtures')
 export const homeDir = path.join(rootDir, 'home')
 export const browserProfileDir = path.join(rootDir, 'browser-profile')
 export const storeDir = path.join(rootDir, 'pnpm-store')
+export const cacheDir = path.join(rootDir, 'pnpm-cache')
 export const PROFILE_NAME = 'market-verify'
 export const profileDir = path.join(homeDir, 'profiles', PROFILE_NAME)
-export const PORTS = { registry: 4873, dsh: 3081, cdp: 9333 }
+const positivePort = (value, fallback) => {
+  const port = Number(value)
+  return Number.isInteger(port) && port > 0 && port < 65536 ? port : fallback
+}
+export const PORTS = {
+  registry: positivePort(process.env.DSH_VERIFY_REGISTRY_PORT, 4873),
+  dsh: positivePort(process.env.DSH_VERIFY_DSH_PORT, 3081),
+  cdp: positivePort(process.env.DSH_VERIFY_CDP_PORT, 9333),
+}
 export const FIXTURE_DATA = path.join(fixturesDir, 'registry-data.json')
 export const FIXTURE_META = path.join(fixturesDir, 'fixture-meta.json')
 export const REGISTRY_LOG = path.join(rootDir, 'registry-requests.log')

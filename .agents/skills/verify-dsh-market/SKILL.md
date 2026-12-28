@@ -5,13 +5,13 @@ description: 驱动本仓库的 DSH 插件市场（dsh-market-next）Web 面板�
 
 # Verify DSH Market
 
-用真实 DSH 进程、真实浏览器 CDP 和本地 npm registry 验证当前工作区的插件市场构建产物（`client.js`、`host/` 等）。所有状态都在仓库的 `.tmp/verify-dsh-market/` 内：自定义 `DSH_HOME`、自定义 profile `market-verify`、独立 pnpm store、无头 Chrome。**绝不操作真实 3080 实例或 `%USERPROFILE%\.dsh`。**
+用真实 DSH 进程、真实浏览器 CDP 和本地 npm registry 验证当前工作区的插件市场构建产物（`client.js`、`host/` 等）。所有状态都在仓库的 `.tmp/verify-dsh-market/` 内：自定义 `DSH_HOME`、自定义 profile `market-verify`、独立 pnpm store 与 metadata cache、无头 Chrome。**绝不操作真实 3080 实例或 `%USERPROFILE%\.dsh`。**
 
 在仓库根目录（`E:\AgentsWs\dsh-so-projects\dsh-market`）执行以下命令；脚本自己解析仓库根目录。
 
 ## Launch
 
-先确认没有遗留实例（`state.json` 中的 pid 都存活时 launch 会拒绝启动；端口 4873/3081/9333 被占用也会拒绝）。
+先确认没有遗留实例（`state.json` 中的 pid 都存活时 launch 会拒绝启动；端口 4873/3081/9333 被占用也会拒绝）。如果 3081 已被真实 DSH（如 DSH Pocket）占用，可用 `DSH_VERIFY_DSH_PORT`、`DSH_VERIFY_REGISTRY_PORT`、`DSH_VERIFY_CDP_PORT` 覆盖验证端口；后续 launch/doctor/drive/cleanup 要使用同一组环境变量。
 
 ```powershell
 node .agents/skills/verify-dsh-market/scripts/verify.mjs launch
@@ -46,6 +46,9 @@ node .agents/skills/verify-dsh-market/scripts/verify.mjs drive --feature self
 # 只看普通插件更新（verify-dummy-plugin）
 node .agents/skills/verify-dsh-market/scripts/verify.mjs drive --feature other
 
+# 只看一键更新（市场自身 + 普通插件混合批量）
+node .agents/skills/verify-dsh-market/scripts/verify.mjs drive --feature update-all
+
 # 在同一隔离实例里连续跑两者（先 self 后 other）
 node .agents/skills/verify-dsh-market/scripts/verify.mjs drive --feature all
 ```
@@ -53,7 +56,7 @@ node .agents/skills/verify-dsh-market/scripts/verify.mjs drive --feature all
 驱动方式：通过 CDP 连接真实 Chrome 页面，不直接调用 React/JS 内部接口。
 
 - 打开市场：点侧栏 `button.dsh-market-next-footer-entry`，等 `.dsm-nav-item`。
-- 更新页：点文本以「更新」开头的 `.dsm-nav-item`，点标题区 `检查更新`（`.dsm-view-head-actions button`）；更新行是 `.dsm-update-row`，行内更新按钮 `.dsm-btn--update` 或文本「更新」。
+- 更新页：点文本以「更新」开头的 `.dsm-nav-item`，标题区 `.dsm-view-head-actions button` 里按文本查找 `一键更新` 或 `检查更新`；更新行是 `.dsm-update-row`，行内更新按钮 `.dsm-btn--update` 或文本「更新」。
 - 弹窗：`[role="dialog"]`；通过 `clickDialogButton(page, text)` 点击「更新」「重试」「取消」「立即安装」。进度面板选择器是 `.dsh-market-next__install-progress` 和 `.dsh-market-next__install-progress-error`。
 - 顶栏提醒：`.dsm-update-alert`。
 - Host prefetch 状态：在页面里 fetch `/dsh-market-next/api/prefetch-status?id=prefetch-1..N`（`hostPrefetchJobs`）。
@@ -72,11 +75,13 @@ node .agents/skills/verify-dsh-market/scripts/verify.mjs drive --feature all
 
 `--feature other` 用 `verify-dummy-plugin` 验证普通更新仍走原来的替换弹窗、无自更新下载 UI、市场不被卸载或关闭、不会新建 prefetch job、dummy 通过 registry 安装到 target、重载后从更新列表消失。
 
+`--feature update-all` 在同时存在市场自身更新与普通插件更新时点标题区「一键更新」：确认弹窗列出两个插件及版本变化（14）；确认后先顺序更新普通插件，标题按钮显示 `更新中 1/1…` 且更新控件禁用、不提前出现自更新下载 UI（15）；普通插件到 target 后市场仍为 base，再自动进入市场自身下载并弹出「更新已下载」就绪提示（16）；点「立即安装」后市场与普通插件都到 target（17）；重载后两行都消失、顶栏提醒消失（18）。
+
 ## Evidence
 
 每次 `launch` 生成唯一 runId，证据保存在 `.tmp/verify-dsh-market/evidence/<runId>/`：
 
-- `01-updates-page` … `09-self-after-reload`（self）或 `10-other-confirm` … `13-other-after-reload`（other）：`.png` 截图和同名 `.json` 快照；JSON 含当前 profile 依赖/版本/bundles、prefetch jobs、registry mode 与请求日志、弹窗文本和页面正文片段。
+- `01-updates-page` … `09-self-after-reload`（self）、`10-other-confirm` … `13-other-after-reload`（other）或 `14-bulk-confirm` … `18-bulk-after-reload`（update-all）：`.png` 截图和同名 `.json` 快照；JSON 含当前 profile 依赖/版本/bundles、prefetch jobs、registry mode 与请求日志、弹窗文本和页面正文片段。
 - `summary.json`：所有断言的名称、pass、detail，以及 `passed`、failure、最终 profile 和 jobs。失败时为 `passed:false` 并写 `failure.png`、`failure.json`。
 - `launch-*.log`、`launch-*.json` 与 `cleanup.json`。
 

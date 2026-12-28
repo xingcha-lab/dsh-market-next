@@ -1373,6 +1373,8 @@ export function UpdatesView({
   error,
   onCheck,
   onUpdate,
+  onUpdateAll,
+  bulkProgress,
   working,
 }: {
   items: UpdateCheck[]
@@ -1390,6 +1392,9 @@ export function UpdatesView({
   error: string | null
   onCheck: () => void
   onUpdate: (item: UpdateCheck) => void
+  onUpdateAll: () => void
+  /** 1-based progress while "Update all" is replacing the direct-update rows. */
+  bulkProgress?: { index: number; total: number } | null
   working: string | null
 }) {
   return (
@@ -1400,7 +1405,25 @@ export function UpdatesView({
           <p className="dsm-list-meta">{t('updatesSubtitle')}</p>
         </div>
         <div className="dsm-view-head-actions">
-          <button type="button" className="dsm-btn dsm-btn--black" onClick={onCheck} disabled={checking}>
+          {items.length > 0 && (
+            <button
+              type="button"
+              className="dsm-btn dsm-btn--update"
+              onClick={onUpdateAll}
+              disabled={checking || working !== null || bulkProgress !== undefined && bulkProgress !== null}
+            >
+              <IconRefresh size={13} strokeWidth={1.9} />
+              {bulkProgress !== undefined && bulkProgress !== null
+                ? t('updateAllProgress', { index: bulkProgress.index, total: bulkProgress.total })
+                : t('updateAll')}
+            </button>
+          )}
+          <button
+            type="button"
+            className="dsm-btn dsm-btn--black"
+            onClick={onCheck}
+            disabled={checking || bulkProgress !== undefined && bulkProgress !== null}
+          >
             <IconRefresh size={13} strokeWidth={1.8} />
             {checking ? t('checkingUpdates') : t('checkUpdates')}
           </button>
@@ -1451,7 +1474,7 @@ export function UpdatesView({
                 <button
                   type="button"
                   className="dsm-btn dsm-btn--update"
-                  disabled={working !== null}
+                  disabled={working !== null || bulkProgress !== undefined && bulkProgress !== null}
                   onClick={() => onUpdate(item)}
                 >
                   <IconRefresh size={12} strokeWidth={2.2} />

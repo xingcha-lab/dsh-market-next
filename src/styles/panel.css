@@ -1393,6 +1393,24 @@
   padding-left: 18px;
 }
 
+.dsh-market-next__update-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.dsh-market-next__update-list li {
+  line-height: 1.45;
+}
+
+.dsh-market-next__update-list span {
+  margin-left: 8px;
+  color: var(--dshm-text-2);
+  white-space: nowrap;
+}
+
 /* ---------- footer ---------- */
 
 .dsh-market-next__footer {

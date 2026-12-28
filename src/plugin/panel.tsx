@@ -34,7 +34,7 @@ import { useFavorites } from './favorites'
 import { domainLabelResolver, type DomainLabeler } from './domain-labels'
 import { bootReleaseVersion } from './runtime'
 import { useInfiniteScroll } from './infinite'
-import { ConfirmDialog, describeResult, type ConfirmRequest } from './dialogs'
+import { ConfirmDialog, describeResult, type ConfirmRequest, type UpdateAllItem } from './dialogs'
 import { BackToTop } from './back-to-top'
 import { AuthorPage } from './author-page'
 import { AccountPage } from './account-page'
@@ -107,7 +107,7 @@ import { useRecommendFeed, useShuffleFeed, type DiscoverEntry } from './discover
 import { DiscoverTabs } from './discover-tabs'
 import { RankView, RankViewSwitch, type RankLayout } from './rank-view'
 import { FilterPanel } from './toolbar'
-import { useUpdates } from './updates'
+import { useUpdates, type UpdateCheck } from './updates'
 import { readHash, setPanelActive, subscribeHash, writeHash } from './hash'
 import { DEFAULT_SETTINGS, loadSettings, registryOption, saveSettings, type InstallSettings } from './settings'
 import { SettingsSheet } from './settings-sheet'
@@ -360,6 +360,8 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   /** A completed market download whose "install now" prompt was dismissed; the reminder reopens it. */
   const [stagedUpdate, setStagedUpdate] = useState<UpdateDownloadTarget | null>(null)
   const [working, setWorking] = useState<string | null>(null)
+  /** Header progress for "Update all"; null when no bulk run is active. */
+  const [bulkProgress, setBulkProgress] = useState<{ index: number; total: number } | null>(null)
   const [toast, setToast] = useState<Toast | null>(null)
   const [detailEntry, setDetailEntry] = useState<MarketEntry | null>(null)
   /** How the next install reaches the network; stored per browser, not per profile. */
@@ -932,6 +934,16 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     [],
   )
 
+  /** Ask before replacing every offered plugin, including ones already staged. */
+  const askUpdateAll = useCallback((items: UpdateCheck[]) => {
+    setConfirm({
+      kind: 'update-all',
+      items: items.map(
+        ({ name, installed, latest, registry }): UpdateAllItem => ({ name, from: installed, to: latest, registry }),
+      ),
+    })
+  }, [])
+
   /**
    * Open the update prompt, or re-open the ready-to-install prompt when this version
    * was already downloaded and the reader simply dismissed the install question.
@@ -1301,12 +1313,11 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
    * @param version - the version to install.
    * @returns nothing.
    */
-  const runUpdate = useCallback(
-    async (name: string, version: string) => {
-      setWorking(name)
+  const applyUpdate = useCallback(
+    async (name: string, version: string, announce = true): Promise<'ok' | 'failed' | 'cancelled'> => {
       try {
         const outcome = await controller.updateBundle(name, version)
-        report(outcome.result, `Update ${name}`)
+        if (announce) report(outcome.result, `Update ${name}`)
         /*
          * An update is an install of a newer version, so it reports like one — and a
          * failed update reports like a failed install. The contract's action set has no
@@ -1332,13 +1343,27 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         // A failed update stays listed: hiding it would remove the retry the reader needs.
         if (outcome.result.application !== 'failed') updates.dismiss(name)
         await loadBundles({ force: true })
+        if (outcome.result.application === 'failed') return 'failed'
+        if (outcome.result.application === 'cancelled') return 'cancelled'
+        return 'ok'
       } catch (error: unknown) {
-        setToast({ text: t('changeFailed', { msg: reasonOf(error) }), tone: 'danger' })
+        if (announce) setToast({ text: t('changeFailed', { msg: reasonOf(error) }), tone: 'danger' })
+        return 'failed'
+      }
+    },
+    [controller, loadBundles, report, updates],
+  )
+
+  const runUpdate = useCallback(
+    async (name: string, version: string) => {
+      setWorking(name)
+      try {
+        await applyUpdate(name, version)
       } finally {
         setWorking(null)
       }
     },
-    [controller, loadBundles, report, updates],
+    [applyUpdate],
   )
 
   /**
@@ -1367,6 +1392,53 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
       setToast({ text: t('updateDownloadStartFailed', { msg: reasonOf(error) }), tone: 'danger' })
     }
   }, [])
+
+  /**
+   * Replace every offered plugin in order.
+   *
+   * Direct updates run one after another under one header progress, so a failure of
+   * the first does not leave the rest half-applied concurrently. The market's own
+   * update cannot be hot-replaced: it starts the same pre-download as its row, and
+   * the finished download opens the existing install-now prompt.
+   */
+  const runUpdateAll = useCallback(
+    async (items: readonly UpdateAllItem[]) => {
+      const direct = items.filter((item) => !updateNeedsDownload(item.name))
+      const self = items.find((item) => updateNeedsDownload(item.name)) ?? null
+      let ok = 0
+      let failed = 0
+      if (direct.length > 0) {
+        setBulkProgress({ index: 1, total: direct.length })
+        try {
+          for (let index = 0; index < direct.length; index += 1) {
+            const item = direct[index] as UpdateAllItem
+            setBulkProgress({ index: index + 1, total: direct.length })
+            setWorking(item.name)
+            try {
+              const outcome = await applyUpdate(item.name, item.to, false)
+              if (outcome === 'ok') ok += 1
+              else if (outcome === 'failed') failed += 1
+            } finally {
+              setWorking(null)
+            }
+          }
+        } finally {
+          setBulkProgress(null)
+        }
+        if (ok > 0 || failed > 0) {
+          setToast(
+            failed > 0
+              ? { text: t('updateAllPartial', { ok, failed }), tone: 'warn' }
+              : { text: t('updateAllDone', { count: ok }), tone: 'ok' },
+          )
+        }
+      }
+      if (self !== null) {
+        await startUpdateDownload({ name: self.name, version: self.to, registry: self.registry })
+      }
+    },
+    [applyUpdate, startUpdateDownload],
+  )
 
   /** Retry a failed market download from a fresh Host job. */
   const retryUpdateDownload = useCallback(
@@ -1490,6 +1562,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         const chosen = candidate ?? request.candidate
         if (chosen !== null) await installCandidate(chosen, undefined, null)
       } else if (request.kind === 'remove') await runRemove(request.title)
+      else if (request.kind === 'update-all') await runUpdateAll(request.items)
       else if (request.kind === 'update') {
         if (updateNeedsDownload(request.title)) {
           setStagedUpdate(null)
@@ -1502,7 +1575,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         await runUpdate(request.title, request.version)
       } else request.retry()
     },
-    [confirm, installCandidate, runInstall, runRemove, runUpdate, startUpdateDownload],
+    [confirm, installCandidate, runInstall, runRemove, runUpdate, runUpdateAll, startUpdateDownload],
   )
 
   /**
@@ -2219,6 +2292,8 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                   error={updates.error}
                   onCheck={updates.check}
                   onUpdate={(item) => openUpdate(item.name, item.installed, item.latest, item.registry)}
+                  onUpdateAll={() => askUpdateAll(updatesVisible)}
+                  bulkProgress={bulkProgress}
                   working={working}
                 />
                 {updatesVisible.length > 0 && <p className="dsm-muted">{t('updatesGitNote')}</p>}

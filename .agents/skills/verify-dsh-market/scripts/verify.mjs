@@ -2,7 +2,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import {
-  browserProfileDir, childEnv, ensureDir, evidenceRoot, FIXTURE_DATA, FIXTURE_META, fixturesDir,
+  browserProfileDir, cacheDir, childEnv, ensureDir, evidenceRoot, FIXTURE_DATA, FIXTURE_META, fixturesDir,
   homeDir, httpJson, isProcessAlive, killPidTree, makeRunId, PORTS, portOpen, profileDir,
   PROFILE_NAME, readJson, readProfileState, readRegistryLog, readState, readText, REGISTRY_LOG,
   removeScratch, repoRoot, resolveChrome, resolveDshBin, resolvePnpm, rootDir, runCommand, runPnpm,
@@ -56,7 +56,7 @@ async function launch() {
 
   ensureDir(rootDir)
   ensureDir(evidenceRoot)
-  for (const scratch of [homeDir, fixturesDir, browserProfileDir, storeDir, REGISTRY_LOG, statePath]) {
+  for (const scratch of [homeDir, fixturesDir, browserProfileDir, storeDir, cacheDir, REGISTRY_LOG, statePath]) {
     if (existsSync(scratch)) removeScratch(scratch)
   }
   ensureDir(homeDir)
@@ -111,7 +111,7 @@ async function launch() {
     writeFileSync(path.join(profileDir, '.npmrc'), `registry=${REGISTRY_ORIGIN}/\n`)
     const added = runPnpm(
       ['add', `dsh-market-next@${meta.market.base}`, `verify-dummy-plugin@${meta.dummy.base}`, '--save-exact'],
-      { cwd: profileDir, env: childEnv({ pnpm_config_store_dir: storeDir }), timeout: 180000 },
+      { cwd: profileDir, env: childEnv({ pnpm_config_store_dir: storeDir, pnpm_config_cache_dir: cacheDir }), timeout: 180000 },
     )
     writeFileSync(logs.pnpm, `exit ${added.status}\n${added.stdout ?? ''}\n${added.stderr ?? ''}`)
     if (added.status !== 0) throw new Error(`pnpm add failed; inspect ${logs.pnpm}`)
@@ -129,7 +129,7 @@ async function launch() {
     const dsh = startBackground(
       process.execPath,
       [dshBin, '--profile', PROFILE_NAME, '--no-open', '--port', String(PORTS.dsh)],
-      { env: childEnv({ DSH_HOME: homeDir, pnpm_config_store_dir: storeDir }), logFile: logs.dsh },
+      { env: childEnv({ DSH_HOME: homeDir, pnpm_config_store_dir: storeDir, pnpm_config_cache_dir: cacheDir }), logFile: logs.dsh },
     )
     pids.dsh = dsh.pid
     const dshUrl = await waitForDshUrl(logs.dsh, dsh.pid)
@@ -157,7 +157,7 @@ async function launch() {
 
     const state = {
       runId, evidenceDir, rootDir, homeDir, fixturesDir, browserProfileDir,
-      storeDir,
+      storeDir, cacheDir,
       statePath, fixtureDataPath: FIXTURE_DATA, fixtureMetaPath: FIXTURE_META, registryLog: REGISTRY_LOG,
       profileName: PROFILE_NAME, profileDir,
       registryPort: PORTS.registry, dshPort: PORTS.dsh, cdpPort: PORTS.cdp,
@@ -378,7 +378,7 @@ async function clickNavUpdates(page) {
   })()`)
   await sleep(200)
   await waitFor(() => page.evaluate(`(() => {
-    const button = document.querySelector('.dsm-view-head-actions button');
+    const button = [...document.querySelectorAll('.dsm-view-head-actions button')].find((b) => b.innerText.trim() === '检查更新');
     return !!button && button.innerText.trim() === '检查更新' && !button.disabled;
   })()`), { timeout: 120000, label: 'update check finished' })
   await sleep(300)
@@ -399,7 +399,7 @@ async function clickNavUpdates(page) {
     if (point) await page.clickPoint(point.x, point.y)
     await sleep(200)
     await waitFor(() => page.evaluate(`(() => {
-      const button = document.querySelector('.dsm-view-head-actions button');
+      const button = [...document.querySelectorAll('.dsm-view-head-actions button')].find((b) => b.innerText.trim() === '检查更新');
       return !!button && button.innerText.trim() === '检查更新' && !button.disabled;
     })()`), { timeout: 120000, label: 'manual update re-check finished' })
     await sleep(300)
@@ -414,7 +414,7 @@ async function getUpdateRows(page) {
 async function waitForUpdatesContent(page, timeout = 60000) {
   return waitFor(async () => {
     const info = await page.evaluate(`(() => {
-      const button = document.querySelector('.dsm-view-head-actions button');
+      const button = [...document.querySelectorAll('.dsm-view-head-actions button')].find((b) => b.innerText.trim() === '检查更新');
       const settled = !!button && button.innerText.trim() === '检查更新' && !button.disabled;
       const rows = [...document.querySelectorAll('.dsm-update-row')].map((row) => row.innerText.trim()).filter(Boolean);
       const empty = !!document.querySelector('.dsm-empty');
@@ -552,10 +552,97 @@ async function drive(feature) {
     await setRegistryMode({ delayMs: 0, failPackage: null, failStatus: 500 })
     await openMarket(page, state, { reload: true })
     await clickNavUpdates(page)
-    const wanted = feature === 'other' ? ['verify-dummy-plugin'] : ['dsh-market-next']
+    const wanted = feature === 'other'
+      ? ['verify-dummy-plugin']
+      : feature === 'update-all'
+        ? ['dsh-market-next', 'verify-dummy-plugin']
+        : ['dsh-market-next']
     await waitForUpdateRows(page, wanted)
     await assertProfile({ market: meta.market.base, dummy: meta.dummy.base, marketBundled: true, dummyBundled: true }, 'launch profile starts at fixture base versions')
     await capture('01-updates-page')
+
+    if (feature === 'update-all') {
+      const headerButtons = await page.evaluate("[...document.querySelectorAll('.dsm-view-head-actions button')].map((b) => ({ text: b.innerText.trim(), disabled: b.disabled }))")
+      await check('updates header offers one-click update alongside check updates', headerButtons.some((b) => b.text === '一键更新' && !b.disabled) && headerButtons.some((b) => b.text === '检查更新' && !b.disabled), headerButtons)
+
+      await setRegistryMode({ delayMs: 1500, failPackage: null, failStatus: 500 })
+      const clickedOneClick = await page.evaluate(`(() => {
+        const button = [...document.querySelectorAll('.dsm-view-head-actions button')].find((b) => b.innerText.trim() === '一键更新' && !b.disabled);
+        if (!button) return false;
+        button.click();
+        return true;
+      })()`)
+      await check('one-click update button opens a confirmation', clickedOneClick, 'clicked 一键更新')
+      await waitForDialogText(page, '更新全部 2 个插件？')
+      const bulkConfirm = await dialogText(page)
+      await check('one-click confirmation lists both plugins and their version changes', bulkConfirm.includes('将依次把这些插件替换为新版本') && bulkConfirm.includes('dsh-market-next') && bulkConfirm.includes(`v${meta.market.base} → v${meta.market.target}`) && bulkConfirm.includes('verify-dummy-plugin') && bulkConfirm.includes(`v${meta.dummy.base} → v${meta.dummy.target}`), bulkConfirm)
+      await capture('14-bulk-confirm')
+
+      await clickDialogButton(page, '一键更新')
+      await sleep(450)
+      const during = await page.evaluate(`(() => {
+        const header = [...document.querySelectorAll('.dsm-view-head-actions button')].map((b) => ({ text: b.innerText.trim(), disabled: b.disabled }));
+        const rowButtons = [...document.querySelectorAll('.dsm-update-row .dsm-btn--update')].map((b) => ({ disabled: b.disabled }));
+        const text = document.body.innerText;
+        return {
+          header, rowButtons,
+          dialogs: document.querySelectorAll('[role="dialog"]').length,
+          hasSelfDownloadHint: text.includes('下载完成前，市场不会被替换') || text.includes('正在下载更新…') || text.includes('更新已下载：'),
+          hasProgressSheet: !!document.querySelector('.dsh-market-next__install-progress'),
+          hasMarketUpdates: !!document.querySelector('.dsm-updates'),
+        };
+      })()`)
+      await capture('15-bulk-progress', { during })
+      await check('one-click update shows batch progress and disables update controls', during.dialogs === 0 && during.header.some((b) => b.text === '更新中 1/1…' && b.disabled) && during.rowButtons.length >= 1 && during.rowButtons.every((b) => b.disabled), during)
+      await check('one-click update keeps the market panel open while the direct plugin updates', during.hasMarketUpdates && await page.evaluate("!!document.querySelector('.dsm-nav-item.is-active')"), 'dsm-updates present')
+      await check('one-click update does not show self download UI before the direct plugin finishes', !during.hasSelfDownloadHint && !during.hasProgressSheet, during)
+
+      await waitFor(() => {
+        const profile = readProfileState(state.profileDir)
+        return profile.dependencies['verify-dummy-plugin'] === meta.dummy.target
+          && profile.versions['verify-dummy-plugin'] === meta.dummy.target
+          && profile.bundles.includes('verify-dummy-plugin')
+          && profile.dependencies['dsh-market-next'] === meta.market.base
+          && profile.versions['dsh-market-next'] === meta.market.base
+          && profile.bundles.includes('dsh-market-next')
+          ? profile
+          : null
+      }, { timeout: 90000, interval: 1000, label: 'profile dummy target during one-click update' })
+      await waitForDialogText(page, `更新已下载：dsh-market-next v${meta.market.target}`, 45000)
+      await capture('16-bulk-ready')
+      const bulkReadyProfile = readProfileState(state.profileDir)
+      const bulkReadyText = await dialogText(page)
+      await check('one-click update updates the direct plugin without touching the market yet', bulkReadyProfile.dependencies['verify-dummy-plugin'] === meta.dummy.target && bulkReadyProfile.versions['verify-dummy-plugin'] === meta.dummy.target && bulkReadyProfile.bundles.includes('verify-dummy-plugin') && bulkReadyProfile.dependencies['dsh-market-next'] === meta.market.base && bulkReadyProfile.versions['dsh-market-next'] === meta.market.base && bulkReadyProfile.bundles.includes('dsh-market-next'), bulkReadyProfile)
+      const bulkJob = latestJob(await hostPrefetchJobs(page))
+      await check('one-click update stages the self update and shows its ready prompt', bulkJob && bulkJob.version === meta.market.target && bulkJob.phase === 'done' && bulkReadyText.includes(`dsh-market-next v${meta.market.target} 已准备好，安装时会替换当前版本。`) && bulkReadyText.includes('立即安装') && bulkReadyText.includes('取消'), { bulkReadyText, bulkJob })
+      const bulkAlert = await page.evaluate(`(() => { const a = document.querySelector('.dsm-update-alert'); return a ? { text: a.innerText, title: a.getAttribute('title') } : null })()`)
+      await check('top bar still points at the market target while the self update is ready', bulkAlert && bulkAlert.text.includes(`v${meta.market.target}`), bulkAlert)
+
+      await setRegistryMode({ delayMs: 0, failPackage: null, failStatus: 500 })
+      await clickDialogButton(page, '立即安装')
+      await waitFor(() => {
+        const profile = readProfileState(state.profileDir)
+        return profile.dependencies['dsh-market-next'] === meta.market.target
+          && profile.versions['dsh-market-next'] === meta.market.target
+          && profile.dependencies['verify-dummy-plugin'] === meta.dummy.target
+          && profile.versions['verify-dummy-plugin'] === meta.dummy.target
+          && profile.bundles.includes('dsh-market-next')
+          && profile.bundles.includes('verify-dummy-plugin')
+          ? profile
+          : null
+      }, { timeout: 90000, interval: 1000, label: 'profile reaches both target versions after one-click update' })
+      await capture('17-bulk-installed')
+      await assertProfile({ market: meta.market.target, dummy: meta.dummy.target, marketBundled: true, dummyBundled: true }, 'one-click update reaches both target versions after 立即安装')
+
+      await openMarket(page, state, { reload: true })
+      await clickNavUpdates(page)
+      await waitForUpdatesContent(page)
+      await capture('18-bulk-after-reload')
+      const bulkReloadRows = await getUpdateRows(page)
+      await check('updated plugins disappear from the updates list after one-click update', !bulkReloadRows.some((row) => row.includes('dsh-market-next') || row.includes('verify-dummy-plugin')), bulkReloadRows)
+      const bulkAlertAfterReload = await page.evaluate("document.querySelector('.dsm-update-alert') ? document.querySelector('.dsm-update-alert').innerText : null")
+      await check('top bar reminder is gone after one-click update completes', bulkAlertAfterReload === null, bulkAlertAfterReload)
+    }
 
     if (feature === 'self' || feature === 'all') {
       const rows = await waitForUpdateRows(page, ['dsh-market-next'])
@@ -823,6 +910,7 @@ async function cleanup() {
     ['home', state.homeDir],
     ['browser-profile', state.browserProfileDir],
     ['pnpm-store', state.storeDir],
+    ['pnpm-cache', state.cacheDir],
     ['registry-log', state.registryLog],
     ['state', statePath],
   ]) {
@@ -862,7 +950,7 @@ async function cleanup() {
 }
 
 function usage() {
-  console.log('Usage: node .agents/skills/verify-dsh-market/scripts/verify.mjs <launch|doctor|drive|cleanup> [--feature self|other|all]')
+  console.log('Usage: node .agents/skills/verify-dsh-market/scripts/verify.mjs <launch|doctor|drive|cleanup> [--feature self|other|update-all|all]')
 }
 
 async function main() {
@@ -876,7 +964,7 @@ async function main() {
       if (rest[i] === '--feature') feature = rest[i + 1] ?? feature
       else if (rest[i].startsWith('--feature=')) feature = rest[i].slice('--feature='.length)
     }
-    if (!['self', 'other', 'all'].includes(feature)) throw new Error(`unknown --feature ${feature}; use self, other, or all`)
+    if (!['self', 'other', 'update-all', 'all'].includes(feature)) throw new Error(`unknown --feature ${feature}; use self, other, update-all, or all`)
     return drive(feature)
   }
   if (command === 'cleanup') return cleanup()
