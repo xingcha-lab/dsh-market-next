@@ -39,9 +39,42 @@ DSH.so Plugin Marketplace is built to solve exactly this: **one more entry in th
   <img src="assets/panel.png" alt="Plugin market panel" width="100%">
 </p>
 
-The panel has two columns: the left column picks where to go, and the right side holds the search box, editorial picks and plugin cards. The left column collapses into a 68px-wide icon rail from its top-right corner; when the window is narrower than 1080px it turns into a row of tabs at the top so it never blocks content.
+The panel has two columns: the left column starts with the DSH.so brand mark and six destinations (Discover / Workbench / Installed / Updates / Favorites / Account) and lists capability categories below; the right side holds the search box, editorial picks, Discover's multi-tab strip and plugin cards. The left column collapses into a 68px-wide icon rail from its top-right corner; when the window is narrower than 1080px it turns into a row of tabs at the top so it never blocks content.
 
 ## 🆕 Recent updates
+
+### Discover and leaderboards redesign
+
+- **Multi-tab strip**: a row of tabs sits below the editorial picks — All plugins / Star all-time / npm downloads / Star weekly / npm weekly / Active / New arrivals / Recommended / Shake. A search or filter turns the tabs into a result list; clearing it returns to All plugins.
+- **Recommended**: recommendation reasons are generated from your saved and installed plugins (“You saved …”, “By …”, “Similar to … you follow”, etc.); with too little history it starts from top-rated picks. “New batch” draws another set, low risk only.
+- **Shake**: draws random low-risk plugins; click the button or press `R` to reshuffle. Like Recommended, it supports the card and list layouts.
+- **View switch**: leaderboards, Recommended and Shake all switch between list and card views, and the choice is remembered; weekly boards show stars gained and weekly downloads.
+- **Categories follow the source**: capability category names and order follow the feed's `domains`.
+
+### Batch toggles and restart-pending state
+
+- When account sync applies several enable / disable changes at once, the Host writes the profile through one batch endpoint (`POST /account/bundle-toggles`), falling back to row-by-row toggles if the batch fails.
+- When a change only takes effect after a restart, the row shows a “Restart pending” badge and a banner appears at the top of the list. The switch and status copy show the saved target (starts/stops after DSH restarts) with the reason, and the marker clears once DSH restarts.
+
+### Update experience
+
+- **The marketplace's own update now downloads before installing**: clicking update downloads first while the market stays open and shows progress; once the download finishes you are asked whether to install now. Other plugins still upgrade directly.
+- The update confirmation dialog no longer says DSH must restart.
+- **The “New version” reminder moved to the far left of the header icon area**: when the marketplace has a newer version, the header offers it with one-click update.
+
+### New share cards
+
+- Share cards are now “inventory cover + one flashcard per plugin + ending page”, with at most 10 plugins per share and only the ticked entries included.
+- Each plugin flashcard carries a two-clause handwritten hook (up to 18 characters, comma between clauses) and a recommendation line; AI can also write the hooks for all cards, while the recommendation comes from the market's AI summary (falling back to the editorial reason and then the description).
+- Share cards freeze stars and downloads, pin the `dsh-market-next` package name and include the link plus install notes on the ending page; the share-link dialog gained an “Open” button that opens the share link in a new tab.
+
+### Desktop app and account
+
+- Fixed desktop refresh and account sign-in failures: the desktop renderer routes account / cloud API requests through the Host proxy (`/cloud-request`), the same-origin check recognises Electron's `dsh-desktop-session`, and index fetches gained a timeout plus a single transient-failure retry.
+- The account page shows the user nickname instead of the public handle and hides the email; rate-limited sign-in reports how many minutes to wait.
+- The brand name is unified as **DSH.so Plugin Marketplace**; the panel header shows the DSH.so mark with the “Plugin market” subtitle.
+
+## ☁️ Cloud sync and sharing
 
 ### Cloud sync: bring the whole plugin set to a new computer
 
@@ -57,15 +90,15 @@ The panel has two columns: the left column picks where to go, and the right side
 - **Multiple share links**: up to 10 per account, each with its own frozen snapshot (DSH version, plugin names, versions, enabled state). Supports rename, update (re-freeze and bump the revision), save as a new link, close, reopen and delete.
 - **Short codes and multi-line install commands**: every share gets an 8-character short code, and `/s/<code>` is equivalent to the share page. Every line of the install command is a directly runnable `dsh plugin add <name>@<version>`.
 - **Import a share**: paste a share link, short code or multi-line install command into the market. The panel first shows the list and how it differs from this machine (same version installed / missing / different version / not in this share and won't be removed), and installs only after you confirm, either “Install all” or “Install missing only”. When share content is found on the clipboard the panel only offers a prompt — it never installs automatically.
-- **Share cards**: rendered in the browser with canvas as 1080×1440 PNGs, optionally with a QR code (generated offline, encoding the share link). Supports multiple pages, per-page or full download, and long-press-to-save inside WeChat.
+- **Share cards**: rendered in the browser with canvas as 1080×1440 PNGs, optionally with a QR code (generated offline, encoding the share link). The deck is an inventory cover, one flashcard per plugin and an ending page, with per-page or full download and long-press-to-save inside WeChat.
 - **Share stats**: the share list shows “N views / M successful installs” and records only the share ID, event type and date — no IP or identity. Closing a share invalidates its page and card immediately; reopening creates a new short code, and the old link stops working permanently.
 
-### Other improvements
+## 🧰 More capabilities
 
 - **Background installs**: click “Install in background” from the install dialog to close it while the install keeps running; progress stays in the top-right corner. Open the queue any time to inspect or cancel, and copy the install log for AI diagnosis with one click.
 - **Clearer install sources**: npm registry, GitHub, local directories and DSH built-ins are distinguished; when GitHub cannot be reached, a configurable GitHub acceleration proxy can fetch the archive instead.
 - **Last-updated date on cards**: plugin cards, editorial picks and the detail page all show the update time maintained by dsh.so records.
-- **Header update reminders and feedback entry**: available updates are surfaced in the header, and feedback or feature requests can be opened directly from the panel.
+- **Header update reminder and feedback entry**: when the marketplace itself has a new version it is offered at the far left of the header icon area; feedback or feature requests can be opened directly from the panel.
 - **Market plugins no longer mixed into the card list**: in line with dsh.so policy, plugin-market entries are kept out of the ordinary card list.
 
 ## ✨ Features
@@ -83,9 +116,10 @@ The panel has two columns: the left column picks where to go, and the right side
 | 🏷️ Level computed for your version | Compares the running version against per-version records: passed on this version / passed historically / failed on this version / no passing record / unknown. Only “passed on this version” counts as safe to install |
 | 🔤 Author text first, AI summary as a fill-in | When the author wrote a description in the language you are reading, that text is shown as-is, with no `AI` tag. The AI summary from dsh.so only fills in a language the author skipped, and only that fill-in carries the `AI` tag. The detail page keeps the author's original text, and a missing language feed falls back and is labelled honestly |
 | ⚡ Incremental refresh | Only changed segments are fetched, and the server returns 304 when the cache is already current: measured **61.8s → 4.8s** |
-| 🧭 Seven destinations | Discover / Workbench / Leaderboards / Installed / Updates / Favorites / Account; favourites, update checks and deep links all stay inside the panel |
+| 🧭 Six destinations | Discover / Workbench / Installed / Updates / Favorites / Account; leaderboards, Recommended and Shake live in Discover's tab strip; favourites, update checks and deep links all stay inside the panel |
+| 📊 Discover tabs | The strip below the editorial picks: All plugins / Star all-time / npm downloads / Star weekly / npm weekly / Active / New arrivals / Recommended / Shake; leaderboards, Recommended and Shake switch between list and card views; a search or filter replaces the strip with a result list |
 | ☁️ Accounts & sync | GitHub / email sign-in, plugin list and favourites synced across computers, device management, data export and account deletion; tokens stay on this machine |
-| 🔗 Sharing & import | Up to 10 frozen-snapshot shares, short codes, multi-line commands and a browser-canvas share card with optional QR code; review the diff before anything installs |
+| 🔗 Sharing & import | Up to 10 frozen-snapshot shares, short codes, multi-line commands and a browser-canvas share card (cover + one page per plugin + ending page, optional QR code); review the diff before anything installs |
 | 📥 Background installs | Keep installing after closing the dialog, with top-right progress and a task queue, cancellation and copyable install logs |
 | 🧩 Does not take over the official flow | Only **adds** the two dsh.so sources to the official Plugins → Discover → custom plugin indexes; it never deletes sources you configured and never changes their order |
 | 🔌 Cache stays local | Index and details are cached in `$DSH_HOME/dsh-market-next/`; the browser only reads Host endpoints. Each install posts an outcome back to dsh.so, which can be turned off |
@@ -129,15 +163,14 @@ On first launch the host downloads the full index (about 21.8 MB; about 6.5 MB o
 
 The panel defaults to Chinese and switches to English only when the host explicitly reports English; every other language falls back to Chinese, so you never get a half-English UI. Each language has its own index file (about 27.7 MB, the extra size being AI summaries); switching language only changes which file is read, and the two never mix in the same cache.
 
-### Seven destinations
+### Six destinations
 
 | Destination | What it does |
 | --- | --- |
-| Discover | Browsing shows only L5; typing a query widens the default to L3 and up. Search, capability categories, sorting and finer filters live here |
+| Discover | Browsing shows only L5; typing a query widens the default to L3 and up. Search, capability categories, sorting and finer filters live here. Without a search or filter, the row below the editorial picks holds the tabs: All plugins / Star all-time / npm downloads / Star weekly / npm weekly / Active / New arrivals / Recommended / Shake (boards and recommendations are low risk only; Recommended explains itself from saved and installed plugins; Shake can be reshuffled via the button or the `R` key). A search or filter replaces the boards with a result list; clearing it returns to All plugins |
 | Workbench | Keeps only client-class plugins (`?domain=client`); the URL can be shared and opens the same view |
-| Leaderboards | Star all-time / weekly, npm all-time / weekly, newly listed and active — six boards, each limited to low-risk plugins |
-| Installed | Lists everything in `listBundles()`, with plain dependencies in their own group; enable / disable / uninstall |
-| Updates | Checks only npm-installed packages for newer versions and hands confirmed upgrades to the official manager |
+| Installed | Lists everything in `listBundles()`, with plain dependencies in their own group; enable / disable / uninstall; rows waiting for a restart show a “Restart pending” badge and banner |
+| Updates | Checks only npm-installed packages for newer versions and hands confirmed upgrades to the official manager; the marketplace's own update downloads first and then asks whether to install now |
 | Favorites | Stored in the browser locally; survives index refreshes and project renames |
 | Account | GitHub / email sign-in, device list, local-vs-cloud list sync, share-link management, data export and account deletion |
 
@@ -145,7 +178,7 @@ The panel defaults to Chinese and switches to English only when the host explici
 
 **Sync your plugin list**: open **Account** → sign in with GitHub or email → in **List sync**, review the differences between this machine and the cloud and tick the entries to apply. The sign-in token is written only to a local file (0600) and never to `localStorage`. Conflicts show both sides and the recommended direction first, so nothing is overwritten behind your back. On a new computer, sign in to the same account and tick cloud entries to install them one by one.
 
-**Share your setup**: under **Account → Share**, click **New link**, choose the plugins to share plus an optional name and cover manifesto, and get a link with an 8-character short code and a share card. Others can paste the link, short code or multi-line install command into the market, review the differences against their machine, and then install; plugins outside the list are never removed. You can keep up to 10 shares and update, rename, close, reopen or delete them at any time.
+**Share your setup**: under **Account → Share**, click **New link**, choose the plugins to share (up to 10) plus an optional name and cover manifesto, write a hook and recommendation for each plugin card (or let AI write all the hooks), and get a link with an 8-character short code and a share card deck (inventory cover + one flashcard per plugin + ending page). The “Open” button in the share-link dialog opens the share link in a new tab. Others can paste the link, short code or multi-line install command into the market, review the differences against their machine, and then install; plugins outside the list are never removed. You can keep up to 10 shares and update, rename, close, reopen or delete them at any time.
 
 **Background installs**: click **Install in background** during an install to close the dialog while the task keeps running, with progress in the top-right corner. Open the task queue to view logs, cancel a task, or copy the log for AI analysis.
 
@@ -160,7 +193,8 @@ The panel defaults to Chinese and switches to English only when the host explici
 
 ### Update and uninstall
 
-- **Update**: only npm-installed packages (`update: "registry"`) are checked for newer versions, shown as “current version → new version” and executed only after confirmation. Git-installed packages have no version list and are outside automatic checks; the page says so explicitly instead of implying “no update”.
+- **Update**: only npm-installed packages (`update: "registry"`) are checked for newer versions, shown as “current version → new version” and executed only after confirmation. Git-installed packages have no version list and are outside automatic checks; the page says so explicitly instead of implying “no update”. The marketplace's own update takes the “download first, install later” path: the market stays open and shows progress while downloading, then asks whether to install now; the confirmation dialog no longer says DSH must restart. When the “New version” reminder appears at the far left of the header icon area, click it to update.
+- **Batch toggles and restart-pending**: when account sync applies several enable / disable changes at once they go through the batch endpoint (falling back row by row); when a change needs a restart, the Installed view shows a “Restart pending” badge on the row and a banner on the list, with the switch and status copy naming the post-restart target (starts / stops after DSH restarts) and the reason, cleared automatically after DSH restarts.
 - **Uninstall**: `link:` local development packages require a strong confirmation that names the local path. Uninstalling or disabling **this plugin itself** is blocked and points to Settings → Plugins, so the entry cannot disappear with no way back.
 
 ## 🔍 How to read verification levels
