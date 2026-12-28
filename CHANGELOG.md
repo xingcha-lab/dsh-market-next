@@ -2,9 +2,26 @@
 
 本文件记录 DSH.so 插件市场（dsh-market-next）的版本变更。
 
-## [未发布] - 2026-12-26
+## [0.2.8] - 2026-12-28
 
-以下变更覆盖 `v0.2.3`（`2ce485c`）之后至 `cc55bf8` 的全部提交。
+### 修复
+
+- **桌面版刷新与账号登录失败**
+  - 桌面版面板来源为 `dsh-app://app`：Electron 主进程转发请求时会去掉 `Origin`，Host 的 `sameOrigin` 因此拒绝 `/refresh` 等写请求；云端 API 的 CORS 也不放行该协议来源，账号登录报 `Failed to fetch`。
+  - 新增 Host 账号/云 API 代理（`POST /cloud-request`），桌面渲染层改由 Host 转发账号/云 API 请求，保留原 baseUrl、鉴权与错误语义；仅限账号相关路径与白名单方法、请求头、响应头。
+  - Host 同源校验识别 Electron 主进程独有、且不出现在浏览器 cookie 罐中的 `dsh-desktop-session`，允许其写请求。
+  - 索引拉取增加 120 秒超时，对瞬时网络失败重试一次，并在错误中保留底层 cause code/message。
+- **智能推荐列表**：推荐理由移到标签右侧，不再占用左侧序号槽位。
+
+### 验证
+
+- `npm run build`、`node scripts/build.mjs --check-only`、`npx tsc --noEmit`、`node scripts/smoke-load.mjs` 通过。
+- `npm test`：客户端 386 通过 / 0 失败；Host 346 通过 / 4 失败（4 项为既有榜单固定样本漂移，与本次改动无关）；Host 缓存 4 通过 / 0 失败。
+- `npm pack --dry-run` 产出 `dsh-market-next-0.2.8.tgz`（43 个文件）。
+
+## [0.2.7] - 2026-12-27
+
+以下变更覆盖 `v0.2.3`（`2ce485c`）之后至 `40a0a58` 的全部功能与安全提交（含 `cc55bf8` 之后合并的 `5ca0a12`、`db861c1`）。0.2.4、0.2.5、0.2.6、0.2.7 为同一批变更的连续发布版本，0.2.7 为最终版本。
 
 ### 新增
 
