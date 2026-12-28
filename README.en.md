@@ -13,7 +13,7 @@
   <a href="package.json"><img alt="version" src="https://img.shields.io/badge/version-0.2.8-11151c"></a>
   <a href="https://www.dsh.so"><img alt="catalogue" src="https://img.shields.io/badge/catalogue-38k%2B%20entries-0f6b4f"></a>
   <a href="https://www.dsh.so/data/"><img alt="data licence" src="https://img.shields.io/badge/data-CC--BY--NC--4.0-a9791a"></a>
-  <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-537%20passed-2a46c4"></a>
+  <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-759%20passed-2a46c4"></a>
 </p>
 
 > **DSH Plugin Marketplace**: the dsh.so trusted layer installs, runs and audits every plugin for you — only the safe ones make it on. GitHub and npm rankings then show you what everyone is actually using: not a list that will take anything, but a curated market you feel confident installing from.
@@ -58,6 +58,7 @@ The panel has two columns: the left column starts with the DSH.so brand mark and
 
 ### Update experience
 
+- **Update all**: when updates are available, the Updates header shows an “Update all” button. The confirmation dialog lists every plugin and its version change (“current version → new version”); after confirming, ordinary plugins upgrade one by one while the button shows “Updating 1/3…” progress. The button is hidden when there is nothing to update.
 - **The marketplace's own update now downloads before installing**: clicking update downloads first while the market stays open and shows progress; once the download finishes you are asked whether to install now. Other plugins still upgrade directly.
 - The update confirmation dialog no longer says DSH must restart.
 - **The “New version” reminder moved to the far left of the header icon area**: when the marketplace has a newer version, the header offers it with one-click update.
@@ -117,6 +118,7 @@ The panel has two columns: the left column starts with the DSH.so brand mark and
 | 🔤 Author text first, AI summary as a fill-in | When the author wrote a description in the language you are reading, that text is shown as-is, with no `AI` tag. The AI summary from dsh.so only fills in a language the author skipped, and only that fill-in carries the `AI` tag. The detail page keeps the author's original text, and a missing language feed falls back and is labelled honestly |
 | ⚡ Incremental refresh | Only changed segments are fetched, and the server returns 304 when the cache is already current: measured **61.8s → 4.8s** |
 | 🧭 Six destinations | Discover / Workbench / Installed / Updates / Favorites / Account; leaderboards, Recommended and Shake live in Discover's tab strip; favourites, update checks and deep links all stay inside the panel |
+| ⚡ Update all | Confirm every available update from the Updates header in one dialog that lists each version change, then upgrade plugins in order with progress shown; single updates still work, and the marketplace's own update still downloads first |
 | 📊 Discover tabs | The strip below the editorial picks: All plugins / Star all-time / npm downloads / Star weekly / npm weekly / Active / New arrivals / Recommended / Shake; leaderboards, Recommended and Shake switch between list and card views; a search or filter replaces the strip with a result list |
 | ☁️ Accounts & sync | GitHub / email sign-in, plugin list and favourites synced across computers, device management, data export and account deletion; tokens stay on this machine |
 | 🔗 Sharing & import | Up to 10 frozen-snapshot shares, short codes, multi-line commands and a browser-canvas share card (cover + one page per plugin + ending page, optional QR code); review the diff before anything installs |
@@ -170,7 +172,7 @@ The panel defaults to Chinese and switches to English only when the host explici
 | Discover | Browsing shows only L5; typing a query widens the default to L3 and up. Search, capability categories, sorting and finer filters live here. Without a search or filter, the row below the editorial picks holds the tabs: All plugins / Star all-time / npm downloads / Star weekly / npm weekly / Active / New arrivals / Recommended / Shake (boards and recommendations are low risk only; Recommended explains itself from saved and installed plugins; Shake can be reshuffled via the button or the `R` key). A search or filter replaces the boards with a result list; clearing it returns to All plugins |
 | Workbench | Keeps only client-class plugins (`?domain=client`); the URL can be shared and opens the same view |
 | Installed | Lists everything in `listBundles()`, with plain dependencies in their own group; enable / disable / uninstall; rows waiting for a restart show a “Restart pending” badge and banner |
-| Updates | Checks only npm-installed packages for newer versions and hands confirmed upgrades to the official manager; the marketplace's own update downloads first and then asks whether to install now |
+| Updates | Checks only npm-installed packages for newer versions; confirm and upgrade all available updates in order from one dialog, or update individually; the marketplace's own update downloads first and then asks whether to install now |
 | Favorites | Stored in the browser locally; survives index refreshes and project renames |
 | Account | GitHub / email sign-in, device list, local-vs-cloud list sync, share-link management, data export and account deletion |
 
@@ -193,7 +195,8 @@ The panel defaults to Chinese and switches to English only when the host explici
 
 ### Update and uninstall
 
-- **Update**: only npm-installed packages (`update: "registry"`) are checked for newer versions, shown as “current version → new version” and executed only after confirmation. Git-installed packages have no version list and are outside automatic checks; the page says so explicitly instead of implying “no update”. The marketplace's own update takes the “download first, install later” path: the market stays open and shows progress while downloading, then asks whether to install now; the confirmation dialog no longer says DSH must restart. When the “New version” reminder appears at the far left of the header icon area, click it to update.
+- **Update all**: when updates are available, the Updates header shows an “Update all” button. The confirmation dialog lists every plugin as “current version → new version”; after confirming, ordinary plugins upgrade one by one and the button shows “Updating 1/3…” progress. The button is hidden when there is nothing to update.
+- **Single update**: only npm-installed packages (`update: "registry"`) are checked for newer versions, shown as “current version → new version” and executed only after confirmation. Git-installed packages have no version list and are outside automatic checks; the page says so explicitly instead of implying “no update”. The marketplace's own update takes the “download first, install later” path: the market stays open and shows progress while downloading, then asks whether to install now; the confirmation dialog no longer says DSH must restart. When the “New version” reminder appears at the far left of the header icon area, click it to update.
 - **Batch toggles and restart-pending**: when account sync applies several enable / disable changes at once they go through the batch endpoint (falling back row by row); when a change needs a restart, the Installed view shows a “Restart pending” badge on the row and a banner on the list, with the switch and status copy naming the post-restart target (starts / stops after DSH restarts) and the reason, cleared automatically after DSH restarts.
 - **Uninstall**: `link:` local development packages require a strong confirmation that names the local path. Uninstalling or disabling **this plugin itself** is blocked and points to Settings → Plugins, so the entry cannot disappear with no way back.
 
@@ -310,7 +313,7 @@ Every number, badge and sentence in the panel traces upstream along this chain: 
 npm install            # build-time dependencies only (esbuild / typescript / react types)
 npm run build          # generate client.js
 npm run check          # build check only
-npm test               # 302 client + 235 host = 537 tests
+npm test               # 396 client + 359 host + 4 host-cache = 759 tests
 npm run validate       # static contract validation (--live hits real endpoints)
 npx tsc --noEmit       # type check
 ```
