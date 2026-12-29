@@ -329,6 +329,7 @@ export const ACC = {
   statAdd: 'accStatAdd',
   statUpdate: 'accStatUpdate',
   statRemove: 'accStatRemove',
+  statCloudMissing: 'accStatCloudMissing',
   statDisable: 'accStatDisable',
   statFavorite: 'accStatFavorite',
   itemsGone: 'shareItemsGone',

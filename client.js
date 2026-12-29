@@ -3466,6 +3466,7 @@ window.__ModuleLoader__.load({
       accStatAdd: { zh: "新增", en: "Add" },
       accStatUpdate: { zh: "更新", en: "Update" },
       accStatRemove: { zh: "移除", en: "Remove" },
+      accStatCloudMissing: { zh: "云端缺失", en: "Missing in cloud" },
       accStatDisable: { zh: "禁用", en: "Disable" },
       accStatFavorite: { zh: "收藏", en: "Favorite" }
     };
@@ -9535,6 +9536,7 @@ window.__ModuleLoader__.load({
       statAdd: "accStatAdd",
       statUpdate: "accStatUpdate",
       statRemove: "accStatRemove",
+      statCloudMissing: "accStatCloudMissing",
       statDisable: "accStatDisable",
       statFavorite: "accStatFavorite",
       itemsGone: "shareItemsGone",
@@ -10497,7 +10499,7 @@ window.__ModuleLoader__.load({
     }
     function push(rows, selected, row) {
       const id = rowId(entryKey(row.name), row.kind);
-      const ticked = row.actionable && !row.conflict && row.hold !== "machine-local" && row.hold !== "awaiting-upload" && row.hold !== "cloud-deleted";
+      const ticked = row.actionable && !row.conflict && row.hold !== "machine-local" && row.hold !== "awaiting-upload";
       rows.push({ ...row, id, selected: ticked });
       if (ticked) selected.add(id);
     }
@@ -10628,7 +10630,7 @@ window.__ModuleLoader__.load({
         if (baseMap.has(key)) {
           push(rows, selected, {
             name: mine.name,
-            kind: "remove",
+            kind: "add",
             local: mine,
             base: baseMap.get(key),
             actionable: true,
@@ -16100,7 +16102,7 @@ window.__ModuleLoader__.load({
                 /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: t(ACC.statSame) })
               ] }),
               /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsm-acc-stat", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: diff.summary.add }),
+                /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: diff.summary.add + diff.summary.localOnly }),
                 /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: t(ACC.statAdd) })
               ] }),
               /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsm-acc-stat", children: [
@@ -16109,7 +16111,7 @@ window.__ModuleLoader__.load({
               ] }),
               /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsm-acc-stat", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: diff.summary.remove }),
-                /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: t(ACC.statRemove) })
+                /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: t(ACC.statCloudMissing) })
               ] }),
               /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsm-acc-stat", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: diff.summary.disable }),

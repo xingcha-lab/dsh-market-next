@@ -1583,6 +1583,7 @@ const DICT: Record<string, Entry> = {
   accStatAdd: { zh: '新增', en: 'Add' },
   accStatUpdate: { zh: '更新', en: 'Update' },
   accStatRemove: { zh: '移除', en: 'Remove' },
+  accStatCloudMissing: { zh: '云端缺失', en: 'Missing in cloud' },
   accStatDisable: { zh: '禁用', en: 'Disable' },
   accStatFavorite: { zh: '收藏', en: 'Favorite' },
 }

@@ -42,7 +42,7 @@ export type DiffHoldReason =
   | 'machine-local'
   /** A plugin this machine added since the last sync; the next upload carries it up. */
   | 'awaiting-upload'
-  /** The cloud deleted it; this machine still has it. Keeping it is the default. */
+  /** The cloud lost a row this machine still has (a deletion); the upload puts it back. */
   | 'cloud-deleted'
   /** The cloud's version is older than the installed one. */
   | 'downgrade'
@@ -245,7 +245,7 @@ function rowId(key: string, kind: DiffKind): string {
  */
 function push(rows: DiffRow[], selected: Set<string>, row: Omit<DiffRow, 'id' | 'selected'>): void {
   const id = rowId(entryKey(row.name), row.kind)
-  const ticked = row.actionable && !row.conflict && row.hold !== 'machine-local' && row.hold !== 'awaiting-upload' && row.hold !== 'cloud-deleted'
+  const ticked = row.actionable && !row.conflict && row.hold !== 'machine-local' && row.hold !== 'awaiting-upload'
   rows.push({ ...row, id, selected: ticked })
   if (ticked) selected.add(id)
 }
@@ -260,7 +260,9 @@ function push(rows: DiffRow[], selected: Set<string>, row: Omit<DiffRow, 'id' | 
  * 4. enabled differs → `enable`/`disable`, one row each, ticked.
  * 5. favourite differs → `favorite`, ticked (local only, no network).
  * 6. local only, no base → `local-only`, read only; the next upload carries it up.
- * 7. local only, base has it → `remove`, NOT ticked: the cloud deleted it, keeping wins.
+ * 7. local only, base has it → `add`, ticked: the base proves the cloud once had this row and
+ *    its absence now is a deletion. Re-adding from here repairs the cloud instead of
+ *    emptying the machine that survived it.
  * 8. all three agree → `same`, counted but not rendered.
  * 9. a machine-local spec never travels: shown as `local-only`/`machine-local`, no checkbox.
  *
@@ -410,10 +412,12 @@ export function diffManifests(
       continue
     }
     if (baseMap.has(key)) {
-      // Rule 7: it was synced once and the cloud no longer has a live row for it.
+      // Rule 7: it was synced once and the cloud no longer has a live row for it. The
+      // person is being told "the cloud is missing this one", so it is an addition there,
+      // not a removal here; ticking it on the upload side is the pointer for the fix.
       push(rows, selected, {
         name: mine.name,
-        kind: 'remove',
+        kind: 'add',
         local: mine,
         base: baseMap.get(key),
         actionable: true,

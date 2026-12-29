@@ -668,7 +668,7 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
                 <span>{t(ACC.statSame)}</span>
               </div>
               <div className="dsm-acc-stat">
-                <b>{diff.summary.add}</b>
+                <b>{diff.summary.add + diff.summary.localOnly}</b>
                 <span>{t(ACC.statAdd)}</span>
               </div>
               <div className="dsm-acc-stat">
@@ -677,7 +677,7 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
               </div>
               <div className="dsm-acc-stat">
                 <b>{diff.summary.remove}</b>
-                <span>{t(ACC.statRemove)}</span>
+                <span>{t(ACC.statCloudMissing)}</span>
               </div>
               <div className="dsm-acc-stat">
                 <b>{diff.summary.disable}</b>

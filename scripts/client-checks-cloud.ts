@@ -261,19 +261,24 @@ export async function cloudChecks(test: Runner): Promise<void> {
     assert.equal(staleBaseReason(theirs, {}, 21), null)
   })
 
-  await test('ignoring a foreign baseline keeps the local plugins out of the delete column', async () => {
+  await test('ignoring a foreign baseline turns deletions into uploads, not removals', async () => {
     // What the fix has to reproduce end to end: a stale base says "the cloud had these",
-    // the cloud is empty, and every row would read as "deleted in the cloud". Dropping the
-    // base turns the same three sides into waiting uploads instead.
+    // the cloud is empty, and every row would read as a deletion. Dropping the base turns
+    // the same three sides into waiting uploads instead.
     const local = [entry('a', '1.0.0'), entry('b', '1.0.0')]
     const base = [entry('a', '1.0.0'), entry('b', '1.0.0')]
     const before = diffManifests(base, local, [])
-    assert.equal(before.summary.remove, 2, 'this is the misreading the reader saw')
+    assert.equal(before.summary.remove, 0, 'a plugin on this machine is never offered for removal')
+    assert.equal(before.summary.add, 2, 'the cloud is missing it, so it is an addition there')
     assert.ok(before.rows.every((row) => row.hold === 'cloud-deleted'))
+    assert.ok(before.rows.every((row) => row.selected), 'the repair is ticked, so an upload carries it back up')
+    assert.equal(before.conflict, false)
     const after = diffManifests(null, local, [])
     assert.equal(after.summary.remove, 0)
+    assert.equal(after.summary.add, 0)
     assert.equal(after.conflict, false)
     assert.ok(after.rows.every((row) => row.hold === 'awaiting-upload'))
+    assert.equal(after.summary.localOnly, 2, 'the Add column counts waiting uploads too')
   })
 
   await test('a newer cloud version is an upgrade row, an older one is held', async () => {
