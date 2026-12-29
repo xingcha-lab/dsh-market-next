@@ -58,6 +58,8 @@ export interface InventoryItem {
 export interface HostBase {
   etag: string
   syncedAt: string | null
+  /** Which account this baseline was written under; '' for a record from before ownership was tracked. */
+  account?: string
   items: SyncEntry[]
 }
 

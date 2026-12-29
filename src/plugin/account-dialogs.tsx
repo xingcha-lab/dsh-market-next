@@ -300,25 +300,33 @@ const HOLD_LABEL = {
 export function SyncPreviewDialog({
   diff,
   busy,
+  upload = false,
   onApply,
   onClose,
 }: {
   diff: DiffResult
   busy: boolean
+  /** Upload this machine's list as it stands; nothing is installed or removed locally. */
+  upload?: boolean
   onApply: () => void
   onClose: () => void
 }) {
   // `same` rows are the absence of work, so they are counted and never listed — the same
   // rule the plate uses, which keeps "11 identical" from burying the rows that matter.
   const rows = diff.rows.filter((row) => row.kind !== 'same')
-  const taken = rows.filter((row) => row.actionable && row.selected)
-  const rest = rows.filter((row) => !(row.actionable && row.selected))
+  // An upload has no ticked rows by design (there is nothing to install), so the rows it
+  // would send are the waiting ones rather than the selection.
+  const sending = upload ? rows.filter((row) => row.hold === 'awaiting-upload') : []
+  const taken = upload ? sending : rows.filter((row) => row.actionable && row.selected)
+  const rest = upload
+    ? rows.filter((row) => !sending.includes(row))
+    : rows.filter((row) => !(row.actionable && row.selected))
   const shown = rest.slice(0, MAX_PREVIEW_REST)
 
   return (
     <AccountModal
-      title={t(ACC.syncDryRunTitle)}
-      lead={t(ACC.syncDryRunLead)}
+      title={t(upload ? ACC.syncUploadTitle : ACC.syncDryRunTitle)}
+      lead={t(upload ? ACC.syncUploadLead : ACC.syncDryRunLead)}
       onClose={onClose}
       busy={busy}
       footer={
@@ -332,7 +340,7 @@ export function SyncPreviewDialog({
             disabled={busy}
             onClick={onApply}
           >
-            {busy ? t(ACC.syncChecking) : t(ACC.syncDryRunApply)}
+            {busy ? t(ACC.syncChecking) : t(upload ? ACC.syncUploadApply : ACC.syncDryRunApply)}
           </button>
         </>
       }
@@ -346,12 +354,16 @@ export function SyncPreviewDialog({
         <>
           {taken.length > 0 && (
             <>
-              <p className="dsm-acc-hint">{t(ACC.syncDryRunCount, { n: taken.length })}</p>
+              <p className="dsm-acc-hint">
+                {upload ? t(ACC.syncUploadCount, { n: taken.length }) : t(ACC.syncDryRunCount, { n: taken.length })}
+              </p>
               <ul className="dsm-acc-rows dsm-acc-dryrun-rows">
                 {taken.map((row) => (
                   <li key={row.id} className="dsm-acc-row">
                     <span className="dsm-acc-row-name">{row.name}</span>
-                    <span className={'dsm-acc-tag dsm-acc-tag--' + row.kind}>{t(KIND_LABEL[row.kind])}</span>
+                    {!upload && (
+                      <span className={'dsm-acc-tag dsm-acc-tag--' + row.kind}>{t(KIND_LABEL[row.kind])}</span>
+                    )}
                     <span className="dsm-acc-row-version">
                       {row.local?.version !== undefined && row.local.version !== '' ? row.local.version : '—'}
                       {row.remote !== undefined && row.remote.version !== row.local?.version ? ' → ' + row.remote.version : ''}

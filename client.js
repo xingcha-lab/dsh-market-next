@@ -3244,6 +3244,19 @@ window.__ModuleLoader__.load({
       accSyncDryRunApply: { zh: "确认应用", en: "Apply these" },
       accSyncDryRunCancel: { zh: "再看看", en: "Not yet" },
       accSyncDryRunCancelHint: { zh: "取消不会改动任何东西。", en: "Cancelling changes nothing." },
+      accSyncStaleBaseTitle: { zh: "已忽略旧的同步记录", en: "Older sync record ignored" },
+      accSyncStaleBaseAccountLead: { zh: "旧的同步记录属于另一个账号（{when}，{n} 项），已忽略；不会把本机插件误标成云端已删除。", en: "That sync record belongs to another account ({when}, {n} items), so it was ignored; local plugins are not marked as deleted in the cloud." },
+      accSyncStaleBaseRevisionLead: { zh: "旧的同步记录和当前云端清单对不上（{when}，{n} 项），已忽略；不会把本机插件误标成云端已删除。", en: "That sync record does not match the current cloud manifest ({when}, {n} items), so it was ignored; local plugins are not marked as deleted in the cloud." },
+      accSyncFreshCloudTitle: { zh: "云端还没有清单", en: "No cloud manifest yet" },
+      accSyncFreshCloudLead: { zh: "云端清单为空。本机有 {n} 个插件可以上传；上传后云端清单会包含它们。", en: "The cloud manifest is empty. {n} plugins on this computer can be uploaded to create it." },
+      accSyncUploadPendingTitle: { zh: "有插件等待上传", en: "Plugins waiting to upload" },
+      accSyncUploadPendingLead: { zh: "本机有 {n} 个插件还没上传到云端。", en: "{n} plugins on this computer have not been uploaded to the cloud yet." },
+      accSyncUploadCta: { zh: "上传本机插件", en: "Upload local plugins" },
+      accSyncUploadButton: { zh: "上传 {n} 项", en: "Upload {n}" },
+      accSyncUploadTitle: { zh: "上传本机清单", en: "Upload this machine's list" },
+      accSyncUploadLead: { zh: "下面这些插件会写进云端清单；不会向这台机器下载任何东西。", en: "These plugins will be written to the cloud manifest; nothing will be downloaded to this computer." },
+      accSyncUploadCount: { zh: "将上传 {n} 个插件。", en: "{n} plugins will be uploaded." },
+      accSyncUploadApply: { zh: "确认上传", en: "Upload these" },
       accKindAdd: { zh: "新增", en: "Add" },
       accKindRemove: { zh: "移除", en: "Remove" },
       accKindVersion: { zh: "版本", en: "Version" },
@@ -9278,6 +9291,19 @@ window.__ModuleLoader__.load({
       syncDryRunApply: "accSyncDryRunApply",
       syncDryRunCancel: "accSyncDryRunCancel",
       syncDryRunCancelHint: "accSyncDryRunCancelHint",
+      syncStaleBaseTitle: "accSyncStaleBaseTitle",
+      syncStaleBaseAccountLead: "accSyncStaleBaseAccountLead",
+      syncStaleBaseRevisionLead: "accSyncStaleBaseRevisionLead",
+      syncFreshCloudTitle: "accSyncFreshCloudTitle",
+      syncFreshCloudLead: "accSyncFreshCloudLead",
+      syncUploadPendingTitle: "accSyncUploadPendingTitle",
+      syncUploadPendingLead: "accSyncUploadPendingLead",
+      syncUploadCta: "accSyncUploadCta",
+      syncUploadButton: "accSyncUploadButton",
+      syncUploadTitle: "accSyncUploadTitle",
+      syncUploadLead: "accSyncUploadLead",
+      syncUploadCount: "accSyncUploadCount",
+      syncUploadApply: "accSyncUploadApply",
       kindAdd: "accKindAdd",
       kindRemove: "accKindRemove",
       kindVersion: "accKindVersion",
@@ -10406,6 +10432,32 @@ window.__ModuleLoader__.load({
     var cloud = new CloudClient({ baseUrl: resolveCloudBaseUrl(readStoredCloudBase()).url });
 
     // src/plugin/sync-diff.ts
+    function accountKeyOf(user) {
+      if (user === null || user === void 0) return "";
+      const createdAt = typeof user.createdAt === "string" ? user.createdAt.trim() : "";
+      if (createdAt !== "") return `c:${createdAt}`;
+      const handle = typeof user.handle === "string" ? user.handle.trim().toLowerCase() : "";
+      if (handle !== "") return `h:${handle}`;
+      const email = typeof user.email === "string" ? user.email.trim().toLowerCase() : "";
+      if (email !== "") return `e:${email}`;
+      return "";
+    }
+    function etagRevision(etag) {
+      const match = /^"m(\d+)"$/.exec(String(etag).trim());
+      if (match === null) return null;
+      const revision = Number.parseInt(match[1] ?? "", 10);
+      return Number.isFinite(revision) ? revision : null;
+    }
+    function staleBaseReason(base, user, remoteRevision) {
+      if (base === null || base === void 0) return null;
+      const owner = accountKeyOf(user);
+      const recorded = typeof base.account === "string" ? base.account : "";
+      if (recorded !== "" && owner !== "" && recorded !== owner) return "account";
+      if (remoteRevision === 0 && base.items.length > 0) return "revision";
+      const known = etagRevision(base.etag);
+      if (known !== null && known > remoteRevision) return "revision";
+      return null;
+    }
     var KIND_ORDER = {
       remove: 0,
       add: 1,
@@ -10622,7 +10674,7 @@ window.__ModuleLoader__.load({
         if (row.hold === "downgrade") summary.downgrade += 1;
         if (row.conflict) summary.conflicts += 1;
       }
-      return { rows, selected, summary, conflict: !hasBase && !emptyLocal };
+      return { rows, selected, summary, conflict: rows.some((row) => row.conflict) };
     }
     function applyOrder(rows) {
       return rows.filter((row) => row.selected && row.actionable).slice().sort((left, right) => {
@@ -10811,6 +10863,7 @@ window.__ModuleLoader__.load({
       remote: [],
       local: [],
       base: null,
+      baseStale: null,
       auto: false,
       running: false,
       lastSyncedAt: null,
@@ -11077,7 +11130,27 @@ window.__ModuleLoader__.load({
     async function loadSyncSettings() {
       try {
         const [settings, base] = await Promise.all([readHostSettings(), readHostBase()]);
-        setSync({ auto: settings.auto, base: base === null ? null : base.items, lastSyncedAt: base?.syncedAt ?? null });
+        const owner = state.phase === "signed-in" ? accountKeyOf(state.user) : "";
+        const foreign = base !== null && base.account !== void 0 && base.account !== "" && owner !== "" && base.account !== owner;
+        if (foreign) {
+          setSync({
+            auto: settings.auto,
+            base: null,
+            lastSyncedAt: null,
+            baseStale: { reason: "account", count: base.items.length, syncedAt: base.syncedAt },
+            diff: null,
+            conflict: false,
+            checked: false,
+            error: null
+          });
+          return;
+        }
+        setSync({
+          auto: settings.auto,
+          base: base === null ? null : base.items,
+          lastSyncedAt: base?.syncedAt ?? null,
+          baseStale: null
+        });
       } catch {
       }
     }
@@ -11285,7 +11358,8 @@ window.__ModuleLoader__.load({
           readHostBase()
         ]);
         if (state.phase !== "signed-in") return null;
-        const previous = base === null ? null : base.items;
+        const stale = staleBaseReason(base, state.user, manifest.revision);
+        const previous = base === null || stale !== null ? null : base.items;
         const bundles = await legacyBundleList(inventory.items);
         const local = buildLocalEntries(inventory.items, bundles, deps.favorites, previous ?? []);
         const remote = manifest;
@@ -11295,11 +11369,12 @@ window.__ModuleLoader__.load({
           remote: remote.items,
           local,
           base: previous,
+          baseStale: base === null || stale === null ? null : { reason: stale, count: base.items.length, syncedAt: base.syncedAt },
           diff,
           conflict: diff.conflict,
           checked: true,
           error: null,
-          lastSyncedAt: base?.syncedAt ?? null
+          lastSyncedAt: stale === null ? base?.syncedAt ?? null : null
         });
         return diff;
       } catch (error) {
@@ -11364,6 +11439,7 @@ window.__ModuleLoader__.load({
         setSync({
           etag: put.etag,
           base: nextBase,
+          baseStale: null,
           remote: nextBase,
           local,
           diff: diffManifests(nextBase, local, nextBase),
@@ -11931,18 +12007,20 @@ window.__ModuleLoader__.load({
     function SyncPreviewDialog({
       diff,
       busy,
+      upload = false,
       onApply,
       onClose
     }) {
       const rows = diff.rows.filter((row) => row.kind !== "same");
-      const taken = rows.filter((row) => row.actionable && row.selected);
-      const rest = rows.filter((row) => !(row.actionable && row.selected));
+      const sending = upload ? rows.filter((row) => row.hold === "awaiting-upload") : [];
+      const taken = upload ? sending : rows.filter((row) => row.actionable && row.selected);
+      const rest = upload ? rows.filter((row) => !sending.includes(row)) : rows.filter((row) => !(row.actionable && row.selected));
       const shown = rest.slice(0, MAX_PREVIEW_REST);
       return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
         AccountModal,
         {
-          title: t(ACC.syncDryRunTitle),
-          lead: t(ACC.syncDryRunLead),
+          title: t(upload ? ACC.syncUploadTitle : ACC.syncDryRunTitle),
+          lead: t(upload ? ACC.syncUploadLead : ACC.syncDryRunLead),
           onClose,
           busy,
           footer: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
@@ -11954,7 +12032,7 @@ window.__ModuleLoader__.load({
                 className: "dsm-acc-btn dsm-acc-btn--primary",
                 disabled: busy,
                 onClick: onApply,
-                children: busy ? t(ACC.syncChecking) : t(ACC.syncDryRunApply)
+                children: busy ? t(ACC.syncChecking) : t(upload ? ACC.syncUploadApply : ACC.syncDryRunApply)
               }
             )
           ] }),
@@ -11962,10 +12040,10 @@ window.__ModuleLoader__.load({
             /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "dsm-acc-hint", children: t(ACC.syncDryRunCancelHint) }),
             taken.length === 0 && rest.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "dsm-acc-hint", children: t(ACC.syncDryRunNothing) }) : /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
               taken.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "dsm-acc-hint", children: t(ACC.syncDryRunCount, { n: taken.length }) }),
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "dsm-acc-hint", children: upload ? t(ACC.syncUploadCount, { n: taken.length }) : t(ACC.syncDryRunCount, { n: taken.length }) }),
                 /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("ul", { className: "dsm-acc-rows dsm-acc-dryrun-rows", children: taken.map((row) => /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("li", { className: "dsm-acc-row", children: [
                   /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsm-acc-row-name", children: row.name }),
-                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsm-acc-tag dsm-acc-tag--" + row.kind, children: t(KIND_LABEL[row.kind]) }),
+                  !upload && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "dsm-acc-tag dsm-acc-tag--" + row.kind, children: t(KIND_LABEL[row.kind]) }),
                   /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { className: "dsm-acc-row-version", children: [
                     row.local?.version !== void 0 && row.local.version !== "" ? row.local.version : "—",
                     row.remote !== void 0 && row.remote.version !== row.local?.version ? " → " + row.remote.version : ""
@@ -15626,6 +15704,7 @@ window.__ModuleLoader__.load({
       const [deleteOpen, setDeleteOpen] = (0, import_react21.useState)(false);
       const [conflictOpen, setConflictOpen] = (0, import_react21.useState)(false);
       const [previewApplies, setPreviewApplies] = (0, import_react21.useState)(false);
+      const [previewUpload, setPreviewUpload] = (0, import_react21.useState)(false);
       const [removeTarget, setRemoveTarget] = (0, import_react21.useState)(null);
       const [busy, setBusy] = (0, import_react21.useState)(null);
       const [nicknameEditing, setNicknameEditing] = (0, import_react21.useState)(false);
@@ -15977,8 +16056,11 @@ window.__ModuleLoader__.load({
         const actionable = diff === null ? 0 : diff.rows.filter((row) => row.actionable && row.selected).length;
         const emptyLocal = sync.checked && sync.local.length === 0 && sync.remote.length > 0;
         const rows = diff === null ? [] : diff.rows.filter((row) => row.kind !== "same");
-        const nothingToDo = diff !== null && rows.every((row) => !row.actionable);
-        const stateLabel = diff === null ? t(ACC.syncTitle) : nothingToDo ? t(ACC.syncInSync) : t(ACC.syncPendingTitle);
+        const awaiting = diff === null ? 0 : diff.rows.filter((row) => row.hold === "awaiting-upload").length;
+        const uploadOnly = diff !== null && !diff.conflict && awaiting > 0 && actionable === 0;
+        const freshCloud = uploadOnly && sync.base === null && sync.remote.length === 0;
+        const nothingToDo = diff !== null && rows.every((row) => !row.actionable) && !uploadOnly;
+        const stateLabel = diff === null ? t(ACC.syncTitle) : nothingToDo ? t(ACC.syncInSync) : uploadOnly ? t(freshCloud ? ACC.syncFreshCloudTitle : ACC.syncUploadPendingTitle) : t(ACC.syncPendingTitle);
         return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("section", { className: "dsm-acc-card dsm-acc-sync", id: "dsm-acc-sync", children: [
           /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsm-acc-sync-head", children: [
             /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsm-acc-sync-state", children: [
@@ -16004,7 +16086,14 @@ window.__ModuleLoader__.load({
               )
             ] })
           ] }),
-          diff !== null && !diff.conflict && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
+          sync.baseStale !== null && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsm-acc-callout dsm-acc-callout--warn", role: "status", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("h4", { className: "dsm-acc-callout-title", children: t(ACC.syncStaleBaseTitle) }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "dsm-acc-hint", children: t(sync.baseStale.reason === "account" ? ACC.syncStaleBaseAccountLead : ACC.syncStaleBaseRevisionLead, {
+              when: sync.baseStale.syncedAt === null ? "—" : when(sync.baseStale.syncedAt),
+              n: sync.baseStale.count
+            }) })
+          ] }),
+          diff !== null && !diff.conflict && !freshCloud && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
             /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsm-acc-stats", children: [
               /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsm-acc-stat", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("b", { children: diff.summary.same }),
@@ -16034,7 +16123,7 @@ window.__ModuleLoader__.load({
             nothingToDo && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "dsm-acc-hint dsm-acc-sync-note", children: t(ACC.noRows) })
           ] }),
           diff === null && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "dsm-acc-hint dsm-acc-sync-note", children: t(ACC.noDiffYet) }),
-          diff !== null && !nothingToDo && sync.auto && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "dsm-acc-hint dsm-acc-sync-note", children: t(ACC.syncAutoStale) }),
+          diff !== null && !nothingToDo && !uploadOnly && sync.auto && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "dsm-acc-hint dsm-acc-sync-note", children: t(ACC.syncAutoStale) }),
           sync.error !== null && sync.error !== "conflict" && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("p", { className: "dsm-acc-note dsm-acc-note--danger", role: "alert", children: [
             /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(IconWarning, { size: 14, strokeWidth: 1.6 }),
             sync.error
@@ -16055,6 +16144,23 @@ window.__ModuleLoader__.load({
               }
             )
           ] }),
+          uploadOnly && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsm-acc-callout", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("h4", { className: "dsm-acc-callout-title", children: t(freshCloud ? ACC.syncFreshCloudTitle : ACC.syncUploadPendingTitle) }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "dsm-acc-hint", children: t(freshCloud ? ACC.syncFreshCloudLead : ACC.syncUploadPendingLead, { n: awaiting }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+              "button",
+              {
+                type: "button",
+                className: "dsm-acc-btn dsm-acc-btn--primary",
+                disabled: sync.running,
+                onClick: () => {
+                  setPreviewUpload(true);
+                  setPreviewApplies(true);
+                },
+                children: t(ACC.syncUploadCta)
+              }
+            )
+          ] }),
           diff !== null && diff.conflict && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "dsm-acc-callout dsm-acc-callout--warn", children: [
             /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("h4", { className: "dsm-acc-callout-title", children: t(ACC.syncConflictTitle) }),
             /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "dsm-acc-hint", children: t(ACC.syncConflictLead) }),
@@ -16066,12 +16172,13 @@ window.__ModuleLoader__.load({
               {
                 type: "button",
                 className: "dsm-acc-btn dsm-acc-btn--primary",
-                disabled: actionable === 0 || sync.running || diff === null || diff.conflict,
-                title: actionable === 0 ? t(ACC.syncApplyNoneHint) : void 0,
+                disabled: actionable === 0 && !uploadOnly || sync.running || diff === null || diff.conflict,
+                title: actionable === 0 && !uploadOnly ? t(ACC.syncApplyNoneHint) : void 0,
                 onClick: () => {
+                  setPreviewUpload(uploadOnly);
                   setPreviewApplies(true);
                 },
-                children: sync.running ? t(ACC.syncChecking) : t(ACC.syncApplyCount, { n: actionable })
+                children: sync.running ? t(ACC.syncChecking) : uploadOnly ? t(ACC.syncUploadButton, { n: awaiting }) : t(ACC.syncApplyCount, { n: actionable })
               }
             ),
             diff !== null && !diff.conflict && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
@@ -16241,10 +16348,16 @@ window.__ModuleLoader__.load({
           {
             diff: sync.diff,
             busy: sync.running,
-            onClose: () => setPreviewApplies(false),
-            onApply: () => {
+            upload: previewUpload,
+            onClose: () => {
               setPreviewApplies(false);
-              void apply();
+              setPreviewUpload(false);
+            },
+            onApply: () => {
+              const upload = previewUpload;
+              setPreviewApplies(false);
+              setPreviewUpload(false);
+              void apply(upload);
             }
           }
         )

@@ -205,6 +205,9 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
   // Set while the preview is on screen; it holds the merge the reader is looking at so a
   // late `check()` cannot swap the list out from under them.
   const [previewApplies, setPreviewApplies] = useState(false)
+  // Set when the preview stands for an upload rather than a batch apply: the plate has
+  // nothing to tick (an upload installs nothing here), so it asks to write the list up.
+  const [previewUpload, setPreviewUpload] = useState(false)
   const [removeTarget, setRemoveTarget] = useState<DeviceInfo | null>(null)
   const [busy, setBusy] = useState<'sign-out' | 'delete' | 'remove' | 'export' | null>(null)
   const [nicknameEditing, setNicknameEditing] = useState(false)
@@ -603,9 +606,21 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
     // the summary, never listed. Listing them under an Install badge made an in-sync machine
     // look like it was waiting to install its own plugins.
     const rows = diff === null ? [] : diff.rows.filter((row) => row.kind !== 'same')
-    const nothingToDo = diff !== null && rows.every((row) => !row.actionable)
+    // Rows this machine holds that the cloud never saw. They are not tickable (applying
+    // them would install nothing), but they still have to reach the cloud, so they get
+    // their own upload path instead of reading as "already in sync".
+    const awaiting = diff === null ? 0 : diff.rows.filter((row) => row.hold === 'awaiting-upload').length
+    const uploadOnly = diff !== null && !diff.conflict && awaiting > 0 && actionable === 0
+    const freshCloud = uploadOnly && sync.base === null && sync.remote.length === 0
+    const nothingToDo = diff !== null && rows.every((row) => !row.actionable) && !uploadOnly
     const stateLabel =
-      diff === null ? t(ACC.syncTitle) : nothingToDo ? t(ACC.syncInSync) : t(ACC.syncPendingTitle)
+      diff === null
+        ? t(ACC.syncTitle)
+        : nothingToDo
+          ? t(ACC.syncInSync)
+          : uploadOnly
+            ? t(freshCloud ? ACC.syncFreshCloudTitle : ACC.syncUploadPendingTitle)
+            : t(ACC.syncPendingTitle)
     return (
       <section className="dsm-acc-card dsm-acc-sync" id="dsm-acc-sync">
         <div className="dsm-acc-sync-head">
@@ -631,7 +646,21 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
           </div>
         </div>
 
-        {diff !== null && !diff.conflict && (
+        {sync.baseStale !== null && (
+          <div className="dsm-acc-callout dsm-acc-callout--warn" role="status">
+            <h4 className="dsm-acc-callout-title">{t(ACC.syncStaleBaseTitle)}</h4>
+            <p className="dsm-acc-hint">
+              {t(sync.baseStale.reason === 'account' ? ACC.syncStaleBaseAccountLead : ACC.syncStaleBaseRevisionLead, {
+                when: sync.baseStale.syncedAt === null ? '—' : when(sync.baseStale.syncedAt),
+                n: sync.baseStale.count,
+              })}
+            </p>
+          </div>
+        )}
+
+        {/* A fresh cloud has zero of everything, so the summary would only say "0" six
+            times; the callout below already says what is waiting. */}
+        {diff !== null && !diff.conflict && !freshCloud && (
           <>
             <div className="dsm-acc-stats">
               <div className="dsm-acc-stat">
@@ -666,7 +695,7 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
         {diff === null && <p className="dsm-acc-hint dsm-acc-sync-note">{t(ACC.noDiffYet)}</p>}
         {/* The auto check runs after an install, which means the list it just produced
             can never contain that install. Say so where a reader would look for it. */}
-        {diff !== null && !nothingToDo && sync.auto && (
+        {diff !== null && !nothingToDo && !uploadOnly && sync.auto && (
           <p className="dsm-acc-hint dsm-acc-sync-note">{t(ACC.syncAutoStale)}</p>
         )}
 
@@ -692,6 +721,27 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
             </button>
           </div>
         )}
+        {uploadOnly && (
+          <div className="dsm-acc-callout">
+            <h4 className="dsm-acc-callout-title">
+              {t(freshCloud ? ACC.syncFreshCloudTitle : ACC.syncUploadPendingTitle)}
+            </h4>
+            <p className="dsm-acc-hint">
+              {t(freshCloud ? ACC.syncFreshCloudLead : ACC.syncUploadPendingLead, { n: awaiting })}
+            </p>
+            <button
+              type="button"
+              className="dsm-acc-btn dsm-acc-btn--primary"
+              disabled={sync.running}
+              onClick={() => {
+                setPreviewUpload(true)
+                setPreviewApplies(true)
+              }}
+            >
+              {t(ACC.syncUploadCta)}
+            </button>
+          </div>
+        )}
         {diff !== null && diff.conflict && (
           <div className="dsm-acc-callout dsm-acc-callout--warn">
             <h4 className="dsm-acc-callout-title">{t(ACC.syncConflictTitle)}</h4>
@@ -706,15 +756,20 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
           <button
             type="button"
             className="dsm-acc-btn dsm-acc-btn--primary"
-            disabled={actionable === 0 || sync.running || diff === null || diff.conflict}
-            title={actionable === 0 ? t(ACC.syncApplyNoneHint) : undefined}
+            disabled={(actionable === 0 && !uploadOnly) || sync.running || diff === null || diff.conflict}
+            title={actionable === 0 && !uploadOnly ? t(ACC.syncApplyNoneHint) : undefined}
             onClick={() => {
               // A batch installs, removes and flips switches; the preview is the last
               // place the reader can see what it would touch before the first download.
+              setPreviewUpload(uploadOnly)
               setPreviewApplies(true)
             }}
           >
-            {sync.running ? t(ACC.syncChecking) : t(ACC.syncApplyCount, { n: actionable })}
+            {sync.running
+              ? t(ACC.syncChecking)
+              : uploadOnly
+                ? t(ACC.syncUploadButton, { n: awaiting })
+                : t(ACC.syncApplyCount, { n: actionable })}
           </button>
           {diff !== null && !diff.conflict && (
             <button
@@ -941,10 +996,18 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
         <SyncPreviewDialog
           diff={sync.diff}
           busy={sync.running}
-          onClose={() => setPreviewApplies(false)}
-          onApply={() => {
+          upload={previewUpload}
+          onClose={() => {
             setPreviewApplies(false)
-            void apply()
+            setPreviewUpload(false)
+          }}
+          onApply={() => {
+            const upload = previewUpload
+            setPreviewApplies(false)
+            setPreviewUpload(false)
+            // An upload-only merge has nothing ticked, so it has to say so explicitly;
+            // otherwise apply() would find no rows and quietly do nothing.
+            void apply(upload)
           }}
         />
       )}

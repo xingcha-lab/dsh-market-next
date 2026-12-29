@@ -40,12 +40,15 @@ import type { MarketController } from './controller.js'
 import type { Favorites } from './favorites.js'
 import { bootReleaseVersion } from './runtime'
 import {
+  accountKeyOf,
   applyOrder,
   diffManifests,
   mergeApplied,
+  staleBaseReason,
   trimForUpload,
   type DiffResult,
   type DiffRow,
+  type StaleBaseReason,
 } from './sync-diff.js'
 import { runSync, type SyncProgress, type SyncRunResult } from './sync-runner.js'
 
@@ -67,6 +70,13 @@ export interface LoginState {
   error: string | null
 }
 
+/** A saved baseline that was ignored because it cannot describe the current account. */
+export interface BaseStale {
+  reason: StaleBaseReason
+  count: number
+  syncedAt: string | null
+}
+
 /** Everything the sync section renders. */
 export interface SyncState {
   /** The remote etag the next write expects. */
@@ -74,6 +84,8 @@ export interface SyncState {
   remote: SyncEntry[]
   local: SyncEntry[]
   base: SyncEntry[] | null
+  /** Set when the stored baseline belongs to another account or an older cloud revision and was ignored. */
+  baseStale: BaseStale | null
   /** The Host-side preference: upload after an install without being asked. */
   auto: boolean
   running: boolean
@@ -176,6 +188,7 @@ const EMPTY_SYNC: SyncState = {
   remote: [],
   local: [],
   base: null,
+  baseStale: null,
   auto: false,
   running: false,
   lastSyncedAt: null,
@@ -650,7 +663,27 @@ export function clearNicknameError(): void {
 async function loadSyncSettings(): Promise<void> {
   try {
     const [settings, base] = await Promise.all([host.readHostSettings(), host.readHostBase()])
-    setSync({ auto: settings.auto, base: base === null ? null : base.items, lastSyncedAt: base?.syncedAt ?? null })
+    const owner = state.phase === 'signed-in' ? accountKeyOf(state.user) : ''
+    const foreign = base !== null && base.account !== undefined && base.account !== '' && owner !== '' && base.account !== owner
+    if (foreign) {
+      setSync({
+        auto: settings.auto,
+        base: null,
+        lastSyncedAt: null,
+        baseStale: { reason: 'account', count: base.items.length, syncedAt: base.syncedAt },
+        diff: null,
+        conflict: false,
+        checked: false,
+        error: null,
+      })
+      return
+    }
+    setSync({
+      auto: settings.auto,
+      base: base === null ? null : base.items,
+      lastSyncedAt: base?.syncedAt ?? null,
+      baseStale: null,
+    })
   } catch {
     /* the sync section reports its own failures */
   }
@@ -1000,7 +1033,8 @@ export async function check(options: { silent?: boolean } = {}): Promise<DiffRes
       host.readHostBase(),
     ])
     if (state.phase !== 'signed-in') return null
-    const previous = base === null ? null : base.items
+    const stale = staleBaseReason(base, state.user, manifest.revision)
+    const previous = base === null || stale !== null ? null : base.items
     const bundles = await legacyBundleList(inventory.items)
     const local = buildLocalEntries(inventory.items, bundles, deps.favorites, previous ?? [])
     const remote: Manifest = manifest
@@ -1010,11 +1044,15 @@ export async function check(options: { silent?: boolean } = {}): Promise<DiffRes
       remote: remote.items,
       local,
       base: previous,
+      baseStale:
+        base === null || stale === null
+          ? null
+          : { reason: stale, count: base.items.length, syncedAt: base.syncedAt },
       diff,
       conflict: diff.conflict,
       checked: true,
       error: null,
-      lastSyncedAt: base?.syncedAt ?? null,
+      lastSyncedAt: stale === null ? base?.syncedAt ?? null : null,
     })
     return diff
   } catch (error) {
@@ -1114,6 +1152,7 @@ export async function apply(force = false): Promise<SyncRunResult | null> {
     setSync({
       etag: put.etag,
       base: nextBase,
+      baseStale: null,
       remote: nextBase,
       local,
       diff: diffManifests(nextBase, local, nextBase),

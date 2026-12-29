@@ -19,10 +19,13 @@ import {
   type SyncEntry,
 } from '../src/api/cloud-types'
 import {
+  accountKeyOf,
   applyOrder,
   compareVersions,
   diffManifests,
+  etagRevision,
   mergeApplied,
+  staleBaseReason,
   trimForUpload,
   usableIfMatch,
 } from '../src/plugin/sync-diff'
@@ -210,6 +213,67 @@ export async function cloudChecks(test: Runner): Promise<void> {
     assert.equal(diff.conflict, true)
     assert.equal(diff.selected.size, 0)
     assert.ok(diff.rows.every((row) => row.conflict && row.selected === false))
+  })
+
+  await test('an empty cloud against a used machine is not a conflict', async () => {
+    // The reported bug: signing in on a machine that already had plugins, with a cloud
+    // list that was never written, used to open the conflict dialog on a merge with no
+    // conflicting rows. Nothing here can be installed, so nothing is in conflict.
+    const diff = diffManifests(null, [entry('a', '1.0.0'), entry('b', '1.0.0')], [])
+    assert.equal(diff.conflict, false, 'an empty cloud cannot conflict with anything')
+    assert.equal(diff.rows.length, 2)
+    assert.ok(diff.rows.every((row) => row.kind === 'local-only' && row.hold === 'awaiting-upload'))
+    assert.ok(diff.rows.every((row) => row.actionable === false && row.selected === false))
+    assert.equal(applyOrder(diff.rows).length, 0, 'nothing to install, so the batch apply stays empty')
+  })
+
+  await test('the baseline carries the account that wrote it', async () => {
+    assert.equal(accountKeyOf(null), '')
+    assert.equal(accountKeyOf({}), '')
+    assert.equal(accountKeyOf({ createdAt: '2026-12-28T05:02:38.000Z', handle: 'someone' }), 'c:2026-12-28T05:02:38.000Z')
+    assert.equal(accountKeyOf({ createdAt: '', handle: ' Moller ' }), 'h:moller')
+    assert.equal(accountKeyOf({ handle: '', email: ' Me@Example.COM ' }), 'e:me@example.com')
+    assert.equal(accountKeyOf({ createdAt: ' 2026-01-01T00:00:00Z ' }), 'c:2026-01-01T00:00:00Z')
+  })
+
+  await test('an etag reveals the revision it was taken at', async () => {
+    assert.equal(etagRevision('"m21"'), 21)
+    assert.equal(etagRevision(' "m0" '), 0)
+    assert.equal(etagRevision('"r7"'), null)
+    assert.equal(etagRevision('W/"m3"'), null)
+    assert.equal(etagRevision(''), null)
+  })
+
+  await test('a baseline from another account is never used as a base', async () => {
+    const user = { createdAt: '2026-12-28T05:02:38.000Z', handle: 'someone', email: 'someone@example.com' }
+    const mine = 'c:2026-12-28T05:02:38.000Z'
+    const theirs = { account: 'e:old@example.com', etag: '"m21"', items: [entry('a', '1.0.0')] }
+    assert.equal(staleBaseReason(theirs, user, 0), 'account')
+    // Same account, but the cloud has been rebuilt underneath the record.
+    assert.equal(staleBaseReason({ account: mine, etag: '"m21"', items: [entry('a', '1.0.0')] }, user, 0), 'revision')
+    assert.equal(staleBaseReason({ account: '', etag: '"m21"', items: [entry('a', '1.0.0')] }, user, 3), 'revision')
+    // Same account, nothing rebuilt: the base is what it claims to be.
+    assert.equal(staleBaseReason({ account: mine, etag: '"m21"', items: [entry('a', '1.0.0')] }, user, 21), null)
+    assert.equal(staleBaseReason(null, user, 0), null)
+    // A record from before ownership was tracked only trips on the revision test.
+    assert.equal(staleBaseReason({ account: '', etag: '"m0"', items: [] }, user, 0), null)
+    // Without an owner to compare to, a known account cannot be called foreign.
+    assert.equal(staleBaseReason(theirs, {}, 21), null)
+  })
+
+  await test('ignoring a foreign baseline keeps the local plugins out of the delete column', async () => {
+    // What the fix has to reproduce end to end: a stale base says "the cloud had these",
+    // the cloud is empty, and every row would read as "deleted in the cloud". Dropping the
+    // base turns the same three sides into waiting uploads instead.
+    const local = [entry('a', '1.0.0'), entry('b', '1.0.0')]
+    const base = [entry('a', '1.0.0'), entry('b', '1.0.0')]
+    const before = diffManifests(base, local, [])
+    assert.equal(before.summary.remove, 2, 'this is the misreading the reader saw')
+    assert.ok(before.rows.every((row) => row.hold === 'cloud-deleted'))
+    const after = diffManifests(null, local, [])
+    assert.equal(after.summary.remove, 0)
+    assert.equal(after.conflict, false)
+    assert.ok(after.rows.every((row) => row.hold === 'awaiting-upload'))
   })
 
   await test('a newer cloud version is an upgrade row, an older one is held', async () => {
