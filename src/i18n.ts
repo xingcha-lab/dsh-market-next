@@ -1349,6 +1349,7 @@ const DICT: Record<string, Entry> = {
   accSyncApplyNoneHint: { zh: '勾选要处理的条目。', en: 'Select the items to apply.' },
   accSyncRunning: { zh: '正在同步…', en: 'Syncing…' },
   accSyncPartial: { zh: '部分条目未能同步', en: 'Some items could not be synced' },
+  accSyncFailedItem: { zh: '{name}：{reason}', en: '{name}: {reason}' },
   accSyncDone: { zh: '同步完成', en: 'Sync complete' },
   accSyncRestart: { zh: '重新读取', en: 'Reload' },
   accSyncUploadFailed: { zh: '上传清单失败', en: 'Failed to upload the manifest' },

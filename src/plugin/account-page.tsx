@@ -785,6 +785,18 @@ export function AccountPage({ controller, favorites }: { controller: MarketContr
             {sync.result.restartRequired && <span className="dsm-acc-hint"> {t(ACC.syncRestart)}</span>}
           </p>
         )}
+        {sync.result !== null && !sync.running && sync.result.failures.length > 0 && (
+          // A bare "some items could not be synced" left people with nothing to act on,
+          // and the one cause worth seeing (a spec that was not installable) is exactly
+          // what the plugin manager names in its diagnostic.
+          <ul className="dsm-acc-failures">
+            {sync.result.failures.map((failure) => (
+              <li key={failure.kind + ':' + failure.name} className="dsm-acc-failure">
+                {t(ACC.syncFailedItem, { name: failure.name, reason: failure.reason })}
+              </li>
+            ))}
+          </ul>
+        )}
         {sync.trimmed > 0 && (
           <p className="dsm-acc-note dsm-acc-note--warn">{t(ACC.trimmed, { n: sync.trimmed })}</p>
         )}

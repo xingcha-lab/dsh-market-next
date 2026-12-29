@@ -72,6 +72,7 @@ export const ACC = {
   syncApplyNoneHint: 'accSyncApplyNoneHint',
   syncRunning: 'accSyncRunning',
   syncPartial: 'accSyncPartial',
+  syncFailedItem: 'accSyncFailedItem',
   syncDone: 'accSyncDone',
   syncRestart: 'accSyncRestart',
   syncUploadFailed: 'accSyncUploadFailed',
