@@ -41,12 +41,14 @@ import {
   IconMonitor,
   IconMoon,
   IconPackage,
+  IconPackageAdd,
   IconPalette,
   IconPlus,
   IconRefresh,
   IconSearch,
   IconSettings,
   IconStar,
+  IconUpload,
   IconUser,
   IconSun,
   IconWorkbench,
@@ -622,8 +624,21 @@ export function MarketTopBar({
               <IconMonitor size={18} strokeWidth={1.5} />
             )}
           </button>
-          <button type="button" className="dsm-iconbtn" onClick={onAdd} title={t('addPlugin')} aria-label={t('addPlugin')}>
-            <IconPlus size={18} strokeWidth={1.7} />
+          {/*
+            Install is the market's one primary action, so it is the only button in the
+            header that carries a word. Publishing used to be that button, and a bare "+"
+            beside it read as a second way to add a plugin — readers picked the wrong one and
+            went looking for somewhere to publish. The two now say what they are: a labelled
+            install button here, and an upload glyph that opens the publish page in a new tab.
+          */}
+          <button
+            type="button"
+            className="dsm-btn dsm-btn--install"
+            onClick={onAdd}
+            title={t('addPluginHint')}
+          >
+            <IconPackageAdd size={16} strokeWidth={1.7} />
+            {t('addPlugin')}
           </button>
           <button
             type="button"
@@ -634,9 +649,15 @@ export function MarketTopBar({
           >
             <IconSettings size={18} strokeWidth={1.5} />
           </button>
-          <a className="dsm-btn dsm-btn--publish" href={publishHref} target="_blank" rel="noopener noreferrer">
-            <IconPlus size={14} strokeWidth={1.6} />
-            {t('publishPlugin')}
+          <a
+            className="dsm-iconbtn dsm-iconbtn--publish"
+            href={publishHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={t('publishPlugin')}
+            aria-label={t('publishPlugin')}
+          >
+            <IconUpload size={18} strokeWidth={1.5} />
           </a>
           <a
             className="dsm-btn dsm-btn--star"

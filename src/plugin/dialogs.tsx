@@ -555,6 +555,19 @@ export function ConfirmDialog({
   const installSpec = request.kind === 'install' ? request.spec : null
   const installRegistry = install?.registry ?? ''
 
+  // Escape cancels a dialog the same way its close button does. A running install is
+  // deliberately busy and must still be dismissed from the progress sheet or close
+  // button, because cancelling the confirmation mid-flight would be a lie.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || busy) return
+      event.preventDefault()
+      onCancel()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [busy, onCancel])
+
   useEffect(() => {
     if (installSpec === null) {
       setPreflight(null)

@@ -399,6 +399,10 @@
   height: 100%;
   display: flex;
   flex-direction: column;
+  /* The header wraps on the main column's width, not the viewport's: opening the side
+     rail narrows the same window by a few hundred pixels. */
+  container-type: inline-size;
+  container-name: dsm-main;
 }
 
 .dsh-market-next--app .dsm-topbar {
@@ -657,16 +661,39 @@
   transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
-.dsh-market-next--app .dsm-btn--publish {
+/*
+ * Install is the header's one primary button: a filled pill that carries a word. Publish
+ * used to hold that slot, with a bare "+" beside it for install — two add-shaped controls
+ * meaning different things. The word on this one and the upload glyph on that one keep
+ * "install" and "publish" apart at a glance.
+ */
+.dsh-market-next--app .dsm-btn--install {
+  padding: 0 14px 0 12px;
   background: var(--dshm-text);
   color: var(--dshm-surface);
+  font-weight: 600;
 }
 
-.dsh-market-next--app .dsm-btn--publish:hover {
+.dsh-market-next--app .dsm-btn--install:hover {
   background: var(--dshm-btn-hover);
 }
 
-/* The GitHub star ask: a quiet outlined pill next to the primary publish button. */
+.dsh-market-next--app .dsm-btn--install:focus-visible {
+  outline: 2px solid var(--dshm-accent);
+  outline-offset: 2px;
+}
+
+/* Publishing leaves the market, so its icon sits in the quiet icon row, not in the buttons. */
+.dsh-market-next--app .dsm-iconbtn--publish {
+  color: var(--dshm-text-2);
+}
+
+.dsh-market-next--app .dsm-iconbtn--publish:hover {
+  background: var(--dshm-surface-2);
+  color: var(--dshm-text);
+}
+
+/* The GitHub star ask: a quiet outlined pill next to the primary install button. */
 .dsh-market-next--app .dsm-btn--star {
   border-color: var(--dshm-line);
   background: var(--dshm-surface);
@@ -2268,6 +2295,33 @@
   }
 }
 
+@container dsm-main (max-width: 900px) {
+  .dsh-market-next--app .dsm-topbar-inner {
+    flex-wrap: wrap;
+    gap: 10px;
+    min-height: 0;
+  }
+
+  .dsh-market-next--app .dsm-mobile-brand {
+    order: 1;
+  }
+
+  /*
+   * The action cluster is wider than a narrow main column. Below 900px it gets its own
+   * row, with the search field underneath, so the labelled install button never pushes
+   * publish or the star link off the edge.
+   */
+  .dsh-market-next--app .dsm-top-actions {
+    order: 2;
+  }
+
+  .dsh-market-next--app .dsm-search {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+
 @media (max-width: 900px) {
   .dsh-market-next--app .dsm-topbar-inner {
     padding: 12px 24px;
@@ -2279,33 +2333,12 @@
 }
 
 @media (max-width: 720px) {
-  .dsh-market-next--app .dsm-topbar-inner {
-    flex-wrap: wrap;
-    gap: 10px;
-    padding: 12px 16px;
-    min-height: 0;
-  }
-
-  .dsh-market-next--app .dsm-mobile-brand {
-    order: 1;
-  }
-
   /* The star ask keeps its icon and drops the word once the header wraps. */
   .dsh-market-next--app .dsm-btn--star {
     width: 36px;
     padding: 0;
     font-size: 0;
     gap: 0;
-  }
-
-  .dsh-market-next--app .dsm-top-actions {
-    order: 2;
-  }
-
-  .dsh-market-next--app .dsm-search {
-    order: 3;
-    flex-basis: 100%;
-    max-width: none;
   }
 
   .dsh-market-next--app .dsm-mobile-nav {
@@ -2375,8 +2408,24 @@
 }
 
 @media (max-width: 520px) {
+  .dsh-market-next--app .dsm-topbar-inner {
+    padding: 12px 16px;
+  }
+
+  /*
+   * Six icon actions, the labelled install button and the star ask do not fit a 390px
+   * row. Let the cluster wrap inside the width it has instead of overflowing the screen;
+   * the labelled install button keeps its word and stays in the first row.
+   */
+  .dsh-market-next--app .dsm-top-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 100%;
+    row-gap: 6px;
+  }
+
   /* Below this width the header is already wrapping: the pill keeps its icon and version,
-     and gives up the word so the publish button stays on the first row. */
+     and gives up the word so the install button stays on the first row. */
   .dsh-market-next--app .dsm-update-alert {
     padding: 0 7px;
     gap: 5px;
@@ -2386,12 +2435,13 @@
     display: none;
   }
 
-  .dsh-market-next--app .dsm-btn--publish {
-    width: 40px;
+  /* The label is what tells install from publish, so it stays: the button shrinks its
+     padding rather than giving up the word. */
+  .dsh-market-next--app .dsm-btn--install {
     height: 40px;
-    padding: 0;
-    font-size: 0;
-    gap: 0;
+    padding: 0 11px 0 9px;
+    gap: 5px;
+    font-size: 12px;
   }
 
   .dsh-market-next--app .dsm-hero-title {
@@ -2400,11 +2450,6 @@
 
   .dsh-market-next--app .dsm-card {
     padding: 15px 15px 13px;
-  }
-
-  .dsh-market-next--app .dsm-btn--publish svg {
-    width: 16px;
-    height: 16px;
   }
 }
 

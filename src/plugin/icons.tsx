@@ -58,6 +58,7 @@ import {
   TrendingUp,
   TriangleAlert,
   Trophy,
+  Upload,
   User,
   X,
 } from 'lucide-react'
@@ -198,7 +199,11 @@ export const IconExternalLink = make(ExternalLink)
 /** Spinner ring, animated by CSS. */
 export const IconSpinner = make(LoaderCircle)
 /** Box with a plus: the market row inside the Plugins page's add menu. */
+/** Package with a plus: the header's install action — the one primary button in the market. */
 export const IconPackageAdd = make(PackagePlus)
+
+/** Arrow leaving a tray: publishing a plugin, as opposed to installing one. */
+export const IconUpload = make(Upload)
 /** Storefront: the market row in the Plugins page add menu. */
 export const IconStore = make(Store)
 /** Warning triangle: a destructive or failed state. */
