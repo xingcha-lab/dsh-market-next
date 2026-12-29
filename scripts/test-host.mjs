@@ -696,6 +696,144 @@ test('entries absent from the catalogue fall back to live stats sources', async 
   assert.equal(data.entries[0].downloadsTotal, 12345)
 })
 
+test('an installed repository plugin opens by the spec its profile recorded', async () => {
+  // A repository install is named after its package, while the catalogue keys the plugin by
+  // the spec the command installs from. Asking only by name left the installed page's click
+  // with no entry, so the detail page never opened.
+  const built = buildIndex([
+    {
+      id: 'dsh-so-plugin',
+      alias: '@robots-futures/dsh-so-plugin',
+      name: 'dsh-so plugin',
+      install: 'dsh plugin --profile web add github:RobotsFutures/dsh-so-plugin',
+      stars: 12,
+    },
+  ])
+  const plugin = built.entries[0]
+  assert.equal(plugin.installSpec, 'github:RobotsFutures/dsh-so-plugin')
+  const deps = apiDeps([])
+  deps.ensureIndex = () => built
+  deps.dependencies = async () => [
+    { name: 'dsh-so-plugin', spec: 'github:RobotsFutures/dsh-so-plugin#v0.3.1', version: '0.3.1' },
+  ]
+  const response = fakeResponse()
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/entries?names=dsh-so-plugin', headers: { host: '127.0.0.1:3080' } },
+    response,
+    deps,
+  )
+  assert.equal(response.statusCode, 200)
+  const data = JSON.parse(response.body).data
+  assert.deepEqual(data.entries.map((entry) => entry.id), ['dsh-so-plugin'])
+})
+
+test('one asked name answers as one entry, never twice', async () => {
+  // The name and the recorded spec can reach the same record; keeping both would list the
+  // plugin twice on the installed page.
+  const built = buildIndex([
+    {
+      id: 'dsh-so-plugin',
+      alias: '@robots-futures/dsh-so-plugin',
+      name: 'dsh-so plugin',
+      install: 'dsh plugin --profile web add @robots-futures/dsh-so-plugin',
+      stars: 4,
+    },
+  ])
+  const deps = apiDeps([])
+  deps.ensureIndex = () => built
+  deps.dependencies = async () => [
+    { name: '@robots-futures/dsh-so-plugin', spec: '@robots-futures/dsh-so-plugin@1.0.0', version: '1.0.0' },
+  ]
+  const response = fakeResponse()
+  await handle(
+    {
+      method: 'GET',
+      url: API_PREFIX + '/entries?names=' + encodeURIComponent('@robots-futures/dsh-so-plugin'),
+      headers: { host: '127.0.0.1:3080' },
+    },
+    response,
+    deps,
+  )
+  const data = JSON.parse(response.body).data
+  assert.deepEqual(data.entries.map((entry) => entry.id), ['dsh-so-plugin'])
+})
+
+test('a name the catalogue knows wins over the recorded spec', async () => {
+  const built = buildIndex([
+    {
+      id: 'published',
+      alias: '@example/published',
+      name: 'published',
+      install: 'dsh plugin --profile web add @example/published',
+      stars: 9,
+    },
+    {
+      id: 'from-repo',
+      alias: '@example/from-repo',
+      name: 'from repo',
+      install: 'dsh plugin --profile web add github:example/from-repo',
+      stars: 1,
+    },
+  ])
+  const deps = apiDeps([])
+  deps.ensureIndex = () => built
+  deps.dependencies = async () => [
+    { name: '@example/published', spec: 'github:example/from-repo#main', version: '0.1.0' },
+  ]
+  const response = fakeResponse()
+  await handle(
+    {
+      method: 'GET',
+      url: API_PREFIX + '/entries?names=' + encodeURIComponent('@example/published'),
+      headers: { host: '127.0.0.1:3080' },
+    },
+    response,
+    deps,
+  )
+  const data = JSON.parse(response.body).data
+  assert.deepEqual(data.entries.map((entry) => entry.id), ['published'])
+})
+
+test('an install record the catalogue cannot place leaves the board as the last word', async () => {
+  const deps = apiDeps([])
+  deps.ensureIndex = () => buildIndex([])
+  deps.dependencies = async () => [{ name: 'custom-plugin', spec: 'github:someone/custom-plugin#v2', version: '2.0.0' }]
+  deps.unindexed = {
+    resolve: async (key) => (key === 'custom-plugin' ? { id: 'custom-plugin', statsSource: 'dsh-detail' } : null),
+  }
+  const response = fakeResponse()
+  await handle(
+    { method: 'GET', url: API_PREFIX + '/entries?names=custom-plugin', headers: { host: '127.0.0.1:3080' } },
+    response,
+    deps,
+  )
+  const data = JSON.parse(response.body).data
+  assert.deepEqual(data.entries.map((entry) => entry.id), ['custom-plugin'])
+})
+
+test('an unreadable profile manifest still answers by catalogue name', async () => {
+  const built = buildIndex([
+    { id: 'plain', alias: '@example/plain', name: 'plain', install: 'dsh plugin --profile web add @example/plain', stars: 2 },
+  ])
+  const deps = apiDeps([])
+  deps.ensureIndex = () => built
+  deps.dependencies = async () => {
+    throw new Error('no profile')
+  }
+  const response = fakeResponse()
+  await handle(
+    {
+      method: 'GET',
+      url: API_PREFIX + '/entries?names=' + encodeURIComponent('@example/plain'),
+      headers: { host: '127.0.0.1:3080' },
+    },
+    response,
+    deps,
+  )
+  const data = JSON.parse(response.body).data
+  assert.deepEqual(data.entries.map((entry) => entry.id), ['plain'])
+})
+
 test('a single entry below the catalogue threshold still opens', async () => {
   const response = fakeResponse()
   const deps = apiDeps([])

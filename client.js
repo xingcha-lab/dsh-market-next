@@ -6330,6 +6330,38 @@ window.__ModuleLoader__.load({
       return entry.displayName || entry.name || entry.alias;
     }
 
+    // src/plugin/bundle-match.ts
+    function bundleLookupKeys(bundle) {
+      const keys = [];
+      for (const raw of [bundle.source, bundle.installTarget?.spec, bundle.name]) {
+        if (typeof raw !== "string") continue;
+        const text = raw.trim();
+        if (text === "") continue;
+        if (/^link:/i.test(text) || /^[a-z]:[\/]/i.test(text) || /^[/~]/.test(text)) continue;
+        if (!keys.includes(text)) keys.push(text);
+      }
+      return keys;
+    }
+    function pickEntryForBundle(entries, bundle) {
+      const keys = bundleLookupKeys(bundle);
+      if (keys.length === 0) return void 0;
+      const wanted = new Set(keys.map((key) => specKey(key).toLowerCase()));
+      const name = bundle.name.toLowerCase();
+      return entries.find((entry) => {
+        if (entry === null || typeof entry !== "object") return false;
+        if (entry.rankOnly === true) return false;
+        const packageName = packageNameOfEntry(entry);
+        if (packageName !== "" && packageName === name) return true;
+        const identities = [entry.id, entry.alias, entry.installSpec ?? ""];
+        for (const identity of identities) {
+          if (typeof identity !== "string" || identity === "") continue;
+          const folded = specKey(identity).toLowerCase();
+          if (wanted.has(folded)) return true;
+        }
+        return false;
+      });
+    }
+
     // src/plugin/data.ts
     var PAGE_SIZE = 50;
     var CATALOGUE_REFRESH_AGE_MS = 12 * 60 * 60 * 1e3;
@@ -6418,6 +6450,39 @@ window.__ModuleLoader__.load({
       }, [page, loading, query]);
       const retry = (0, import_react7.useCallback)(() => setRetryToken((value) => value + 1), []);
       return { state: { page, loading, error, loaded: loaded2 }, showMore, retry };
+    }
+    function useBundleEntry(bundle, lookup) {
+      const [entry, setEntry] = (0, import_react7.useState)(null);
+      const [loading, setLoading] = (0, import_react7.useState)(false);
+      const lang = useLang();
+      const keys = bundle === null ? [] : bundleLookupKeys(bundle);
+      const key = keys.join(",");
+      (0, import_react7.useEffect)(() => {
+        if (bundle === null || key === "") {
+          setEntry(null);
+          setLoading(false);
+          return void 0;
+        }
+        let cancelled = false;
+        const controller = new AbortController();
+        setEntry(null);
+        setLoading(true);
+        apiGet("/entries", { names: key }, { signal: controller.signal }).then((data) => {
+          if (cancelled) return;
+          const answered = Array.isArray(data.entries) ? data.entries : [];
+          setEntry(pickEntryForBundle(answered, bundle) ?? null);
+          setLoading(false);
+        }).catch((failure) => {
+          if (cancelled || isAbort(failure)) return;
+          setEntry(null);
+          setLoading(false);
+        });
+        return () => {
+          cancelled = true;
+          controller.abort();
+        };
+      }, [key, lookup, lang]);
+      return { entry, loading };
     }
     function useEntries(ids) {
       return useEntryQuery(ids.join(","));
@@ -19420,6 +19485,21 @@ window.__ModuleLoader__.load({
         [bundles]
       );
       const installedAvatars = useInstalledOwners(installedNames);
+      const [inspectTarget, setInspectTarget] = (0, import_react30.useState)(null);
+      const [inspectLookup, setInspectLookup] = (0, import_react30.useState)(0);
+      const inspectState = useBundleEntry(inspectTarget, inspectLookup);
+      (0, import_react30.useEffect)(() => {
+        if (inspectTarget === null) return;
+        const entry = inspectState.entry;
+        if (entry !== null) {
+          setInspectTarget(null);
+          openEntry(entry);
+          return;
+        }
+        if (inspectState.loading) return;
+        setInspectTarget(null);
+        setToast({ text: t("notInIndex", { name: inspectTarget.name }), tone: "warn" });
+      }, [inspectTarget, inspectState.entry, inspectState.loading, openEntry]);
       const featuredState = useFeatured();
       const [rankBoard, setRankBoard] = (0, import_react30.useState)("all");
       const [rankLayout, setRankLayout] = (0, import_react30.useState)(() => readRankLayout() ?? "list");
@@ -19769,11 +19849,12 @@ window.__ModuleLoader__.load({
                       onToggle: (bundle, enabled) => void runToggle(bundle, enabled),
                       onRemove: askRemove,
                       onInspect: (bundle) => {
-                        const entry = listing.loaded.find(
-                          (item) => item.installSpec !== null && findBundleForSpec([bundle], item.installSpec) !== void 0
-                        );
-                        if (entry !== void 0) openEntry(entry);
-                        else setToast({ text: t("notInIndex", { name: bundle.name }), tone: "warn" });
+                        if (detailEntry !== null && bundleForEntry(detailEntry) === bundle) {
+                          setQuery((current3) => ({ ...current3, peekId: detailEntry.id }));
+                          return;
+                        }
+                        setInspectTarget(bundle);
+                        setInspectLookup((value) => value + 1);
                       },
                       onReload: () => {
                         void loadBundles({ force: true });

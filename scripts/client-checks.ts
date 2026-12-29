@@ -24,6 +24,7 @@ import {
   toSearchParams,
 } from '../src/api/query-state'
 import { findBundleForSpec, installStateOf, isLinked, linkedTarget, type BundleInfo } from '../src/api/installation'
+import { bundleLookupKeys, pickEntryForBundle } from '../src/plugin/bundle-match'
 import {
   ConfirmDialog,
   VersionChoiceDialog,
@@ -2703,6 +2704,67 @@ test('an npm spec still matches by name', () => {
 
 test('no spec finds nothing', () => {
   assert.equal(findBundleForSpec([], null), undefined)
+})
+
+console.log('installed detail lookup')
+test('the lookup keys are the specs a click can reach the catalogue with', () => {
+  const bundle = {
+    name: 'dsh-so-plugin',
+    source: 'github:RobotsFutures/dsh-so-plugin#v0.3.1',
+    installTarget: { spec: 'github:RobotsFutures/dsh-so-plugin#v0.3.1', version: '0.3.1' },
+  } as unknown as BundleInfo
+  assert.deepEqual(bundleLookupKeys(bundle), ['github:RobotsFutures/dsh-so-plugin#v0.3.1', 'dsh-so-plugin'])
+  assert.deepEqual(bundleLookupKeys({ name: 'plain', installed: true } as BundleInfo), ['plain'])
+})
+
+test('a local link or directory bundle is never asked for by its path', () => {
+  // A `link:` target is a directory on this machine, not something the catalogue publishes;
+  // asking for it would send the whole path to the Host for nothing.
+  const linked = { name: 'linked', source: 'link:../dsh-market' } as unknown as BundleInfo
+  assert.deepEqual(bundleLookupKeys(linked), ['linked'])
+  const windows = { name: 'windows', source: 'C:/work/plugin' } as unknown as BundleInfo
+  assert.deepEqual(bundleLookupKeys(windows), ['windows'])
+  const unix = { name: 'unix', source: '/opt/plugin' } as unknown as BundleInfo
+  assert.deepEqual(bundleLookupKeys(unix), ['unix'])
+})
+
+test('an entry is picked only when its own identity says it is this bundle', () => {
+  const bundle = { name: 'dsh-so-plugin', source: 'github:RobotsFutures/dsh-so-plugin' } as unknown as BundleInfo
+  const entry = (over: Record<string, unknown>) =>
+    ({ id: 'x', alias: '@x/y', name: 'x', installSpec: null, ...over }) as unknown as MarketEntry
+  assert.equal(pickEntryForBundle([entry({ packageName: 'dsh-so-plugin' })], bundle)?.id, 'x')
+  assert.equal(
+    pickEntryForBundle([entry({ id: 'github:RobotsFutures/dsh-so-plugin', packageName: 'other' })], bundle)?.id,
+    'github:RobotsFutures/dsh-so-plugin',
+  )
+  assert.equal(
+    pickEntryForBundle([entry({ installSpec: 'github:RobotsFutures/dsh-so-plugin#v0.3.1' })], bundle)?.id,
+    'x',
+  )
+})
+
+test('a name that only looks alike is not the plugin', () => {
+  // A partial name match would open the wrong plugin's page, which reads as "the detail
+  // page is broken" just as much as opening nothing.
+  const bundle = { name: 'dsh-so-plugin', installed: true } as BundleInfo
+  const other = { id: 'dsh-so', alias: 'dsh-so', name: 'dsh-so', installSpec: null, packageName: 'dsh-so' }
+  assert.equal(pickEntryForBundle([other as unknown as MarketEntry], bundle), undefined)
+})
+
+test('a board-only record never becomes the detail page', () => {
+  // The Host falls back to the leaderboard for a name the catalogue does not carry, and
+  // that projection has no plugin page behind it: the click must keep saying so.
+  const bundle = { name: 'only-on-board', installed: true } as BundleInfo
+  const ranked = {
+    id: 'only-on-board',
+    alias: 'only-on-board',
+    name: 'only-on-board',
+    installSpec: null,
+    packageName: 'only-on-board',
+    rankOnly: true,
+  } as unknown as MarketEntry
+  assert.equal(pickEntryForBundle([ranked], bundle), undefined)
+  assert.equal(pickEntryForBundle([], bundle), undefined)
 })
 
 console.log('install title')

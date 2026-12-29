@@ -30,7 +30,7 @@ import { PANEL_ID, PUBLISH_URL } from '../../constants.js'
 import { dshPageHref } from './links'
 import { activeFilterCount, DEFAULT_KINDS, effectiveSort, isThemes, isWorkbench, levelsDefaultFor, searchLevelPatch, type QueryState } from '../api/query-state'
 import { isSelfBundle, type MarketController, type PluginInventoryEntry } from './controller'
-import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh, useEntries, useInstalledOwners, useListing, useRefresh, useStatus, useUpdatedAt } from './data'
+import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh, useBundleEntry, useEntries, useInstalledOwners, useListing, useRefresh, useStatus, useUpdatedAt } from './data'
 import { useFavorites } from './favorites'
 import { domainLabelResolver, type DomainLabeler } from './domain-labels'
 import { bootReleaseVersion } from './runtime'
@@ -1733,6 +1733,33 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   const installedAvatars = useInstalledOwners(installedNames)
 
   /*
+   * Opening an installed card's page.
+   *
+   * A bundle is not always in the listing on screen: the reader may have paged a thousand
+   * rows down, or the panel may be showing a category filter the plugin does not carry.
+   * Clicking such a card did nothing — the lookup searched `listing.loaded` only, found
+   * nothing, and the page never opened. The bundle's own keys are the identity to ask the
+   * catalogue by, so the click names the bundle and one request answers for it.
+   */
+  const [inspectTarget, setInspectTarget] = useState<BundleInfo | null>(null)
+  const [inspectLookup, setInspectLookup] = useState(0)
+  const inspectState = useBundleEntry(inspectTarget, inspectLookup)
+  useEffect(() => {
+    if (inspectTarget === null) return
+    const entry = inspectState.entry
+    if (entry !== null) {
+      setInspectTarget(null)
+      openEntry(entry)
+      return
+    }
+    // Nothing is certain until the read has answered: the bundle may still be waiting on
+    // its own request, and a page must not be refused on an empty interim state.
+    if (inspectState.loading) return
+    setInspectTarget(null)
+    setToast({ text: t('notInIndex', { name: inspectTarget.name }), tone: 'warn' })
+  }, [inspectTarget, inspectState.entry, inspectState.loading, openEntry])
+
+  /*
    * The featured strip is dsh.so's editorial list, not a recommendation of our own.
    *
    * The Host mirrors the "编辑精选" pack and keeps only its L5, low-risk, installable
@@ -2268,11 +2295,17 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                   onToggle={(bundle, enabled) => void runToggle(bundle, enabled)}
                   onRemove={askRemove}
                   onInspect={(bundle) => {
-                    const entry = listing.loaded.find(
-                      (item) => item.installSpec !== null && findBundleForSpec([bundle], item.installSpec) !== undefined,
-                    )
-                    if (entry !== undefined) openEntry(entry)
-                    else setToast({ text: t('notInIndex', { name: bundle.name }), tone: 'warn' })
+                    /*
+                     * An already-open page is the same page: asking the Host again would
+                     * blank the sheet for a round trip. Every other click starts a fresh
+                     * read, so a click that found nothing once is not stuck on it.
+                     */
+                    if (detailEntry !== null && bundleForEntry(detailEntry) === bundle) {
+                      setQuery((current) => ({ ...current, peekId: detailEntry.id }))
+                      return
+                    }
+                    setInspectTarget(bundle)
+                    setInspectLookup((value) => value + 1)
                   }}
                   onReload={() => {
                     void loadBundles({ force: true })

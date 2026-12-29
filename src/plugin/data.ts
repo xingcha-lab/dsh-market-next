@@ -9,9 +9,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
 import { apiGet, apiRefresh, isAbort } from '../api/client'
+import type { BundleInfo } from '../api/installation'
 import { toSearchParams, type QueryState } from '../api/query-state'
 import type { MarketEntry, MarketPage, MarketStatus, RefreshOutcome } from '../api/types'
 import { getLang, subscribeLang, type Lang } from '../i18n'
+import { bundleLookupKeys, pickEntryForBundle } from './bundle-match'
 import { packageNameOfEntry } from './package-name'
 
 /** Page size the panel asks for. */
@@ -192,6 +194,63 @@ export function useListing(
   const retry = useCallback(() => setRetryToken((value) => value + 1), [])
 
   return { state: { page, loading, error, loaded }, showMore, retry }
+}
+
+/**
+ * The catalogue read behind opening an installed bundle's page.
+ *
+ * The installed page knows bundles, not entries, and the bundle is not always in the
+ * listing the panel happens to have loaded — the reader may be a thousand rows in, on
+ * another category, or looking at a plugin the index never published. The old lookup
+ * searched only `listing.loaded`, so a card that had nothing there did nothing at all.
+ * This asks the Host about the bundle's own keys instead, and only when a page is
+ * actually wanted.
+ *
+ * @param bundle - the bundle whose page is being opened, or null when none was asked for.
+ * @param lookup - bump to ask again after a click that found nothing.
+ * @returns the entry to open, or null when the catalogue really has no page for it.
+ */
+export function useBundleEntry(bundle: BundleInfo | null, lookup: number): {
+  entry: MarketEntry | null
+  loading: boolean
+} {
+  const [entry, setEntry] = useState<MarketEntry | null>(null)
+  const [loading, setLoading] = useState(false)
+  const lang = useLang()
+  const keys = bundle === null ? [] : bundleLookupKeys(bundle)
+  const key = keys.join(',')
+
+  useEffect(() => {
+    if (bundle === null || key === '') {
+      setEntry(null)
+      setLoading(false)
+      return undefined
+    }
+    let cancelled = false
+    const controller = new AbortController()
+    setEntry(null)
+    setLoading(true)
+    apiGet<{ entries?: MarketEntry[] }>('/entries', { names: key }, { signal: controller.signal })
+      .then((data) => {
+        if (cancelled) return
+        const answered = Array.isArray(data.entries) ? data.entries : []
+        setEntry(pickEntryForBundle(answered, bundle) ?? null)
+        setLoading(false)
+      })
+      .catch((failure: unknown) => {
+        if (cancelled || isAbort(failure)) return
+        setEntry(null)
+        setLoading(false)
+      })
+    return () => {
+      cancelled = true
+      controller.abort()
+    }
+    // `bundle` is read through `key`, which is every field the lookup depends on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, lookup, lang])
+
+  return { entry, loading }
 }
 
 /**

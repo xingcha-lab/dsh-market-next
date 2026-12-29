@@ -537,15 +537,28 @@ async function handleGet(route, url, response, deps) {
       return
     }
     const index = deps.ensureIndex()
-    const asks = [
-      ...ids.map((key) => ({ key, byId: true })),
-      ...names.map((key) => ({ key, byId: false })),
-    ]
-    const resolved = await mapConcurrent(asks, 4, async (ask) => {
-      const entry = ask.byId ? index.byId.get(ask.key) : index.byPackage?.get(ask.key.toLowerCase())
-      return entry ?? fallbackEntryOf(deps, ask.key)
+    /*
+     * An installed copy answers for its own package name too.
+     *
+     * The installed page asks by the name the profile holds, and that name need not be how
+     * the catalogue keys the plugin: a repository install records `github:owner/repo#ref`
+     * as its spec while the bundle is named `owner-repo`. The profile knows the spec it was
+     * installed from, so it is asked alongside the caller's keys — a name that only the
+     * copy can explain still resolves to the plugin's page instead of nothing.
+     */
+    const origins = await installedOriginsOf(deps, names)
+    /*
+     * Each asked name answers as one entry: the name itself when the catalogue carries it,
+     * and the installed copy's spec when the name was only a local alias. Asking both and
+     * keeping whatever came back would list one plugin twice on the installed page.
+     */
+    const resolved = await mapConcurrent(names, 4, async (key) => {
+      return (await entryOfInstalledName(deps, index, key, origins.get(key.toLowerCase()))) ?? null
     })
-    const entries = resolved.filter((entry) => entry !== null && entry !== undefined)
+    const byId = await mapConcurrent(ids, 4, async (key) => {
+      return index.byId.get(key) ?? (await fallbackEntryOf(deps, key))
+    })
+    const entries = [...byId, ...resolved].filter((entry) => entry !== null && entry !== undefined)
     sendJson(response, 200, { ok: true, data: { entries } })
     return
   }
@@ -1245,6 +1258,96 @@ async function fallbackEntryOf(deps, key) {
     // A live stats source is a fallback: a failing lookup leaves the caller with no entry.
     return null
   }
+}
+
+/** How many installed packages one /entries lookup explains; the page asks by one batch. */
+const ORIGIN_BATCH_LIMIT = 60
+
+/**
+ * The install specs the profile recorded for the names it asked about.
+ *
+ * A repository install is named after its package while the spec it was installed from is
+ * `github:owner/repo#ref`, and the catalogue keys that plugin by the spec. The profile
+ * manifest is the only place that pairing is written down, so it is read here once per
+ * request instead of once per name.
+ *
+ * @param deps - host dependencies.
+ * @param names - package names the caller asked about.
+ * @returns lowercase package name -> recorded spec, for the names the profile knows.
+ */
+async function installedOriginsOf(deps, names) {
+  const origins = new Map()
+  if (names.length === 0 || typeof deps.dependencies !== 'function') return origins
+  const asked = new Set(names.slice(0, ORIGIN_BATCH_LIMIT).map((name) => name.toLowerCase()))
+  try {
+    const rows = await deps.dependencies()
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const name = typeof row?.name === 'string' ? row.name.toLowerCase() : ''
+      const spec = typeof row?.spec === 'string' ? row.spec.trim() : ''
+      if (name === '' || spec === '' || !asked.has(name)) continue
+      origins.set(name, spec)
+    }
+  } catch {
+    // An unreadable profile manifest leaves the name lookup alone, as if nothing installed.
+  }
+  return origins
+}
+
+/**
+ * The catalogue record behind one installed package name.
+ *
+ * The name wins when the catalogue knows it; otherwise the plugin is asked for by the spec
+ * the profile installed it from, because a repository install records a spec the catalogue
+ * keys while the local package name is just the repository's slug. The board is consulted
+ * last, exactly as before, so a plugin the catalogue never published still opens on the
+ * page the board knows.
+ *
+ * @param deps - host dependencies.
+ * @param index - the built index.
+ * @param name - installed package name.
+ * @param spec - the install spec the profile recorded for that name, if any.
+ * @returns the entry, or null when no source knows the plugin.
+ */
+async function entryOfInstalledName(deps, index, name, spec) {
+  const named = index.byPackage?.get(name.toLowerCase())
+  if (named !== undefined) return named
+  if (typeof spec === 'string' && spec !== '') {
+    const bySpec = catalogueEntryOf(index, spec) ?? (await specEntryOf(deps, spec))
+    if (bySpec !== null && bySpec !== undefined) return bySpec
+  }
+  return fallbackEntryOf(deps, name)
+}
+
+/**
+ * The catalogue record behind an install spec.
+ *
+ * A `github:owner/repo#ref` spec may be published under any of the repository's channels,
+ * so the candidates are tried in order — the spec as written, without its `#ref`, and the
+ * same under each channel prefix. A record also declares the spec it installs from, which
+ * is checked because the published alias need not repeat the repository name.
+ *
+ * @param deps - host dependencies.
+ * @param spec - an install spec recorded by the profile.
+ * @returns the entry, or null.
+ */
+async function specEntryOf(deps, spec) {
+  const text = typeof spec === 'string' ? spec.trim() : ''
+  if (text === '') return null
+  const bare = text.includes('#') ? text.slice(0, text.indexOf('#')) : text
+  const candidates = [text, bare, bare.startsWith('github:') ? bare : `github:${bare.replace(/^github:/i, '')}`]
+  const index = deps.ensureIndex()
+  for (const candidate of candidates) {
+    const found = catalogueEntryOf(index, candidate)
+    if (found !== null && found !== undefined) return found
+  }
+  const folded = bare.toLowerCase()
+  for (const entry of index.entries ?? []) {
+    const installed = typeof entry?.installSpec === 'string' ? entry.installSpec.toLowerCase() : ''
+    if (installed === '') continue
+    const specBare = installed.includes('#') ? installed.slice(0, installed.indexOf('#')) : installed
+    if (specBare === folded || installed === text.toLowerCase()) return entry
+  }
+  return null
 }
 
 /**
