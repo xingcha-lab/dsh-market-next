@@ -476,6 +476,7 @@ const DICT: Record<string, Entry> = {
   noBundles: { zh: '当前 profile 没有已安装的插件。', en: 'No bundles are installed in this profile.' },
   bundlesReadFailed: { zh: '无法读取已安装插件：{msg}', en: 'Could not read installed bundles: {msg}' },
   details: { zh: '详情', en: 'Details' },
+  viewDetailsFor: { zh: '查看 {name} 的详情', en: 'View details for {name}' },
   uninstall: { zh: '卸载', en: 'Uninstall' },
   enabled: { zh: '已启用', en: 'Enabled' },
   disabled: { zh: '已停用', en: 'Disabled' },

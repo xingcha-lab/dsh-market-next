@@ -438,6 +438,34 @@ test('a bundle pending a disable stays in the enabled tab and says it is still r
   setLang('zh')
 })
 
+test('a card opens its page on one click instead of expand-then-details', () => {
+  setLang('zh')
+  const html = renderToStaticMarkup(
+    createElement(InstalledView, {
+      bundles: [bundle({ name: 'dsh-pet', enabled: true })],
+      plain: [],
+      onOpenPlain: () => {},
+      loading: false,
+      error: null,
+      onToggle: () => {},
+      onRemove: () => {},
+      onInspect: () => {},
+      onReload: () => {},
+      needle: '',
+      onBrowse: () => {},
+      working: null,
+    }),
+  )
+  // The whole card is the control, and the one action that names it out loud sits on
+  // the card — not inside the drawer, which used to make 「详情」 two steps away.
+  assert.match(html, /class="[^"]*dsh-market-next__bundle--openable/)
+  // A drawer that is not open is not rendered at all, so the button below is the one on
+  // the card face — reachable without expanding first.
+  assert.ok(!html.includes('dsh-market-next__bundle-parts'), 'the drawer starts closed')
+  assert.ok(html.includes('>详情<'), 'the details button sits on the card face')
+  setLang('zh')
+})
+
 test('a known restart reason is described instead of shown as its code', () => {
   setLang('zh')
   const message = describeResult(
