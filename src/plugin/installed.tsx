@@ -329,6 +329,29 @@ export function InstalledView({
   }
 
   /**
+   * The card's click-to-open handler.
+   *
+   * Opening the market page is what a card is for, so the card itself is the control:
+   * the previous design hid it behind "expand, then 详情", two steps for the one thing
+   * a reader wants from a row. A click that lands on something that does its own job —
+   * the switch, the uninstall button, a link, a chip's own switch — is left alone, and
+   * picking text to copy never opens a page.
+   *
+   * The card stays a plain <article> rather than a button: it contains switches and
+   * buttons, and a button cannot contain another control.
+   *
+   * @param event - the click on the card.
+   * @param open - what the card opens.
+   */
+  const onCardClick = (event: React.MouseEvent<HTMLElement>, open: () => void): void => {
+    const target = event.target as HTMLElement | null
+    if (target === null) return
+    if (target.closest('button, a, input, select, textarea, label') !== null) return
+    if (window.getSelection()?.toString() !== '') return
+    open()
+  }
+
+  /**
    * One bundle card.
    *
    * @param bundle - the bundle to render.
@@ -347,7 +370,10 @@ export function InstalledView({
     return (
       <article
         key={bundle.name}
-        className={`dsh-market-next__bundle${runtimeEnabled ? '' : ' dsh-market-next__bundle--off'}`}
+        className={`dsh-market-next__bundle dsh-market-next__bundle--openable${
+          runtimeEnabled ? '' : ' dsh-market-next__bundle--off'
+        }`}
+        onClick={(event) => onCardClick(event, () => onInspect(bundle))}
       >
         <div className="dsh-market-next__bundle-head">
           <InstalledAvatar bundle={bundle} avatars={avatars} />
@@ -408,6 +434,15 @@ export function InstalledView({
                 {bundle.readOnlyReason === 'management-required' ? t('unmanagedExternal') : t('unmanagedUnaddressable')}
               </p>
             )}
+            {/*
+              * 「停用」最容易被读成「卸载」：开关断开的是启用状态，包还在 profile 里。
+              * 卡片上直接写清楚，读者不必再点一次才发现自己没删掉任何东西。
+              */}
+            {!runtimeEnabled && waiting === undefined && !protectedRow && (
+              <p className="dsh-market-next__bundle-reason">
+                {bundle.removable && state.status !== 'provided' ? t('disableKeepsPackage') : t('disabledOnlyHint')}
+              </p>
+            )}
             {waiting !== undefined && (
               <p className="dsh-market-next__bundle-reason">
                 {t(bundle.enabled ? 'restartPendingOnHint' : 'restartPendingOffHint', {
@@ -418,6 +453,20 @@ export function InstalledView({
           </div>
 
           <div className="dsh-market-next__bundle-actions">
+            {/*
+             * The page's own opener sits on the card, not in the drawer: the card opens
+             * on click, but a keyboard reader never clicks, and 「详情」 is the one action
+             * that says so out loud.
+             */}
+            <button
+              type="button"
+              className="dsh-market-next__button dsh-market-next__button--quiet"
+              disabled={busy}
+              title={t('viewDetails')}
+              onClick={() => onInspect(bundle)}
+            >
+              {t('details')}
+            </button>
             <ToggleSwitch
               checked={bundle.enabled}
               label={bundle.enabled ? t('disableAction', { name: bundle.name }) : t('enableAction', { name: bundle.name })}
@@ -494,11 +543,8 @@ export function InstalledView({
                 </span>
               </div>
             )}
-            <div className="dsh-market-next__bundle-parts-foot">
-              <button type="button" className="dsh-market-next__button dsh-market-next__button--quiet" disabled={busy} onClick={() => onInspect(bundle)}>
-                {t('details')}
-              </button>
-              {state.status !== 'provided' && bundle.removable && !protectedRow && (
+            {state.status !== 'provided' && bundle.removable && !protectedRow && (
+              <div className="dsh-market-next__bundle-parts-foot">
                 <button
                   type="button"
                   className="dsh-market-next__button dsh-market-next__button--quiet dsh-market-next__button--danger-text"
@@ -507,8 +553,8 @@ export function InstalledView({
                 >
                   {t('uninstall')}
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         )}
       </article>
@@ -577,7 +623,16 @@ export function InstalledView({
       </div>
 
       {tab === 'enabled' && enabledBundles.length === 0 && plainFiltered.length === 0 && (
-        <p className="dsh-market-next__muted">{needle.trim() === '' ? t('noBundles') : t('noMatch')}</p>
+        <p className="dsh-market-next__muted">
+          {needle.trim() === '' ? t(disabledBundles.length > 0 ? 'noEnabledBundles' : 'noBundles') : t('noMatch')}
+        </p>
+      )}
+      {/*
+        * 「已停用」这一栏本身就是最容易误读的地方：读者以为这里的东西已经被删掉。
+        * 先说明它只是关掉运行，再列卡片的。
+        */}
+      {tab === 'disabled' && disabledBundles.length > 0 && (
+        <p className="dsh-market-next__muted">{t('disabledTabHint')}</p>
       )}
       {tab === 'disabled' && disabledBundles.length === 0 && (
         <p className="dsh-market-next__muted">{needle.trim() === '' ? t('installedTabEmptyDisabled') : t('noMatch')}</p>
@@ -610,7 +665,19 @@ export function InstalledView({
           {plainFiltered.map(({ entry, version }) => {
             const blurb = blurbOf(entry)
             return (
-            <article key={entry.id} className="dsh-market-next__bundle dsh-market-next__bundle--plain">
+            <article
+              key={entry.id}
+              className="dsh-market-next__bundle dsh-market-next__bundle--plain dsh-market-next__bundle--openable"
+              onClick={(event) => onCardClick(event, () => onOpenPlain(entry))}
+              role="link"
+              tabIndex={0}
+              aria-label={t('viewDetailsFor', { name: displayNameOfEntry(entry) })}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' && event.key !== ' ') return
+                event.preventDefault()
+                onOpenPlain(entry)
+              }}
+            >
               <div className="dsh-market-next__bundle-head">
                 <span className="dsh-market-next__bundle-tile" aria-hidden="true">
                   <IconPackage size={16} strokeWidth={1.7} />

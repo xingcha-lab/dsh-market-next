@@ -15,6 +15,7 @@ import { Readable } from 'node:stream'
 
 import {
   DEFAULT_CLOUD_BASE,
+  accountKeyOf,
   authFile,
   baseFile,
   clearAuth,
@@ -404,6 +405,28 @@ export async function hostCloudChecks(test) {
     }
   })
 
+  test('the stored base names the account that wrote it', async () => {
+    const dir = scratch()
+    try {
+      // A record from before ownership was tracked reads as unowned, not as foreign.
+      writeBase({ etag: '"r3"', items: [] }, { dir, now: () => '2026-12-12T00:00:00.000Z' })
+      assert.equal(readBase(dir).account, '')
+      writeBase({ etag: '"r4"', items: [] }, { dir, now: () => '2026-12-13T00:00:00.000Z', account: 'c:2026-01-01T00:00:00.000Z' })
+      assert.equal(readBase(dir).account, 'c:2026-01-01T00:00:00.000Z')
+      assert.equal(readBase(dir).etag, '"r4"')
+      // A hand-edited file is not trusted either.
+      writeFileSync(baseFile(dir), JSON.stringify({ version: 2, etag: '"r5"', account: 7, items: [] }))
+      assert.equal(readBase(dir).account, '')
+      assert.equal(accountKeyOf({ createdAt: '2026-01-01T00:00:00.000Z', handle: 'me' }), 'c:2026-01-01T00:00:00.000Z')
+      assert.equal(accountKeyOf({ handle: ' Me ' }), 'h:me')
+      assert.equal(accountKeyOf({ email: 'Me@Example.com' }), 'e:me@example.com')
+      assert.equal(accountKeyOf(null), '')
+      assert.equal(accountKeyOf('someone'), '')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   test('automatic sync is off until it is turned on', async () => {
     const dir = scratch()
     try {
@@ -478,6 +501,29 @@ export async function hostCloudChecks(test) {
       assert.deepEqual(off.body.data, { auto: false })
       const on = await call({ method: 'PUT', route: '/settings', dir, body: { auto: true } })
       assert.deepEqual(on.body.data, { ok: true, auto: true })
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test('the base route stamps the signed-in account, not the caller', async () => {
+    const dir = scratch()
+    try {
+      // Signed out, there is no account to stamp; the write still succeeds.
+      await call({ method: 'PUT', route: '/base', dir, body: { etag: '"m0"', items: [] } })
+      assert.equal(readBase(dir).account, '')
+      // Signed in, the route takes the owner from the session file and ignores the body:
+      // a panel that signed in as someone else must not be able to claim the record.
+      writeAuth(session(), { dir })
+      await call({
+        method: 'PUT',
+        route: '/base',
+        dir,
+        body: { etag: '"m1"', items: [], account: 'e:someone-else@example.com' },
+      })
+      assert.equal(readBase(dir).account, 'c:2026-01-01T00:00:00.000Z')
+      const read = await call({ method: 'GET', route: '/base', dir })
+      assert.equal(read.body.data.base.account, 'c:2026-01-01T00:00:00.000Z')
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

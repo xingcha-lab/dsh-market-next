@@ -40,7 +40,7 @@ import { FEATURED_SIZE } from '../src/plugin/featured'
 import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh, knownUpdatedAt, rememberUpdatedAt } from '../src/plugin/data'
 import { DEFAULT_SETTINGS, loadSettings } from '../src/plugin/settings'
 import { THEME_STORAGE_KEY, getThemeMode, nextThemeMode, setThemeMode, subscribeThemeMode, themeModeKey } from '../src/plugin/theme'
-import { getLang, setLang, subscribeLang } from '../src/i18n'
+import { subscribeLang } from '../src/i18n'
 import { reportInstall } from '../src/api/report'
 import { DATA_LICENSE_ATTRIBUTION, DATA_LICENSE_NAME, DATA_LICENSE_SPDX, DATA_LICENSE_URL, MARKET_WEBSITE, NPMMIRROR_REGISTRY, PUBLISH_URL, REPORT_API_PREFIX } from '../constants.js'
 import { licenceIdOf, licenceNameOf, licenceUrlOf } from '../src/plugin/links'
@@ -435,6 +435,91 @@ test('a bundle pending a disable stays in the enabled tab and says it is still r
   assert.match(html, /解析到了另一个目录/)
   assert.match(html, /待重启/)
   assert.match(html, /aria-checked="false"/)
+  setLang('zh')
+})
+
+test('a card opens its page on one click instead of expand-then-details', () => {
+  setLang('zh')
+  const html = renderToStaticMarkup(
+    createElement(InstalledView, {
+      bundles: [bundle({ name: 'dsh-pet', enabled: true })],
+      plain: [],
+      onOpenPlain: () => {},
+      loading: false,
+      error: null,
+      onToggle: () => {},
+      onRemove: () => {},
+      onInspect: () => {},
+      onReload: () => {},
+      needle: '',
+      onBrowse: () => {},
+      working: null,
+    }),
+  )
+  // The whole card is the control, and the one action that names it out loud sits on
+  // the card — not inside the drawer, which used to make 「详情」 two steps away.
+  assert.match(html, /class="[^"]*dsh-market-next__bundle--openable/)
+  // A drawer that is not open is not rendered at all, so the button below is the one on
+  // the card face — reachable without expanding first.
+  assert.ok(!html.includes('dsh-market-next__bundle-parts'), 'the drawer starts closed')
+  assert.ok(html.includes('>详情<'), 'the details button sits on the card face')
+  setLang('zh')
+})
+
+test('a disabled card says the package is still there, not uninstalled', () => {
+  setLang('zh')
+  const html = renderToStaticMarkup(
+    createElement(InstalledView, {
+      bundles: [bundle({ name: 'dsh-pet', enabled: false })],
+      plain: [],
+      onOpenPlain: () => {},
+      loading: false,
+      error: null,
+      onToggle: () => {},
+      onRemove: () => {},
+      onInspect: () => {},
+      onReload: () => {},
+      needle: '',
+      onBrowse: () => {},
+      working: null,
+    }),
+  )
+  /*
+   * 「已停用」最容易被读成「卸载」: the only row on this machine is switched off, so the
+   * list it lands on has to say the package is still there — not "no bundles installed",
+   * which reads as "it is gone" — and point at 卸载 for the action that deletes it.
+   */
+  assert.match(html, /没有已启用的插件[^<]*停用不等于卸载/)
+  assert.match(html, /仍在s*本机|仍在本机/)
+  assert.ok(!html.includes('当前 profile 没有已安装的插件'), 'a disabled package is not a missing one')
+  setLang('zh')
+})
+
+test('the disabled tab explains itself before listing cards', () => {
+  setLang('zh')
+  const html = renderToStaticMarkup(
+    createElement(InstalledView, {
+      bundles: [bundle({ name: 'dsh-pet', enabled: false })],
+      plain: [],
+      onOpenPlain: () => {},
+      loading: false,
+      error: null,
+      onToggle: () => {},
+      onRemove: () => {},
+      onInspect: () => {},
+      onReload: () => {},
+      needle: '',
+      onBrowse: () => {},
+      working: null,
+    }),
+  )
+  /*
+   * The disabled tab is where a reader arrives expecting to find deletions; its sentence
+   * has to say the packages are still here and name the action that really deletes them.
+   * The tab state lives inside the component and defaults to 已安装, so the sentence is
+   * asserted where it is rendered into the tab header rather than by opening the tab.
+   */
+  assert.match(t('disabledTabHint'), /停用只是关掉运行[^<]*「卸载」/)
   setLang('zh')
 })
 

@@ -476,9 +476,34 @@ const DICT: Record<string, Entry> = {
   noBundles: { zh: '当前 profile 没有已安装的插件。', en: 'No bundles are installed in this profile.' },
   bundlesReadFailed: { zh: '无法读取已安装插件：{msg}', en: 'Could not read installed bundles: {msg}' },
   details: { zh: '详情', en: 'Details' },
+  viewDetailsFor: { zh: '查看 {name} 的详情', en: 'View details for {name}' },
   uninstall: { zh: '卸载', en: 'Uninstall' },
   enabled: { zh: '已启用', en: 'Enabled' },
   disabled: { zh: '已停用', en: 'Disabled' },
+  /*
+   * 停用只断开这一层的启用开关：包还留在 profile，打开开关就恢复运行。
+   * 读者最容易在这一步误解成「卸载」，所以开关下面直接说清楚。
+   */
+  disableKeepsPackage: {
+    zh: '停用只是关掉运行，插件包仍留在本机，打开开关就能恢复；要删掉插件包请用「卸载」。',
+    en: 'Disabling only switches the plugin off: the package stays on this machine and the switch brings it back. Use Uninstall to delete it.',
+  },
+  noEnabledBundles: {
+    zh: '没有已启用的插件；已停用的插件在「已停用」一栏，停用不等于卸载，插件包仍在本机。',
+    en: 'Nothing is enabled right now. The disabled ones are in the Disabled tab — disabling is not uninstalling, the packages are still on this machine.',
+  },
+  disabledTabHint: {
+    zh: '停用只是关掉运行，插件包仍在这台机器上，打开开关即可恢复；要彻底删除请用「卸载」。',
+    en: 'Disabled only means switched off — the packages are still on this machine and come back when you flip the switch. To delete them, use Uninstall.',
+  },
+  disabledOnlyHint: {
+    zh: '已停用：只是关掉运行，不是卸载；插件包仍在本机，打开开关就恢复。',
+    en: 'Disabled, not uninstalled: the package is still on this machine and the switch brings it back.',
+  },
+  disableDoneKeepsPackage: {
+    zh: '已停用 {name}：只是关掉运行，插件包仍在本机，随时可以再启用。',
+    en: '{name} is disabled: only switched off, the package is still on this machine and can be enabled again.',
+  },
 
   // toasts and failures
   installAction: { zh: '安装 {name}', en: 'Install {name}' },
@@ -981,7 +1006,10 @@ const DICT: Record<string, Entry> = {
    * more than it is.
    */
   scanAutomated: { zh: '（自动扫描，非人工审计）', en: ' (automated scan, not a manual audit)' },
-  confirmRemoveBody: { zh: '这会把该插件从当前 profile 中移除。', en: 'This removes the bundle from this profile.' },
+  confirmRemoveBody: {
+    zh: '这会把插件包从当前 profile 中移除：包文件、依赖记录都会被删掉，要用时需要重新安装；只想暂时关掉，请改用「停用」。',
+    en: 'This deletes the package from this profile — its files and its dependency entry — so using it again means installing it again. To only switch it off, use Disable instead.',
+  },
   confirmLinkWarn: {
     zh: '该插件是本地 link: 依赖，指向 {path}。移除会改动 profile 的依赖，但不会删除该目录。',
     en: 'This bundle is a local link: dependency pointing at {path}. Removing it changes the profile\'s dependency, not the directory itself.',
@@ -1361,6 +1389,19 @@ const DICT: Record<string, Entry> = {
   accSyncDryRunApply: { zh: '确认应用', en: 'Apply these' },
   accSyncDryRunCancel: { zh: '再看看', en: 'Not yet' },
   accSyncDryRunCancelHint: { zh: '取消不会改动任何东西。', en: 'Cancelling changes nothing.' },
+  accSyncStaleBaseTitle: { zh: '已忽略旧的同步记录', en: 'Older sync record ignored' },
+  accSyncStaleBaseAccountLead: { zh: '旧的同步记录属于另一个账号（{when}，{n} 项），已忽略；不会把本机插件误标成云端已删除。', en: 'That sync record belongs to another account ({when}, {n} items), so it was ignored; local plugins are not marked as deleted in the cloud.' },
+  accSyncStaleBaseRevisionLead: { zh: '旧的同步记录和当前云端清单对不上（{when}，{n} 项），已忽略；不会把本机插件误标成云端已删除。', en: 'That sync record does not match the current cloud manifest ({when}, {n} items), so it was ignored; local plugins are not marked as deleted in the cloud.' },
+  accSyncFreshCloudTitle: { zh: '云端还没有清单', en: 'No cloud manifest yet' },
+  accSyncFreshCloudLead: { zh: '云端清单为空。本机有 {n} 个插件可以上传；上传后云端清单会包含它们。', en: 'The cloud manifest is empty. {n} plugins on this computer can be uploaded to create it.' },
+  accSyncUploadPendingTitle: { zh: '有插件等待上传', en: 'Plugins waiting to upload' },
+  accSyncUploadPendingLead: { zh: '本机有 {n} 个插件还没上传到云端。', en: '{n} plugins on this computer have not been uploaded to the cloud yet.' },
+  accSyncUploadCta: { zh: '上传本机插件', en: 'Upload local plugins' },
+  accSyncUploadButton: { zh: '上传 {n} 项', en: 'Upload {n}' },
+  accSyncUploadTitle: { zh: '上传本机清单', en: "Upload this machine's list" },
+  accSyncUploadLead: { zh: '下面这些插件会写进云端清单；不会向这台机器下载任何东西。', en: 'These plugins will be written to the cloud manifest; nothing will be downloaded to this computer.' },
+  accSyncUploadCount: { zh: '将上传 {n} 个插件。', en: '{n} plugins will be uploaded.' },
+  accSyncUploadApply: { zh: '确认上传', en: 'Upload these' },
   accKindAdd: { zh: '新增', en: 'Add' },
   accKindRemove: { zh: '移除', en: 'Remove' },
   accKindVersion: { zh: '版本', en: 'Version' },
@@ -1570,6 +1611,7 @@ const DICT: Record<string, Entry> = {
   accStatAdd: { zh: '新增', en: 'Add' },
   accStatUpdate: { zh: '更新', en: 'Update' },
   accStatRemove: { zh: '移除', en: 'Remove' },
+  accStatCloudMissing: { zh: '云端缺失', en: 'Missing in cloud' },
   accStatDisable: { zh: '禁用', en: 'Disable' },
   accStatFavorite: { zh: '收藏', en: 'Favorite' },
 }

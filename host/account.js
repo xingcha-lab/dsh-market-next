@@ -298,6 +298,28 @@ export function readAuth(dir) {
 }
 
 /**
+ * Identify the account a saved sync baseline belongs to.
+ *
+ * Kept in step with `accountKeyOf` in `src/plugin/sync-diff.ts`: the Host stamps the
+ * baseline when it is written, and the panel compares that stamp with the signed-in user.
+ * `createdAt` wins because it is stable; handle and e-mail are the fallbacks for older
+ * auth records that do not carry a timestamp.
+ *
+ * @param {any} user - the signed-in account, or null when signed out.
+ * @returns {string} a short opaque key, or an empty string when nothing identifies the account.
+ */
+export function accountKeyOf(user) {
+  if (user === null || user === undefined || typeof user !== 'object') return ''
+  const createdAt = typeof user.createdAt === 'string' ? user.createdAt.trim() : ''
+  if (createdAt !== '') return `c:${createdAt}`
+  const handle = typeof user.handle === 'string' ? user.handle.trim().toLowerCase() : ''
+  if (handle !== '') return `h:${handle}`
+  const email = typeof user.email === 'string' ? user.email.trim().toLowerCase() : ''
+  if (email !== '') return `e:${email}`
+  return ''
+}
+
+/**
  * What the panel may see about the session.
  *
  * Both tokens are deliberately excluded: the access token is handed to the panel by
@@ -637,7 +659,7 @@ export async function inventory(options = {}) {
  * The stored merge base.
  *
  * @param {string|undefined} dir - explicit store directory.
- * @returns {{etag: string, syncedAt: string|null, items: any[]}|null} the base, or null.
+ * @returns {{etag: string, syncedAt: string|null, account: string, items: any[]}|null} the base, or null.
  */
 export function readBase(dir) {
   const value = readJson(baseFile(dir))
@@ -645,6 +667,7 @@ export function readBase(dir) {
   return {
     etag: typeof value.etag === 'string' ? value.etag : '',
     syncedAt: typeof value.syncedAt === 'string' ? value.syncedAt : null,
+    account: typeof value.account === 'string' ? value.account : '',
     items: value.items,
   }
 }
@@ -653,7 +676,8 @@ export function readBase(dir) {
  * Store the merge base. It holds no secret, so it is written 0644.
  *
  * @param {any} body - {etag, items, syncedAt, deviceId}.
- * @param {{dir?: string, now?: () => string}} options - injectables.
+ * @param {{dir?: string, now?: () => string, account?: string}} options - injectables, plus
+ *   the account key of the signed-in session that is writing the base.
  * @returns {{ok: true, count: number}} the outcome.
  */
 /**
@@ -682,6 +706,7 @@ export function writeBase(body, options = {}) {
     etag: typeof body.etag === 'string' ? body.etag : '',
     deviceId: typeof body.deviceId === 'string' ? body.deviceId : '',
     syncedAt: typeof body.syncedAt === 'string' ? body.syncedAt : now(),
+    account: typeof options.account === 'string' ? options.account : '',
     items,
   }
   writeJson(baseFile(options.dir), value)
@@ -957,7 +982,10 @@ export async function handleAccount(request, response, route, deps) {
       }
       if (method === 'PUT') {
         const body = await readJsonRequest(request, MAX_ACCOUNT_BODY)
-        send(response, 200, { ok: true, data: writeBase(body, { dir, now: deps.now }) })
+        // The account comes from the stored session, never the request body: a panel
+        // cannot label a base as belonging to a different account.
+        const account = accountKeyOf(readAuth(dir)?.user)
+        send(response, 200, { ok: true, data: writeBase(body, { dir, now: deps.now, account }) })
         return
       }
       if (method === 'DELETE') {

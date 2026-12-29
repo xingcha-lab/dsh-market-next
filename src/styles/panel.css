@@ -2911,6 +2911,34 @@
   border-color: var(--dshm-line-hi);
 }
 
+/* A card that opens the market page says so before the click, not after it: the name
+   takes the accent, the pointer says "this goes somewhere", and a faint wash answers
+   the hover. The controls inside keep their own cursor and are not part of the link. */
+.dsh-market-next__bundle--openable {
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.dsh-market-next__bundle--openable:hover {
+  background: var(--dshm-surface-2);
+}
+
+.dsh-market-next__bundle--openable:hover .dsh-market-next__bundle-name {
+  color: var(--dshm-accent, var(--dshm-text));
+}
+
+.dsh-market-next__bundle--openable button,
+.dsh-market-next__bundle--openable a,
+.dsh-market-next__bundle--openable label,
+.dsh-market-next__bundle--openable input {
+  cursor: auto;
+}
+
+.dsh-market-next__bundle--openable:focus-visible {
+  outline: 2px solid var(--dshm-accent, var(--dshm-line-hi));
+  outline-offset: 2px;
+}
+
 /* A disabled bundle is still installed, so it keeps its card; only the paper changes. */
 .dsh-market-next__bundle--off {
   background: var(--dshm-plate);

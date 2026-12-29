@@ -42,7 +42,7 @@ export type DiffHoldReason =
   | 'machine-local'
   /** A plugin this machine added since the last sync; the next upload carries it up. */
   | 'awaiting-upload'
-  /** The cloud deleted it; this machine still has it. Keeping it is the default. */
+  /** The cloud lost a row this machine still has (a deletion); the upload puts it back. */
   | 'cloud-deleted'
   /** The cloud's version is older than the installed one. */
   | 'downgrade'
@@ -86,8 +86,88 @@ export interface DiffResult {
   /** The ids ticked by default, as a set the view can copy. */
   selected: Set<string>
   summary: DiffSummary
-  /** True when the merge has no base and therefore asks instead of acting. */
+  /** True when at least one row needs a person's decision because there is no base. */
   conflict: boolean
+}
+
+/** The account fields that identify who owns one saved sync baseline. */
+export interface SyncAccount {
+  createdAt?: string | null
+  handle?: string | null
+  email?: string | null
+}
+
+/** A saved baseline plus what is needed to tell whether it still describes this account. */
+export interface BaseOwnership {
+  account?: string
+  etag: string
+  items: readonly SyncEntry[]
+}
+
+/** Why a saved baseline must not be trusted for the current cloud account. */
+export type StaleBaseReason = 'account' | 'revision'
+
+/**
+ * Identify the account a baseline belongs to.
+ *
+ * `createdAt` is the first choice: it is stable and the account never edits it. Handle and
+ * e-mail are the fallbacks because older auth records and tests may not carry a timestamp.
+ *
+ * @param user - the signed-in account, or null when signed out.
+ * @returns a short opaque key, or an empty string when nothing identifies the account.
+ */
+export function accountKeyOf(user: SyncAccount | null | undefined): string {
+  if (user === null || user === undefined) return ''
+  const createdAt = typeof user.createdAt === 'string' ? user.createdAt.trim() : ''
+  if (createdAt !== '') return `c:${createdAt}`
+  const handle = typeof user.handle === 'string' ? user.handle.trim().toLowerCase() : ''
+  if (handle !== '') return `h:${handle}`
+  const email = typeof user.email === 'string' ? user.email.trim().toLowerCase() : ''
+  if (email !== '') return `e:${email}`
+  return ''
+}
+
+/**
+ * Read the revision encoded in a manifest etag.
+ *
+ * @param etag - a server etag such as `"m21"`.
+ * @returns the revision number, or null when the value is not a manifest etag.
+ */
+export function etagRevision(etag: string): number | null {
+  const match = /^"m(\d+)"$/.exec(String(etag).trim())
+  if (match === null) return null
+  const revision = Number.parseInt(match[1] ?? '', 10)
+  return Number.isFinite(revision) ? revision : null
+}
+
+/**
+ * Whether a saved baseline can be compared against the cloud manifest that was just read.
+ *
+ * Two things make a baseline unusable. It can belong to another account, which happens
+ * after signing in to a different account on the same computer while the old baseline is
+ * still on disk. Or the cloud can have been reset/recreated so the baseline's revision is
+ * ahead of the manifest's revision. In both cases trusting it would make every plugin the
+ * cloud has never seen look like "deleted in the cloud", which is exactly the false alarm
+ * this guard exists to prevent.
+ *
+ * @param base - the saved baseline, or null on a first sync.
+ * @param user - the signed-in account.
+ * @param remoteRevision - the revision of the manifest just read.
+ * @returns which guard matched, or null when the baseline is usable.
+ */
+export function staleBaseReason(
+  base: BaseOwnership | null | undefined,
+  user: SyncAccount | null | undefined,
+  remoteRevision: number,
+): StaleBaseReason | null {
+  if (base === null || base === undefined) return null
+  const owner = accountKeyOf(user)
+  const recorded = typeof base.account === 'string' ? base.account : ''
+  if (recorded !== '' && owner !== '' && recorded !== owner) return 'account'
+  if (remoteRevision === 0 && base.items.length > 0) return 'revision'
+  const known = etagRevision(base.etag)
+  if (known !== null && known > remoteRevision) return 'revision'
+  return null
 }
 
 const KIND_ORDER: Record<DiffKind, number> = {
@@ -165,7 +245,7 @@ function rowId(key: string, kind: DiffKind): string {
  */
 function push(rows: DiffRow[], selected: Set<string>, row: Omit<DiffRow, 'id' | 'selected'>): void {
   const id = rowId(entryKey(row.name), row.kind)
-  const ticked = row.actionable && !row.conflict && row.hold !== 'machine-local' && row.hold !== 'awaiting-upload' && row.hold !== 'cloud-deleted'
+  const ticked = row.actionable && !row.conflict && row.hold !== 'machine-local' && row.hold !== 'awaiting-upload'
   rows.push({ ...row, id, selected: ticked })
   if (ticked) selected.add(id)
 }
@@ -180,12 +260,16 @@ function push(rows: DiffRow[], selected: Set<string>, row: Omit<DiffRow, 'id' | 
  * 4. enabled differs → `enable`/`disable`, one row each, ticked.
  * 5. favourite differs → `favorite`, ticked (local only, no network).
  * 6. local only, no base → `local-only`, read only; the next upload carries it up.
- * 7. local only, base has it → `remove`, NOT ticked: the cloud deleted it, keeping wins.
+ * 7. local only, base has it → `add`, ticked: the base proves the cloud once had this row and
+ *    its absence now is a deletion. Re-adding from here repairs the cloud instead of
+ *    emptying the machine that survived it.
  * 8. all three agree → `same`, counted but not rendered.
  * 9. a machine-local spec never travels: shown as `local-only`/`machine-local`, no checkbox.
  *
- * With no base every difference becomes a conflict and nothing is ticked — except when
- * the machine is empty, which is the new-computer path and means "install everything".
+ * With no base every difference against a non-empty cloud becomes a conflict and nothing
+ * is ticked — except when the machine is empty, where it means "install everything". A
+ * cloud with no manifest yet and plugins on this machine is the first-upload path: those
+ * rows are `local-only`/`awaiting-upload` and are not conflicts.
  *
  * @param base - the last successfully synced items, or null on a first sync.
  * @param local - this machine's inventory, normalized.
@@ -328,10 +412,12 @@ export function diffManifests(
       continue
     }
     if (baseMap.has(key)) {
-      // Rule 7: it was synced once and the cloud no longer has a live row for it.
+      // Rule 7: it was synced once and the cloud no longer has a live row for it. The
+      // person is being told "the cloud is missing this one", so it is an addition there,
+      // not a removal here; ticking it on the upload side is the pointer for the fix.
       push(rows, selected, {
         name: mine.name,
-        kind: 'remove',
+        kind: 'add',
         local: mine,
         base: baseMap.get(key),
         actionable: true,
@@ -380,7 +466,7 @@ export function diffManifests(
     if (row.conflict) summary.conflicts += 1
   }
 
-  return { rows, selected, summary, conflict: !hasBase && !emptyLocal }
+  return { rows, selected, summary, conflict: rows.some((row) => row.conflict) }
 }
 
 /**
