@@ -399,6 +399,14 @@ export const DOMAINS = [
 export const WORKBENCH_DOMAIN = 'client'
 
 /**
+ * The domain behind the 主题&皮肤 destination.
+ *
+ * Same reason as the Workbench constant: the rail shortcut and the category row
+ * must mean the same partition of the catalogue.
+ */
+export const APPEARANCE_DOMAIN = 'appearance'
+
+/**
  * Order domain facets for display, without touching the counts.
  *
  * The feed's `domains` metadata supplies the order — both the canonical and the

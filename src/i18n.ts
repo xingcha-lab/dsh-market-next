@@ -1068,6 +1068,11 @@ const DICT: Record<string, Entry> = {
   railCollapse: { zh: '收起侧栏', en: 'Collapse sidebar' },
   railExpand: { zh: '展开侧栏', en: 'Expand sidebar' },
   navDiscover: { zh: '发现', en: 'Discover' },
+  navThemes: { zh: '主题&皮肤', en: 'Themes & skins' },
+  navThemesHint: {
+    zh: '主题&皮肤：皮肤、主题、壁纸与界面外观。',
+    en: 'Themes & skins: skins, themes, wallpapers and interface looks.',
+  },
   navWorkbench: { zh: '工作台', en: 'Workbench' },
   navWorkbenchHint: {
     zh: '工作台：把 DSH 装进你每天用的工作界面。',

@@ -10,7 +10,7 @@ import { useEffect, useRef } from 'react'
 
 import { MARKET_REPOSITORY } from '../../constants.js'
 import type { InstallState } from '../api/installation'
-import { WORKBENCH_DOMAIN, type FacetValue, type MarketEntry } from '../api/types'
+import { APPEARANCE_DOMAIN, WORKBENCH_DOMAIN, type FacetValue, type MarketEntry } from '../api/types'
 import { displayNameOfEntry } from './package-name'
 import { compact, domainLabel as fallbackDomainLabel, formatDate, levelLabel, riskLabel, scopeDetail, t, type Lang } from '../i18n'
 import type { DomainLabeler } from './domain-labels'
@@ -41,6 +41,7 @@ import {
   IconMonitor,
   IconMoon,
   IconPackage,
+  IconPalette,
   IconPlus,
   IconRefresh,
   IconSearch,
@@ -54,8 +55,8 @@ import type { ThemeMode } from './theme'
 import { themeModeKey } from './theme'
 import type { UpdateCheck } from './updates'
 
-/** The six destinations the rail offers; 工作台 sits right after 发现. */
-export type NavKey = 'discover' | 'workbench' | 'installed' | 'updates' | 'favorites' | 'account'
+/** The seven destinations the rail offers; 主题&皮肤 and 工作台 sit right after 发现. */
+export type NavKey = 'discover' | 'themes' | 'workbench' | 'installed' | 'updates' | 'favorites' | 'account'
 
 /** One marketplace order choice. */
 export interface SortChoice {
@@ -175,11 +176,13 @@ export function MarketRail({
   /** The account block's second line: the address, or what signing in buys. */
   accountSub: string
 }) {
-  // The Workbench carries its domain count like the other counted destinations, so the
-  // shortcut also answers "how many client plugins are there".
+  // The two domain shortcuts carry their domain counts like the other counted
+  // destinations, so each also answers "how many plugins are there".
+  const themeCount = domains.find((domain) => String(domain.id) === APPEARANCE_DOMAIN)?.count ?? null
   const workbenchCount = domains.find((domain) => String(domain.id) === WORKBENCH_DOMAIN)?.count ?? null
   const destinations: Array<{ key: NavKey; label: string; icon: React.ReactNode; count?: number | null }> = [
     { key: 'discover', label: t('navDiscover'), icon: <IconCompass size={18} strokeWidth={1.5} /> },
+    { key: 'themes', label: t('navThemes'), icon: <IconPalette size={18} strokeWidth={1.5} />, count: themeCount },
     { key: 'workbench', label: t('navWorkbench'), icon: <IconWorkbench size={18} strokeWidth={1.5} />, count: workbenchCount },
     { key: 'installed', label: t('navInstalled'), icon: <IconGrid size={18} strokeWidth={1.5} />, count: installedCount },
     { key: 'updates', label: t('navUpdates'), icon: <IconRefresh size={18} strokeWidth={1.5} />, count: updateCount },
@@ -357,7 +360,7 @@ export function DataCredit({
  * The destination strip for widths where the rail is hidden.
  *
  * Hiding the rail without a replacement would strand the reader on Discover: this is
- * the same five destinations, on one row, above the scroll area.
+ * the same destinations, on one row, above the scroll area.
  *
  * @param props - the active destination and the counts.
  * @returns the strip.
@@ -371,6 +374,7 @@ export function MarketMobileNav({
 }) {
   const items: Array<{ key: NavKey; label: string }> = [
     { key: 'discover', label: t('navDiscover') },
+    { key: 'themes', label: t('navThemes') },
     { key: 'workbench', label: t('navWorkbench') },
     { key: 'installed', label: t('navInstalled') },
     { key: 'updates', label: t('navUpdates') },
