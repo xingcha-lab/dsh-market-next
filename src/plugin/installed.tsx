@@ -434,6 +434,15 @@ export function InstalledView({
                 {bundle.readOnlyReason === 'management-required' ? t('unmanagedExternal') : t('unmanagedUnaddressable')}
               </p>
             )}
+            {/*
+              * 「停用」最容易被读成「卸载」：开关断开的是启用状态，包还在 profile 里。
+              * 卡片上直接写清楚，读者不必再点一次才发现自己没删掉任何东西。
+              */}
+            {!runtimeEnabled && waiting === undefined && !protectedRow && (
+              <p className="dsh-market-next__bundle-reason">
+                {bundle.removable && state.status !== 'provided' ? t('disableKeepsPackage') : t('disabledOnlyHint')}
+              </p>
+            )}
             {waiting !== undefined && (
               <p className="dsh-market-next__bundle-reason">
                 {t(bundle.enabled ? 'restartPendingOnHint' : 'restartPendingOffHint', {
@@ -614,7 +623,16 @@ export function InstalledView({
       </div>
 
       {tab === 'enabled' && enabledBundles.length === 0 && plainFiltered.length === 0 && (
-        <p className="dsh-market-next__muted">{needle.trim() === '' ? t('noBundles') : t('noMatch')}</p>
+        <p className="dsh-market-next__muted">
+          {needle.trim() === '' ? t(disabledBundles.length > 0 ? 'noEnabledBundles' : 'noBundles') : t('noMatch')}
+        </p>
+      )}
+      {/*
+        * 「已停用」这一栏本身就是最容易误读的地方：读者以为这里的东西已经被删掉。
+        * 先说明它只是关掉运行，再列卡片的。
+        */}
+      {tab === 'disabled' && disabledBundles.length > 0 && (
+        <p className="dsh-market-next__muted">{t('disabledTabHint')}</p>
       )}
       {tab === 'disabled' && disabledBundles.length === 0 && (
         <p className="dsh-market-next__muted">{needle.trim() === '' ? t('installedTabEmptyDisabled') : t('noMatch')}</p>

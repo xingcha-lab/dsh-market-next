@@ -1494,6 +1494,13 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         } else if (result.application !== 'failed') {
           forgetPendingToggle(bundle.name)
         }
+        /*
+         * 「已停用」旁边不给一句解释，读者会以为包被删了：停用只断开这层的启用，
+         * 包还在 profile 里。成功停用后说清楚，并且这次结果盖掉 report() 的通用句。
+         */
+        if (result.application !== 'failed' && !enabled) {
+          setToast({ text: t('disableDoneKeepsPackage', { name: bundle.name }), tone: 'ok' })
+        }
       } catch (error: unknown) {
         applyEnabled(!enabled)
         setToast({ text: t('changeFailed', { msg: reasonOf(error) }), tone: 'danger' })
