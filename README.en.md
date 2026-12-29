@@ -10,10 +10,10 @@
 
 <p align="center">
   <a href="https://github.com/xingcha-lab/dsh-market-next"><img alt="DSH" src="https://img.shields.io/badge/DSH-web%20UI-4d6bfe"></a>
-  <a href="package.json"><img alt="version" src="https://img.shields.io/badge/version-0.2.8-11151c"></a>
+  <a href="package.json"><img alt="version" src="https://img.shields.io/badge/version-0.2.9-11151c"></a>
   <a href="https://www.dsh.so"><img alt="catalogue" src="https://img.shields.io/badge/catalogue-38k%2B%20entries-0f6b4f"></a>
   <a href="https://www.dsh.so/data/"><img alt="data licence" src="https://img.shields.io/badge/data-CC--BY--NC--4.0-a9791a"></a>
-  <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-771%20passed-2a46c4"></a>
+  <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-785%20passed-2a46c4"></a>
 </p>
 
 > **DSH Plugin Marketplace**: the dsh.so trusted layer installs, runs and audits every plugin for you — only the safe ones make it on. GitHub and npm rankings then show you what everyone is actually using: not a list that will take anything, but a curated market you feel confident installing from.
@@ -325,7 +325,7 @@ Every number, badge and sentence in the panel traces upstream along this chain: 
 npm install            # build-time dependencies only (esbuild / typescript / react types)
 npm run build          # generate client.js
 npm run check          # build check only
-npm test               # 406 client + 361 host + 4 host-cache = 771 tests
+npm test               # 415 client + 366 host + 4 host-cache = 785 tests
 npm run validate       # static contract validation (--live hits real endpoints)
 npx tsc --noEmit       # type check
 ```

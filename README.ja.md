@@ -10,10 +10,10 @@
 
 <p align="center">
   <a href="https://github.com/xingcha-lab/dsh-market-next"><img alt="DSH" src="https://img.shields.io/badge/DSH-web%20UI-4d6bfe"></a>
-  <a href="package.json"><img alt="version" src="https://img.shields.io/badge/version-0.2.8-11151c"></a>
+  <a href="package.json"><img alt="version" src="https://img.shields.io/badge/version-0.2.9-11151c"></a>
   <a href="https://www.dsh.so"><img alt="catalogue" src="https://img.shields.io/badge/catalogue-38k%2B%20entries-0f6b4f"></a>
   <a href="https://www.dsh.so/data/"><img alt="data licence" src="https://img.shields.io/badge/data-CC--BY--NC--4.0-a9791a"></a>
-  <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-771%20passed-2a46c4"></a>
+  <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-785%20passed-2a46c4"></a>
 </p>
 
 > **DSH プラグインマーケット**：dsh.so の信頼レイヤーがプラグインを先にインストールし、実行し、検査して、安全だと確認できたものだけを掲載します。さらに GitHub / npm ランキングでみんなが実際に使っているものを示します——何でも載せるプラグイン一覧ではなく、「見て安心してインストールできる」厳選マーケットです。
@@ -314,7 +314,7 @@ dsh.so の L5 は DSH バージョンごとに 1 回ずつ測定されている�
 npm install            # ビルド時依存のみ（esbuild / typescript / react 型）
 npm run build          # client.js を生成
 npm run check          # ビルドできるかの確認だけ
-npm test               # 406 client + 361 host + 4 host-cache = 合計 771 件
+npm test               # 415 client + 366 host + 4 host-cache = 合計 785 件
 npm run validate       # 静的契約検証（--live で実エンドポイントに接続）
 npx tsc --noEmit       # 型チェック
 ```
