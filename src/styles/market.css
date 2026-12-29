@@ -5501,6 +5501,24 @@
   color: var(--dshm-danger);
 }
 
+/* One line per failed item, under the summary: the reason is what makes the failure
+   fixable, so it may wrap instead of being cut off at the card edge. */
+.dsh-market-next--app .dsm-acc-failures{
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 0 20px;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--dshm-text-3);
+}
+
+.dsh-market-next--app .dsm-acc-failure{
+  overflow-wrap: anywhere;
+}
+
 .dsh-market-next--app .dsm-acc-progress{
   margin: 10px 0 0;
   font-family: var(--dshm-mono);

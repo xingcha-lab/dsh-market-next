@@ -623,7 +623,108 @@ export async function cloudChecks(test: Runner): Promise<void> {
     })
   })
 
-  await test('one run installs, removes and toggles, and counts what failed', async () => {
+  /**
+   * The reported failure, end to end: a cloud row whose spec is a dependency value.
+   *
+   * Every manifest the panel uploaded before this fix carries `spec: "2.13.4"` for a
+   * registry dependency, and the runner passed it to the manager as the install spec.
+   * `pnpm add 2.13.4` looks for a package named `2.13.4`, so the row failed and the page
+   * only said "some items could not be synced". These cases pin the repair and the shape
+   * of the real Host inventory row, which no fixture used to reproduce.
+   */
+  await test('a cloud row whose spec is a bare version installs the package it names', async () => {
+    const calls: string[] = []
+    const controller = {
+      install: async (spec: string) => {
+        calls.push(spec)
+        return { changed: true, application: 'applied', stage: 'install', target: spec }
+      },
+    } as unknown as SyncRunnerDeps['controller']
+    const rows = [
+      { id: 'add:pocket', name: 'dsh-pocket', kind: 'add' as const, remote: entry('dsh-pocket', '2.13.4', { spec: '2.13.4' }), selected: true, actionable: true, conflict: false },
+      { id: 'add:pet', name: 'dsh-pet', kind: 'version' as const, remote: entry('dsh-pet', '0.4.14', { spec: '^0.4.14' }), selected: true, actionable: true, conflict: false },
+      { id: 'add:range', name: 'dsh-remote', kind: 'add' as const, remote: entry('dsh-remote', '2.1.1', { spec: '>=1.0.0 <3' }), selected: true, actionable: true, conflict: false },
+    ]
+    const run = await runSync(rows, { controller })
+    assert.equal(run.failed, 0, 'a repairable spec must not fail')
+    // An exact pin is kept as written; a caret range and a plain range both fall back to
+    // the version the manifest recorded alongside the spec.
+    assert.deepEqual(calls.toSorted(), ['dsh-pocket@2.13.4', 'dsh-pet@0.4.14', 'dsh-remote@2.1.1'].toSorted())
+  })
+
+  await test('a spec that already names its package, or a git spec, installs exactly as recorded', async () => {
+    const calls: string[] = []
+    const controller = {
+      install: async (spec: string) => {
+        calls.push(spec)
+        return { changed: true, application: 'applied', stage: 'install', target: spec }
+      },
+    } as unknown as SyncRunnerDeps['controller']
+    const rows = [
+      { id: 'add:a', name: 'a', kind: 'add' as const, remote: entry('a', '1.0.0'), selected: true, actionable: true, conflict: false },
+      { id: 'add:scoped', name: '@scope/b', kind: 'add' as const, remote: entry('@scope/b', '2.0.0', { spec: '@scope/b@^2.0.0' }), selected: true, actionable: true, conflict: false },
+      {
+        id: 'add:git',
+        name: 'archify-repository',
+        kind: 'add' as const,
+        remote: entry('archify-repository', '3.2.0', { spec: 'github:tt-a1i/archify#v3.2.0', origin: 'git' }),
+        selected: true,
+        actionable: true,
+        conflict: false,
+      },
+      {
+        id: 'add:tarball',
+        name: '@dsh-external/dsh-redteam-model',
+        kind: 'add' as const,
+        remote: entry('@dsh-external/dsh-redteam-model', '1.0.0', { spec: 'https://ghproxy.net/x.tar.gz', origin: 'remote-tarball' }),
+        selected: true,
+        actionable: true,
+        conflict: false,
+      },
+    ]
+    await runSync(rows, { controller })
+    // Only the version-only specs change; every spec that already installs as recorded,
+    // including a hand-written spec that names its version too, is passed through untouched.
+    assert.deepEqual(calls.toSorted(), ['a@1.0.0', '@scope/b@^2.0.0', 'github:tt-a1i/archify#v3.2.0', 'https://ghproxy.net/x.tar.gz'].toSorted())
+  })
+
+  await test('normalizing the uploaded manifest repairs a version-only registry spec', async () => {
+    // The upload side reads the very shape the Host reads from package.json.
+    const entries = buildLocalEntries(
+      [
+        row('dsh-pocket', { version: '2.13.4', spec: '2.13.4' }),
+        row('dsh-pet', { version: '0.4.14', spec: '^0.4.14' }),
+        row('pinned', { version: '2.0.0', spec: '=2.0.0' }),
+        row('@scope/c', { version: '3.0.0', spec: '~3.0.0' }),
+      ],
+      [],
+      favourites() as any,
+      [],
+      () => '2026-12-21T00:00:00.000Z',
+    )
+    const uploaded = entries.map((item) => normalizeEntry(item))
+    assert.deepEqual(
+      uploaded.map((item) => item?.spec),
+      ['dsh-pocket@2.13.4', 'dsh-pet@0.4.14', 'pinned@2.0.0', '@scope/c@3.0.0'],
+      'the cloud never receives a spec that cannot be installed',
+    )
+    // Git and tarball specs are install addresses already and must survive untouched.
+    assert.equal(normalizeEntry(entry('archify', '3.2.0', { spec: 'github:a/b#v1.0.0', origin: 'git' }))?.spec, 'github:a/b#v1.0.0')
+    assert.equal(
+      normalizeEntry(entry('@dsh-external/model', '1.0.0', { spec: 'https://e.x/m.tgz', origin: 'remote-tarball' }))?.spec,
+      'https://e.x/m.tgz',
+    )
+  })
+
+  await test('the account page names each item that failed and why', async () => {
+    // The summary alone was the whole complaint: it said three items failed and nothing
+    // about which or why, so there was nothing to act on.
+    setLang('zh')
+    assert.equal(t(ACC.syncFailedItem, { name: 'dsh-pocket', reason: '404 Not Found' }), 'dsh-pocket：404 Not Found')
+    assert.equal(ACC.syncPartial, 'accSyncPartial')
+  })
+
+ await test('one run installs, removes and toggles, and counts what failed', async () => {
     const calls: string[] = []
     const controller = {
       install: async (spec: string) => {

@@ -7,6 +7,7 @@
  */
 
 import type { ChangeResult } from '../api/installation.js'
+import { registryInstallSpec } from '../api/cloud-types.js'
 import type { MarketController } from './controller.js'
 import { applyOrder, type DiffRow } from './sync-diff.js'
 
@@ -88,7 +89,12 @@ async function runRow(row: DiffRow, deps: SyncRunnerDeps): Promise<{ ok: boolean
         restart: result?.application === 'restart-required',
       }
     }
-    const spec = row.remote?.spec ?? ''
+    // The name and the spec are joined here rather than trusted as stored. Older panels
+    // uploaded a registry dependency's version range in place of its install spec, and
+    // those manifests stay in the cloud: `install('2.13.4')` asked npm for a package of
+    // that name and failed every sync with "some items could not be synced". Repaired
+    // specs pass through unchanged, and so do git, tarball and link specs.
+    const spec = registryInstallSpec(row.remote?.name ?? row.name, row.remote?.spec ?? '', row.remote?.version, row.remote?.origin)
     if (spec === '') return { ok: false, reason: 'the cloud entry has no install spec', restart: false }
     // A sync merge never auto-approves arbitrary build scripts. A package with pending
     // scripts fails here; the reader approves them one by one from the market page.

@@ -430,17 +430,84 @@ export function normalizeEntry(input: unknown, now: string = new Date().toISOStr
 
   const spec = typeof raw.spec === 'string' ? raw.spec.trim() : ''
   const origin = originOf(raw.origin, spec)
+  const version = typeof raw.version === 'string' ? raw.version.trim() : ''
 
   return {
     name,
-    version: typeof raw.version === 'string' ? raw.version.trim() : '',
-    spec,
+    version,
+    // A registry entry travels as a version number or range when it was uploaded by a
+    // panel that copied the profile's dependency value. That text is not an install
+    // spec: `pnpm add 2.13.4` asks the registry for a package called `2.13.4`. Repair
+    // it here, where every source is normalized, so a manifest already in the cloud
+    // stops breaking installs as soon as a newer panel reads it.
+    spec: origin === 'registry' ? registryInstallSpec(name, spec, version) : spec,
     enabled: raw.enabled === true,
     favorite: raw.favorite === true,
     origin,
     updatedAt: timestampOf(raw.updatedAt, now),
     deleted: raw.deleted === true,
   }
+}
+
+/**
+ * The version a dependency value pins, if it pins exactly one. `2.13.4`, `=2.13.4` and
+ * `v2.13.4` do; `^2.13.4`, `~2.13.4`, `>=1 <2` and a range do not: those are rules about
+ * which versions are acceptable, not the version that is installed.
+ */
+const EXACT_VERSION = /^[=v]?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)$/
+const SEMVER_RANGE = /^(?:[~^]?[=v]?\d|x\b|\*|>=|<=|>|<|\|\|\s*$)/i
+
+/**
+ * Whether a spec names the package instead of only bounding its version.
+ *
+ * A bare spec is a version or a range (`2.13.4`, `^0.4.14`, `>=1 <3`, `latest`); an
+ * installable one carries the name (`pocket@2.13.4`, `@scope/p@^1.0.0`). Names are matched
+ * by their own text, not by the position of an `@`, because a spec without one must not
+ * fall into a branch that treats it as already naming the package.
+ *
+ * @param spec - the spec, already trimmed.
+ * @returns true for `name@1.0.0`, `name@^1.0.0`, `name@latest` and `name`.
+ */
+function namesPackage(spec: string): boolean {
+  if (spec === '') return false
+  if (spec.startsWith('@')) {
+    // A scoped name has two segments: @scope/name, then optionally @range.
+    const slash = spec.indexOf('/')
+    if (slash < 0) return false
+    return spec.indexOf('@', slash) > slash
+  }
+  if (SEMVER_RANGE.test(spec)) return false
+  // A word that is not a range is a tag or a name (`latest`, `next`, `pocket`).
+  return /^[a-z0-9._~-]+(?:@[^\s]+)?$/i.test(spec) && /[a-z]/i.test(spec) && spec.indexOf('@') !== 0
+}
+
+/**
+ * Turn whatever a registry entry records as its spec into an install spec.
+ *
+ * The Host can only report what `package.json` holds, and for a registry dependency
+ * that is the dependency value: `"2.13.4"` or `"^0.4.14"`. Neither is installable on its
+ * own. The package name is in the same entry, so the two are put back together here,
+ * preferring an exact pin and falling back to the recorded version, then to the range:
+ * a range still installs, a bare number does not.
+ *
+ * Git, tarball and link specs are installable exactly as recorded and never reach the
+ * name-joining branch: only a `registry` entry records a dependency value in place of a
+ * spec.
+ *
+ * @param name - the package name from the entry.
+ * @param spec - the recorded spec, possibly a bare version.
+ * @param version - the version recorded alongside it.
+ * @param origin - where the spec came from; anything but `registry` is left alone.
+ * @returns the spec unchanged when it already names the package.
+ */
+export function registryInstallSpec(name: string, spec: string, version?: unknown, origin?: unknown): string {
+  if (spec === '' || origin === 'git' || origin === 'remote-tarball' || origin === 'local') return spec
+  if (namesPackage(spec)) return spec
+  const pinned = EXACT_VERSION.exec(spec)?.[1] ?? ''
+  if (pinned !== '') return name + '@' + pinned
+  const recorded = typeof version === 'string' ? version.trim() : ''
+  if (recorded !== '') return name + '@' + recorded
+  return name + '@' + spec
 }
 
 /**
