@@ -13,7 +13,7 @@
   <a href="package.json"><img alt="version" src="https://img.shields.io/badge/version-0.2.8-11151c"></a>
   <a href="https://www.dsh.so"><img alt="catalogue" src="https://img.shields.io/badge/catalogue-38k%2B%20entries-0f6b4f"></a>
   <a href="https://www.dsh.so/data/"><img alt="data licence" src="https://img.shields.io/badge/data-CC--BY--NC--4.0-a9791a"></a>
-  <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-759%20passed-2a46c4"></a>
+  <a href="TESTING.md"><img alt="tests" src="https://img.shields.io/badge/tests-771%20passed-2a46c4"></a>
 </p>
 
 > **DSH Plugin Marketplace**: the dsh.so trusted layer installs, runs and audits every plugin for you — only the safe ones make it on. GitHub and npm rankings then show you what everyone is actually using: not a list that will take anything, but a curated market you feel confident installing from.
@@ -39,9 +39,18 @@ DSH.so Plugin Marketplace is built to solve exactly this: **one more entry in th
   <img src="assets/panel.png" alt="Plugin market panel" width="100%">
 </p>
 
-The panel has two columns: the left column starts with the DSH.so brand mark and six destinations (Discover / Workbench / Installed / Updates / Favorites / Account) and lists capability categories below; the right side holds the search box, editorial picks, Discover's multi-tab strip and plugin cards. The left column collapses into a 68px-wide icon rail from its top-right corner; when the window is narrower than 1080px it turns into a row of tabs at the top so it never blocks content.
+The panel has two columns: the left column starts with the DSH.so brand mark and seven destinations (Discover / Themes & skins / Workbench / Installed / Updates / Favorites / Account) and lists capability categories below; the right side holds the search box, the weekly picks, Discover's multi-tab strip and plugin cards. The left column collapses into a 68px-wide icon rail from its top-right corner; when the window is narrower than 1080px it turns into a row of tabs at the top so it never blocks content.
+
+The **weekly picks** on the first screen are five cards in three equal columns: a dark lead card spans two rows in the left column, with two secondary cards in each of the two columns beside it. The category dropdown sits right in the “All plugins” list header, so switching categories is one click.
 
 ## 🆕 Recent updates
+
+### Navigation and weekly picks redesign
+
+- **“Themes & skins” is its own destination**: the left nav gains an entry above Workbench bound to the feed's `appearance` domain — skins, themes, wallpapers and interface looks — with the same entry in the icon rail and the narrow-screen tab row, plus the plugin count for that category.
+- **Weekly picks now three columns, five cards**: the old “one lead + two secondary” two-column layout became five cards in three equal columns — a dark lead card spanning two rows on the left and two secondary cards in each column beside it, with the lead card's illustration scaling to the card width. Secondary card footers collapse by card width (updated time below 460px, downloads below 330px) while badges and the install button always stay; content columns narrower than 900px fall back to a full-width lead plus 2×2, and below 620px to a single column.
+- **Category filter moved into the list header**: “Discover → All plugins” now has a **Category** dropdown in its list header (All plugins plus every capability category); switching it clears the board and search and returns to the plain list.
+- **Renamed**: the first-screen block is now **Weekly picks** instead of “Editorial picks” (eyebrow and heading follow), while the “Editor's pick” label on a card and the dsh.so data source keep their names.
 
 ### Discover and leaderboards redesign
 
@@ -117,11 +126,13 @@ The panel has two columns: the left column starts with the DSH.so brand mark and
 | 🏷️ Level computed for your version | Compares the running version against per-version records: passed on this version / passed historically / failed on this version / no passing record / unknown. Only “passed on this version” counts as safe to install |
 | 🔤 Author text first, AI summary as a fill-in | When the author wrote a description in the language you are reading, that text is shown as-is, with no `AI` tag. The AI summary from dsh.so only fills in a language the author skipped, and only that fill-in carries the `AI` tag. The detail page keeps the author's original text, and a missing language feed falls back and is labelled honestly |
 | ⚡ Incremental refresh | Only changed segments are fetched, and the server returns 304 when the cache is already current: measured **61.8s → 4.8s** |
-| 🧭 Six destinations | Discover / Workbench / Installed / Updates / Favorites / Account; leaderboards, Recommended and Shake live in Discover's tab strip; favourites, update checks and deep links all stay inside the panel |
+| 🧭 Seven destinations | Discover / Themes & skins / Workbench / Installed / Updates / Favorites / Account; Themes & skins and Workbench are counted category shortcuts, while leaderboards, Recommended and Shake live in Discover's tab strip; favourites, update checks and deep links all stay inside the panel |
 | ⚡ Update all | Confirm every available update from the Updates header in one dialog that lists each version change, then upgrade plugins in order with progress shown; single updates still work, and the marketplace's own update still downloads first |
 | 📊 Discover tabs | The strip below the editorial picks: All plugins / Star all-time / npm downloads / Star weekly / npm weekly / Active / New arrivals / Recommended / Shake; leaderboards, Recommended and Shake switch between list and card views; a search or filter replaces the strip with a result list |
 | ☁️ Accounts & sync | GitHub / email sign-in, plugin list and favourites synced across computers, device management, data export and account deletion; tokens stay on this machine |
 | 🔗 Sharing & import | Up to 10 frozen-snapshot shares, short codes, multi-line commands and a browser-canvas share card (cover + one page per plugin + ending page, optional QR code); review the diff before anything installs |
+| 🖱️ Installed cards open in one click | Clicking any blank part of a card (name, description, status) opens its detail page; switches, uninstall, chips and links handle their own clicks and selecting text never opens one; the “Details” button sits on the card face so keyboard and screen-reader users still have a visible entry point |
+| 🚫 Disabled ≠ uninstalled | The “Disabled” group explains itself and each card says disabling keeps the package on disk; an empty Installed list with disabled entries explains that instead of claiming nothing is installed; the uninstall dialog states that it deletes the package and points at disabling when you only want it off |
 | 📥 Background installs | Keep installing after closing the dialog, with top-right progress and a task queue, cancellation and copyable install logs |
 | 🧩 Does not take over the official flow | Only **adds** the two dsh.so sources to the official Plugins → Discover → custom plugin indexes; it never deletes sources you configured and never changes their order |
 | 🔌 Cache stays local | Index and details are cached in `$DSH_HOME/dsh-market-next/`; the browser only reads Host endpoints. Each install posts an outcome back to dsh.so, which can be turned off |
@@ -165,13 +176,14 @@ On first launch the host downloads the full index (about 21.8 MB; about 6.5 MB o
 
 The panel defaults to Chinese and switches to English only when the host explicitly reports English; every other language falls back to Chinese, so you never get a half-English UI. Each language has its own index file (about 27.7 MB, the extra size being AI summaries); switching language only changes which file is read, and the two never mix in the same cache.
 
-### Six destinations
+### Seven destinations
 
 | Destination | What it does |
 | --- | --- |
-| Discover | Browsing shows only L5; typing a query widens the default to L3 and up. Search, capability categories, sorting and finer filters live here. Without a search or filter, the row below the editorial picks holds the tabs: All plugins / Star all-time / npm downloads / Star weekly / npm weekly / Active / New arrivals / Recommended / Shake (boards and recommendations are low risk only; Recommended explains itself from saved and installed plugins; Shake can be reshuffled via the button or the `R` key). A search or filter replaces the boards with a result list; clearing it returns to All plugins |
+| Discover | Browsing shows only L5; typing a query widens the default to L3 and up. Search, capability categories, sorting and finer filters live here. Without a search or filter, the row below the editorial picks holds the tabs: All plugins / Star all-time / npm downloads / Star weekly / npm weekly / Active / New arrivals / Recommended / Shake (boards and recommendations are low risk only; Recommended explains itself from saved and installed plugins; Shake can be reshuffled via the button or the `R` key). A search or filter replaces the boards with a result list; clearing it returns to All plugins; a **Category** dropdown in the list header switches between All plugins and each capability category |
+| Themes & skins | Keeps only appearance-class plugins (`?domain=appearance`): skins, themes, wallpapers and interface looks; counted like Workbench, and the URL can be shared the same way |
 | Workbench | Keeps only client-class plugins (`?domain=client`); the URL can be shared and opens the same view |
-| Installed | Lists everything in `listBundles()`, with plain dependencies in their own group; enable / disable / uninstall; rows waiting for a restart show a “Restart pending” badge and banner |
+| Installed | Lists everything in `listBundles()`, with plain dependencies in their own group; enable / disable / uninstall; clicking a card's blank area opens its detail page while switches, uninstall and chips keep their own clicks; rows waiting for a restart show a “Restart pending” badge and banner; the “Disabled” group explains that disabling only stops it running and the package stays on disk |
 | Updates | Checks only npm-installed packages for newer versions; confirm and upgrade all available updates in order from one dialog, or update individually; the marketplace's own update downloads first and then asks whether to install now |
 | Favorites | Stored in the browser locally; survives index refreshes and project renames |
 | Account | GitHub / email sign-in, device list, local-vs-cloud list sync, share-link management, data export and account deletion |
@@ -313,7 +325,7 @@ Every number, badge and sentence in the panel traces upstream along this chain: 
 npm install            # build-time dependencies only (esbuild / typescript / react types)
 npm run build          # generate client.js
 npm run check          # build check only
-npm test               # 396 client + 359 host + 4 host-cache = 759 tests
+npm test               # 406 client + 361 host + 4 host-cache = 771 tests
 npm run validate       # static contract validation (--live hits real endpoints)
 npx tsc --noEmit       # type check
 ```
