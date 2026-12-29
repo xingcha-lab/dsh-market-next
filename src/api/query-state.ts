@@ -6,7 +6,7 @@
  * here is pure, so the encode/decode rules stay testable without a DOM.
  */
 
-import { HEALTH, KINDS, LEVELS, RISKS, SORTS, TOPICS, WORKBENCH_DOMAIN } from './types'
+import { APPEARANCE_DOMAIN, HEALTH, KINDS, LEVELS, RISKS, SORTS, TOPICS, WORKBENCH_DOMAIN } from './types'
 
 /** The panel view the hash describes. */
 /**
@@ -177,6 +177,28 @@ export function isWorkbench(
     state.author === '' &&
     state.domains.length === 1 &&
     state.domains[0] === WORKBENCH_DOMAIN
+  )
+}
+
+/**
+ * Whether a query describes the 主题&皮肤 destination.
+ *
+ * Like 工作台 it is a shortcut into one domain rather than a view: the appearance
+ * partition (skins, themes, wallpapers, decorative chrome), kept lit while the
+ * reader searches inside it.
+ *
+ * @param state - the query to classify.
+ * @returns whether it is the 主题&皮肤 destination.
+ */
+export function isThemes(
+  state: Pick<QueryState, 'view' | 'rank' | 'author' | 'domains'>,
+): boolean {
+  return (
+    state.view === 'market' &&
+    !state.rank &&
+    state.author === '' &&
+    state.domains.length === 1 &&
+    state.domains[0] === APPEARANCE_DOMAIN
   )
 }
 

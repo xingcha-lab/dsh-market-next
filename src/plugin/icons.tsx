@@ -43,6 +43,7 @@ import {
   Moon,
   Package,
   PackagePlus,
+  Palette,
   PanelLeft,
   Plus,
   RefreshCw,
@@ -206,6 +207,8 @@ export const IconWarning = make(TriangleAlert)
 export const IconCompass = make(Compass)
 /** Dashboard panels: the Workbench destination. */
 export const IconWorkbench = make(LayoutDashboard)
+/** Palette: the 主题&皮肤 destination. */
+export const IconPalette = make(Palette)
 /** Trophy: the all-time leaderboard. */
 export const IconTrophy = make(Trophy)
 /** Flame: a fast-rising weekly board. */

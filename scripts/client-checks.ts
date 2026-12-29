@@ -15,6 +15,7 @@ import {
   defaultQuery,
   effectiveSort,
   encodeHash,
+  isThemes,
   isWorkbench,
   levelsDefaultFor,
   sameListing,
@@ -2872,6 +2873,30 @@ test('the Workbench destination owns exactly its own domain', () => {
   assert.equal(isWorkbench({ ...base, domains: ['desktop'] }), false)
   assert.equal(isWorkbench({ ...base, domains: ['client', 'web'] }), false, 'two domains is a category filter, not the destination')
   assert.equal(encodeHash({ ...base, domains: ['client'] }).includes('domain=client'), true, 'the entry survives a refresh')
+})
+
+test('主题&皮肤 is a destination in both languages', () => {
+  const previous = getLang()
+  setLang('zh')
+  assert.equal(t('navThemes'), '主题&皮肤')
+  setLang('en')
+  assert.equal(t('navThemes'), 'Themes & skins')
+  assert.match(t('navThemesHint'), /Themes & skins/i)
+  setLang(previous)
+})
+
+test('the 主题&皮肤 destination owns exactly the appearance domain', () => {
+  const base = defaultQuery()
+  assert.equal(isThemes(base), false, '发现 must not read as 主题&皮肤')
+  assert.equal(isThemes({ ...base, domains: ['appearance'] }), true)
+  assert.equal(isThemes({ ...base, domains: ['appearance'], q: 'skin' }), true, 'searching inside it keeps it lit')
+  assert.equal(isThemes({ ...base, domains: ['appearance'], author: 'acme' }), false)
+  assert.equal(isThemes({ ...base, domains: ['appearance'], rank: true }), false)
+  assert.equal(isThemes({ ...base, domains: ['appearance'], view: 'installed' }), false)
+  assert.equal(isThemes({ ...base, domains: ['desktop'] }), false)
+  assert.equal(isThemes({ ...base, domains: ['appearance', 'web'] }), false, 'two domains is a category filter, not the destination')
+  assert.equal(isThemes({ ...base, domains: ['client'] }), false, '工作台 is not 主题&皮肤')
+  assert.equal(encodeHash({ ...base, domains: ['appearance'] }).includes('domain=appearance'), true, 'the entry survives a refresh')
 })
 
 test('language subscribers are notified once per real change', () => {

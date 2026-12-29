@@ -15,6 +15,7 @@ import { apiGet, apiPerf } from '../api/client'
 import { reportInstall } from '../api/report'
 import { findBundleForSpec, installStateOf, isLinked, linkedTarget, type BundleInfo, type ChangeResult, type InstallState } from '../api/installation'
 import {
+  APPEARANCE_DOMAIN,
   WORKBENCH_DOMAIN,
   orderDomains,
   type DependenciesData,
@@ -27,7 +28,7 @@ import {
 } from '../api/types'
 import { PANEL_ID, PUBLISH_URL } from '../../constants.js'
 import { dshPageHref } from './links'
-import { activeFilterCount, DEFAULT_KINDS, effectiveSort, isWorkbench, levelsDefaultFor, searchLevelPatch, type QueryState } from '../api/query-state'
+import { activeFilterCount, DEFAULT_KINDS, effectiveSort, isThemes, isWorkbench, levelsDefaultFor, searchLevelPatch, type QueryState } from '../api/query-state'
 import { isSelfBundle, type MarketController, type PluginInventoryEntry } from './controller'
 import { CATALOGUE_REFRESH_AGE_MS, catalogueNeedsRefresh, useEntries, useInstalledOwners, useListing, useRefresh, useStatus, useUpdatedAt } from './data'
 import { useFavorites } from './favorites'
@@ -1811,7 +1812,8 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     query.domains.length === 0 &&
     featuredState.entries.length > 0
   const heroEntry = featuredState.entries[0] ?? null
-  const spotEntries = featuredState.entries.slice(1, 3)
+  // One hero plus a 2x2 block of secondary cards: five picks fill the strip.
+  const spotEntries = featuredState.entries.slice(1, 5)
 
   /**
    * Last-updated dates for every card on screen.
@@ -1928,7 +1930,9 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
             ? 'favorites'
             : isWorkbench(query)
               ? 'workbench'
-              : 'discover'
+              : isThemes(query)
+                ? 'themes'
+                : 'discover'
   const installedCount = bundles.filter((bundle) => bundle.installed).length + plainCatalogue.length
   const installedOverrides = bundles.reduce((total, bundle) => total + bundle.overrides.length, 0)
   const generatedAt = status?.generatedAt ?? null
@@ -1974,9 +1978,10 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
       setFiltersOpen(false)
       return
     }
-    if (key === 'workbench') {
-      // 工作台 is the catalogue narrowed to one domain, so it starts from a clean
-      // filter state with the domain applied — a stale search must not follow the reader in.
+    if (key === 'workbench' || key === 'themes') {
+      // 工作台 / 主题&皮肤 are the catalogue narrowed to one domain, so they start from a
+      // clean filter state with the domain applied — a stale search must not follow the reader in.
+      const domain = key === 'themes' ? APPEARANCE_DOMAIN : WORKBENCH_DOMAIN
       setQuery((current) => ({
         ...current,
         ...emptyFilters(''),
@@ -1984,7 +1989,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
         rank: false,
         q: '',
         peekId: '',
-        domains: [WORKBENCH_DOMAIN],
+        domains: [domain],
       }))
       setSearchDraft('')
       setFiltersOpen(false)
@@ -2043,9 +2048,11 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
   const sectionTitle =
     query.q !== ''
       ? t('searchResults')
-      : activeDomain === null
-        ? t('allPlugins')
-        : labelFor(activeDomain)
+      : isThemes(query)
+        ? t('navThemes')
+        : activeDomain === null
+          ? t('allPlugins')
+          : labelFor(activeDomain)
   const savedClock =
     status !== null && status.savedAt > 0
       ? (() => {
@@ -2053,9 +2060,13 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
           return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
         })()
       : null
-  // The Workbench entry is the only destination whose list needs a sentence of context:
+  // The shortcut destinations are the only ones whose list needs a sentence of context:
   // a category row is self-explanatory, a shortcut into one less so.
-  const workbenchHint = isWorkbench(query) ? t('navWorkbenchHint') + ' · ' : ''
+  const shortcutHint = isWorkbench(query)
+    ? t('navWorkbenchHint') + ' · '
+    : isThemes(query)
+      ? t('navThemesHint') + ' · '
+      : ''
   /*
    * A cache past its age floor is still good data, so it stays on screen — but the line
    * has to say how old it is, or yesterday's index reads as today's (FR-27). A bare
@@ -2066,7 +2077,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
       ? ' · ' + t('dataMayBeStale', { when: formatRelative(status.savedAt) })
       : ''
   const sectionMeta =
-    workbenchHint +
+    shortcutHint +
     t('pluginCount', { n: total.toLocaleString() }) +
     ' · ' +
     (generatedAt === null ? t('noDataYet') : t('indexOf', { date: generatedAt.slice(0, 10) })) +
@@ -2372,7 +2383,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                       </div>
                     </section>
                     <div className="dsm-spots">
-                      {[0, 1].map((index) => (
+                      {[0, 1, 2, 3].map((index) => (
                         <div className="dsm-spot" key={index}>
                           <div className="dsm-spot-top">
                             <span className="dsm-skel dsm-skel-tile" />
