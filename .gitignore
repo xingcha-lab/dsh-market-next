@@ -20,3 +20,5 @@ logs/
 # 宣传物料工作区（脚本/关键帧/导出片）：本地保留，不入版本控制。
 /宣传/
 .tmp/
+# Local end-to-end screenshots and verification traces: never published.
+e2e-artifacts/
