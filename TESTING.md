@@ -190,14 +190,14 @@ npm 快捷入口：
 | RNK-06 | npm 总量 | npm 总榜 | 显示累计下载或桶 | manual |
 | RNK-07 | 收录门槛 | 逐个切换榜单 | 只出现低风险的插件（L3/L4 的低风险条目也在，中高风险不在）；门槛后的空榜显示说明而不是错误 | source-rank-ux |
 
-### 7.4 编辑精选（FEA）
+### 7.4 每周推荐（FEA）
 
 | ID | 场景 | 步骤 | 预期 | 自动化 |
 | --- | --- | --- | --- | --- |
-| FEA-01 | 主推卡 | 打开发现 | 1 主推 + 2 副推 | manual |
-| FEA-02 | 换一换 | 点击右上角 | 重新取 seed，三卡只在编辑清单内换顺序，不跳转 | manual |
-| FEA-03 | 不与网格重复 | 对比精选与首屏 | 无重复 | source-featured |
-| FEA-04 | 分类联动 | 选择分类 | 精选跟随分类，空分类隐藏 | manual |
+| FEA-01 | 主推卡 | 打开发现 | 3 列 5 卡：主推卡跨 2 行占左列，右侧 2 列 × 2 行共 4 张副推卡（顶部小标签为「每周推荐 · 分类」） | manual |
+| FEA-02 | 换一换 | 点击右上角 | 重新取 seed，五张卡只在编辑精选数据清单内换顺序，不跳转 | manual |
+| FEA-03 | 不与网格重复 | 对比每周推荐与首屏 | 无重复 | source-featured |
+| FEA-04 | 分类联动 | 选择分类 | 每周推荐跟随分类，空分类隐藏 | manual |
 | FEA-05 | 数据源 | `node scripts/check-featured.mjs` | 0 号 seed 的整表顺序与 `cdn.dsh.so/data/editor-picks.json` 一致，理由为编辑原话 | check-featured |
 | FEA-06 | 三道门 | 同上，逐条审计 | 只出现 `kind=plugin` + `level=5` + `riskLevel=low` + 可安装 + 健康；生态应用与 L3/L4 条目被剔除 | check-featured / source-featured |
 | FEA-07 | 降级 | 断网后重启宿主 | 先用最近一次列表（1 小时内读缓存；超过 1 小时也先给旧列表、后台再抓；宿主启动时预取会重验一次），抓不到才退到内置快照，首屏不为空 | editorial picks（host 用例） |

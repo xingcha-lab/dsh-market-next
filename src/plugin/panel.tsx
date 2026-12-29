@@ -1812,7 +1812,8 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
     query.domains.length === 0 &&
     featuredState.entries.length > 0
   const heroEntry = featuredState.entries[0] ?? null
-  const spotEntries = featuredState.entries.slice(1, 3)
+  // One hero plus a 2x2 block of secondary cards: five picks fill the strip.
+  const spotEntries = featuredState.entries.slice(1, 5)
 
   /**
    * Last-updated dates for every card on screen.
@@ -2382,7 +2383,7 @@ export function MarketPanel({ controller, usePanelInfo, embedded = false }: Mark
                       </div>
                     </section>
                     <div className="dsm-spots">
-                      {[0, 1].map((index) => (
+                      {[0, 1, 2, 3].map((index) => (
                         <div className="dsm-spot" key={index}>
                           <div className="dsm-spot-top">
                             <span className="dsm-skel dsm-skel-tile" />

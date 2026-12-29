@@ -1096,8 +1096,8 @@ const DICT: Record<string, Entry> = {
   languageToggle: { zh: '切换界面语言为 {lang}', en: 'Switch the interface language to {lang}' },
   languageNameZh: { zh: '中文', en: '中文' },
   languageNameEn: { zh: 'English', en: 'English' },
-  featuredEyebrow: { zh: '编辑推荐 · {domain}', en: "Editor's pick · {domain}" },
-  featuredPick: { zh: '编辑精选', en: "Editor's pick" },
+  featuredEyebrow: { zh: '每周推荐 · {domain}', en: 'Weekly picks · {domain}' },
+  featuredPick: { zh: '每周推荐', en: 'Weekly picks' },
   /** Marks copy that is dsh.so's editorial reason for a pick, not the entry's own words. */
   editorialTag: { zh: '编辑推荐', en: "Editor's pick" },
   editorialHint: {
@@ -1105,7 +1105,7 @@ const DICT: Record<string, Entry> = {
     en: "Why dsh.so's editors put this in the editorial list",
   },
   featuredShuffle: { zh: '换一换', en: 'Shuffle' },
-  featuredShuffleHint: { zh: '换一组编辑精选', en: 'Draw another editor’s pick batch' },
+  featuredShuffleHint: { zh: '换一组每周推荐', en: 'Draw another weekly batch' },
   sortLabel: { zh: '排序', en: 'Sort' },
   heroHeadline: {
     zh: '把能力装进 DSH，让想法跑起来。',

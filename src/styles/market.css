@@ -894,10 +894,17 @@
 
 /* ---------- hero ---------- */
 
+/* One hero beside a 2x2 pair: three equal columns, the hero occupies the left
+   column's two rows, and the four secondary cards fill the other two columns. */
 .dsh-market-next--app .dsm-hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
+}
+
+.dsh-market-next--app .dsm-hero-grid > .dsm-hero {
+  grid-column: 1;
+  grid-row: 1 / span 2;
 }
 
 .dsh-market-next--app .dsm-hero {
@@ -918,7 +925,8 @@
   right: -26px;
   bottom: -26px;
   z-index: -1;
-  width: 310px;
+  /* The strip's hero is a third of the row, so the illustration follows the card width. */
+  width: min(310px, 52%);
   height: auto;
   color: var(--dshm-hero-art);
   opacity: 1;
@@ -1077,7 +1085,10 @@
 
 .dsh-market-next--app .dsm-spots {
   display: grid;
-  grid-template-rows: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-column: 2 / 4;
+  grid-row: 1 / span 2;
   gap: 16px;
   min-width: 0;
 }
@@ -1087,6 +1098,9 @@
   flex-direction: column;
   gap: 8px;
   min-width: 0;
+  /* Queried below by the card's own width: the strip's cards are a third of the
+     content column, so what fits in the footer depends on the card, not the panel. */
+  container-type: inline-size;
   padding: 16px 16px 14px;
   background: var(--dshm-surface);
   border: 1px solid var(--dshm-line);
@@ -1177,6 +1191,50 @@
 
 .dsh-market-next--app .dsm-spot-foot .dsm-btn {
   margin-left: auto;
+}
+
+/* The strip stays three equal columns while the content column can hold them, and folds
+   back to a full-width hero once it cannot. The rail collapses without the window
+   changing, so these are container queries on .dsm-content, the way .dsm-grid counts its
+   columns. */
+/* The secondary cards are a third of the content column, so their footer is queried by
+   the card's own width: the date needs ~440px beside the badges, the count another ~60px.
+   Three classes keep these ahead of .dsm-updated's own display:inline-flex. */
+@container (max-width: 460px) {
+  .dsh-market-next--app .dsm-spot-foot .dsm-spot-updated {
+    display: none;
+  }
+}
+
+@container (max-width: 330px) {
+  .dsh-market-next--app .dsm-spot-foot .dsm-spot-count {
+    display: none;
+  }
+}
+
+@container (max-width: 900px) {
+  .dsh-market-next--app .dsm-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dsh-market-next--app .dsm-hero-grid > .dsm-hero {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    min-height: 0;
+  }
+
+  .dsh-market-next--app .dsm-spots {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+  }
+}
+
+@container (max-width: 620px) {
+  .dsh-market-next--app .dsm-spots {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ---------- results header ---------- */
@@ -2205,19 +2263,6 @@
     display: flex;
   }
 
-  .dsh-market-next--app .dsm-hero-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .dsh-market-next--app .dsm-spots {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: none;
-  }
-
-  .dsh-market-next--app .dsm-hero {
-    min-height: 0;
-  }
-
   .dsh-market-next--app .dsm-content {
     padding: 22px 28px 64px;
   }
@@ -2322,10 +2367,6 @@
 
   .dsh-market-next--app .dsm-hero {
     padding: 22px;
-  }
-
-  .dsh-market-next--app .dsm-spots {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .dsh-market-next--app .dsh-market-next__footer {
