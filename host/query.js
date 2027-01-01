@@ -427,14 +427,27 @@ export function packageNameOf(entry) {
 }
 
 /**
+ * Fold horizontal spacing only at a Han/ASCII letter or digit boundary.
+ * Keep Latin word breaks, punctuation and the separators between indexed fields.
+ *
+ * @param {string} text - already lower-cased.
+ * @returns {string} compact text for a fallback match.
+ */
+function foldHanSpacing(text) {
+  return text.replace(/([a-z0-9])[ \t\u3000]+(?=\p{Script=Han})|(\p{Script=Han})[ \t\u3000]+(?=[a-z0-9])/gu, '$1$2')
+}
+
+/**
  * Build the queryable index from cached entries.
  *
  * @param {any[]} entries - raw feed entries.
  * @returns {{ entries: any[], byId: Map<string, any>, byPackage: Map<string, any>,
- *   byAlias: Map<string, any> }} the index.
+ *   byAlias: Map<string, any>, compactText: Map<any, string> }} the index.
  */
 export function buildIndex(entries) {
   const normalized = []
+  // Only rows with a second spelling need extra storage. Keep it off the API record.
+  const compactText = new Map()
   const byId = new Map()
   const byPackage = new Map()
   /*
@@ -467,6 +480,8 @@ export function buildIndex(entries) {
         !NOT_A_PLUGIN_MARKET.has(record.packageName) &&
         !NOT_A_PLUGIN_MARKET_NAME_RE.test(record.packageName)
     }
+    const compact = foldHanSpacing(record.searchText)
+    if (compact !== record.searchText) compactText.set(record, compact)
     normalized.push(record)
     byId.set(record.id, record)
     if (record.packageName !== '' && !byPackage.has(record.packageName)) {
@@ -502,7 +517,7 @@ export function buildIndex(entries) {
    * reads this pool unless the reader is searching; a search still reaches them.
    */
   const browsable = visible.filter((record) => record.isMarket !== true)
-  return { entries: normalized, byId, byPackage, byAlias, visible, browsable, orderCache: new Map() }
+  return { entries: normalized, byId, byPackage, byAlias, compactText, visible, browsable, orderCache: new Map() }
 }
 
 /**
@@ -880,6 +895,8 @@ function hashSeed(value) {
 export function query(index, params) {
   const startedAt = Date.now()
   const text = (params.get('q') || '').trim().toLowerCase()
+  const compact = foldHanSpacing(text)
+  const mixed = /[a-z0-9]\p{Script=Han}|\p{Script=Han}[a-z0-9]/u.test(compact)
   const levels = new Set(listParam(params.get('level')).map(Number))
   const risks = new Set(listParam(params.get('risk')))
   const kinds = new Set(listParam(params.get('kind')))
@@ -982,7 +999,11 @@ export function query(index, params) {
       }
       if (!hit) continue
     }
-    const rank = relevance(entry, text)
+    let rank = relevance(entry, text)
+    // Every literal hit keeps its position ahead of spacing-only suggestions.
+    if (rank === Infinity && mixed && (index.compactText.get(entry) ?? entry.searchText).includes(compact)) {
+      rank = 4
+    }
     if (rank === Infinity) continue
     matched.push(rank === 0 ? entry : { entry, rank })
   }

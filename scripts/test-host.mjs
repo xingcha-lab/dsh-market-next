@@ -3040,6 +3040,30 @@ test('a clean scan separates equal scores', () => {
 })
 
 console.log('search ranking')
+test('a space between Latin text or digits and Han characters is optional', () => {
+  const index = buildIndex([
+    ranked('spaced', 1, 5, { description: 'AI 助手，支持 3D 预览' }),
+    ranked('joined', 50, 4, { description: 'AI助手，支持3D预览' }),
+  ])
+  // Literal matches stay ahead of the fallback regardless of star count.
+  assert.deepEqual(namesOf(index, { q: 'ai 助手' }), ['spaced', 'joined'])
+  assert.deepEqual(namesOf(index, { q: 'ai助手' }), ['joined', 'spaced'])
+  assert.deepEqual(namesOf(index, { q: '支持3d预览' }), ['joined', 'spaced'])
+  assert.deepEqual(namesOf(index, { q: '支持 3D 预览', level: '4' }), ['joined'])
+  assert.deepEqual(namesOf(index, { q: 'AI　助手', level: '5' }), ['spaced'])
+})
+
+test('mixed-script matching preserves word, punctuation and field boundaries', () => {
+  const index = buildIndex([
+    ranked('sample', 2, 5, { description: 'open AI 助手，读 PDF', topics: ['阅读'] }),
+    ranked('dash', 7, 4, { description: 'AI-助手' }),
+  ])
+  for (const q of ['OpenAI助手', 'AI 助 手', 'PDF阅读', 'PDF 阅读', 'sampleopen']) {
+    assert.deepEqual(namesOf(index, { q }), [])
+  }
+  assert.deepEqual(namesOf(index, { q: 'AI助手' }), ['sample'])
+})
+
 test('a whole word outranks a fragment', () => {
   // 2026-12-22: "ppt" put a 0-star entry whose name merely begins with the text above a
   // 95-star plugin that carries the word, because a name prefix and a whole word shared one
